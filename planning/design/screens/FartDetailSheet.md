@@ -53,7 +53,8 @@
 - stitch_artifact_id: `TBD-UXF-04-DETAIL`
 - stitch_version: `TBD`
 - mapped_frames: detail-default, detail-own, detail-loading, detail-error
-- unresolved deltas: sound play control placement; report reason list copy
+- unresolved deltas: report reason list copy
+- Phase 1 sound (STORY-01-05-04): the marker tap plays the fart's sound unless "Play sounds on tap" is off; the "Hear it rip" button sits under the coarse area line, shows only when the app has the clip and plays even with the toggle off
 
 ## Implementation Handoff
 - Required components: bottom sheet, avatar, reaction chips, icon buttons, confirmation dialogs, snackbar.
