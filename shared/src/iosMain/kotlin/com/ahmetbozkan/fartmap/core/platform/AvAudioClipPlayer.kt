@@ -55,11 +55,12 @@ internal class AvAudioClipPlayer(private val logger: Logger) : AudioClipPlayer {
 
     private fun prepareSession() {
         if (sessionReady) return
-        sessionReady = true
         memScoped {
             val error = alloc<ObjCObjectVar<NSError?>>()
             AVAudioSession.sharedInstance().setCategory(AVAudioSessionCategoryAmbient, error = error.ptr)
-            error.value?.let { logFailure("session_category", it) }
+            // Retried on the next play when it failed, so a transient error doesn't lose the ambient behaviour.
+            val failure = error.value
+            if (failure == null) sessionReady = true else logFailure("session_category", failure)
         }
     }
 

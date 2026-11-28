@@ -9,6 +9,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.IOException
 import org.jetbrains.compose.resources.MissingResourceException
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -70,6 +71,18 @@ class BundledSoundPlayerTest {
         assertEquals(listOf("stop"), clips.calls)
         assertEquals("sound_play_failed", logs.single().eventName)
         assertEquals("MissingResourceException", logs.single().attributes["exception"])
+    }
+
+    @Test
+    fun aFailedReadWarnsAndDoesNotThrow() = runTest {
+        val player = player { throw IOException("damaged install") }
+
+        player.play(classic)
+        runCurrent()
+
+        assertEquals(listOf("stop"), clips.calls)
+        assertEquals("sound_play_failed", logs.single().eventName)
+        assertEquals("IOException", logs.single().attributes["exception"])
     }
 
     @Test

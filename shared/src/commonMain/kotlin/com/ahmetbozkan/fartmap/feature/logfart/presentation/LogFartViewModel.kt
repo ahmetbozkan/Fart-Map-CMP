@@ -113,7 +113,10 @@ class LogFartViewModel(
         if (state.value.sounds.isUsable(soundId)) sendEvent(LogFartEvent.PlaySound(soundId))
     }
 
-    /** A device preference, not form data: it applies while uploading and a failed save keeps it for the session. */
+    /**
+     * A device preference, not form data: it applies while uploading. A failed save is logged by the repository
+     * (`write_marker_sounds`); the switch keeps the choice while this screen is open, but the map keeps the stored value.
+     */
     private fun onPlaySoundsOnTap(enabled: Boolean) {
         soundToggleTouched = true
         setState { copy(playSoundsOnTap = enabled) }

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import okio.IOException
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.MissingResourceException
 
@@ -42,20 +43,24 @@ class BundledSoundPlayer(
                 cache[path] ?: readAsset(path).also { cache[path] = it }
             } catch (missing: MissingResourceException) {
                 // A bundled id whose file didn't ship (a build problem, caught by BundledSoundsParityTest).
-                logger.warn(
-                    FEATURE,
-                    OPERATION,
-                    event = "sound_play_failed",
-                    error = AppError.Unknown,
-                    attributes = mapOf("exception" to (missing::class.simpleName ?: "unknown")),
-                )
-                return@launch
+                return@launch readFailed(missing)
+            } catch (failure: IOException) {
+                // The resource read itself failed (storage, a damaged install); the tap must not crash.
+                return@launch readFailed(failure)
             }
             ensureActive()
             // Native playback errors are logged by the AudioClipPlayer itself.
             clips.play(wav)
         }
     }
+
+    private fun readFailed(failure: Exception) = logger.warn(
+        FEATURE,
+        OPERATION,
+        event = "sound_play_failed",
+        error = AppError.Unknown,
+        attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),
+    )
 
     private companion object {
         const val FEATURE = "sound"
