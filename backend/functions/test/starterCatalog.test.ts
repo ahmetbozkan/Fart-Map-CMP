@@ -57,6 +57,13 @@ describe("assertSeedTarget (allowlist)", () => {
     expect(() => assertSeedTarget("FART-MAP-1A558")).toThrow(/only seeds/);
     expect(() => assertSeedTarget("fart-map-staging")).toThrow(/only seeds/);
   });
+
+  it("accepts prod only with allowProd, and nothing else extra (STORY-01-06-01)", () => {
+    expect(assertSeedTarget(" FART-MAP-1A558 ", "seed:catalog", { allowProd: true })).toBe("fart-map-1a558");
+    expect(() => assertSeedTarget("fart-map-1a558", "seed:catalog", { allowProd: false })).toThrow(/only seeds/);
+    expect(() => assertSeedTarget("fart-map-staging", "seed:catalog", { allowProd: true })).toThrow(/only seeds/);
+    expect(assertSeedTarget("fart-map-dev", "seed:catalog", { allowProd: true })).toBe("fart-map-dev");
+  });
 });
 
 describe("assertStarterItemsFree", () => {

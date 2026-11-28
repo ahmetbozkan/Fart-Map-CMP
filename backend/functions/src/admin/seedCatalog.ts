@@ -1,30 +1,39 @@
-// Seeds the free starter cosmetics into a Firebase project (STORY-01-02-02). Not exported from index.ts, so it is
-// never deployed. Run by the owner with Application Default Credentials:
+// Seeds the cosmetics catalog into a Firebase project: the free starter items (STORY-01-02-02), the paid launch
+// items and the packs (STORY-01-06-01). Not exported from index.ts, so it is never deployed. Run by the owner with
+// Application Default Credentials:
 //   gcloud auth application-default login
 //   npm run seed:catalog -- --project fart-map-dev
-// Idempotent: upserts each starter item and leaves every other catalog doc alone. Only fart-map-dev or demo-*
-// emulator projects are accepted, and only free items are written.
+//   npm run seed:catalog -- --project fart-map-1a558 --confirm-prod   (prod: only once purchases ship, OwnerTodo C)
+// Idempotent: upserts each item and pack by id and leaves every other doc alone; nothing is ever deleted (retire an
+// item with is_active: false). Only fart-map-dev, demo-* with the emulator, or prod with --confirm-prod are accepted.
 import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { logError, logInfo } from "../lib/log";
+import { assertCatalogConsistent, loadLaunchCatalog, packDocs } from "./launchCatalog";
+import { parseSeedArgs } from "./seedArgs";
 import { assertEmulatorForDemo, assertSeedTarget, catalogDocs, loadStarterCatalog } from "./starterCatalog";
 
-function projectArg(argv: string[]): string | undefined {
-  const index = argv.indexOf("--project");
-  return index >= 0 ? argv[index + 1] : undefined;
-}
-
 async function main(): Promise<void> {
-  const projectId = assertSeedTarget(projectArg(process.argv.slice(2)));
+  const args = parseSeedArgs(process.argv.slice(2));
+  const projectId = assertSeedTarget(args.project, "seed:catalog", { allowProd: args.confirmProd });
   assertEmulatorForDemo(projectId);
-  const items = loadStarterCatalog();
+  const starter = loadStarterCatalog();
+  const launch = loadLaunchCatalog();
+  assertCatalogConsistent(starter, launch);
+  const timestamp = FieldValue.serverTimestamp();
+  const docs = {
+    ...catalogDocs([...starter, ...launch.items], timestamp),
+    ...packDocs(launch.packs, timestamp),
+  };
   const db = getFirestore(initializeApp({ projectId }));
-  const batch = db.batch();
-  for (const [path, data] of Object.entries(catalogDocs(items, FieldValue.serverTimestamp()))) {
-    batch.set(db.doc(path), data, { merge: true });
-  }
+  const batch = db.batch(); // 24 writes today; a batch holds 500
+  for (const [path, data] of Object.entries(docs)) batch.set(db.doc(path), data, { merge: true });
   await batch.commit();
-  logInfo("catalog_seeded", { project: projectId, items: items.length });
+  logInfo("catalog_seeded", {
+    project: projectId,
+    items: starter.length + launch.items.length,
+    packs: launch.packs.length,
+  });
 }
 
 main().catch((error: unknown) => {

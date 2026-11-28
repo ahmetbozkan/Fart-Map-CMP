@@ -300,6 +300,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Store bundles of paid items (STORY-01-06-01); the purchase webhook grants their items server-side.
+    match /cosmetic_packs/{packId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
     match /user_entitlements/{userId} {
       allow read: if isUser(userId);
       allow write: if false;
