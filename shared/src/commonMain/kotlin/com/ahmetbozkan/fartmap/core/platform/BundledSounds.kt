@@ -21,7 +21,8 @@ private val PAID_BUNDLED_SOUND_IDS: Set<String> = setOf(
     "sound_rapid_fire",
 )
 
-private val BUNDLED_SOUND_IDS: Set<String> =
+/** Every bundled sound id; must equal the catalog's SOUND ids (BundledSoundsParityTest). */
+internal val BUNDLED_SOUND_IDS: Set<String> =
     StarterCosmetics.items.filter { it.type == CosmeticType.SOUND }.map { it.id }.toSet() + PAID_BUNDLED_SOUND_IDS
 
 /** The Compose resource path of [soundId]'s bundled clip, or null when the app has no clip for it. */

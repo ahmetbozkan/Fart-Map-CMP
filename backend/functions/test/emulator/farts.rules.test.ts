@@ -133,6 +133,33 @@ describe("farts: create", () => {
     await seed(env, { [`user_entitlements/${ALICE}`]: { user_id: ALICE, items: { [PAID_AVATAR]: { source: "PURCHASE" } } } });
     await assertSucceeds(createFart(db, "f1", newFart("f1", ALICE, { avatar_id: PAID_AVATAR })));
   });
+
+  it("treats a launch-catalog item (paid, ad-unlockable) as paid until a token path exists (STORY-01-06-01)", async () => {
+    const sound = "sound_launch";
+    await seed(env, {
+      [`cosmetic_items/${sound}`]: {
+        item_id: sound, type: "SOUND", is_free: false, rewarded_unlockable: true, is_active: true,
+        store_product_id_android: sound, store_product_id_ios: sound,
+      },
+    });
+    const db = user(env, ALICE);
+    await assertFails(createFart(db, "f1", newFart("f1", ALICE, { sound_id: sound })));
+
+    await seed(env, { [`user_entitlements/${ALICE}`]: { user_id: ALICE, items: { [sound]: { source: "PURCHASE" } } } });
+    await assertSucceeds(createFart(db, "f1", newFart("f1", ALICE, { sound_id: sound })));
+  });
+
+  it("keeps an owned item usable after it is retired; a retired item nobody owns is denied", async () => {
+    const retired = "avatar_retired";
+    await seed(env, {
+      [`cosmetic_items/${retired}`]: { item_id: retired, type: "AVATAR", is_free: false, is_active: false },
+    });
+    const db = user(env, ALICE);
+    await assertFails(createFart(db, "f1", newFart("f1", ALICE, { avatar_id: retired })));
+
+    await seed(env, { [`user_entitlements/${ALICE}`]: { user_id: ALICE, items: { [retired]: { source: "PURCHASE" } } } });
+    await assertSucceeds(createFart(db, "f1", newFart("f1", ALICE, { avatar_id: retired })));
+  });
 });
 
 describe("farts: private location (ADR-0019)", () => {

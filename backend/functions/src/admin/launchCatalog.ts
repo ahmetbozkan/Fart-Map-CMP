@@ -50,7 +50,10 @@ export function assertLaunchItemsPaid(items: CatalogItem[]): CatalogItem[] {
   return items;
 }
 
-/** Checks every pack field; each pack lists at least two distinct, active, paid items of [items]. */
+/**
+ * Checks every pack field; each pack lists at least two distinct paid items of [items]. An active pack lists only
+ * active items; a retired pack may keep retired ones (retire both in one edit).
+ */
 export function validatePacks(packs: unknown[], items: CatalogItem[]): CatalogPack[] {
   const byId = new Map(items.map((item) => [item.item_id, item]));
   const seen = new Set<string>();
@@ -83,7 +86,8 @@ export function validatePacks(packs: unknown[], items: CatalogItem[]): CatalogPa
     for (const id of ids as string[]) {
       const item = byId.get(id);
       if (!item) throw new Error(`${where}: unknown item ${id}`);
-      if (item.is_free || !item.is_active) throw new Error(`${where}: item ${id} must be active and paid`);
+      if (item.is_free) throw new Error(`${where}: item ${id} must be paid`);
+      if (pack.is_active && !item.is_active) throw new Error(`${where}: active pack lists retired item ${id}`);
     }
     return {
       pack_id: pack.pack_id,

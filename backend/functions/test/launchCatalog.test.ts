@@ -107,12 +107,18 @@ describe("validatePacks", () => {
   it("refuses unknown, free, inactive, duplicate or too few items", () => {
     expect(() => validatePacks([{ ...pack, item_ids: ["avatar_x", "nope"] }], items)).toThrow(/pack_z: unknown item nope/);
     const free = { ...paidSound, is_free: true };
-    expect(() => validatePacks([pack], [paid, free])).toThrow(/pack_z: item sound_y must be active and paid/);
+    expect(() => validatePacks([pack], [paid, free])).toThrow(/pack_z: item sound_y must be paid/);
     const inactive = { ...paidSound, is_active: false };
-    expect(() => validatePacks([pack], [paid, inactive])).toThrow(/pack_z: item sound_y/);
+    expect(() => validatePacks([pack], [paid, inactive])).toThrow(/pack_z: active pack lists retired item sound_y/);
     expect(() => validatePacks([{ ...pack, item_ids: ["avatar_x", "avatar_x"] }], items)).toThrow(/pack_z: duplicate item/);
     expect(() => validatePacks([{ ...pack, item_ids: ["avatar_x"] }], items)).toThrow(/pack_z: needs at least 2/);
     expect(() => validatePacks([{ ...pack, item_ids: "avatar_x" }], items)).toThrow(/pack_z: item_ids/);
+  });
+
+  it("lets a retired pack keep retired items (retire both in one edit)", () => {
+    const retiredItems = [{ ...paid, is_active: false }, paidSound];
+    const retiredPack = { ...pack, is_active: false };
+    expect(validatePacks([retiredPack], retiredItems)).toEqual([retiredPack]);
   });
 });
 

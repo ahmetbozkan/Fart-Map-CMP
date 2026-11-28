@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.catalog
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.StarterCosmetics
+import com.ahmetbozkan.fartmap.core.platform.BUNDLED_SOUND_IDS
 import com.ahmetbozkan.fartmap.core.platform.bundledSoundPath
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -68,7 +69,8 @@ class BundledSoundsParityTest {
     }
 
     @Test
-    fun anIdOutsideTheCatalogHasNoClip() {
+    fun theBundledIdsAreExactlyTheCatalogSounds() {
+        assertEquals(catalogSounds().map { it.text("item_id") }.toSet(), BUNDLED_SOUND_IDS)
         assertNull(bundledSoundPath("sound_not_in_catalog"))
     }
 

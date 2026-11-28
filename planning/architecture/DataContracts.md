@@ -309,7 +309,7 @@ Readable by all authenticated users; writable by backend/admin only.
 - Free starter items: `backend/catalog/starter-catalog.json` (free items only). The app's starter list must match it; `StarterCatalogParityTest` checks this.
 - Paid launch items and packs (§3.13a): `backend/catalog/launch-catalog.json` (paid items only, each with a `description` and both store product ids). For items and packs alike, the store product id equals the item or pack id on both stores; ids are permanent once the store products exist. Prices live in RevenueCat Offerings, never in the repo (ADR-0024).
 - Every SOUND's `asset_ref` equals its id and has a bundled clip (`BundledSoundsParityTest`).
-- `npm run seed:catalog -- --project <id>` in `backend/functions` upserts both files (Admin SDK + ADC). It accepts `fart-map-dev`, `demo-*` emulator projects, and prod only with `--confirm-prod`. It never deletes: retire an item or pack with `is_active: false`.
+- `npm run seed:catalog -- --project <id>` in `backend/functions` upserts both files (Admin SDK + ADC). It accepts `fart-map-dev`, `demo-*` emulator projects, and prod only with `--confirm-prod`. It never deletes: retire an item or pack with `is_active: false`. It merges, so a field removed from the JSON stays in Firestore until it is cleared in the console. An owned item stays usable after it is retired (rules `cosmeticAllowed`).
 
 ## 3.13a `cosmetic_packs/{packId}` (catalog, backend-managed)
 
@@ -318,7 +318,7 @@ Readable by all authenticated users; writable by backend/admin only.
 | `pack_id` | String | Yes | Must equal path; `pack_*` |
 | `name` | String | Yes | Humor copy |
 | `description` | String | Yes | One-line humor copy |
-| `item_ids` | Array<String> | Yes | ≥ 2 distinct active paid `cosmetic_items` ids; avatars and sounds may mix |
+| `item_ids` | Array<String> | Yes | ≥ 2 distinct paid `cosmetic_items` ids, all active while the pack is active; avatars and sounds may mix |
 | `store_product_id_android` | String | Yes | Play product id (= `pack_id`) |
 | `store_product_id_ios` | String | Yes | App Store product id (= `pack_id`) |
 | `sort_order` | Int | Yes | |

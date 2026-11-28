@@ -63,7 +63,8 @@ service cloud.firestore {
 
     // A cosmetic of the given type (AVATAR / SOUND) the caller may use: a catalog item of that type that is active
     // and free, or granted in their entitlements (ADR-0016). The rewarded-token path is added with EPIC-01-06
-    // (ADR-0017). Fails closed: unknown items, wrong types and missing entitlements are denied.
+    // (ADR-0017). Fails closed: unknown items, wrong types and missing entitlements are denied. An owned item stays
+    // usable after it is retired (`is_active: false`): a purchase is permanent (Monetization.md §3).
     function cosmeticAllowed(itemId, type) {
       let item = /databases/$(database)/documents/cosmetic_items/$(itemId);
       let entitlements = /databases/$(database)/documents/user_entitlements/$(uid());

@@ -26,8 +26,9 @@ async function main(): Promise<void> {
     ...packDocs(launch.packs, timestamp),
   };
   const db = getFirestore(initializeApp({ projectId }));
-  const batch = db.batch(); // 24 writes today; a batch holds 500
+  const batch = db.batch(); // one doc per item and pack; a batch holds 500
   for (const [path, data] of Object.entries(docs)) batch.set(db.doc(path), data, { merge: true });
+  logInfo("catalog_seed_target", { project: projectId, docs: Object.keys(docs).length });
   await batch.commit();
   logInfo("catalog_seeded", {
     project: projectId,

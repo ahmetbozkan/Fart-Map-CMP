@@ -15,6 +15,8 @@ describe("parseSeedArgs (STORY-01-06-01)", () => {
     expect(parseSeedArgs(["--project", "--confirm-prod"])).toEqual({ project: undefined, confirmProd: true });
     expect(parseSeedArgs(["--project"])).toEqual({ project: undefined, confirmProd: false });
     expect(parseSeedArgs([])).toEqual({ project: undefined, confirmProd: false });
+    // `=` syntax isn't supported; it fails safe as "no project".
+    expect(parseSeedArgs(["--project=fart-map-1a558", "--confirm-prod"])).toEqual({ project: undefined, confirmProd: true });
   });
 
   it("feeds the allowlist: prod only with the flag, the flag harmless on dev", () => {
