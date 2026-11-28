@@ -50,7 +50,7 @@
 - Flavor: five labelled steps (Fresh, Hmm, Stinky, Toxic, Lethal). Intensity: a slider from Whisper to Thunderclap.
 - Story: one rotating placeholder per open, a counter, stops at 280 characters (UTF-16 units, an emoji counts 2).
 - Voice: always shown locked ("Premium — coming later"); a tap opens an informational sheet with "Got it" only.
-- Sound preview and the "Play sounds on tap" toggle come with marker sound playback (EPIC-01-05).
+- Sound preview: picking an available sound (a re-tap too) plays it; "No sound" and locked chips are silent. The sound card ends with the "Play sounds on tap" switch (device-wide, default on; it governs marker taps only and still works while the log uploads). STORY-01-05-04.
 
 ## Drafts (STORY-01-04-04)
 - Once the user changes anything (a field, the visibility, a placed pin), the form saves itself half a second after the last change, while editing or after a failed submit. A failed submit saves at once and keeps every field.

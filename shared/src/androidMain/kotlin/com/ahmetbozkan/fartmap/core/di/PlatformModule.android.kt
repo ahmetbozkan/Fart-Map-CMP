@@ -5,11 +5,13 @@ import com.ahmetbozkan.fartmap.core.data.preferences.DataStorePreferencesReposit
 import com.ahmetbozkan.fartmap.core.platform.AndroidGoogleIdTokenProvider
 import com.ahmetbozkan.fartmap.core.platform.AndroidLocationProvider
 import com.ahmetbozkan.fartmap.core.platform.AndroidNetworkStatus
+import com.ahmetbozkan.fartmap.core.platform.AudioClipPlayer
 import com.ahmetbozkan.fartmap.core.platform.CurrentActivityTracker
 import com.ahmetbozkan.fartmap.core.platform.GoogleIdTokenProvider
 import com.ahmetbozkan.fartmap.core.platform.GoogleMapsMapHost
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
 import com.ahmetbozkan.fartmap.core.platform.MapHost
+import com.ahmetbozkan.fartmap.core.platform.MediaPlayerClipPlayer
 import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
@@ -29,4 +31,5 @@ internal actual val platformModule = module {
         AndroidLocationProvider(context = androidContext(), activities = get(), logger = get())
     }
     single<NetworkStatus> { AndroidNetworkStatus(context = androidContext(), logger = get()) }
+    single<AudioClipPlayer> { MediaPlayerClipPlayer(logger = get()) }
 }

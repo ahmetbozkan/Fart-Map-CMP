@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.feature.map.presentation
 
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.platform.hasBundledSound
 import com.ahmetbozkan.fartmap.feature.map.domain.MapFart
 import kotlin.math.roundToInt
 
@@ -18,6 +19,8 @@ data class FartDetailContent(
     val ageUnderHour: Boolean,
     val isOwn: Boolean,
     val visibility: VisibilityMode,
+    /** The fart has a sound the app can play: the sheet shows "Play sound" (STORY-01-05-04). */
+    val hasSound: Boolean = false,
 )
 
 /** Builds the sheet's content from the loaded fart. [uid] decides ownership; nothing else is looked up. */
@@ -32,6 +35,7 @@ fun MapFart.toDetailContent(uid: String?, nowEpochMs: Long): FartDetailContent {
         ageUnderHour = !own && (age.unit == AgeUnit.JUST_NOW || age.unit == AgeUnit.MINUTES),
         isOwn = own,
         visibility = visibility,
+        hasSound = hasBundledSound(soundId),
     )
 }
 

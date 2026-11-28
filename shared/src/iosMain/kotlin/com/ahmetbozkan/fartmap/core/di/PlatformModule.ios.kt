@@ -1,6 +1,8 @@
 package com.ahmetbozkan.fartmap.core.di
 
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStorePreferencesRepository
+import com.ahmetbozkan.fartmap.core.platform.AudioClipPlayer
+import com.ahmetbozkan.fartmap.core.platform.AvAudioClipPlayer
 import com.ahmetbozkan.fartmap.core.platform.CoreLocationProvider
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
 import com.ahmetbozkan.fartmap.core.platform.MapHost
@@ -20,6 +22,7 @@ internal actual val platformModule = module {
     single<MapHost> { MapKitMapHost(logger = get()) }
     single<LocationProvider> { CoreLocationProvider(logger = get()) }
     single<NetworkStatus> { NwPathNetworkStatus() }
+    single<AudioClipPlayer> { AvAudioClipPlayer(logger = get()) }
 }
 
 @OptIn(ExperimentalForeignApi::class)

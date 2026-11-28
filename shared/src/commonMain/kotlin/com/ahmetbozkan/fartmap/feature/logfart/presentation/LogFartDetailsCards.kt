@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.DatePicker
@@ -25,6 +26,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -65,6 +67,7 @@ import com.ahmetbozkan.fartmap.resources.log_intensity_title
 import com.ahmetbozkan.fartmap.resources.log_intensity_value
 import com.ahmetbozkan.fartmap.resources.log_locked
 import com.ahmetbozkan.fartmap.resources.log_sound_none
+import com.ahmetbozkan.fartmap.resources.log_sound_play_on_tap
 import com.ahmetbozkan.fartmap.resources.log_sound_title
 import com.ahmetbozkan.fartmap.resources.log_when_cancel
 import com.ahmetbozkan.fartmap.resources.log_when_change
@@ -169,6 +172,7 @@ internal fun CosmeticCard(
     enabled: Boolean,
     onSelect: (String?) -> Unit,
     noneLabel: String? = null,
+    footer: @Composable ColumnScope.() -> Unit = {},
 ) {
     DetailCard(title = title) {
         Row(
@@ -194,6 +198,7 @@ internal fun CosmeticCard(
                 )
             }
         }
+        footer()
     }
 }
 
@@ -248,7 +253,32 @@ internal fun SoundCard(state: LogFartState, onAction: (LogFartAction) -> Unit) =
     enabled = state.isEditable,
     onSelect = { onAction(LogFartAction.SoundSelected(it)) },
     noneLabel = stringResource(Res.string.log_sound_none),
+    // Not tied to `isEditable`: the switch is a device preference, so it still works while the log uploads.
+    footer = {
+        PlayOnTapRow(
+            checked = state.playSoundsOnTap,
+            onChange = { onAction(LogFartAction.PlaySoundsOnTapChanged(it)) },
+        )
+    },
 )
+
+/** "Play sounds on tap" (create.md CREATE-03.1 step 7): the whole row toggles, announced as a switch. */
+@Composable
+private fun PlayOnTapRow(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Text(
+            text = stringResource(Res.string.log_sound_play_on_tap),
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
 
 private val flavorLabels: List<StringResource> = listOf(
     Res.string.log_flavor_1,

@@ -8,6 +8,8 @@ import com.ahmetbozkan.fartmap.core.observability.AppResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
 class FakePreferencesRepository : PreferencesRepository {
     var firstOpenDone = false
@@ -54,6 +56,23 @@ class FakePreferencesRepository : PreferencesRepository {
         nudgeConsumed = false
         clearError?.let { return AppResult.Failure(it) }
         lastVisibility = null
+        return AppResult.Success(Unit)
+    }
+
+    val markerSounds = MutableStateFlow(true)
+    var markerSoundWrites = 0
+
+    /** Set to hold the first read of [playMarkerSounds] until the test completes it. */
+    var markerSoundsGate: CompletableDeferred<Unit>? = null
+
+    override val playMarkerSounds: Flow<Boolean> = flow {
+        markerSoundsGate?.await()
+        emitAll(markerSounds)
+    }
+
+    override suspend fun setPlayMarkerSounds(enabled: Boolean): AppResult<Unit> {
+        markerSounds.value = enabled
+        markerSoundWrites++
         return AppResult.Success(Unit)
     }
 

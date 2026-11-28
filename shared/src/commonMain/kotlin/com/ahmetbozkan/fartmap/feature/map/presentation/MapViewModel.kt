@@ -16,6 +16,7 @@ import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
+import com.ahmetbozkan.fartmap.core.platform.hasBundledSound
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import com.ahmetbozkan.fartmap.feature.map.domain.MapArea
 import com.ahmetbozkan.fartmap.feature.map.domain.MapFart
@@ -78,7 +79,14 @@ class MapViewModel(
     /** A BLOCKED request result this session: later taps show the notice without asking the OS again. */
     private var blockedThisSession = false
 
+    /**
+     * "Play sounds on tap" (STORY-01-05-04), kept current from preferences so a tap decides at once. Off until the
+     * stored value arrives: a tap in those first milliseconds is silent rather than loud against the user's choice.
+     */
+    private var playOnTap = false
+
     init {
+        viewModelScope.launch { preferences.playMarkerSounds.collect { playOnTap = it } }
         viewModelScope.launch { moveToStartLocation() }
         viewModelScope.launch {
             val saved = preferences.mapFilter()
@@ -112,10 +120,24 @@ class MapViewModel(
             }
             MapAction.LogFartTapped -> sendEvent(MapEvent.OpenLogFart(state.value.camera))
             is MapAction.FocusLogged -> onFocusLogged(action.logged)
+            is MapAction.SheetAction -> onSheetAction(action)
+        }
+    }
+
+    private fun onSheetAction(action: MapAction.SheetAction) {
+        when (action) {
             MapAction.ConfirmDelete -> onConfirmDelete()
             MapAction.DismissDelete, MapAction.DetailDismissed -> onDismissed(action)
             MapAction.RequestDeleteFromDetail -> onRequestDeleteFromDetail()
+            MapAction.PlaySoundTapped -> onPlaySoundTapped()
         }
+    }
+
+    /** The sheet's control is an explicit request: it plays whatever the toggle says. Nothing open, nothing played. */
+    private fun onPlaySoundTapped() {
+        val current = state.value
+        val soundId = current.selectedFart?.takeIf { it.id == current.selectedMarkerId }?.soundId ?: return
+        if (hasBundledSound(soundId)) sendEvent(MapEvent.PlaySound(soundId))
     }
 
     /**
@@ -316,6 +338,9 @@ class MapViewModel(
         val isOwn = fart.authorUid == current.uid
         // The tap opens the detail sheet (STORY-01-05-01); delete is an action inside it, not a direct dialog.
         setState { copy(selectedMarkerId = markerId, selectedFart = fart) }
+        // The fart's chosen sound plays with the tap (CREATE-03.1 step 7) unless "Play sounds on tap" is off.
+        val soundId = fart.soundId
+        if (playOnTap && soundId != null && hasBundledSound(soundId)) sendEvent(MapEvent.PlaySound(soundId))
         analytics.track(
             AnalyticsEvent.MarkerOpened(
                 isOwn = isOwn,

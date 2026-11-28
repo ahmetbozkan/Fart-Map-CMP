@@ -6,12 +6,14 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.LogRecord
 import com.ahmetbozkan.fartmap.core.observability.LogSink
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 import okio.FileSystem
 import okio.IOException
@@ -90,6 +92,36 @@ class DataStorePreferencesRepositoryTest {
 
         store.edit { it[stringPreferencesKey("map_filter_last_selected")] = "FRIENDS" }
         assertEquals(MapFilter.EVERYONE, repo.mapFilter(), "an unknown stored value reads as EVERYONE")
+    }
+
+    @Test
+    fun markerSoundsDefaultOnRoundTripAndSurviveSignOutClearing() = runTest {
+        val repo = DataStorePreferencesRepository(newStore(), logger)
+        assertTrue(repo.playMarkerSounds.first())
+
+        assertEquals(AppResult.Success(Unit), repo.setPlayMarkerSounds(false))
+        assertFalse(repo.playMarkerSounds.first())
+
+        repo.clearUserScoped()
+        assertFalse(repo.playMarkerSounds.first(), "the sound toggle is device-scoped")
+
+        repo.setPlayMarkerSounds(true)
+        assertTrue(repo.playMarkerSounds.first())
+    }
+
+    @Test
+    fun aStorageErrorReadsMarkerSoundsAsOnAndAFailedSaveIsATypedFailure() = runTest {
+        val logs = mutableListOf<LogRecord>()
+        val broken = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IOException("corrupt") }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw IOException("disk full")
+        }
+        val repo = DataStorePreferencesRepository(broken, Logger(listOf(LogSink { logs += it })))
+
+        assertTrue(repo.playMarkerSounds.first())
+        assertTrue(repo.setPlayMarkerSounds(false) is AppResult.Failure)
+        assertEquals(listOf("read_marker_sounds", "write_marker_sounds"), logs.map { it.operation })
     }
 
     @Test
