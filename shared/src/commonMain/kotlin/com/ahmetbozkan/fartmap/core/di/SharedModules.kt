@@ -18,8 +18,10 @@ import com.ahmetbozkan.fartmap.core.observability.LogSink
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.observability.Severity
 import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
+import com.ahmetbozkan.fartmap.core.platform.BundledSoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.DefaultsRemoteConfig
 import com.ahmetbozkan.fartmap.core.platform.RemoteConfig
+import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthViewModel
 import com.ahmetbozkan.fartmap.feature.logfart.data.DataStoreLogDraftRepository
 import com.ahmetbozkan.fartmap.feature.logfart.domain.LogDraftRepository
@@ -65,6 +67,10 @@ private fun coreModule(environment: AppEnvironment) = module {
     } bind LogSink::class
     single { Logger(sinks = getAll<LogSink>()) }
     single<RemoteConfig> { DefaultsRemoteConfig() }
+    // Main scope: the native clip player and the clip cache are touched on the main thread only.
+    single<SoundPlayer> {
+        BundledSoundPlayer(clips = get(), scope = CoroutineScope(SupervisorJob() + Dispatchers.Main), logger = get())
+    }
 }
 
 private val dataModule = module {

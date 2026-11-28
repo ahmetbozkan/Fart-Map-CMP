@@ -26,6 +26,8 @@ data class MapFart(
     val reactionCount: Int = 0,
     /** Per-type counts from `reaction_breakdown`; unknown keys are dropped by the mapper. */
     val reactionBreakdown: Map<ReactionType, Int> = emptyMap(),
+    /** The chosen sound's cosmetic id (`sound_id`), null when none; played on marker tap (STORY-01-05-04). */
+    val soundId: String? = null,
 )
 
 /** Whose farts a map query reads: the public, visible ones, or the caller's own (the two shapes the rules allow). */

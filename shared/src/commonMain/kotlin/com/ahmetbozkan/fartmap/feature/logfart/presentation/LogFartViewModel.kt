@@ -71,8 +71,15 @@ class LogFartViewModel(
     private var isLeaving = false
     private val autosave = DraftAutosave(viewModelScope, drafts)
 
+    /** The user flipped "Play sounds on tap": the stored value loading late must not undo it. */
+    private var soundToggleTouched = false
+
     init {
         analytics.track(AnalyticsEvent.LogStarted(AnalyticsEvent.LogEntry.FAB))
+        viewModelScope.launch {
+            val stored = preferences.playMarkerSounds.first()
+            if (!soundToggleTouched) setState { copy(playSoundsOnTap = stored) }
+        }
         viewModelScope.launch { loadSessionData() }
         locate { locateAtOpen() }
     }
@@ -86,12 +93,31 @@ class LogFartViewModel(
             LogFartAction.ConfirmPin -> onConfirmPin()
             LogFartAction.CancelPicker -> setState { copy(picker = null) }
             is LogFartAction.VisibilitySelected -> onVisibilitySelected(action.visibility)
-            is LogFartAction.FieldEdit -> if (state.value.isEditable) setState { reduce(action) }
+            is LogFartAction.FieldEdit -> onFieldEdit(action)
+            is LogFartAction.PlaySoundsOnTapChanged -> onPlaySoundsOnTap(action.enabled)
             LogFartAction.VoiceRowTapped -> sendEvent(LogFartEvent.ShowVoiceInfo)
             LogFartAction.Submit -> onSubmit()
             LogFartAction.Close -> onClose()
             is LogFartAction.LeaveChoice -> onLeaveChoice(action)
         }
+    }
+
+    /**
+     * Applies a field edit while editable. A pick of a usable sound previews it (STORY-01-05-04), re-taps of the selected
+     * chip included: the preview follows the tap, not a state change. "No sound" and locked chips stay silent.
+     */
+    private fun onFieldEdit(edit: LogFartAction.FieldEdit) {
+        if (!state.value.isEditable) return
+        setState { reduce(edit) }
+        val soundId = (edit as? LogFartAction.SoundSelected)?.id ?: return
+        if (state.value.sounds.isUsable(soundId)) sendEvent(LogFartEvent.PlaySound(soundId))
+    }
+
+    /** A device preference, not form data: it applies while uploading and a failed save keeps it for the session. */
+    private fun onPlaySoundsOnTap(enabled: Boolean) {
+        soundToggleTouched = true
+        setState { copy(playSoundsOnTap = enabled) }
+        viewModelScope.launch { preferences.setPlayMarkerSounds(enabled) }
     }
 
     private suspend fun loadSessionData() {

@@ -69,6 +69,14 @@ class MapFartDtoTest {
     }
 
     @Test
+    fun theSoundIdMapsAndABlankOrMissingOneIsNull() {
+        assertEquals("sound_free_thunder", decode("""{"sound_id": "sound_free_thunder"}""").toDomain("f").soundId)
+        assertNull(decode("""{"sound_id": "  "}""").toDomain("f").soundId)
+        assertNull(decode("""{"sound_id": null}""").toDomain("f").soundId)
+        assertNull(decode("{}").toDomain("f").soundId)
+    }
+
+    @Test
     fun aBlankOrMissingDescriptionIsNull() {
         assertNull(decode("""{"description_text": "   "}""").toDomain("f").description)
         assertNull(decode("{}").toDomain("f").description)

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +30,7 @@ import com.ahmetbozkan.fartmap.resources.map_detail_block
 import com.ahmetbozkan.fartmap.resources.map_detail_delete
 import com.ahmetbozkan.fartmap.resources.map_detail_intensity
 import com.ahmetbozkan.fartmap.resources.map_detail_no_words
+import com.ahmetbozkan.fartmap.resources.map_detail_play_sound
 import com.ahmetbozkan.fartmap.resources.map_detail_report
 import com.ahmetbozkan.fartmap.resources.map_detail_title
 import com.ahmetbozkan.fartmap.resources.map_detail_title_own
@@ -54,6 +56,7 @@ fun FartDetailSheet(
     onReaction: (ReactionType) -> Unit = {},
     onReport: () -> Unit = {},
     onBlock: () -> Unit = {},
+    onPlaySound: () -> Unit = {},
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier) {
         Column(
@@ -86,6 +89,7 @@ fun FartDetailSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (content.hasSound) PlaySoundButton(onClick = onPlaySound)
             ReactionBar(own = own, breakdown = reactionBreakdown, onToggle = onReaction)
             if (content.isOwn) {
                 Text(
@@ -103,6 +107,14 @@ fun FartDetailSheet(
                 SafetyActions(onReport = onReport, onBlock = onBlock)
             }
         }
+    }
+}
+
+/** Plays the fart's sound again (STORY-01-05-04); shown only when the app has the clip. */
+@Composable
+private fun PlaySoundButton(onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, modifier = Modifier.heightIn(min = Spacing.minTouchTarget)) {
+        Text(stringResource(Res.string.map_detail_play_sound))
     }
 }
 
@@ -145,6 +157,7 @@ private fun FartDetailSheetOtherPreview() = FartMapTheme {
             ageUnderHour = false,
             isOwn = false,
             visibility = VisibilityMode.PUBLIC,
+            hasSound = true,
         ),
     )
 }
@@ -202,5 +215,6 @@ private fun FartDetailSheetPreviewContent(content: FartDetailContent) {
             text = content.description ?: stringResource(Res.string.map_detail_no_words),
             style = MaterialTheme.typography.bodyLarge,
         )
+        if (content.hasSound) PlaySoundButton(onClick = {})
     }
 }

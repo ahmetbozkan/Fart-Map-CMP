@@ -31,6 +31,15 @@ interface PreferencesRepository {
      */
     suspend fun consumeAccountLinkNudge(): Boolean
 
+    /**
+     * "Play sounds on tap" (`play_marker_sounds_enabled`, device-scoped, survives sign-out): whether a marker tap plays
+     * the fart's sound. True when never set; a storage error is logged and reads as true (the documented default).
+     */
+    val playMarkerSounds: Flow<Boolean>
+
+    /** A failed write is logged by the repository; callers keep the choice for the session. */
+    suspend fun setPlayMarkerSounds(enabled: Boolean): AppResult<Unit>
+
     /** Removes everything tied to the signed-in user (sign-out, account switch). */
     suspend fun clearUserScoped(): AppResult<Unit>
 

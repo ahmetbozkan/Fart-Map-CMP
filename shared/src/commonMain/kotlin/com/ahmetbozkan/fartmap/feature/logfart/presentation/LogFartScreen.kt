@@ -54,6 +54,7 @@ import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.platform.MapHost
+import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.StaticMapHost
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.ic_close
@@ -106,10 +107,12 @@ fun LogFartEntry(
     modifier: Modifier = Modifier,
     viewModel: LogFartViewModel = koinViewModel { parametersOf(startCamera) },
     mapHost: MapHost = koinInject(),
+    soundPlayer: SoundPlayer = koinInject(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnFinish by rememberUpdatedState(onFinish)
     val currentOnClose by rememberUpdatedState(onClose)
+    val currentSoundPlayer by rememberUpdatedState(soundPlayer)
     var showVoiceInfo by rememberSaveable { mutableStateOf(false) }
     var showLeaveDialog by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(viewModel) {
@@ -119,6 +122,7 @@ fun LogFartEntry(
                 LogFartEvent.Closed -> currentOnClose()
                 LogFartEvent.ShowVoiceInfo -> showVoiceInfo = true
                 LogFartEvent.ConfirmLeave -> showLeaveDialog = true
+                is LogFartEvent.PlaySound -> currentSoundPlayer.play(event.soundId)
             }
         }
     }

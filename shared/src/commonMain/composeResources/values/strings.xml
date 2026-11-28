@@ -91,6 +91,7 @@
     <string name="map_detail_intensity">Intensity %1$d%%</string>
     <string name="map_detail_no_words">No words. Just vibes.</string>
     <string name="map_detail_area">Approximate area. The blur is on purpose.</string>
+    <string name="map_detail_play_sound">Hear it rip</string>
     <string name="map_detail_delete">Delete</string>
     <string name="map_detail_report">Report</string>
     <string name="map_detail_block">Block</string>
@@ -172,6 +173,7 @@
     <string name="log_description_counter">%1$d/%2$d</string>
     <string name="log_sound_title">Soundtrack</string>
     <string name="log_sound_none">No sound</string>
+    <string name="log_sound_play_on_tap">Play sounds on tap</string>
     <string name="log_voice_title">Voice note</string>
     <string name="log_voice_locked">Premium — coming later</string>
     <string name="log_voice_sheet_title">Voice notes are still warming up</string>

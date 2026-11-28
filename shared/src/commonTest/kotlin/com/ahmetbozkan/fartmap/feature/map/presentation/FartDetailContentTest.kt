@@ -36,6 +36,13 @@ class FartDetailContentTest {
     }
 
     @Test
+    fun thePlayControlShowsOnlyForABundledSound() {
+        assertTrue(fart().copy(soundId = "sound_free_squeak").toDetailContent("me", now).hasSound)
+        assertFalse(fart().copy(soundId = "sound_paid_tuba").toDetailContent("me", now).hasSound)
+        assertFalse(fart().copy(soundId = null).toDetailContent("me", now).hasSound)
+    }
+
+    @Test
     fun otherPeoplesRecentFartsNeverShowFinerThanAnHour() {
         val recent = fart(author = "other", ageMs = 12 * MINUTE_MS).toDetailContent("me", now)
 

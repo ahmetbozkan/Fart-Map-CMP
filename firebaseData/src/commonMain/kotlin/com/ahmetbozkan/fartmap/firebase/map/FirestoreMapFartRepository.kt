@@ -42,6 +42,7 @@ internal data class MapFartDto(
     @SerialName("intensity_value") val intensityValue: Double = 0.0,
     @SerialName("reaction_count") val reactionCount: Int = 0,
     @SerialName("reaction_breakdown") val reactionBreakdown: Map<String, Int> = emptyMap(),
+    @SerialName("sound_id") val soundId: String? = null,
 )
 
 /** One cell listener's latest snapshot; [isTruncated] when it returned as many docs as its limit. */
@@ -67,6 +68,7 @@ internal fun MapFartDto.toDomain(id: String, isPending: Boolean = false) = MapFa
         val type = ReactionType.fromWire(key) ?: return@mapNotNull null
         type to count.coerceAtLeast(0)
     }.toMap(),
+    soundId = soundId?.takeIf { it.isNotBlank() },
 )
 
 /**

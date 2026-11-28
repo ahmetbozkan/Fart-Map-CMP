@@ -44,6 +44,8 @@ data class LogFartState(
     val restoredDraft: Boolean = false,
     val pendingAvatarId: String? = null,
     val pendingSoundId: String? = null,
+    /** "Play sounds on tap" (STORY-01-05-04): a device preference shown on the sound card, not part of the draft. */
+    val playSoundsOnTap: Boolean = true,
 ) {
     val canSubmit: Boolean
         get() = location is LocationStep.Resolved && visibility != null &&
@@ -126,6 +128,9 @@ sealed interface LogFartAction {
 
     data class DescriptionChanged(val text: String) : FieldEdit
 
+    /** The "Play sounds on tap" switch; works while uploading and never marks the form dirty. */
+    data class PlaySoundsOnTapChanged(val enabled: Boolean) : LogFartAction
+
     /** The locked voice row (CREATE-03.2 rule 2). */
     data object VoiceRowTapped : LogFartAction
 
@@ -156,4 +161,7 @@ sealed interface LogFartEvent {
 
     /** Back on a dirty form: ask "keep the draft or discard it?". */
     data object ConfirmLeave : LogFartEvent
+
+    /** Preview a picked sound (STORY-01-05-04); the route hands it to `SoundPlayer`. */
+    data class PlaySound(val soundId: String) : LogFartEvent
 }

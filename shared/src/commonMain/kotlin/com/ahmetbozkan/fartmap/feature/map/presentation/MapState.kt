@@ -95,6 +95,9 @@ sealed interface MapAction {
     /** The detail sheet was closed (drag, back or scrim); clears the selection only. */
     data object DetailDismissed : MapAction
 
+    /** "Play sound" in the detail sheet: plays the open fart's sound, even with "Play sounds on tap" off. */
+    data object PlaySoundTapped : MapAction
+
     /** "Delete" in the detail sheet of the user's own fart: opens the confirmation (STORY-01-05-01). */
     data object RequestDeleteFromDetail : MapAction
 
@@ -120,4 +123,7 @@ sealed interface MapEvent {
 
     /** Delete the user's own fart [fartId] (confirmed in the dialog); the route calls `OwnFartDeleter`. */
     data class DeleteFart(val fartId: String) : MapEvent
+
+    /** Play the bundled sound [soundId] (STORY-01-05-04); the route hands it to `SoundPlayer`. */
+    data class PlaySound(val soundId: String) : MapEvent
 }

@@ -44,6 +44,7 @@ import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.platform.MapHost
+import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.StaticMapHost
 import com.ahmetbozkan.fartmap.feature.map.domain.MapFart
 import com.ahmetbozkan.fartmap.resources.Res
@@ -107,10 +108,12 @@ fun MapRoute(
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
     safetyViewModel: FartSafetyViewModel = koinViewModel(),
+    soundPlayer: SoundPlayer = koinInject(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val safety by safetyViewModel.state.collectAsStateWithLifecycle()
     val currentDeleter by rememberUpdatedState(deleter)
+    val currentSoundPlayer by rememberUpdatedState(soundPlayer)
     val currentOnOpenLogFart by rememberUpdatedState(onOpenLogFart)
     val currentOnLoggedConsume by rememberUpdatedState(onLoggedConsume)
     // NavHost composes only the current tab, so this runs each time the Map tab is shown (map_viewed).
@@ -125,6 +128,7 @@ fun MapRoute(
                 is MapEvent.OpenLogFart -> currentOnOpenLogFart(event.camera)
                 // Never awaited; a rejection arrives through the shell's snackbar (OwnFartDeleter).
                 is MapEvent.DeleteFart -> currentDeleter.delete(event.fartId)
+                is MapEvent.PlaySound -> currentSoundPlayer.play(event.soundId)
             }
         }
     }
@@ -247,6 +251,7 @@ private fun OpenFartSheet(
         onReaction = { reactions.onAction(ReactionsAction.Toggle(it)) },
         onReport = { onSafetyAction(FartSafetyAction.OpenReport(fart.id, fart.authorUid)) },
         onBlock = { onSafetyAction(FartSafetyAction.OpenBlock(fart.id, fart.authorUid)) },
+        onPlaySound = { onAction(MapAction.PlaySoundTapped) },
     )
     if (safety.fartId != fart.id) return
     when (safety.step) {
