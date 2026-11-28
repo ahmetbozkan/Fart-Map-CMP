@@ -92,19 +92,22 @@ sealed interface MapAction {
 
     data object OpenLocationSettings : MapAction
 
-    /** The detail sheet was closed (drag, back or scrim); clears the selection only. */
-    data object DetailDismissed : MapAction
+    /** An action from the open fart's detail sheet or its delete dialog. */
+    sealed interface SheetAction : MapAction
 
-    /** "Play sound" in the detail sheet: plays the open fart's sound, even with "Play sounds on tap" off. */
-    data object PlaySoundTapped : MapAction
+    /** The detail sheet was closed (drag, back or scrim); clears the selection only. */
+    data object DetailDismissed : SheetAction
+
+    /** "Hear it rip" in the detail sheet: plays the open fart's sound, even with "Play sounds on tap" off. */
+    data object PlaySoundTapped : SheetAction
 
     /** "Delete" in the detail sheet of the user's own fart: opens the confirmation (STORY-01-05-01). */
-    data object RequestDeleteFromDetail : MapAction
+    data object RequestDeleteFromDetail : SheetAction
 
     /** "Delete" confirmed in the own-marker dialog (STORY-01-04-05). */
-    data object ConfirmDelete : MapAction
+    data object ConfirmDelete : SheetAction
 
-    data object DismissDelete : MapAction
+    data object DismissDelete : SheetAction
 
     /** The "Log a fart" FAB. */
     data object LogFartTapped : MapAction

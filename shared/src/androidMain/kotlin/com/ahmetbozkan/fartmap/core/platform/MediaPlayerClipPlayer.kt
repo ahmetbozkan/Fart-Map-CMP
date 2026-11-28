@@ -67,8 +67,9 @@ internal class MediaPlayerClipPlayer(private val logger: Logger) : AudioClipPlay
 private class InMemoryDataSource(private val data: ByteArray) : MediaDataSource() {
     override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
         if (position >= data.size) return END_OF_STREAM
-        val count = min(size, data.size - position.toInt())
-        data.copyInto(buffer, destinationOffset = offset, startIndex = position.toInt(), endIndex = position.toInt() + count)
+        val start = position.toInt()
+        val count = min(size, data.size - start)
+        data.copyInto(buffer, offset, start, start + count)
         return count
     }
 

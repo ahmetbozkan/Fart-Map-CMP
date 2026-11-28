@@ -120,6 +120,12 @@ class MapViewModel(
             }
             MapAction.LogFartTapped -> sendEvent(MapEvent.OpenLogFart(state.value.camera))
             is MapAction.FocusLogged -> onFocusLogged(action.logged)
+            is MapAction.SheetAction -> onSheetAction(action)
+        }
+    }
+
+    private fun onSheetAction(action: MapAction.SheetAction) {
+        when (action) {
             MapAction.ConfirmDelete -> onConfirmDelete()
             MapAction.DismissDelete, MapAction.DetailDismissed -> onDismissed(action)
             MapAction.RequestDeleteFromDetail -> onRequestDeleteFromDetail()

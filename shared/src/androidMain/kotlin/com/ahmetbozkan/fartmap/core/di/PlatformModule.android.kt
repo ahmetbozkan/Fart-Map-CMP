@@ -3,9 +3,9 @@ package com.ahmetbozkan.fartmap.core.di
 import android.app.Application
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStorePreferencesRepository
 import com.ahmetbozkan.fartmap.core.platform.AndroidGoogleIdTokenProvider
-import com.ahmetbozkan.fartmap.core.platform.AudioClipPlayer
 import com.ahmetbozkan.fartmap.core.platform.AndroidLocationProvider
 import com.ahmetbozkan.fartmap.core.platform.AndroidNetworkStatus
+import com.ahmetbozkan.fartmap.core.platform.AudioClipPlayer
 import com.ahmetbozkan.fartmap.core.platform.CurrentActivityTracker
 import com.ahmetbozkan.fartmap.core.platform.GoogleIdTokenProvider
 import com.ahmetbozkan.fartmap.core.platform.GoogleMapsMapHost
