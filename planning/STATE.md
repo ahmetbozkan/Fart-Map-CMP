@@ -27,11 +27,12 @@
 - EPIC-01-05 (reactions, detail sheet, safety, sound) split into -01..-04 (ROADMAP). STORY-01-05-01 Done (PR #34): marker tap opens the fart detail sheet. STORY-01-05-02 Done (PR #35): five reactions, one per user, toggle and replace; `onReactionWritten` keeps the parent counts.
 - STORY-01-05-03 Done (PR #38): Report (seven reasons, `moderation_reports`) and Block (the blocker's map drops the blocked user's farts) on others' farts; `onReportCreated` hides a fart at 3 distinct reporters; reports reviewed in the console (`OwnerTodo.md` A). Owner chose blocker-side hiding only for Phase 1 (issue #37 "A"), so -05 is closed.
 - STORY-01-05-04 Done: the fart's sound plays on marker tap, "Hear it rip" in the sheet, Log Fart chips preview, "Play sounds on tap" (`play_marker_sounds_enabled`, device-scoped). `core/platform/SoundPlayer` (common, latest request wins) over `AudioClipPlayer` (`MediaPlayer` / `AVAudioPlayer` ambient). Three generated placeholder sounds are bundled (`OwnerTodo.md` F to replace). **EPIC-01-05 complete**; test plan `planning/testing/EPIC-01-05.md`.
+- EPIC-01-06 (cosmetics monetization) split into -01..-06 (ROADMAP). STORY-01-06-01 Done: launch catalog `backend/catalog/launch-catalog.json` (8 paid avatars, 9 paid sounds with bundled placeholder clips, 2 packs in the new `cosmetic_packs`), product id = item/pack id, `seed:catalog` validates both files and seeds prod only with `--confirm-prod` (after -03). -03/-04 wait for `OwnerTodo.md` F.
 
 ## Next
 1. Owner: run the EPIC-01-05 test plan (`planning/testing/EPIC-01-05.md`, Android + iOS, sound on) and file failures as `bug` issues.
 2. Owner: run the EPIC-01-04, -03 and -02 test plans (`planning/testing/`) if not done yet; seed the dev catalog and dev test farts first (`OwnerTodo.md` A, D).
-3. EPIC-01-06 (cosmetics monetization) is next; it needs the owner's console work in `OwnerTodo.md` F (RevenueCat, AdMob, store products) and launch prices. Owner: decide ADR-0026 (location precision). Owner: `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence (autopilot can't edit `.claude/`).
+3. STORY-01-06-02 (Wardrobe shop + unlock sheet shell) is next and needs no console. Owner: re-seed the dev catalog (`OwnerTodo.md` A); review `launch-catalog.json` ids before creating store products, then the F console work (RevenueCat, AdMob, store products) and launch prices, which unblock -03/-04. Owner: decide ADR-0026 (location precision). Owner: `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence (autopilot can't edit `.claude/`).
 4. On the Mac: commit the `Package.resolved` Xcode updates (GoogleSignIn + FirebaseFunctions pins).
 
 ## Pending owner decisions

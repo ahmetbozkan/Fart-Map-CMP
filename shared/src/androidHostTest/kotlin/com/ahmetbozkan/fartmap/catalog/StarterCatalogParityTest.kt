@@ -4,13 +4,9 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.StarterCosmetics
 import com.ahmetbozkan.fartmap.core.domain.profile.StarterAvatars
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.int
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -20,20 +16,9 @@ import kotlin.test.assertEquals
  */
 class StarterCatalogParityTest {
 
-    private fun catalogFile(): File {
-        var dir: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile
-        while (dir != null) {
-            val candidate = File(dir, "backend/catalog/starter-catalog.json")
-            if (candidate.isFile) return candidate
-            dir = dir.parentFile
-        }
-        error("backend/catalog/starter-catalog.json not found above ${System.getProperty("user.dir")}")
-    }
-
     @Test
     fun starterAvatarsMatchTheFreeActiveAvatarsOfTheCatalog() {
-        val items = Json.parseToJsonElement(catalogFile().readText()).jsonObject.getValue("items").jsonArray
-        val freeAvatars = items.map { it.jsonObject }
+        val freeAvatars = CatalogFiles.items(CatalogFiles.STARTER)
             .filter { item ->
                 item.getValue("type").jsonPrimitive.content == "AVATAR" &&
                     item.getValue("is_free").jsonPrimitive.boolean &&
@@ -47,8 +32,7 @@ class StarterCatalogParityTest {
     /** The Log Fart pickers' offline fallback (STORY-01-04-03) must be exactly the seeded free items. */
     @Test
     fun starterCosmeticsMatchTheFreeActiveItemsOfTheCatalog() {
-        val items = Json.parseToJsonElement(catalogFile().readText()).jsonObject.getValue("items").jsonArray
-        val seeded = items.map { it.jsonObject }
+        val seeded = CatalogFiles.items(CatalogFiles.STARTER)
             .filter { it.getValue("is_free").jsonPrimitive.boolean && it.getValue("is_active").jsonPrimitive.boolean }
             .map { item ->
                 CosmeticItem(

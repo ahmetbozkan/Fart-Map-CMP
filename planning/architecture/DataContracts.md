@@ -293,6 +293,7 @@ Restricted moderation collection. The document id is `{reporter_user_id}_{target
 | `item_id` | String | Yes | Must equal path |
 | `type` | String enum | Yes | AVATAR / SOUND |
 | `name` | String | Yes | Humor copy |
+| `description` | String? | No | One-line humor copy for the unlock sheet and the Wardrobe; every paid item has one |
 | `asset_ref` | String | Yes | Bundled asset id or Storage path |
 | `is_free` | Boolean | Yes | Free-tier guarantee |
 | `store_product_id_android` | String? | No | Play product id |
@@ -304,11 +305,27 @@ Restricted moderation collection. The document id is `{reporter_user_id}_{target
 
 Readable by all authenticated users; writable by backend/admin only.
 
-**Free starter items:**
-- They are defined once, in `backend/catalog/starter-catalog.json`.
-- Seed them into dev or an emulator with `npm run seed:catalog -- --project <id>` in `backend/functions`. This uses Admin SDK + ADC, and the script only accepts `fart-map-dev` or `demo-*` emulator projects and free items.
-- The app's starter avatar list must match the file; `StarterCatalogParityTest` checks this.
-- The prod catalog ships with EPIC-01-06.
+**Catalog files (the single source):**
+- Free starter items: `backend/catalog/starter-catalog.json` (free items only). The app's starter list must match it; `StarterCatalogParityTest` checks this.
+- Paid launch items and packs (§3.13a): `backend/catalog/launch-catalog.json` (paid items only, each with a `description` and both store product ids). For items and packs alike, the store product id equals the item or pack id on both stores; ids are permanent once the store products exist. Prices live in RevenueCat Offerings, never in the repo (ADR-0024).
+- Every SOUND's `asset_ref` equals its id and has a bundled clip (`BundledSoundsParityTest`).
+- `npm run seed:catalog -- --project <id>` in `backend/functions` upserts both files (Admin SDK + ADC). It accepts `fart-map-dev`, `demo-*` emulator projects, and prod only with `--confirm-prod`. It never deletes: retire an item or pack with `is_active: false`.
+
+## 3.13a `cosmetic_packs/{packId}` (catalog, backend-managed)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `pack_id` | String | Yes | Must equal path; `pack_*` |
+| `name` | String | Yes | Humor copy |
+| `description` | String | Yes | One-line humor copy |
+| `item_ids` | Array<String> | Yes | ≥ 2 distinct active paid `cosmetic_items` ids; avatars and sounds may mix |
+| `store_product_id_android` | String | Yes | Play product id (= `pack_id`) |
+| `store_product_id_ios` | String | Yes | App Store product id (= `pack_id`) |
+| `sort_order` | Int | Yes | |
+| `is_active` | Boolean | Yes | |
+| `updated_at` | Timestamp | Yes | |
+
+A pack is a store product that grants several items; a fart never references a pack. Readable by all authenticated users; writable by backend/admin only. The purchase webhook grants each listed item in `user_entitlements` (EPIC-01-06).
 
 ## 3.14 `user_entitlements/{userId}` (backend-written, ADR-0016)
 
@@ -410,7 +427,7 @@ This section defines required behavior; exact rule code lives in implementation.
 ### 5.7 Entitlements, unlocks and catalog
 
 - `user_entitlements` and `rewarded_unlocks` are written by Cloud Functions only; the owner may read their own documents.
-- `cosmetic_items` is readable by authenticated users and written by backend/admin only.
+- `cosmetic_items` and `cosmetic_packs` are readable by authenticated users and written by backend/admin only.
 - Fart writes that use non-free items are validated by rules (entitlement read) and finalized by the write trigger (token consumption).
 
 ### 5.8 Private location
