@@ -9,6 +9,7 @@ import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { logError, logInfo } from "../lib/log";
 import { fartSeedDocs, parseCenter, parseCount } from "./fartSeed";
+import { loadLaunchCatalog } from "./launchCatalog";
 import { assertEmulatorForDemo, assertSeedTarget, loadStarterCatalog } from "./starterCatalog";
 
 function arg(argv: string[], name: string): string | undefined {
@@ -20,7 +21,9 @@ async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const projectId = assertSeedTarget(arg(argv, "--project"), "seed:farts");
   assertEmulatorForDemo(projectId);
-  const catalog = loadStarterCatalog();
+  // The whole catalog, paid items included (STORY-01-06-01): the Admin SDK skips the entitlement rule, so the map
+  // shows paid avatars and sounds for manual checks. Dev and emulator only.
+  const catalog = [...loadStarterCatalog(), ...loadLaunchCatalog().items];
   const docs = fartSeedDocs(
     {
       count: parseCount(arg(argv, "--count")),

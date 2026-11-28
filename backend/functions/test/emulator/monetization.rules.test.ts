@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import { ALICE, BOB, FREE_AVATAR, catalog, createEnv, seed, signedOut, user } from "./helpers";
 
 let env: RulesTestEnvironment;
+const PACK = "pack_test";
 
 beforeAll(async () => {
   env = await createEnv();
@@ -16,6 +17,23 @@ beforeEach(async () => {
     ...catalog,
     [`user_entitlements/${ALICE}`]: { user_id: ALICE, items: {}, premium_active: false },
     [`rewarded_unlocks/${ALICE}/tokens/t1`]: { token_id: "t1", item_id: "avatar-paid" },
+    [`cosmetic_packs/${PACK}`]: { pack_id: PACK, name: "Pack", item_ids: ["avatar-paid"], is_active: true },
+  });
+});
+
+describe("packs (STORY-01-06-01)", () => {
+  it("are readable when signed in (get and list), not signed out", async () => {
+    await assertSucceeds(user(env, BOB).doc(`cosmetic_packs/${PACK}`).get());
+    await assertSucceeds(user(env, BOB).collection("cosmetic_packs").get());
+    await assertFails(signedOut(env).doc(`cosmetic_packs/${PACK}`).get());
+    await assertFails(signedOut(env).collection("cosmetic_packs").get());
+  });
+
+  it("are never client-written", async () => {
+    const db = user(env, ALICE);
+    await assertFails(db.doc("cosmetic_packs/pack_new").set({ pack_id: "pack_new", item_ids: ["avatar-paid"] }));
+    await assertFails(db.doc(`cosmetic_packs/${PACK}`).update({ item_ids: [] }));
+    await assertFails(db.doc(`cosmetic_packs/${PACK}`).delete());
   });
 });
 

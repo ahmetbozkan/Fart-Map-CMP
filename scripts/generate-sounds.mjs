@@ -1,6 +1,7 @@
-// Generates the three free starter fart sounds (STORY-01-05-04) as small mono 16-bit WAV files.
-// Procedural and seeded, so the output is reproducible and has no licensing question. They are placeholders until
-// produced clips replace them (planning/OwnerTodo.md). Run: bash scripts/generate-starter-sounds.sh
+// Generates the bundled fart sounds as small mono 16-bit WAV files: the three free starter sounds (STORY-01-05-04)
+// and the nine paid launch sounds (STORY-01-06-01, backend/catalog/launch-catalog.json). Procedural and seeded per
+// clip, so the output is reproducible (adding a clip never changes the others) and has no licensing question. They
+// are placeholders until produced clips replace them (planning/OwnerTodo.md F). Run: bash scripts/generate-sounds.sh
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +19,25 @@ const CLIPS = {
     flutter: 0, gaps: [] },
   sound_free_thunder: { seed: 37, seconds: 1.6, from: 58, to: 44, wobble: 0.2, noise: 0.32, lowpass: 900,
     flutter: 9, gaps: [[0.31, 0.36], [0.62, 0.66]] },
+  // Paid launch sounds.
+  sound_trumpet_solo: { seed: 41, seconds: 1.1, from: 260, to: 330, wobble: 0.05, noise: 0.06, lowpass: 3600,
+    flutter: 6, gaps: [] },
+  sound_motorboat: { seed: 43, seconds: 1.5, from: 70, to: 62, wobble: 0.08, noise: 0.2, lowpass: 1200,
+    flutter: 22, gaps: [] },
+  sound_sad_balloon: { seed: 47, seconds: 1.7, from: 420, to: 150, wobble: 0.1, noise: 0.08, lowpass: 2800,
+    flutter: 0, gaps: [] },
+  sound_startled_duck: { seed: 53, seconds: 0.6, from: 300, to: 220, wobble: 0.18, noise: 0.1, lowpass: 3000,
+    flutter: 0, gaps: [[0.28, 0.38], [0.6, 0.68]] },
+  sound_drumroll: { seed: 59, seconds: 1.6, from: 85, to: 120, wobble: 0.12, noise: 0.25, lowpass: 1400,
+    flutter: 14, gaps: [[0.82, 0.88]] },
+  sound_bathtub_bubbles: { seed: 61, seconds: 1.3, from: 140, to: 190, wobble: 0.3, noise: 0.15, lowpass: 1800,
+    flutter: 0, gaps: [[0.18, 0.24], [0.4, 0.47], [0.63, 0.7]] },
+  sound_squeaky_chair: { seed: 67, seconds: 0.8, from: 620, to: 480, wobble: 0.08, noise: 0.04, lowpass: 4200,
+    flutter: 3, gaps: [] },
+  sound_foghorn: { seed: 71, seconds: 1.8, from: 52, to: 48, wobble: 0.04, noise: 0.12, lowpass: 700,
+    flutter: 0, gaps: [] },
+  sound_rapid_fire: { seed: 73, seconds: 1.2, from: 110, to: 95, wobble: 0.1, noise: 0.2, lowpass: 1600,
+    flutter: 0, gaps: [[0.12, 0.2], [0.3, 0.38], [0.48, 0.56], [0.66, 0.74]] },
 };
 
 function mulberry32(seed) {

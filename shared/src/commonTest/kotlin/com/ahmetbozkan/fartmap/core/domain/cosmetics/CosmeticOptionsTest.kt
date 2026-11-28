@@ -111,6 +111,29 @@ class CosmeticOptionsTest {
         assertEquals(starterSoundIds, cosmeticOptions(catalog, emptySet(), CosmeticType.SOUND).map { it.id })
     }
 
+    /** STORY-01-06-01 acceptance 5: the launch catalog's paid items list locked after the free starter items. */
+    @Test
+    fun launchCatalogPaidItemsAreListedLockedAfterTheFreeOnes() {
+        val catalog = StarterCosmetics.items + listOf(
+            avatar("avatar_gas_monarch", free = false, sort = 110),
+            avatar("avatar_silent_ninja", free = false, sort = 120),
+            sound("sound_trumpet_solo", free = false, sort = 110),
+        )
+
+        val avatars = cosmeticOptions(catalog, emptySet(), CosmeticType.AVATAR)
+        val sounds = cosmeticOptions(catalog, emptySet(), CosmeticType.SOUND)
+
+        assertEquals(starterAvatarIds + listOf("avatar_gas_monarch", "avatar_silent_ninja"), avatars.map { it.id })
+        assertEquals(starterSoundIds + "sound_trumpet_solo", sounds.map { it.id })
+        assertTrue(avatars.filter { it.id in starterAvatarIds }.none { it.isLocked })
+        assertTrue(avatars.filterNot { it.id in starterAvatarIds }.all { it.isLocked && !it.isFree })
+        assertTrue(sounds.single { it.id == "sound_trumpet_solo" }.isLocked)
+
+        val owningOne = cosmeticOptions(catalog, setOf("avatar_silent_ninja"), CosmeticType.AVATAR)
+        assertFalse(owningOne.single { it.id == "avatar_silent_ninja" }.isLocked)
+        assertTrue(owningOne.single { it.id == "avatar_gas_monarch" }.isLocked)
+    }
+
     @Test
     fun anUnknownWireTypeIsNotGuessed() {
         assertEquals(CosmeticType.SOUND, CosmeticType.fromWire("SOUND"))
