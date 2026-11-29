@@ -9,8 +9,14 @@ import kotlin.random.Random
 /** What the client sets when it creates `users/{uid}` (DataContracts.md §3.1, ADR-0025); counters are server-side. */
 data class NewProfile(val displayName: String, val avatarId: String)
 
-/** What anyone signed in may read of someone's `users/{uid}` (DataContracts.md §3.1); the avatar joins with -05. */
-data class PublicProfile(val displayName: String)
+/**
+ * What anyone signed in may read of someone's `users/{uid}` (DataContracts.md §3.1). [avatarId] is null when the doc
+ * has none (never guessed).
+ */
+data class PublicProfile(val displayName: String, val avatarId: String? = null)
+
+/** The write op of an avatar change, shared by the repository and the shell that surfaces its rejection. */
+const val AVATAR_WRITE_OP = "profile.avatar"
 
 /** The public profile doc `users/{uid}` (implemented in `firebaseData`). */
 interface ProfileRepository {
@@ -28,6 +34,13 @@ interface ProfileRepository {
 
     /** Creates the doc once, fire-and-forget through AppWriteScope; a rejection surfaces via PendingWriteMonitor. */
     fun createProfile(uid: String, profile: NewProfile): AppResult<Unit>
+
+    /**
+     * Sets the owner's `avatar_id`, fire-and-forget through AppWriteScope (op [AVATAR_WRITE_OP]); works offline. The
+     * rules accept only a free, active avatar or an owned one; a rejection surfaces via PendingWriteMonitor and the
+     * cache rolls back. A blank uid or id is a `ValidationFailed` and writes nothing.
+     */
+    fun updateAvatar(uid: String, avatarId: String): AppResult<Unit>
 }
 
 /**

@@ -51,7 +51,7 @@ Collection names are canonical for planning; implementation may add namespace pr
 | `created_at` | Timestamp | Yes | Server timestamp |
 | `updated_at` | Timestamp | Yes | Server timestamp |
 
-Readable by any signed-in user. The owner creates it and edits only `display_name`, `avatar_id`, `bio`, `signature_style_id`, `is_following_list_public`.
+Readable by any signed-in user. The owner creates it and edits only `display_name`, `avatar_id`, `bio`, `signature_style_id`, `is_following_list_public`. In Phase 1 the app edits only `avatar_id` (Profile → Edit avatar, STORY-01-07-05); the rules re-check a changed avatar like a fart's (free and active, or owned).
 
 **Creation (STORY-01-02-02):** the app creates the doc once the session is Active and the server confirms the doc is missing. It writes:
 - a generated display name, `<Adjective> <Noun> <10–99>`;

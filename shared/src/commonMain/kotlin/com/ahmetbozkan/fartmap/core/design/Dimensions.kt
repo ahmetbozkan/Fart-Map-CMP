@@ -32,6 +32,12 @@ object Spacing {
     val mapThumbnailHeight: Dp = 160.dp
 }
 
+/** Avatar sizes (DesignSpecification.md §9.8). */
+@Immutable
+object AvatarSize {
+    val profileHeader: Dp = 64.dp
+}
+
 /** Elevation levels (DesignSpecification.md §7). */
 @Immutable
 object Elevation {

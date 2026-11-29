@@ -1,15 +1,26 @@
 package com.ahmetbozkan.fartmap.feature.profile
 
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
+import com.ahmetbozkan.fartmap.core.domain.profile.PublicProfile
+import com.ahmetbozkan.fartmap.core.domain.profile.UserStats
+import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.ANONYMOUS
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.LINKED
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
+import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeProfileRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeUserStatsRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileAction
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileEvent
+import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileHeaderState
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -25,16 +36,36 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest {
     private val guest = SessionState.Active("u1", ANONYMOUS, AgeBand.ADULT)
     private val sessions = InMemorySessionRepository(guest)
+    private val profiles = FakeProfileRepository()
+    private val stats = FakeUserStatsRepository()
+
+    private val bean = CosmeticItem("avatar_free_bean", CosmeticType.AVATAR, "Bean Bandit", true, true, 10)
+    private val cloud = CosmeticItem("avatar_free_cloud", CosmeticType.AVATAR, "Cloud Nine", true, true, 20)
+    private val king = CosmeticItem("avatar_king", CosmeticType.AVATAR, "The Gas King", false, true, 30)
+    private val crown = CosmeticItem("avatar_crown", CosmeticType.AVATAR, "Crown Jewel", false, true, 40)
+    private val retired = CosmeticItem("avatar_old", CosmeticType.AVATAR, "Old Timer", true, false, 50)
+    private val sound = CosmeticItem("sound_free_classic", CosmeticType.SOUND, "The Classic", true, true, 10)
+    private val cosmetics = FakeCosmeticRepository(
+        catalog = listOf(bean, cloud, king, crown, retired, sound),
+        owned = setOf("avatar_crown"),
+    )
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel() = ProfileViewModel(sessions, profiles, stats, cosmetics)
+
+    private fun hasProfile(uid: String = "u1", name: String = "Zesty Tuba 12", avatar: String? = "avatar_free_bean") {
+        profiles.publicProfiles.value = profiles.publicProfiles.value + (uid to PublicProfile(name, avatar))
+    }
 
     private fun TestScope.recording(vm: ProfileViewModel): List<ProfileEvent> {
         val events = mutableListOf<ProfileEvent>()
@@ -42,20 +73,253 @@ class ProfileViewModelTest {
         return events
     }
 
+    // ---- Header (acceptance 1) ----
+
     @Test
-    fun onlyAGuestIsOfferedTheLink() = runTest {
-        assertTrue(ProfileViewModel(sessions).state.value.canLink)
+    fun theHeaderShowsNameAvatarAndFartCount() = runTest {
+        hasProfile()
+        val vm = viewModel()
+        stats.emit(UserStatsUpdate.Loaded(UserStats(fartsLogged = 7, reactionsReceived = 2, daysActive = 3)))
+
+        assertEquals(
+            ProfileHeaderState(
+                loaded = true,
+                displayName = "Zesty Tuba 12",
+                avatarId = "avatar_free_bean",
+                avatarName = "Bean Bandit",
+                fartCount = 7,
+            ),
+            vm.state.value.header,
+        )
+        assertTrue(vm.state.value.canEditAvatar)
+    }
+
+    @Test
+    fun theHeaderLoadsUntilTheProfileAndStatsArrive() = runTest {
+        val vm = viewModel()
+
+        assertEquals(ProfileHeaderState(), vm.state.value.header)
+        assertFalse(vm.state.value.canEditAvatar)
+
+        hasProfile()
+        assertTrue(vm.state.value.header.loaded)
+        assertNull(vm.state.value.header.fartCount) // still counting
+    }
+
+    @Test
+    fun aMissingProfileDocIsLoadedWithoutANameAndCanNotEditTheAvatar() = runTest {
+        profiles.publicProfiles.value = mapOf("u1" to null)
+        val vm = viewModel()
+
+        assertTrue(vm.state.value.header.loaded)
+        assertNull(vm.state.value.header.displayName)
+        assertFalse(vm.state.value.canEditAvatar)
+
+        vm.onAction(ProfileAction.EditAvatar)
+        assertFalse(vm.state.value.avatarPickerOpen)
+    }
+
+    @Test
+    fun aNegativeCountShowsZeroAndAStatsFailureKeepsTheDash() = runTest {
+        hasProfile()
+        val vm = viewModel()
+
+        stats.emit(UserStatsUpdate.Loaded(UserStats(fartsLogged = -1, reactionsReceived = 0, daysActive = 0)))
+        assertEquals(0, vm.state.value.header.fartCount)
+
+        assertFalse(vm.state.value.header.fartCountFailed)
+        stats.emit(UserStatsUpdate.Failed)
+        assertNull(vm.state.value.header.fartCount)
+        assertTrue(vm.state.value.header.fartCountFailed)
+        assertEquals("Zesty Tuba 12", vm.state.value.header.displayName) // the rest stays
+    }
+
+    @Test
+    fun theAvatarNameFallsBackToTheStartersAndIsNullWhenUnknown() = runTest {
+        cosmetics.catalog.value = emptyList() // catalog not seeded yet
+        hasProfile(avatar = "avatar_free_cloud")
+        val vm = viewModel()
+        assertEquals("Cloud Nine", vm.state.value.header.avatarName)
+
+        hasProfile(avatar = "avatar_mystery")
+        assertNull(vm.state.value.header.avatarName)
+
+        hasProfile(avatar = null)
+        assertNull(vm.state.value.header.avatarName)
+    }
+
+    @Test
+    fun aNewUidResubscribesAndSignOutClearsTheHeader() = runTest {
+        hasProfile()
+        hasProfile(uid = "u2", name = "Mighty Comet 50")
+        val vm = viewModel()
+        vm.onAction(ProfileAction.EditAvatar)
 
         sessions.set(SessionState.Active("u2", LINKED, AgeBand.ADULT))
-        assertFalse(ProfileViewModel(sessions).state.value.canLink)
+        assertEquals("Mighty Comet 50", vm.state.value.header.displayName)
+        assertEquals(listOf("u1", "u2"), stats.subscriptions)
+        assertEquals(listOf("u1", "u2"), cosmetics.ownedFor)
+
+        sessions.set(SessionState.SignedOut)
+        assertEquals(ProfileHeaderState(), vm.state.value.header)
+        assertFalse(vm.state.value.avatarPickerOpen)
+        assertFalse(vm.state.value.canEditAvatar)
+        assertFalse(vm.state.value.avatarOptionsLoaded)
+        assertEquals(emptyList(), vm.state.value.avatarOptions)
+    }
+
+    // ---- Options (acceptance 2) ----
+
+    @Test
+    fun thePickerOffersFreeAndOwnedAndLocksPaidAndHidesRetired() = runTest {
+        hasProfile()
+        val vm = viewModel()
+        vm.onAction(ProfileAction.EditAvatar)
+
+        assertTrue(vm.state.value.avatarPickerOpen)
+        assertTrue(vm.state.value.avatarOptionsLoaded)
+        assertEquals(
+            listOf(
+                CosmeticOption("avatar_free_bean", "Bean Bandit", isFree = true, isLocked = false),
+                CosmeticOption("avatar_free_cloud", "Cloud Nine", isFree = true, isLocked = false),
+                CosmeticOption("avatar_king", "The Gas King", isFree = false, isLocked = true),
+                CosmeticOption("avatar_crown", "Crown Jewel", isFree = false, isLocked = false),
+            ),
+            vm.state.value.avatarOptions,
+        )
+    }
+
+    @Test
+    fun thePickerWaitsForTheCatalogAndTheOwnedSet() = runTest {
+        cosmetics.owned.value = null
+        hasProfile()
+        val vm = viewModel()
+        vm.onAction(ProfileAction.EditAvatar)
+
+        assertFalse(vm.state.value.avatarOptionsLoaded)
+        vm.onAction(ProfileAction.AvatarTapped("avatar_free_cloud"))
+        assertEquals(emptyList(), profiles.avatarUpdates)
+
+        cosmetics.owned.value = emptySet()
+        assertTrue(vm.state.value.avatarOptionsLoaded)
+    }
+
+    @Test
+    fun withNothingUsableThePickerFallsBackToTheStarters() = runTest {
+        cosmetics.catalog.value = listOf(king)
+        hasProfile()
+        val vm = viewModel()
+
+        assertEquals(listOf("avatar_free_bean", "avatar_free_cloud"), vm.state.value.avatarOptions.map { it.id })
+    }
+
+    // ---- Choosing (acceptance 3) ----
+
+    @Test
+    fun aDifferentUsableAvatarIsWornOnceAndClosesThePicker() = runTest {
+        hasProfile()
+        val vm = viewModel()
+        vm.onAction(ProfileAction.EditAvatar)
+
+        vm.onAction(ProfileAction.AvatarTapped("avatar_crown"))
+
+        assertEquals(listOf("u1" to "avatar_crown"), profiles.avatarUpdates)
+        assertFalse(vm.state.value.avatarPickerOpen)
+        assertEquals("Crown Jewel", vm.state.value.header.avatarName) // the cache shows it at once
+    }
+
+    @Test
+    fun theCurrentAvatarJustClosesThePicker() = runTest {
+        hasProfile()
+        val vm = viewModel()
+        vm.onAction(ProfileAction.EditAvatar)
+
+        vm.onAction(ProfileAction.AvatarTapped("avatar_free_bean"))
+
+        assertEquals(emptyList(), profiles.avatarUpdates)
+        assertFalse(vm.state.value.avatarPickerOpen)
+    }
+
+    @Test
+    fun aLockedAvatarOpensTheUnlockSheetAndWritesNothing() = runTest {
+        hasProfile()
+        val vm = viewModel()
+        val events = recording(vm)
+        vm.onAction(ProfileAction.EditAvatar)
+
+        vm.onAction(ProfileAction.AvatarTapped("avatar_king"))
+
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenUnlock(UnlockTarget.Item("avatar_king"))), events)
+        assertEquals(emptyList(), profiles.avatarUpdates)
+        assertTrue(vm.state.value.avatarPickerOpen)
+    }
+
+    @Test
+    fun anUnlockedAvatarIsWorn() = runTest {
+        hasProfile()
+        val vm = viewModel()
+        vm.onAction(ProfileAction.EditAvatar)
+
+        vm.onAction(ProfileAction.AvatarUnlocked("avatar_king"))
+
+        assertEquals(listOf("u1" to "avatar_king"), profiles.avatarUpdates)
+        assertFalse(vm.state.value.avatarPickerOpen)
+    }
+
+    @Test
+    fun anIdOutsideTheOptionsOrAClosedPickerWritesNothing() = runTest {
+        hasProfile()
+        val vm = viewModel()
+
+        vm.onAction(ProfileAction.AvatarTapped("avatar_free_cloud")) // picker closed
+        vm.onAction(ProfileAction.EditAvatar)
+        vm.onAction(ProfileAction.AvatarTapped("avatar_old")) // retired, not offered
+        vm.onAction(ProfileAction.AvatarTapped("sound_free_classic"))
+
+        assertEquals(emptyList(), profiles.avatarUpdates)
+    }
+
+    @Test
+    fun aRefusedWriteShowsTheErrorAndKeepsThePickerOpen() = runTest {
+        profiles.avatarUpdateError = AppError.ValidationFailed("avatar_id")
+        hasProfile()
+        val vm = viewModel()
+        val events = recording(vm)
+        vm.onAction(ProfileAction.EditAvatar)
+
+        vm.onAction(ProfileAction.AvatarTapped("avatar_free_cloud"))
+
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.ShowMessage(AppError.ValidationFailed("avatar_id"))), events)
+        assertTrue(vm.state.value.avatarPickerOpen)
+    }
+
+    @Test
+    fun dismissingThePickerClosesIt() = runTest {
+        hasProfile()
+        val vm = viewModel()
+        vm.onAction(ProfileAction.EditAvatar)
+
+        vm.onAction(ProfileAction.DismissAvatarPicker)
+
+        assertFalse(vm.state.value.avatarPickerOpen)
+    }
+
+    // ---- Link, Wardrobe, Settings (STORY-01-02-04, -06-02, -07-01) ----
+
+    @Test
+    fun onlyAGuestIsOfferedTheLink() = runTest {
+        assertTrue(viewModel().state.value.canLink)
+
+        sessions.set(SessionState.Active("u2", LINKED, AgeBand.ADULT))
+        assertFalse(viewModel().state.value.canLink)
 
         sessions.set(SessionState.Loading)
-        assertFalse(ProfileViewModel(sessions).state.value.canLink)
+        assertFalse(viewModel().state.value.canLink)
     }
 
     @Test
     fun theWardrobeCardOpensTheWardrobeForGuestsAndLinkedUsers() = runTest {
-        val vm = ProfileViewModel(sessions)
+        val vm = viewModel()
         val events = recording(vm)
 
         vm.onAction(ProfileAction.OpenWardrobe)
@@ -67,7 +331,7 @@ class ProfileViewModelTest {
 
     @Test
     fun aSuccessfulLinkAnnouncesItAndHidesTheCard() = runTest {
-        val vm = ProfileViewModel(sessions)
+        val vm = viewModel()
         val events = recording(vm)
 
         vm.onAction(ProfileAction.LinkGoogle)
@@ -79,9 +343,20 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun linkingKeepsTheHeader() = runTest {
+        hasProfile()
+        val vm = viewModel()
+
+        vm.onAction(ProfileAction.LinkGoogle)
+
+        assertEquals("Zesty Tuba 12", vm.state.value.header.displayName)
+        assertEquals(listOf("u1"), stats.subscriptions) // same uid: no resubscribe
+    }
+
+    @Test
     fun cancellingIsSilentAndReEnablesTheCard() = runTest {
         sessions.linkResult = AppResult.Success(LinkOutcome.CANCELLED)
-        val vm = ProfileViewModel(sessions)
+        val vm = viewModel()
         val events = recording(vm)
 
         vm.onAction(ProfileAction.LinkGoogle)
@@ -94,7 +369,7 @@ class ProfileViewModelTest {
     @Test
     fun aGoogleAccountThatIsAlreadyTakenIsATypedConflict() = runTest {
         sessions.linkResult = AppResult.Failure(AppError.Conflict)
-        val vm = ProfileViewModel(sessions)
+        val vm = viewModel()
         val events = recording(vm)
 
         vm.onAction(ProfileAction.LinkGoogle)
@@ -106,7 +381,7 @@ class ProfileViewModelTest {
     @Test
     fun offlineShowsAMessageAndARetryWorks() = runTest {
         sessions.linkResult = AppResult.Failure(AppError.NetworkUnavailable)
-        val vm = ProfileViewModel(sessions)
+        val vm = viewModel()
         val events = recording(vm)
 
         vm.onAction(ProfileAction.LinkGoogle)
@@ -123,7 +398,7 @@ class ProfileViewModelTest {
     fun aSecondTapWhileLinkingIsIgnored() = runTest {
         val gate = CompletableDeferred<Unit>()
         sessions.linkGate = gate
-        val vm = ProfileViewModel(sessions)
+        val vm = viewModel()
 
         vm.onAction(ProfileAction.LinkGoogle)
         assertTrue(vm.state.value.linking)
@@ -137,7 +412,7 @@ class ProfileViewModelTest {
     // The telemetry switch moved to Settings (STORY-01-07-01): see SettingsViewModelTest.
     @Test
     fun theSettingsCardOpensSettingsForGuestsAndLinkedUsers() = runTest {
-        val vm = ProfileViewModel(sessions)
+        val vm = viewModel()
         val events = recording(vm)
 
         vm.onAction(ProfileAction.OpenSettings)

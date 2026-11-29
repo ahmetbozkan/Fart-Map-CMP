@@ -45,4 +45,16 @@ class FakeProfileRepository : ProfileRepository {
         if (rejectCreates) server.value = server.value + (uid to false)
         return AppResult.Success(Unit)
     }
+
+    /** Every accepted avatar change as (uid, avatar id). */
+    val avatarUpdates = mutableListOf<Pair<String, String>>()
+    var avatarUpdateError: AppError? = null
+
+    /** Like the cache: an accepted change shows at once on that uid's public profile, if there is one. */
+    override fun updateAvatar(uid: String, avatarId: String): AppResult<Unit> {
+        avatarUpdateError?.let { return AppResult.Failure(it) }
+        avatarUpdates += uid to avatarId
+        publicProfiles.value[uid]?.let { publicProfiles.value = publicProfiles.value + (uid to it.copy(avatarId = avatarId)) }
+        return AppResult.Success(Unit)
+    }
 }

@@ -13,16 +13,15 @@ import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
+import com.ahmetbozkan.fartmap.core.presentation.nullUntilFirst
 import com.ahmetbozkan.fartmap.feature.wardrobe.domain.wardrobeEntries
 import com.ahmetbozkan.fartmap.feature.wardrobe.domain.wardrobePacks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 
 /**
@@ -62,8 +61,6 @@ class WardrobeViewModel(
         val owned: Set<String>?,
         val packs: List<CosmeticPack>?,
     )
-
-    private fun <T : Any> Flow<T>.nullUntilFirst(): Flow<T?> = map<T, T?> { it }.onStart { emit(null) }
 
     private fun show(snapshot: Snapshot) {
         val catalog = snapshot.catalog

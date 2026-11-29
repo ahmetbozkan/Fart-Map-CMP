@@ -43,6 +43,7 @@ import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsHost
 import com.ahmetbozkan.fartmap.feature.social.presentation.SocialScreen
 import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeHost
 import com.ahmetbozkan.fartmap.resources.Res
+import com.ahmetbozkan.fartmap.resources.avatar_rejected
 import com.ahmetbozkan.fartmap.resources.consent_accept
 import com.ahmetbozkan.fartmap.resources.consent_body
 import com.ahmetbozkan.fartmap.resources.consent_decline
@@ -198,6 +199,7 @@ private fun ShellEffects(
 
 private fun MainShellEvent.messageResource(): StringResource = when (this) {
     MainShellEvent.FartRejected -> Res.string.log_rejected
+    MainShellEvent.AvatarRejected -> Res.string.avatar_rejected
     MainShellEvent.LinkNudgeLinked -> Res.string.link_card_success
     MainShellEvent.LinkNudgeConflict -> Res.string.link_card_conflict
     is MainShellEvent.LinkNudgeFailed -> error.messageResource()
