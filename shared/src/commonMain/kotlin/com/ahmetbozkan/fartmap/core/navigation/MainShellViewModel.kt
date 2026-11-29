@@ -95,9 +95,13 @@ class MainShellViewModel(
     // Set once the user answered in this process, so a failed write can't bring the dialog straight back.
     private var consentAnswered = false
 
+    // False until the stored consent is first read: a hand-off before that can't know whether the prompt will show.
+    private var consentKnown = false
+
     init {
         viewModelScope.launch {
             preferences.telemetryConsent.collect { consent ->
+                consentKnown = true
                 val prompt = consent == TelemetryConsent.UNDECIDED && !consentAnswered
                 if (prompt != state.value.consentPrompt) setState { copy(consentPrompt = prompt) }
             }
@@ -126,8 +130,7 @@ class MainShellViewModel(
     }
 
     private fun maybeShowNudge(queuedOffline: Boolean) {
-        if (queuedOffline || state.value.linkNudge != LinkNudge.HIDDEN || state.value.consentPrompt) return
-        if (!sessions.session.value.isGuest()) return
+        if (queuedOffline || !nudgeCanShowNow()) return
         viewModelScope.launch {
             if (!preferences.consumeAccountLinkNudge()) return@launch
             // The key is spent before the dialog shows: a kill in between loses the nudge (never-nag is the safe side).
@@ -137,6 +140,10 @@ class MainShellViewModel(
             analytics.track(AnalyticsEvent.AccountLinkPrompted(AnalyticsEvent.LinkProvider.GOOGLE))
         }
     }
+
+    // Only a guest, with no nudge yet, once the consent is known and its prompt isn't showing.
+    private fun nudgeCanShowNow(): Boolean = state.value.linkNudge == LinkNudge.HIDDEN &&
+        consentKnown && !state.value.consentPrompt && sessions.session.value.isGuest()
 
     private fun acceptNudge() {
         if (state.value.linkNudge != LinkNudge.VISIBLE || !sessions.session.value.isGuest()) return

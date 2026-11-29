@@ -8,6 +8,7 @@ import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.observability.Severity
 import com.ahmetbozkan.fartmap.core.observability.TelemetryCollection
 import com.ahmetbozkan.fartmap.core.observability.format
+import com.ahmetbozkan.fartmap.core.observability.toAppError
 import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.analytics.FirebaseAnalytics
@@ -35,12 +36,27 @@ internal class FirebaseTelemetryCollection(
     private val environment: AppEnvironment,
     private val crashlytics: FirebaseCrashlytics,
     private val analytics: FirebaseAnalytics,
+    private val logger: Logger,
 ) : TelemetryCollection {
     override fun apply(enabled: Boolean, discardUnsent: Boolean) {
         val on = enabled && environment == AppEnvironment.PROD
-        crashlytics.setCrashlyticsCollectionEnabled(on)
-        analytics.setAnalyticsCollectionEnabled(on)
-        if (!on && discardUnsent) crashlytics.deleteUnsentReports()
+        try {
+            crashlytics.setCrashlyticsCollectionEnabled(on)
+            analytics.setAnalyticsCollectionEnabled(on)
+            if (!on && discardUnsent) crashlytics.deleteUnsentReports()
+        } catch (
+            @Suppress("TooGenericExceptionCaught") // platform SDK exceptions; logged, collection is retried next start
+            failure: Exception,
+        ) {
+            // A throw here would end the gate's collector and crash the app. The startup switch already left
+            // collection off, so failing here fails closed. No consent value in the log.
+            logger.warn(
+                feature = "telemetry",
+                operation = "apply_consent",
+                event = "telemetry_apply_failed",
+                error = failure.toAppError(),
+            )
+        }
     }
 }
 

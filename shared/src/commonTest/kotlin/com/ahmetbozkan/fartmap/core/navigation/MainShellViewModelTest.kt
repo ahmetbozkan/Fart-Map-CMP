@@ -300,6 +300,23 @@ class MainShellViewModelTest {
     }
 
     @Test
+    fun aHandOffBeforeTheConsentIsReadKeepsTheNudgeForLater() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        prefs.consentGate = gate
+        val vm = viewModel()
+
+        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        gate.complete(Unit)
+
+        assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
+        assertFalse(prefs.nudgeConsumed)
+        assertTrue(tracked.isEmpty())
+
+        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        assertTrue(vm.state.value.showLinkNudge)
+    }
+
+    @Test
     fun aVisibleNudgeWaitsBehindALaterConsentPrompt() = runTest {
         val vm = viewModel()
         vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))

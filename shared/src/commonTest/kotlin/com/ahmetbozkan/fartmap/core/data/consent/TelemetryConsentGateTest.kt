@@ -6,6 +6,7 @@ import com.ahmetbozkan.fartmap.core.fakes.RecordingTelemetryCollection
 import com.ahmetbozkan.fartmap.core.observability.LogRecord
 import com.ahmetbozkan.fartmap.core.observability.LogSink
 import com.ahmetbozkan.fartmap.core.observability.Logger
+import com.ahmetbozkan.fartmap.core.observability.Severity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -30,6 +31,7 @@ class TelemetryConsentGateTest {
 
         assertEquals(listOf(false to true, true to false, false to true), collection.applied)
         assertEquals(listOf("UNDECIDED", "GRANTED", "DENIED"), logs.map { it.attributes["consent"] })
+        assertEquals(setOf(Severity.DEBUG), logs.map { it.severity }.toSet(), "the choice must stay below INFO")
     }
 
     @Test

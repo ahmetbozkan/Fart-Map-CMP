@@ -81,7 +81,13 @@ class FakePreferencesRepository : PreferencesRepository {
     var consentWriteFails = false
     var consentWrites = 0
 
-    override val telemetryConsent: Flow<TelemetryConsent> = consent
+    /** Set to hold the first read of [telemetryConsent] until the test completes it. */
+    var consentGate: CompletableDeferred<Unit>? = null
+
+    override val telemetryConsent: Flow<TelemetryConsent> = flow {
+        consentGate?.await()
+        emitAll(consent)
+    }
 
     override suspend fun setTelemetryConsent(granted: Boolean): AppResult<Unit> {
         consentWrites++

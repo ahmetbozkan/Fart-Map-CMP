@@ -36,6 +36,8 @@ class TelemetryConsentGate(
             -> collection.apply(enabled = false, discardUnsent = true)
             TelemetryConsent.UNAVAILABLE -> collection.apply(enabled = false, discardUnsent = false)
         }
+        // DEBUG only, on purpose: the Crashlytics sink drops records below INFO and the console shows DEBUG in `dev`
+        // only, so the choice never leaves the device. Never raise this severity (pinned by TelemetryConsentGateTest).
         logger.debug(
             feature = "telemetry",
             operation = "apply_consent",

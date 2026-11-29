@@ -47,7 +47,7 @@ private val sessionModule = module {
 private val telemetryModule = module {
     single(named("crashlytics")) { CrashlyticsLogSink(Firebase.crashlytics) } bind LogSink::class
     single<AnalyticsTracker> { FirebaseAnalyticsTracker(Firebase.analytics, get()) }
-    single<TelemetryCollection> { FirebaseTelemetryCollection(get(), Firebase.crashlytics, Firebase.analytics) }
+    single<TelemetryCollection> { FirebaseTelemetryCollection(get(), Firebase.crashlytics, Firebase.analytics, get()) }
 }
 
 private val firestoreModule = module {
