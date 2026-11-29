@@ -25,7 +25,7 @@
 ## Layout Structure
 - Top-level regions: item preview (asset, humorous name and one-line description), price line from the store offering, two buttons.
 - Primary CTA: **Buy** (label carries the localized price).
-- Secondary actions: **Watch Ad to Try Once**; close. No third option until MON-02 ships (Phase 2, ADR-0024), then "Go Premium".
+- Secondary actions: **Watch Ad to Try Once**; close. From Profile → Edit avatar there is no ad option: a rewarded unlock covers one fart (ADR-0024 §7), and a profile avatar isn't a fart (STORY-01-07-05 Decisions; listed for the owner in STATE). No third option until MON-02 ships (Phase 2, ADR-0024), then "Go Premium".
 
 ## UI States
 - Loading: offering/price loading skeleton; buttons disabled.
