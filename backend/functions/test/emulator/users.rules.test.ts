@@ -1,7 +1,7 @@
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
 import {
-  ALICE, BOB, FREE_AVATAR, PAID_AVATAR, anonymous, catalog, createEnv, seed, serverNow, signedOut, user,
+  ALICE, BOB, FREE_AVATAR, FREE_SOUND, PAID_AVATAR, anonymous, catalog, createEnv, seed, serverNow, signedOut, user,
 } from "./helpers";
 
 let env: RulesTestEnvironment;
@@ -65,6 +65,42 @@ describe("users: public profile (ADR-0025)", () => {
     const db = user(env, ALICE);
     await assertSucceeds(db.doc(`users/${ALICE}`).update({ bio: "Still here.", updated_at: serverNow() }));
     await assertFails(db.doc(`users/${ALICE}`).update({ avatar_id: "avatar-unknown", updated_at: serverNow() }));
+  });
+
+  // STORY-01-07-05 (Edit avatar): free and active, or owned (even after it was retired); nothing else.
+  it("the owner switches to a free or owned avatar only", async () => {
+    const OTHER_FREE = "avatar-free-2";
+    const RETIRED_FREE = "avatar-free-retired";
+    const RETIRED_OWNED = "avatar-paid-retired";
+    const ANON = "anon-1";
+    await seed(env, {
+      [`cosmetic_items/${OTHER_FREE}`]: { item_id: OTHER_FREE, type: "AVATAR", is_free: true, is_active: true },
+      [`cosmetic_items/${RETIRED_FREE}`]: { item_id: RETIRED_FREE, type: "AVATAR", is_free: true, is_active: false },
+      [`cosmetic_items/${RETIRED_OWNED}`]: { item_id: RETIRED_OWNED, type: "AVATAR", is_free: false, is_active: false },
+      [`users/${ALICE}`]: profile(ALICE),
+      [`users/${BOB}`]: profile(BOB),
+      [`users/${ANON}`]: profile(ANON),
+      [`user_entitlements/${BOB}`]: {
+        user_id: BOB,
+        items: { [PAID_AVATAR]: { source: "PURCHASE" }, [RETIRED_OWNED]: { source: "PURCHASE" } },
+      },
+    });
+    const change = (avatar: string) => ({ avatar_id: avatar, updated_at: serverNow() });
+    const alice = user(env, ALICE).doc(`users/${ALICE}`);
+    const bob = user(env, BOB).doc(`users/${BOB}`);
+
+    await assertSucceeds(alice.update(change(OTHER_FREE)));
+    await assertFails(alice.update(change(PAID_AVATAR))); // locked: not owned
+    await assertFails(alice.update(change(RETIRED_FREE)));
+    await assertFails(alice.update(change(FREE_SOUND))); // wrong type
+    await assertFails(alice.update({ avatar_id: FREE_AVATAR })); // updated_at must move too
+
+    await assertSucceeds(bob.update(change(PAID_AVATAR)));
+    await assertSucceeds(bob.update(change(RETIRED_OWNED)));
+
+    await assertSucceeds(anonymous(env, ANON).doc(`users/${ANON}`).update(change(OTHER_FREE)));
+    await assertFails(user(env, BOB).doc(`users/${ALICE}`).update(change(OTHER_FREE)));
+    await assertFails(signedOut(env).doc(`users/${ALICE}`).update(change(OTHER_FREE)));
   });
 });
 

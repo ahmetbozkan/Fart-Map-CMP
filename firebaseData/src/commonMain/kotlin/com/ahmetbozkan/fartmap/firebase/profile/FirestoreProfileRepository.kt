@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.firebase.profile
 
+import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.profile.NewProfile
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.PublicProfile
@@ -53,6 +54,16 @@ internal fun NewProfile.toDto(uid: String) = ProfileDto(
     createdAt = Timestamp.ServerTimestamp,
     updatedAt = Timestamp.ServerTimestamp,
 )
+
+/** An avatar change: exactly the two fields the rules' update allows for it. */
+internal data class AvatarUpdate(val avatarId: String, val updatedAt: BaseTimestamp)
+
+/** Pure, so a test pins the field set and the validation: a blank uid or avatar id writes nothing. */
+internal fun buildAvatarUpdate(uid: String, avatarId: String): AppResult<AvatarUpdate> = when {
+    uid.isBlank() -> AppResult.Failure(AppError.ValidationFailed("uid"))
+    avatarId.isBlank() -> AppResult.Failure(AppError.ValidationFailed("avatar_id"))
+    else -> AppResult.Success(AvatarUpdate(avatarId = avatarId, updatedAt = Timestamp.ServerTimestamp))
+}
 
 class FirestoreProfileRepository(
     private val firestore: FirestoreProvider,
@@ -112,6 +123,18 @@ class FirestoreProfileRepository(
         val doc = profileDoc(uid)
         val dto = profile.toDto(uid)
         writes.launchWrite(op = "profile.create") { doc.set(ProfileDto.serializer(), dto) }
+        return AppResult.Success(Unit)
+    }
+
+    override fun updateAvatar(uid: String, avatarId: String): AppResult<Unit> {
+        val update = when (val built = buildAvatarUpdate(uid, avatarId)) {
+            is AppResult.Success -> built.value
+            is AppResult.Failure -> return built
+        }
+        val doc = profileDoc(uid)
+        writes.launchWrite(op = AVATAR_WRITE_OP) {
+            doc.update("avatar_id" to update.avatarId, "updated_at" to update.updatedAt)
+        }
         return AppResult.Success(Unit)
     }
 

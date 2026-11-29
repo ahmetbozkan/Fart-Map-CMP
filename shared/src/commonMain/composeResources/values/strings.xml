@@ -23,8 +23,19 @@
 
     <string name="placeholder_social_title">Your squad is still in the bathroom</string>
     <string name="placeholder_social_body">Friends, follows and reactions are on their way.</string>
-    <string name="placeholder_profile_title">Your legend starts here</string>
-    <string name="placeholder_profile_body">One brave log and this page becomes all about you.</string>
+    <string name="profile_name_loading">Sniffing out your name…</string>
+    <string name="profile_name_pending">Your name is on its way</string>
+    <string name="profile_wearing">Wearing: %1$s</string>
+    <plurals name="profile_fart_count">
+        <item quantity="one">%1$d fart logged. A legend begins.</item>
+        <item quantity="other">%1$d farts logged</item>
+    </plurals>
+    <string name="profile_fart_count_loading">Counting your farts…</string>
+    <string name="profile_edit_avatar">Edit avatar</string>
+    <string name="profile_avatar_sheet_title">Pick your look</string>
+    <string name="profile_avatar_loading">Raiding the wardrobe…</string>
+    <string name="profile_avatar_locked">%1$s, locked. Tap to see how to get it</string>
+    <string name="avatar_rejected">That look didn't stick. Try another one.</string>
 
     <string name="rank_title">Rank</string>
     <string name="rank_stat_farts">Farts logged</string>

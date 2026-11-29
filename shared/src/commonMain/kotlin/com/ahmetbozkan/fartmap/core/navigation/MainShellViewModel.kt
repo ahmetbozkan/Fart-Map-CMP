@@ -3,6 +3,7 @@ package com.ahmetbozkan.fartmap.core.navigation
 import androidx.lifecycle.viewModelScope
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
+import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
@@ -44,6 +45,9 @@ sealed interface MainShellEvent {
     /** The server refused a fart write after the hand-off (rules, validation): "We couldn't post that one." */
     data object FartRejected : MainShellEvent
 
+    /** The server refused an avatar change (STORY-01-07-05); the cache already rolled it back. */
+    data object AvatarRejected : MainShellEvent
+
     data object LinkNudgeLinked : MainShellEvent
 
     /** The Google account already has its own Fart Map; the user stays a guest. */
@@ -76,7 +80,10 @@ class MainShellViewModel(
     init {
         viewModelScope.launch {
             writes.rejections.collect { rejected ->
-                if (rejected.op.startsWith(FART_OP_PREFIX)) sendEvent(MainShellEvent.FartRejected)
+                when {
+                    rejected.op.startsWith(FART_OP_PREFIX) -> sendEvent(MainShellEvent.FartRejected)
+                    rejected.op == AVATAR_WRITE_OP -> sendEvent(MainShellEvent.AvatarRejected)
+                }
             }
         }
     }

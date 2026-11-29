@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.navigation
 
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
+import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
@@ -62,14 +63,16 @@ class MainShellViewModelTest {
     }
 
     @Test
-    fun onlyFartRejectionsReachTheUser() = runTest {
+    fun onlyFartAndAvatarRejectionsReachTheUser() = runTest {
         val vm = viewModel()
         val events = collect(vm)
 
         rejections.send(WriteRejected("profile.create", AppError.PermissionDenied))
         rejections.send(WriteRejected("fart.create", AppError.PermissionDenied))
+        rejections.send(WriteRejected(AVATAR_WRITE_OP, AppError.PermissionDenied))
+        rejections.send(WriteRejected("block.delete", AppError.PermissionDenied))
 
-        assertEquals(listOf<MainShellEvent>(MainShellEvent.FartRejected), events)
+        assertEquals(listOf(MainShellEvent.FartRejected, MainShellEvent.AvatarRejected), events)
     }
 
     @Test

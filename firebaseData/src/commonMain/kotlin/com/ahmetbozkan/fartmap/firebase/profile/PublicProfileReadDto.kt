@@ -11,11 +11,14 @@ import kotlinx.serialization.Serializable
 
 /** The read projection of someone else's `users/{uid}`: only what the client shows (DataContracts.md §3.1). */
 @Serializable
-internal data class PublicProfileReadDto(@SerialName("display_name") val displayName: String = "")
+internal data class PublicProfileReadDto(
+    @SerialName("display_name") val displayName: String = "",
+    @SerialName("avatar_id") val avatarId: String = "",
+)
 
-/** Null for a blank name: such a doc can't be shown, so the caller falls back. */
+/** Null for a blank name: such a doc can't be shown, so the caller falls back. A blank avatar id is null. */
 internal fun PublicProfileReadDto.toDomain(): PublicProfile? =
-    if (displayName.isBlank()) null else PublicProfile(displayName)
+    if (displayName.isBlank()) null else PublicProfile(displayName, avatarId.ifBlank { null })
 
 /**
  * The public-profile listener's error handling: logged and retried with backoff, so the flow never ends. The log

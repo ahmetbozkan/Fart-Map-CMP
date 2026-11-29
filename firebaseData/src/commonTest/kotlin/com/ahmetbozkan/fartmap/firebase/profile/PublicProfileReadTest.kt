@@ -33,7 +33,14 @@ class PublicProfileReadTest {
     @Test
     fun aProfileDocMapsToItsName() {
         val raw = """{"user_id":"u9","display_name":"Zesty Tuba 12","avatar_id":"avatar_free_bean","follower_count":3}"""
-        assertEquals(PublicProfile("Zesty Tuba 12"), read(raw))
+        assertEquals(PublicProfile("Zesty Tuba 12", avatarId = "avatar_free_bean"), read(raw))
+    }
+
+    /** STORY-01-07-05 acceptance 6: a missing or blank avatar id is null, never guessed. */
+    @Test
+    fun aMissingOrBlankAvatarIsNull() {
+        assertEquals(PublicProfile("Zesty Tuba 12"), read("""{"display_name":"Zesty Tuba 12"}"""))
+        assertEquals(PublicProfile("Zesty Tuba 12"), read("""{"display_name":"Zesty Tuba 12","avatar_id":"  "}"""))
     }
 
     @Test

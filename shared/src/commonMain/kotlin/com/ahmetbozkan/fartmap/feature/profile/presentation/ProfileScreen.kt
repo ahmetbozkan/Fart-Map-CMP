@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -16,8 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,14 +29,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
-import com.ahmetbozkan.fartmap.core.design.components.EmptyState
 import com.ahmetbozkan.fartmap.core.design.components.LinkAccountCard
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
+import com.ahmetbozkan.fartmap.core.presentation.unlock.CosmeticUnlockSheet
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.link_card_conflict
 import com.ahmetbozkan.fartmap.resources.link_card_success
-import com.ahmetbozkan.fartmap.resources.placeholder_profile_body
-import com.ahmetbozkan.fartmap.resources.placeholder_profile_title
 import com.ahmetbozkan.fartmap.resources.profile_settings_body
 import com.ahmetbozkan.fartmap.resources.profile_settings_button
 import com.ahmetbozkan.fartmap.resources.profile_settings_title
@@ -44,6 +47,11 @@ import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
+/**
+ * Collects the ViewModel, shows its snackbars and hosts the avatar picker plus the unlock sheet for a locked avatar.
+ * The open unlock target is plain `remember` state (a rotation closes the sheet, one tap reopens it), as in the
+ * Wardrobe. An unlock is reported by the sheet only from the server mirror, and the avatar is then worn.
+ */
 @Composable
 fun ProfileRoute(
     onOpenWardrobe: () -> Unit,
@@ -55,11 +63,13 @@ fun ProfileRoute(
     val snackbar = remember { SnackbarHostState() }
     val currentOnOpenWardrobe by rememberUpdatedState(onOpenWardrobe)
     val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
+    var unlockTarget by remember { mutableStateOf<UnlockTarget.Item?>(null) }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 ProfileEvent.OpenWardrobe -> currentOnOpenWardrobe()
                 ProfileEvent.OpenSettings -> currentOnOpenSettings()
+                is ProfileEvent.OpenUnlock -> unlockTarget = event.target
                 ProfileEvent.Linked -> snackbar.showSnackbar(getString(Res.string.link_card_success))
                 ProfileEvent.LinkConflict -> snackbar.showSnackbar(getString(Res.string.link_card_conflict))
                 is ProfileEvent.ShowMessage -> snackbar.showSnackbar(getString(event.error.messageResource()))
@@ -67,9 +77,22 @@ fun ProfileRoute(
         }
     }
     ProfileScreen(state = state, onAction = viewModel::onAction, snackbarHostState = snackbar, modifier = modifier)
+    if (state.avatarPickerOpen) {
+        AvatarPickerSheet(state = state, onAction = viewModel::onAction)
+    }
+    unlockTarget?.let { target ->
+        CosmeticUnlockSheet(
+            target = target,
+            onDismiss = { unlockTarget = null },
+            onUnlock = {
+                unlockTarget = null
+                viewModel.onAction(ProfileAction.AvatarUnlocked(it.id))
+            },
+        )
+    }
 }
 
-/** Profile placeholder (the header arrives with STORY-01-07-05) plus the guest link, Wardrobe and Settings cards. */
+/** The header with Edit avatar, then the guest link, Wardrobe and Settings cards. */
 @Composable
 fun ProfileScreen(
     state: ProfileState,
@@ -78,15 +101,15 @@ fun ProfileScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        EmptyState(
-            title = stringResource(Res.string.placeholder_profile_title),
-            body = stringResource(Res.string.placeholder_profile_body),
-            modifier = Modifier.fillMaxSize(),
-        )
         Column(
-            modifier = Modifier.align(Alignment.TopCenter).padding(Spacing.screenEdge),
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.screenEdge),
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
+            ProfileHeader(
+                header = state.header,
+                canEditAvatar = state.canEditAvatar,
+                onEditAvatar = { onAction(ProfileAction.EditAvatar) },
+            )
             if (state.canLink) {
                 LinkAccountCard(linking = state.linking, onLink = { onAction(ProfileAction.LinkGoogle) })
             }
@@ -135,15 +158,35 @@ private fun EntryCard(
     }
 }
 
-@Preview
-@Composable
-private fun ProfileScreenLinkedPreview() = FartMapTheme { ProfileScreen(ProfileState(), {}) }
+private val loadedHeader = ProfileHeaderState(
+    loaded = true,
+    displayName = "Zesty Tuba 42",
+    avatarId = "avatar_free_bean",
+    avatarName = "Bean Bandit",
+    fartCount = 12,
+)
 
 @Preview
 @Composable
-private fun ProfileScreenGuestPreview() = FartMapTheme { ProfileScreen(ProfileState(canLink = true), {}) }
+private fun ProfileScreenLoadingPreview() = FartMapTheme { ProfileScreen(ProfileState(), {}) }
 
 @Preview
 @Composable
-private fun ProfileScreenGuestLinkingPreview() =
-    FartMapTheme(darkTheme = true) { ProfileScreen(ProfileState(canLink = true, linking = true), {}) }
+private fun ProfileScreenGuestPreview() =
+    FartMapTheme { ProfileScreen(ProfileState(canLink = true, header = loadedHeader), {}) }
+
+@Preview
+@Composable
+private fun ProfileScreenLinkedDarkPreview() =
+    FartMapTheme(darkTheme = true) { ProfileScreen(ProfileState(header = loadedHeader.copy(fartCount = 1)), {}) }
+
+@Preview
+@Composable
+private fun ProfileScreenMissingProfilePreview() =
+    FartMapTheme { ProfileScreen(ProfileState(header = ProfileHeaderState(loaded = true, fartCount = 0)), {}) }
+
+@Preview
+@Composable
+private fun ProfileScreenGuestLinkingPreview() = FartMapTheme(darkTheme = true) {
+    ProfileScreen(ProfileState(canLink = true, linking = true, header = loadedHeader), {})
+}
