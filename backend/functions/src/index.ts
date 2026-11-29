@@ -20,13 +20,15 @@ export const health = onRequest({ region: REGION }, (_req, res) => {
 });
 
 /**
- * Re-validates a new fart's public projection against its private location (ADR-0019 §4, triggers/fartCreated.ts).
+ * Re-validates a new fart's public projection against its private location (ADR-0019 §4, triggers/fartCreated.ts)
+ * and counts it for the author (`user_stats`, STORY-01-07-04; the event time decides the active day).
  * `retry: true` so a transient failure is retried; `runOnce` keeps redeliveries idempotent.
  */
 export const onFartCreated = onDocumentCreated(
   { document: "farts/{fartId}", region: REGION, retry: true },
   async (event) => {
-    await handleFartCreated(getFirestore(), event.id, event.params.fartId);
+    const eventTimeMs = Date.parse(event.time);
+    await handleFartCreated(getFirestore(), event.id, event.params.fartId, Number.isNaN(eventTimeMs) ? Date.now() : eventTimeMs);
   },
 );
 
@@ -58,6 +60,7 @@ export const onReactionWritten = onDocumentWritten(
       getFirestore(),
       event.id,
       event.params.fartId,
+      event.params.userId,
       event.data?.before.data(),
       event.data?.after.data(),
     );

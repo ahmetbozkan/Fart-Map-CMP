@@ -118,6 +118,33 @@ describe("users: devices", () => {
   });
 });
 
+describe("user_stats: owner reads, server writes (STORY-01-07-04)", () => {
+  const stats = { user_id: ALICE, fart_count: 3, reactions_received_count: 2, days_active_count: 1 };
+
+  it("the owner reads their own counters", async () => {
+    await seed(env, { [`user_stats/${ALICE}`]: stats });
+    await assertSucceeds(user(env, ALICE).doc(`user_stats/${ALICE}`).get());
+    await assertSucceeds(anonymous(env, ALICE).doc(`user_stats/${ALICE}`).get());
+  });
+
+  it("denies other users, anonymous strangers and signed-out reads, and every list", async () => {
+    await seed(env, { [`user_stats/${ALICE}`]: stats });
+    await assertFails(user(env, BOB).doc(`user_stats/${ALICE}`).get());
+    await assertFails(anonymous(env, "anon-1").doc(`user_stats/${ALICE}`).get());
+    await assertFails(signedOut(env).doc(`user_stats/${ALICE}`).get());
+    await assertFails(user(env, BOB).collection("user_stats").get());
+  });
+
+  it("denies every client write, the owner's included", async () => {
+    await assertFails(user(env, ALICE).doc(`user_stats/${ALICE}`).set(stats));
+    await seed(env, { [`user_stats/${ALICE}`]: stats });
+    for (const db of [user(env, ALICE), user(env, BOB), signedOut(env)]) {
+      await assertFails(db.doc(`user_stats/${ALICE}`).update({ fart_count: 999 }));
+      await assertFails(db.doc(`user_stats/${ALICE}`).delete());
+    }
+  });
+});
+
 describe("account_deletions: server only (STORY-01-07-03)", () => {
   it("denies every client, the deleted user included", async () => {
     await seed(env, { [`account_deletions/${ALICE}`]: { expire_at: new Date() } });

@@ -27,7 +27,8 @@ export interface DeletionCounts {
 /**
  * Deletes everything Fart Map stores about [uid] (STORY-01-07-03 Decisions): the user's farts with their
  * subcollections, the user's reactions on other farts (`onReactionWritten` then fixes those counts), blocks in both
- * directions, the reports the user filed, entitlements and unlock tokens, and the profile with its subcollections.
+ * directions, the reports the user filed, entitlements and unlock tokens, the profile with its subcollections, and
+ * the activity counters (`user_stats`, STORY-01-07-04).
  * Reports others filed about the user's farts stay. Idempotent: a second run finds nothing and returns zeros.
  * Any failed delete fails the whole pass (after the rest has been attempted), so a partial pass is never "done".
  */
@@ -64,6 +65,11 @@ export async function deleteUserData(db: Firestore, uid: string): Promise<Deleti
     const profile = await existing([db.doc(`users/${uid}`)]);
     deleteTree(db.doc(`users/${uid}`));
     await settle(writer, pending);
+    // The counters after the profile tree: once `private/account` is gone no trigger writes them again
+    // (lib/userStats.ts), so a counter write racing this pass can't leave a stray doc behind.
+    const stats = await existing([db.doc(`user_stats/${uid}`)]);
+    del(db.doc(`user_stats/${uid}`));
+    await settle(writer, pending);
 
     return {
       farts: farts.length,
@@ -71,7 +77,7 @@ export async function deleteUserData(db: Firestore, uid: string): Promise<Deleti
       blocks: blocks.length,
       reports: reports.length,
       monetization,
-      profile,
+      profile: profile + stats,
     };
   } finally {
     await writer.close().catch((error: unknown) => logError("delete_user_data_close_failed", { code: errorCode(error) }));
