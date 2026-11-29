@@ -53,8 +53,18 @@ class InMemorySessionRepository(initial: SessionState = SessionState.SignedOut) 
         AgeGateOutcome.ADMITTED
     )
 
+    /** The next [signOut] result; a failure leaves the session as it is. */
+    var signOutResult: AppResult<Unit> = AppResult.Success(Unit)
+    var signOutRequests = 0
+
+    /** When set, [signOut] ends the session and then suspends until it completes (Firebase flips the state first). */
+    var signOutGate: CompletableDeferred<Unit>? = null
+
     override suspend fun signOut(): AppResult<Unit> {
-        state.value = SessionState.SignedOut
-        return AppResult.Success(Unit)
+        signOutRequests++
+        val result = signOutResult
+        if (result is AppResult.Success) state.value = SessionState.SignedOut
+        signOutGate?.await()
+        return result
     }
 }

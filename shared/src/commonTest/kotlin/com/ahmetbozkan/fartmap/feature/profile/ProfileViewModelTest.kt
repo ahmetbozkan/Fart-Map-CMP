@@ -1,12 +1,10 @@
 package com.ahmetbozkan.fartmap.feature.profile
 
-import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.ANONYMOUS
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.LINKED
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
-import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
@@ -33,7 +31,6 @@ import kotlin.test.assertTrue
 class ProfileViewModelTest {
     private val guest = SessionState.Active("u1", ANONYMOUS, AgeBand.ADULT)
     private val sessions = InMemorySessionRepository(guest)
-    private val prefs = FakePreferencesRepository()
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -47,18 +44,18 @@ class ProfileViewModelTest {
 
     @Test
     fun onlyAGuestIsOfferedTheLink() = runTest {
-        assertTrue(ProfileViewModel(sessions, prefs).state.value.canLink)
+        assertTrue(ProfileViewModel(sessions).state.value.canLink)
 
         sessions.set(SessionState.Active("u2", LINKED, AgeBand.ADULT))
-        assertFalse(ProfileViewModel(sessions, prefs).state.value.canLink)
+        assertFalse(ProfileViewModel(sessions).state.value.canLink)
 
         sessions.set(SessionState.Loading)
-        assertFalse(ProfileViewModel(sessions, prefs).state.value.canLink)
+        assertFalse(ProfileViewModel(sessions).state.value.canLink)
     }
 
     @Test
     fun theWardrobeCardOpensTheWardrobeForGuestsAndLinkedUsers() = runTest {
-        val vm = ProfileViewModel(sessions, prefs)
+        val vm = ProfileViewModel(sessions)
         val events = recording(vm)
 
         vm.onAction(ProfileAction.OpenWardrobe)
@@ -70,7 +67,7 @@ class ProfileViewModelTest {
 
     @Test
     fun aSuccessfulLinkAnnouncesItAndHidesTheCard() = runTest {
-        val vm = ProfileViewModel(sessions, prefs)
+        val vm = ProfileViewModel(sessions)
         val events = recording(vm)
 
         vm.onAction(ProfileAction.LinkGoogle)
@@ -84,7 +81,7 @@ class ProfileViewModelTest {
     @Test
     fun cancellingIsSilentAndReEnablesTheCard() = runTest {
         sessions.linkResult = AppResult.Success(LinkOutcome.CANCELLED)
-        val vm = ProfileViewModel(sessions, prefs)
+        val vm = ProfileViewModel(sessions)
         val events = recording(vm)
 
         vm.onAction(ProfileAction.LinkGoogle)
@@ -97,7 +94,7 @@ class ProfileViewModelTest {
     @Test
     fun aGoogleAccountThatIsAlreadyTakenIsATypedConflict() = runTest {
         sessions.linkResult = AppResult.Failure(AppError.Conflict)
-        val vm = ProfileViewModel(sessions, prefs)
+        val vm = ProfileViewModel(sessions)
         val events = recording(vm)
 
         vm.onAction(ProfileAction.LinkGoogle)
@@ -109,7 +106,7 @@ class ProfileViewModelTest {
     @Test
     fun offlineShowsAMessageAndARetryWorks() = runTest {
         sessions.linkResult = AppResult.Failure(AppError.NetworkUnavailable)
-        val vm = ProfileViewModel(sessions, prefs)
+        val vm = ProfileViewModel(sessions)
         val events = recording(vm)
 
         vm.onAction(ProfileAction.LinkGoogle)
@@ -126,7 +123,7 @@ class ProfileViewModelTest {
     fun aSecondTapWhileLinkingIsIgnored() = runTest {
         val gate = CompletableDeferred<Unit>()
         sessions.linkGate = gate
-        val vm = ProfileViewModel(sessions, prefs)
+        val vm = ProfileViewModel(sessions)
 
         vm.onAction(ProfileAction.LinkGoogle)
         assertTrue(vm.state.value.linking)
@@ -137,42 +134,16 @@ class ProfileViewModelTest {
         assertFalse(vm.state.value.linking)
     }
 
-    // STORY-01-06-06 acceptance 6: the switch mirrors the stored consent.
+    // The telemetry switch moved to Settings (STORY-01-07-01): see SettingsViewModelTest.
     @Test
-    fun theTelemetrySwitchMirrorsTheStoredConsent() = runTest {
-        val vm = ProfileViewModel(sessions, prefs)
-        assertFalse(vm.state.value.shareTelemetry, "UNDECIDED reads as off")
-
-        prefs.consent.value = TelemetryConsent.GRANTED
-        assertTrue(vm.state.value.shareTelemetry)
-
-        prefs.consent.value = TelemetryConsent.UNAVAILABLE
-        assertFalse(vm.state.value.shareTelemetry)
-    }
-
-    @Test
-    fun togglingStoresGrantedThenDenied() = runTest {
-        val vm = ProfileViewModel(sessions, prefs)
-
-        vm.onAction(ProfileAction.SetShareTelemetry(true))
-        assertEquals(TelemetryConsent.GRANTED, prefs.consent.value)
-        assertTrue(vm.state.value.shareTelemetry)
-
-        vm.onAction(ProfileAction.SetShareTelemetry(false))
-        assertEquals(TelemetryConsent.DENIED, prefs.consent.value)
-        assertFalse(vm.state.value.shareTelemetry)
-    }
-
-    @Test
-    fun aFailedWriteShowsTheErrorAndTheSwitchStaysOnTheStoredValue() = runTest {
-        prefs.consentWriteFails = true
-        val vm = ProfileViewModel(sessions, prefs)
+    fun theSettingsCardOpensSettingsForGuestsAndLinkedUsers() = runTest {
+        val vm = ProfileViewModel(sessions)
         val events = recording(vm)
 
-        vm.onAction(ProfileAction.SetShareTelemetry(true))
+        vm.onAction(ProfileAction.OpenSettings)
+        sessions.set(guest.copy(kind = LINKED))
+        vm.onAction(ProfileAction.OpenSettings)
 
-        assertEquals(listOf<ProfileEvent>(ProfileEvent.ShowMessage(AppError.Unknown)), events)
-        assertFalse(vm.state.value.shareTelemetry)
-        assertEquals(TelemetryConsent.UNDECIDED, prefs.consent.value)
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenSettings, ProfileEvent.OpenSettings), events)
     }
 }
