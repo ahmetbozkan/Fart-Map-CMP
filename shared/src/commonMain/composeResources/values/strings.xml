@@ -228,6 +228,7 @@
     <string name="wardrobe_status_owned">Owned</string>
     <string name="wardrobe_status_locked">Locked</string>
     <string name="wardrobe_hear_it">Hear %1$s</string>
+    <string name="wardrobe_open_unlock">See how to unlock it</string>
     <string name="wardrobe_no_packs">No packs on the rack yet. The tailors are on a bean break.</string>
     <string name="wardrobe_offline">You're offline. This is the rack as we last saw it.</string>
 </resources>

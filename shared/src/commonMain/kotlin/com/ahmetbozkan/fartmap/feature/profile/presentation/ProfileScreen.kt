@@ -56,13 +56,12 @@ fun ProfileRoute(
     val currentOnOpenWardrobe by rememberUpdatedState(onOpenWardrobe)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            val message = when (event) {
-                ProfileEvent.OpenWardrobe -> null
-                ProfileEvent.Linked -> getString(Res.string.profile_link_success)
-                ProfileEvent.LinkConflict -> getString(Res.string.profile_link_conflict)
-                is ProfileEvent.ShowMessage -> getString(event.error.messageResource())
+            when (event) {
+                ProfileEvent.OpenWardrobe -> currentOnOpenWardrobe()
+                ProfileEvent.Linked -> snackbar.showSnackbar(getString(Res.string.profile_link_success))
+                ProfileEvent.LinkConflict -> snackbar.showSnackbar(getString(Res.string.profile_link_conflict))
+                is ProfileEvent.ShowMessage -> snackbar.showSnackbar(getString(event.error.messageResource()))
             }
-            if (message == null) currentOnOpenWardrobe() else snackbar.showSnackbar(message)
         }
     }
     ProfileScreen(state = state, onAction = viewModel::onAction, snackbarHostState = snackbar, modifier = modifier)

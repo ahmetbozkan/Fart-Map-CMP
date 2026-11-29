@@ -83,7 +83,9 @@ fun CosmeticUnlockSheet(
                 }
             }
         }
-        UnlockSheetModal(state = state, onAction = viewModel::onAction, onDismiss = onDismiss, modifier = modifier)
+        // Closing it during "It's yours." still counts as the unlock: the delayed event dies with the sheet.
+        val dismiss = { if (state.phase == UnlockPhase.UNLOCKED) currentOnUnlock(target) else onDismiss() }
+        UnlockSheetModal(state = state, onAction = viewModel::onAction, onDismiss = dismiss, modifier = modifier)
     }
 }
 
@@ -113,7 +115,7 @@ fun UnlockSheetContent(
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         when (state.phase) {
-            UnlockPhase.LOADING -> LoadingState(modifier = Modifier.fillMaxWidth())
+            UnlockPhase.LOADING -> Loading(onClose)
             UnlockPhase.MISSING -> Missing(onClose)
             UnlockPhase.READY, UnlockPhase.OFFLINE, UnlockPhase.UNLOCKED -> state.preview?.let {
                 TargetPreview(it, onHear = { onAction(UnlockSheetAction.PreviewSound) })
@@ -176,6 +178,15 @@ private fun Footer(phase: UnlockPhase) = Column(verticalArrangement = Arrangemen
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** The catalog may never arrive (a failing read is retried silently), so loading always offers a way out. */
+@Composable
+private fun Loading(onClose: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+    LoadingState(modifier = Modifier.fillMaxWidth())
+    TextButton(onClick = onClose, modifier = Modifier.heightIn(min = Spacing.minTouchTarget)) {
+        Text(stringResource(Res.string.unlock_close))
     }
 }
 

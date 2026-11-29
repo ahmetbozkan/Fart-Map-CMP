@@ -48,7 +48,7 @@ class WardrobeViewModel(
                     combine(
                         cosmetics.observeCatalog().nullUntilFirst(),
                         cosmetics.observeOwnedItemIds(uid).nullUntilFirst(),
-                        cosmetics.observePacks().onStart { emit(emptyList()) },
+                        cosmetics.observePacks().nullUntilFirst(),
                         ::Snapshot,
                     )
                 }
@@ -56,11 +56,11 @@ class WardrobeViewModel(
         }
     }
 
-    /** Null catalog or owned set: not arrived yet. */
+    /** Null catalog, owned set or packs: not arrived yet. */
     private data class Snapshot(
         val catalog: List<CosmeticItem>?,
         val owned: Set<String>?,
-        val packs: List<CosmeticPack>,
+        val packs: List<CosmeticPack>?,
     )
 
     private fun <T : Any> Flow<T>.nullUntilFirst(): Flow<T?> = map<T, T?> { it }.onStart { emit(null) }
@@ -76,7 +76,8 @@ class WardrobeViewModel(
                     loading = false,
                     avatars = wardrobeEntries(catalog, owned, CosmeticType.AVATAR),
                     sounds = wardrobeEntries(catalog, owned, CosmeticType.SOUND),
-                    packs = wardrobePacks(snapshot.packs, catalog, owned),
+                    packsLoaded = snapshot.packs != null,
+                    packs = wardrobePacks(snapshot.packs.orEmpty(), catalog, owned),
                 )
             }
         }

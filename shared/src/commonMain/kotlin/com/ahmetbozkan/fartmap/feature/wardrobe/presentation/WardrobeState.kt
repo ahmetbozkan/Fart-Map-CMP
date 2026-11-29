@@ -6,12 +6,13 @@ import com.ahmetbozkan.fartmap.feature.wardrobe.domain.WardrobePackEntry
 
 /**
  * The Wardrobe (MON-01): every avatar, sound and pack with Free / Owned / Locked. [loading] stays true until the
- * catalog and the owned set have both arrived; packs may arrive later (empty until then). [offline] is checked once,
- * at open (the rows come from the Firestore cache).
+ * catalog and the owned set have both arrived; packs may arrive later ([packsLoaded] false until then, so the "no
+ * packs" note never shows while they load). [offline] is checked once, at open (the rows come from the Firestore cache).
  */
 data class WardrobeState(
     val loading: Boolean = true,
     val offline: Boolean = false,
+    val packsLoaded: Boolean = false,
     val avatars: List<WardrobeEntry> = emptyList(),
     val sounds: List<WardrobeEntry> = emptyList(),
     val packs: List<WardrobePackEntry> = emptyList(),

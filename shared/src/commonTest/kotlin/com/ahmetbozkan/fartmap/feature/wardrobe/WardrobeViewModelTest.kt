@@ -95,9 +95,11 @@ class WardrobeViewModelTest {
         val vm = viewModel()
 
         assertFalse(vm.state.value.loading)
+        assertFalse(vm.state.value.packsLoaded) // no "no packs" note while they load
         assertTrue(vm.state.value.packs.isEmpty())
 
         cosmetics.packs.value = listOf(royal)
+        assertTrue(vm.state.value.packsLoaded)
         assertEquals(1, vm.state.value.packs.size)
     }
 
@@ -109,6 +111,7 @@ class WardrobeViewModelTest {
 
         assertEquals(StarterCosmetics.items.count { it.type == CosmeticType.AVATAR }, state.avatars.size)
         assertEquals(StarterCosmetics.items.count { it.type == CosmeticType.SOUND }, state.sounds.size)
+        assertTrue(state.packsLoaded)
         assertTrue(state.packs.isEmpty())
     }
 

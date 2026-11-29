@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -57,6 +58,7 @@ import com.ahmetbozkan.fartmap.resources.wardrobe_back
 import com.ahmetbozkan.fartmap.resources.wardrobe_hear_it
 import com.ahmetbozkan.fartmap.resources.wardrobe_no_packs
 import com.ahmetbozkan.fartmap.resources.wardrobe_offline
+import com.ahmetbozkan.fartmap.resources.wardrobe_open_unlock
 import com.ahmetbozkan.fartmap.resources.wardrobe_section_avatars
 import com.ahmetbozkan.fartmap.resources.wardrobe_section_packs
 import com.ahmetbozkan.fartmap.resources.wardrobe_section_sounds
@@ -149,7 +151,9 @@ private fun WardrobeList(state: WardrobeState, onAction: (WardrobeAction) -> Uni
         itemSection("avatars", Res.string.wardrobe_section_avatars, state.avatars, onAction)
         itemSection("sounds", Res.string.wardrobe_section_sounds, state.sounds, onAction)
         item(key = "packs_header") { SectionHeader(Res.string.wardrobe_section_packs) }
-        if (state.packs.isEmpty()) {
+        if (!state.packsLoaded) {
+            item(key = "packs_loading") { LoadingState(modifier = Modifier.fillMaxWidth()) }
+        } else if (state.packs.isEmpty()) {
             item(key = "no_packs") { Note(stringResource(Res.string.wardrobe_no_packs)) }
         } else {
             items(state.packs, key = { "pack:${it.pack.id}" }) { entry ->
@@ -231,10 +235,13 @@ private fun RowCard(
     extra: @Composable () -> Unit,
 ) {
     val locked = status == CosmeticStatus.LOCKED
-    Card(
-        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget)
-            .then(if (locked) Modifier.clickable(onClick = onTap) else Modifier),
-    ) {
+    val unlockLabel = stringResource(Res.string.wardrobe_open_unlock)
+    val tap = if (locked) {
+        Modifier.clickable(onClickLabel = unlockLabel, role = Role.Button, onClick = onTap)
+    } else {
+        Modifier
+    }
+    Card(modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget).then(tap)) {
         Column(
             modifier = Modifier.padding(Spacing.cardPadding),
             verticalArrangement = Arrangement.spacedBy(Spacing.xs),
@@ -276,6 +283,7 @@ private fun StatusBadge(status: CosmeticStatus) {
 
 private val previewState = WardrobeState(
     loading = false,
+    packsLoaded = true,
     avatars = listOf(
         WardrobeEntry(CosmeticItem("a1", CosmeticType.AVATAR, "Bean Bandit", true, true, 10), CosmeticStatus.FREE),
         WardrobeEntry(
