@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.feature.logfart.domain
 
+import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 
@@ -28,10 +29,8 @@ data class LogDraft(
  * One draft per install, user-scoped (wiped by sign-out). Never throws: a read error or a corrupt value is logged
  * and reads as null; a failed write is logged and returned as a typed failure.
  */
-interface LogDraftRepository {
+interface LogDraftRepository : DraftCache {
     suspend fun load(): LogDraft?
 
     suspend fun save(draft: LogDraft): AppResult<Unit>
-
-    suspend fun clear(): AppResult<Unit>
 }

@@ -71,9 +71,12 @@ class FakePreferencesRepository : PreferencesRepository {
         emitAll(markerSounds)
     }
 
+    var markerSoundWriteFails = false
+
     override suspend fun setPlayMarkerSounds(enabled: Boolean): AppResult<Unit> {
-        markerSounds.value = enabled
         markerSoundWrites++
+        if (markerSoundWriteFails) return AppResult.Failure(AppError.Unknown)
+        markerSounds.value = enabled
         return AppResult.Success(Unit)
     }
 

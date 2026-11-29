@@ -158,6 +158,36 @@ class DataStorePreferencesRepositoryTest {
     }
 
     @Test
+    fun localResetPendingDefaultsOffRoundTripsAndSurvivesSignOutClearing() = runTest {
+        val store = newStore()
+        val repo = DataStorePreferencesRepository(store, logger)
+        val marker = DataStoreLocalResetMarker(store, logger)
+        assertFalse(marker.pending.first())
+
+        assertEquals(AppResult.Success(Unit), marker.setPending(true))
+        repo.clearUserScoped()
+        assertTrue(marker.pending.first(), "the mark is device-scoped: it outlives the sign-out it belongs to")
+
+        marker.setPending(false)
+        assertFalse(marker.pending.first())
+    }
+
+    @Test
+    fun aStorageErrorReadsTheResetAsPendingAndAFailedSaveIsATypedFailure() = runTest {
+        val logs = mutableListOf<LogRecord>()
+        val broken = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IOException("corrupt") }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw IOException("disk full")
+        }
+        val marker = DataStoreLocalResetMarker(broken, Logger(listOf(LogSink { logs += it })))
+
+        assertTrue(marker.pending.first())
+        assertTrue(marker.setPending(true) is AppResult.Failure)
+        assertEquals(listOf("read_local_reset_pending", "write_local_reset_pending"), logs.map { it.operation })
+    }
+
+    @Test
     fun ageGateBlockIsRememberedAndSurvivesSignOutClearing() = runTest {
         val repo = DataStorePreferencesRepository(newStore(), logger)
         assertFalse(repo.ageGateBlocked.first())

@@ -1,14 +1,19 @@
 package com.ahmetbozkan.fartmap.core.di
 
 import com.ahmetbozkan.fartmap.core.data.consent.TelemetryConsentGate
+import com.ahmetbozkan.fartmap.core.data.preferences.DataStoreLocalResetMarker
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStorePreferencesRepository
 import com.ahmetbozkan.fartmap.core.data.profile.ProfileBootstrap
 import com.ahmetbozkan.fartmap.core.data.session.AccountProviderSync
 import com.ahmetbozkan.fartmap.core.data.session.DefaultSessionRepository
 import com.ahmetbozkan.fartmap.core.data.write.DefaultAppWriteScope
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
+import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
+import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
+import com.ahmetbozkan.fartmap.core.domain.session.LocalResetMarker
+import com.ahmetbozkan.fartmap.core.domain.session.RetryPendingLocalReset
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SignOut
 import com.ahmetbozkan.fartmap.core.domain.write.AppWriteScope
@@ -36,6 +41,7 @@ import com.ahmetbozkan.fartmap.feature.map.presentation.OwnFartDeleter
 import com.ahmetbozkan.fartmap.feature.map.presentation.ReactionsViewModel
 import com.ahmetbozkan.fartmap.feature.onboarding.presentation.AgeGateViewModel
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileViewModel
+import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsViewModel
 import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -107,10 +113,14 @@ private val dataModule = module {
         }
     }
     single<PreferencesRepository> { DataStorePreferencesRepository(store = get(), logger = get()) }
-    single<LogDraftRepository> { DataStoreLogDraftRepository(store = get(), logger = get()) }
+    single<LocalResetMarker> { DataStoreLocalResetMarker(store = get(), logger = get()) }
+    single { DataStoreLogDraftRepository(store = get(), logger = get()) } binds
+        arrayOf(LogDraftRepository::class, DraftCache::class)
     single { DefaultAppWriteScope(logger = get(), errorMapper = get()) } binds
         arrayOf(AppWriteScope::class, PendingWriteMonitor::class)
+    single { LocalResetLock() }
     factoryOf(::SignOut)
+    factoryOf(::RetryPendingLocalReset)
 }
 
 @OptIn(ExperimentalTime::class)
@@ -119,6 +129,7 @@ private val featureModule = module {
     viewModelOf(::AuthViewModel)
     viewModelOf(::AgeGateViewModel)
     viewModelOf(::ProfileViewModel)
+    viewModelOf(::SettingsViewModel)
     viewModelOf(::WardrobeViewModel)
     // A fresh use case per map ViewModel: it remembers the last block list across the map's re-subscriptions.
     factory { ObserveVisibleMapFarts(get(), get()) }

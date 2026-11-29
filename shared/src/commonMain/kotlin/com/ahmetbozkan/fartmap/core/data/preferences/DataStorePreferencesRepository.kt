@@ -147,6 +147,9 @@ class DataStorePreferencesRepository(
         private val PLAY_MARKER_SOUNDS_ENABLED = booleanPreferencesKey("play_marker_sounds_enabled")
         private val TELEMETRY_CONSENT = stringPreferencesKey("telemetry_consent")
 
+        /** The unconfirmed-wipe mark, read and written by `DataStoreLocalResetMarker` (STORY-01-07-01). */
+        internal val LOCAL_RESET_PENDING = booleanPreferencesKey("local_reset_pending")
+
         // User-scoped: wiped on sign-out. Every new user key must be added to USER_SCOPED_KEYS.
         private val LAST_VISIBILITY_MODE = stringPreferencesKey("last_visibility_mode")
 

@@ -46,7 +46,7 @@ Give users control over permissions, export, deletion, and notification/privacy 
 **Phase 1 baseline: crash reports and usage stats (STORY-01-06-06, owner issue #43)**
 - **Opt-in** for every age band: nothing is collected until the user says yes.
 - Asked **once**, as a dialog on the map after the age gate ("Sure, share" / "No thanks", equal weight). Back or tapping outside counts as "No thanks", and the dialog is never shown again.
-- Changeable any time from a switch on the Profile tab (moves to Settings in EPIC-01-07).
+- Changeable any time from a switch in Settings (Profile → Settings, STORY-01-07-01).
 - The choice is per device (it survives sign-out). A refusal deletes crash reports cached on the device. The choice itself is never tracked.
 - Ads consent (UMP/ATT, ADR-0017) is separate.
 

@@ -37,6 +37,7 @@ import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartEntry
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
 import com.ahmetbozkan.fartmap.feature.rank.presentation.RankScreen
+import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsHost
 import com.ahmetbozkan.fartmap.feature.social.presentation.SocialScreen
 import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeHost
 import com.ahmetbozkan.fartmap.resources.Res
@@ -97,7 +98,8 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
     // Pushed full screens hide the bar (the tabs are flat destinations; a pushed screen would un-highlight its tab).
     val showTabBar = destination?.hasRoute(LogFartRoute::class) != true &&
-        destination?.hasRoute(WardrobeRoute::class) != true
+        destination?.hasRoute(WardrobeRoute::class) != true &&
+        destination?.hasRoute(SettingsRoute::class) != true
     val state by viewModel.state.collectAsStateWithLifecycle()
     ShellEffects(state, viewModel::onAction, viewModel.events, snackbar)
 
@@ -120,8 +122,14 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
             }
             composable<TabRoute.Social> { SocialScreen() }
             composable<TabRoute.Rank> { RankScreen() }
-            composable<TabRoute.Profile> { ProfileRoute(onOpenWardrobe = { navController.navigate(WardrobeRoute) }) }
+            composable<TabRoute.Profile> {
+                ProfileRoute(
+                    onOpenWardrobe = { navController.navigate(WardrobeRoute) },
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                )
+            }
             composable<WardrobeRoute> { WardrobeHost(onClose = { navController.popBackStack() }) }
+            composable<SettingsRoute> { SettingsHost(onClose = { navController.popBackStack() }) }
             composable<LogFartRoute> { entry ->
                 LogFartEntry(
                     startCamera = entry.toRoute<LogFartRoute>().startCamera(),

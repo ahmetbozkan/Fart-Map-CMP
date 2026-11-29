@@ -1,0 +1,89 @@
+package com.ahmetbozkan.fartmap.feature.settings.presentation
+
+import androidx.lifecycle.viewModelScope
+import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
+import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
+import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
+import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
+import com.ahmetbozkan.fartmap.core.domain.session.SessionState
+import com.ahmetbozkan.fartmap.core.domain.session.SignOut
+import com.ahmetbozkan.fartmap.core.observability.AppResult
+import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
+import kotlinx.coroutines.launch
+
+/**
+ * Settings: the sound and telemetry switches, binning the Log Fart draft, and sign-out.
+ *
+ * Sign-out asks first; the guest variant carries the ADR-0018 §4 warning. A confirmed sign-out runs [SignOut], whose
+ * success ends the session; the root then replaces the shell with the auth entry, so no navigation event is sent and
+ * the screen stays in `signingOut` until it is gone. A failure keeps the user signed in and shows the error.
+ */
+class SettingsViewModel(
+    private val sessions: SessionRepository,
+    private val preferences: PreferencesRepository,
+    private val drafts: DraftCache,
+    private val signOut: SignOut,
+) : StateViewModel<SettingsState, SettingsAction, SettingsEvent>(SettingsState()) {
+
+    init {
+        viewModelScope.launch {
+            preferences.playMarkerSounds.collect { setState { copy(playMarkerSounds = it) } }
+        }
+        viewModelScope.launch {
+            preferences.telemetryConsent.collect { setState { copy(shareTelemetry = it == TelemetryConsent.GRANTED) } }
+        }
+    }
+
+    override fun onAction(action: SettingsAction) {
+        if (state.value.signingOut) return
+        when (action) {
+            is SettingsAction.SetPlayMarkerSounds -> write(action.enabled != state.value.playMarkerSounds) {
+                preferences.setPlayMarkerSounds(action.enabled)
+            }
+            is SettingsAction.SetShareTelemetry -> write(action.enabled != state.value.shareTelemetry) {
+                preferences.setTelemetryConsent(action.enabled)
+            }
+            SettingsAction.ClearDraft -> clearDraft()
+            SettingsAction.SignOutTapped -> askSignOut()
+            SettingsAction.ConfirmSignOut -> confirmSignOut()
+            SettingsAction.CancelSignOut -> setState { copy(signOutPrompt = null) }
+            SettingsAction.Back -> sendEvent(SettingsEvent.Close)
+        }
+    }
+
+    /** The switch follows the store: a failed write reports the error and the state never moves by itself. */
+    private fun write(changed: Boolean, block: suspend () -> AppResult<Unit>) {
+        if (!changed) return
+        viewModelScope.launch {
+            val result = block()
+            if (result is AppResult.Failure) sendEvent(SettingsEvent.ShowMessage(result.error))
+        }
+    }
+
+    private fun clearDraft() {
+        viewModelScope.launch {
+            when (val result = drafts.clear()) {
+                is AppResult.Success -> sendEvent(SettingsEvent.DraftCleared)
+                is AppResult.Failure -> sendEvent(SettingsEvent.ShowMessage(result.error))
+            }
+        }
+    }
+
+    private fun askSignOut() {
+        val session = sessions.session.value as? SessionState.Active ?: return
+        val prompt = if (session.kind == SessionState.Kind.ANONYMOUS) SignOutPrompt.GUEST else SignOutPrompt.LINKED
+        setState { copy(signOutPrompt = prompt) }
+    }
+
+    private fun confirmSignOut() {
+        if (state.value.signOutPrompt == null) return
+        setState { copy(signOutPrompt = null, signingOut = true) }
+        viewModelScope.launch {
+            val result = signOut()
+            if (result is AppResult.Failure && sessions.session.value is SessionState.Active) {
+                setState { copy(signingOut = false) }
+                sendEvent(SettingsEvent.ShowMessage(result.error))
+            }
+        }
+    }
+}
