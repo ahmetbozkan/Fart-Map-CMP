@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.firebase.cosmetics
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPack
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -62,6 +63,62 @@ class CosmeticDtoTest {
 
         assertEquals(false, domain?.isFree)
         assertEquals(false, domain?.isActive)
+    }
+
+    @Test
+    fun aPaidItemMapsDescriptionAndRewardedFlag() {
+        val domain = item(
+            """{"type": "SOUND", "name": "Tuba", "is_free": false, "is_active": true, "sort_order": 110,
+               "description": "Brass section, one member.", "rewarded_unlockable": true}""",
+        ).toDomain("sound_tuba")
+
+        assertEquals("Brass section, one member.", domain?.description)
+        assertEquals(true, domain?.rewardedUnlockable)
+    }
+
+    @Test
+    fun aMissingDescriptionIsNullAndTheAdFlagDefaultsToFalse() {
+        val domain = item("""{"type": "AVATAR", "name": "X"}""").toDomain("a")
+
+        assertNull(domain?.description)
+        assertEquals(false, domain?.rewardedUnlockable)
+    }
+
+    private fun pack(raw: String) = json.decodeFromString(CosmeticPackDto.serializer(), raw)
+
+    @Test
+    fun aPackDocMapsFieldByFieldAndIgnoresTheRest() {
+        val dto = pack(
+            """
+            {"pack_id": "other", "name": "The Royal Court", "description": "Crowns for bums.",
+             "item_ids": ["avatar_king", "sound_trumpet"], "store_product_id_android": "pack_royal_court",
+             "sort_order": 10, "is_active": true, "updated_at": {"seconds": 1}}
+            """,
+        )
+
+        assertEquals(
+            CosmeticPack(
+                id = "pack_royal_court",
+                name = "The Royal Court",
+                description = "Crowns for bums.",
+                itemIds = listOf("avatar_king", "sound_trumpet"),
+                sortOrder = 10,
+                isActive = true,
+            ),
+            dto.toDomain("pack_royal_court"),
+        )
+    }
+
+    @Test
+    fun packDefaultsAreInactiveAndInvalidPacksAreSkipped() {
+        assertEquals(CosmeticPackDto(), pack("{}"))
+        assertNull(pack("{}").toDomain("p"))
+        assertNull(pack("""{"name": " ", "item_ids": ["a", "b"], "is_active": true}""").toDomain("p"))
+        assertNull(pack("""{"name": "P", "item_ids": ["a"], "is_active": true}""").toDomain("p"))
+        assertNull(pack("""{"name": "P", "item_ids": ["a", "a"], "is_active": true}""").toDomain("p"))
+        val minimal = pack("""{"name": "P", "item_ids": ["a", "b"]}""").toDomain("p")
+        assertEquals(false, minimal?.isActive)
+        assertNull(minimal?.description)
     }
 
     @Test

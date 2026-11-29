@@ -1,24 +1,29 @@
 package com.ahmetbozkan.fartmap.core.fakes
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPack
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 
 /**
- * The catalog and owned ids as hot flows the test sets; [ownedFor] records which uid was asked for. Set [owned] to
- * null to model an owned set that hasn't loaded yet (nothing is emitted until a value is set).
+ * The catalog, packs and owned ids as hot flows the test sets; [ownedFor] records which uid was asked for. Set
+ * [owned] (or [catalog], [packs]) to null to model a value that hasn't loaded yet (nothing is emitted until set).
  */
 class FakeCosmeticRepository(
-    catalog: List<CosmeticItem> = emptyList(),
+    catalog: List<CosmeticItem>? = emptyList(),
     owned: Set<String>? = emptySet(),
+    packs: List<CosmeticPack>? = emptyList(),
 ) : CosmeticRepository {
     val catalog = MutableStateFlow(catalog)
     val owned = MutableStateFlow(owned)
+    val packs = MutableStateFlow(packs)
     val ownedFor = mutableListOf<String>()
 
-    override fun observeCatalog(): Flow<List<CosmeticItem>> = catalog
+    override fun observeCatalog(): Flow<List<CosmeticItem>> = catalog.filterNotNull()
+
+    override fun observePacks(): Flow<List<CosmeticPack>> = packs.filterNotNull()
 
     override fun observeOwnedItemIds(uid: String): Flow<Set<String>> {
         ownedFor += uid
