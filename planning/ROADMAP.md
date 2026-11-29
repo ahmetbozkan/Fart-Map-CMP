@@ -78,7 +78,13 @@
   - [ ] STORY-01-06-04: Rewarded ads: AdMob + UMP consent, SSV callback function issuing `rewarded_unlocks` tokens under the Remote Config cap, rules accept a token, the fart trigger consumes it **Deferred (OwnerTodo F: AdMob app ids, rewarded units, SSV callback)**
   - [ ] STORY-01-06-05: Starter pack offer once after the first successful log (dismissible, no countdown; Remote Config timing and copy) **Deferred (needs STORY-01-06-03)**
   - [x] STORY-01-06-06: Analytics and crash consent (opt-in, owner issue #43)
-- **EPIC-01-07:** Social tab, Rank tab, Profile and Settings (Phase 1 variants; all four tabs stay, ADR-0024 accepted with no trims). Keep the guest link card on Profile (STORY-01-02-04) and add it to Rank (`RankTabScreen.md`). Sign-out with the anonymous-loss warning (ADR-0018 §4) is also the way out for a guest whose Google account already has its own Fart Map account (link conflict).
+- **EPIC-01-07:** Social tab, Rank tab, Profile and Settings (Phase 1 variants; all four tabs stay, ADR-0024 accepted with no trims). Keep the guest link card on Profile (STORY-01-02-04) and add it to Rank (`RankTabScreen.md`). Sign-out with the anonymous-loss warning (ADR-0018 §4) is also the way out for a guest whose Google account already has its own Fart Map account (link conflict). Split in `stories/STORY-01-07-01.md` §Decisions.
+  - [ ] STORY-01-07-01 (`stories/STORY-01-07-01.md`): Settings screen (Profile → Settings): sign-out with the ADR-0018 §4 guest warning (the way out of a link conflict), "Play sounds on tap", "Clear the saved draft", and the crash/usage switch moved from Profile
+  - [ ] STORY-01-07-02: Blocked people in Settings: list the user's blocks and unblock (PRIV-01; rules let the blocker delete their own block)
+  - [ ] STORY-01-07-03: Delete account (PRIV-03 baseline, App Store 5.1.1(v)): Settings → confirm → a callable that deletes the user's data and auth account, back to the auth entry
+  - [ ] STORY-01-07-04: Server-kept stat counters (farts logged, reactions received, days active) on the public profile and the Rank tab (stat cards, "Leaderboards are brewing" teaser, guest link card; `RankTabScreen.md`)
+  - [ ] STORY-01-07-05: Profile tab: header with avatar, generated name and fart count; Edit avatar (free + owned; locked opens the unlock sheet)
+  - [ ] STORY-01-07-06: Social tab: nearby PUBLIC, non-hidden farts as cards with "View on Map" and the detail sheet (`SocialTabScreen.md`)
 - **EPIC-01-08:** Reaction push notification and deep link; permission prompt after the first successful log (ADR-0023).
 - **EPIC-01-09:** Backend rules, functions, emulator tests and CI deploy (cross-cutting; grows with each epic).
 - **EPIC-01-10:** Growth kernel (ADR-0023): share card rendering on both platforms, App Links / Universal Links on an owned domain, web landing page, Play Install Referrer, official landmark markers (admin script), aggregated regional counts.
