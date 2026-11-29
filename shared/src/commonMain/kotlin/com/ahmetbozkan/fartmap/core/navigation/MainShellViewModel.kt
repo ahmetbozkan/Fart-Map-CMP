@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.core.navigation
 
 import androidx.lifecycle.viewModelScope
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
+import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
@@ -16,9 +17,21 @@ import kotlinx.coroutines.launch
 /** The one-time "link your account" nudge after a guest's first log (ADR-0018 §3). */
 enum class LinkNudge { HIDDEN, VISIBLE, LINKING }
 
-data class MainShellState(val linkNudge: LinkNudge = LinkNudge.HIDDEN)
+/**
+ * [consentPrompt]: the one-time "share crash reports and usage stats?" dialog (PRIV-03). It wins over the link nudge,
+ * which is drawn only when [showLinkNudge] is true.
+ */
+data class MainShellState(
+    val linkNudge: LinkNudge = LinkNudge.HIDDEN,
+    val consentPrompt: Boolean = false,
+) {
+    val showLinkNudge: Boolean get() = !consentPrompt && linkNudge != LinkNudge.HIDDEN
+}
 
 sealed interface MainShellAction {
+    /** "Sure, share" ([granted] true) or "No thanks" / dismiss ([granted] false). */
+    data class AnswerConsent(val granted: Boolean) : MainShellAction
+
     /** A fart was handed off from Log Fart; [queuedOffline] is true when there is no connection yet. */
     data class LogHandedOff(val queuedOffline: Boolean) : MainShellAction
 
@@ -37,6 +50,9 @@ sealed interface MainShellEvent {
     data object LinkNudgeConflict : MainShellEvent
 
     data class LinkNudgeFailed(val error: AppError) : MainShellEvent
+
+    /** The consent answer couldn't be stored; collection stays off and the dialog returns on the next start. */
+    data class ConsentSaveFailed(val error: AppError) : MainShellEvent
 }
 
 /**
@@ -45,6 +61,10 @@ sealed interface MainShellEvent {
  *
  * It also owns the link nudge: shown at most once per user, only to a guest, and only after an online log (linking is
  * online-only and never queued). Cancelling, dismissing or failing never brings it back; Profile keeps its card.
+ *
+ * And the telemetry consent prompt (owner, issue #43): shown while the stored consent is UNDECIDED, answered once per
+ * install; dismissing counts as "No thanks". While it shows, a hand-off neither spends the nudge key nor tracks
+ * `account_link_prompted`, so the nudge comes after a later online log.
  */
 class MainShellViewModel(
     writes: PendingWriteMonitor,
@@ -72,8 +92,21 @@ class MainShellViewModel(
         }
     }
 
+    // Set once the user answered in this process, so a failed write can't bring the dialog straight back.
+    private var consentAnswered = false
+
+    init {
+        viewModelScope.launch {
+            preferences.telemetryConsent.collect { consent ->
+                val prompt = consent == TelemetryConsent.UNDECIDED && !consentAnswered
+                if (prompt != state.value.consentPrompt) setState { copy(consentPrompt = prompt) }
+            }
+        }
+    }
+
     override fun onAction(action: MainShellAction) {
         when (action) {
+            is MainShellAction.AnswerConsent -> answerConsent(action.granted)
             is MainShellAction.LogHandedOff -> maybeShowNudge(action.queuedOffline)
             MainShellAction.AcceptLinkNudge -> acceptNudge()
             MainShellAction.DismissLinkNudge -> {
@@ -82,13 +115,24 @@ class MainShellViewModel(
         }
     }
 
+    private fun answerConsent(granted: Boolean) {
+        if (!state.value.consentPrompt) return
+        consentAnswered = true
+        setState { copy(consentPrompt = false) }
+        viewModelScope.launch {
+            val result = preferences.setTelemetryConsent(granted)
+            if (result is AppResult.Failure) sendEvent(MainShellEvent.ConsentSaveFailed(result.error))
+        }
+    }
+
     private fun maybeShowNudge(queuedOffline: Boolean) {
-        if (queuedOffline || state.value.linkNudge != LinkNudge.HIDDEN) return
+        if (queuedOffline || state.value.linkNudge != LinkNudge.HIDDEN || state.value.consentPrompt) return
         if (!sessions.session.value.isGuest()) return
         viewModelScope.launch {
             if (!preferences.consumeAccountLinkNudge()) return@launch
             // The key is spent before the dialog shows: a kill in between loses the nudge (never-nag is the safe side).
-            if (!sessions.session.value.isGuest()) return@launch
+            // The same goes for a consent prompt that appeared meanwhile: no prompt event for a dialog nobody sees.
+            if (!sessions.session.value.isGuest() || state.value.consentPrompt) return@launch
             setState { copy(linkNudge = LinkNudge.VISIBLE) }
             analytics.track(AnalyticsEvent.AccountLinkPrompted(AnalyticsEvent.LinkProvider.GOOGLE))
         }

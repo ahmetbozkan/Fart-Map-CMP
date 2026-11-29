@@ -6,6 +6,7 @@ import com.ahmetbozkan.fartmap.core.observability.LogRecord
 import com.ahmetbozkan.fartmap.core.observability.LogSink
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.observability.Severity
+import com.ahmetbozkan.fartmap.core.observability.TelemetryCollection
 import com.ahmetbozkan.fartmap.core.observability.format
 import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
 import dev.gitlive.firebase.Firebase
@@ -15,15 +16,31 @@ import dev.gitlive.firebase.crashlytics.FirebaseCrashlytics
 import dev.gitlive.firebase.crashlytics.crashlytics
 
 /**
- * Crash and analytics collection per environment (ADR-0015): off for `dev` builds so test sessions never pollute
- * production dashboards, on for `prod`. Called once at startup by each shell, before the first screen.
- * Consent gating (UMP/ATT) arrives with EPIC-01-06; see STATE "Pending owner decisions".
+ * Startup switch: the first call in each shell (`FartMapApplication.onCreate`, umbrella `startApp`), before Koin.
+ * Turns both collections off on every launch, which also overrides the persisted "on" that `prod` builds before
+ * STORY-01-06-06 wrote. Collection comes back on only through [FirebaseTelemetryCollection] after consent.
  */
 object FirebaseTelemetry {
-    fun configure(environment: AppEnvironment) {
-        val enabled = environment == AppEnvironment.PROD
-        Firebase.crashlytics.setCrashlyticsCollectionEnabled(enabled)
-        Firebase.analytics.setAnalyticsCollectionEnabled(enabled)
+    fun configure() {
+        Firebase.crashlytics.setCrashlyticsCollectionEnabled(false)
+        Firebase.analytics.setAnalyticsCollectionEnabled(false)
+    }
+}
+
+/**
+ * Applies the consent decided by `TelemetryConsentGate` (PRIV-03): collection is on only for a `prod` build with
+ * consent. `dev` builds stay off whatever the answer (ADR-0015), so test sessions never reach production dashboards.
+ */
+internal class FirebaseTelemetryCollection(
+    private val environment: AppEnvironment,
+    private val crashlytics: FirebaseCrashlytics,
+    private val analytics: FirebaseAnalytics,
+) : TelemetryCollection {
+    override fun apply(enabled: Boolean, discardUnsent: Boolean) {
+        val on = enabled && environment == AppEnvironment.PROD
+        crashlytics.setCrashlyticsCollectionEnabled(on)
+        analytics.setAnalyticsCollectionEnabled(on)
+        if (!on && discardUnsent) crashlytics.deleteUnsentReports()
     }
 }
 
