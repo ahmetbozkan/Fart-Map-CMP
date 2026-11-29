@@ -40,6 +40,14 @@ interface PreferencesRepository {
     /** A failed write is logged by the repository; callers keep the choice for the session. */
     suspend fun setPlayMarkerSounds(enabled: Boolean): AppResult<Unit>
 
+    /**
+     * Crash-report and usage-stats consent (`telemetry_consent`, device-scoped, survives sign-out). UNDECIDED when never
+     * set or unknown; a storage error is logged and reads as UNAVAILABLE.
+     */
+    val telemetryConsent: Flow<TelemetryConsent>
+
+    suspend fun setTelemetryConsent(granted: Boolean): AppResult<Unit>
+
     /** Removes everything tied to the signed-in user (sign-out, account switch). */
     suspend fun clearUserScoped(): AppResult<Unit>
 

@@ -40,6 +40,10 @@ import com.ahmetbozkan.fartmap.feature.rank.presentation.RankScreen
 import com.ahmetbozkan.fartmap.feature.social.presentation.SocialScreen
 import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeHost
 import com.ahmetbozkan.fartmap.resources.Res
+import com.ahmetbozkan.fartmap.resources.consent_accept
+import com.ahmetbozkan.fartmap.resources.consent_body
+import com.ahmetbozkan.fartmap.resources.consent_decline
+import com.ahmetbozkan.fartmap.resources.consent_title
 import com.ahmetbozkan.fartmap.resources.ic_tab_map
 import com.ahmetbozkan.fartmap.resources.ic_tab_profile
 import com.ahmetbozkan.fartmap.resources.ic_tab_rank
@@ -137,7 +141,7 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
     }
 }
 
-/** The link-nudge dialog and the snackbars for shell events. */
+/** The consent dialog, else the link-nudge dialog, and the snackbars for shell events. */
 @Composable
 private fun ShellEffects(
     state: MainShellState,
@@ -145,7 +149,12 @@ private fun ShellEffects(
     events: Flow<MainShellEvent>,
     snackbar: SnackbarHostState,
 ) {
-    if (state.linkNudge != LinkNudge.HIDDEN) {
+    if (state.consentPrompt) {
+        ConsentDialog(
+            onAccept = { onAction(MainShellAction.AnswerConsent(granted = true)) },
+            onDecline = { onAction(MainShellAction.AnswerConsent(granted = false)) },
+        )
+    } else if (state.showLinkNudge) {
         LinkNudgeDialog(
             linking = state.linkNudge == LinkNudge.LINKING,
             onAccept = { onAction(MainShellAction.AcceptLinkNudge) },
@@ -165,7 +174,31 @@ private fun MainShellEvent.messageResource(): StringResource = when (this) {
     MainShellEvent.LinkNudgeLinked -> Res.string.profile_link_success
     MainShellEvent.LinkNudgeConflict -> Res.string.profile_link_conflict
     is MainShellEvent.LinkNudgeFailed -> error.messageResource()
+    is MainShellEvent.ConsentSaveFailed -> error.messageResource()
 }
+
+/**
+ * The one-time telemetry consent question (PRIV-03, owner issue #43). Both answers are the same button style, so
+ * neither is pushed; Back or tapping outside counts as "No thanks".
+ */
+@Composable
+private fun ConsentDialog(onAccept: () -> Unit, onDecline: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDecline,
+        title = { Text(stringResource(Res.string.consent_title)) },
+        text = { Text(stringResource(Res.string.consent_body)) },
+        confirmButton = { TextButton(onClick = onAccept) { Text(stringResource(Res.string.consent_accept)) } },
+        dismissButton = { TextButton(onClick = onDecline) { Text(stringResource(Res.string.consent_decline)) } },
+    )
+}
+
+@Preview
+@Composable
+private fun ConsentDialogPreview() = FartMapTheme { ConsentDialog(onAccept = {}, onDecline = {}) }
+
+@Preview
+@Composable
+private fun ConsentDialogDarkPreview() = FartMapTheme(darkTheme = true) { ConsentDialog(onAccept = {}, onDecline = {}) }
 
 /** The one-time "link your account" offer (ADR-0018 §3). Dismissible; while linking, the buttons are disabled. */
 @Composable

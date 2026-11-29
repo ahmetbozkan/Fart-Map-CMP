@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.core.fakes
 
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
+import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
@@ -73,6 +74,25 @@ class FakePreferencesRepository : PreferencesRepository {
     override suspend fun setPlayMarkerSounds(enabled: Boolean): AppResult<Unit> {
         markerSounds.value = enabled
         markerSoundWrites++
+        return AppResult.Success(Unit)
+    }
+
+    val consent = MutableStateFlow(TelemetryConsent.UNDECIDED)
+    var consentWriteFails = false
+    var consentWrites = 0
+
+    /** Set to hold the first read of [telemetryConsent] until the test completes it. */
+    var consentGate: CompletableDeferred<Unit>? = null
+
+    override val telemetryConsent: Flow<TelemetryConsent> = flow {
+        consentGate?.await()
+        emitAll(consent)
+    }
+
+    override suspend fun setTelemetryConsent(granted: Boolean): AppResult<Unit> {
+        consentWrites++
+        if (consentWriteFails) return AppResult.Failure(AppError.Unknown)
+        consent.value = if (granted) TelemetryConsent.GRANTED else TelemetryConsent.DENIED
         return AppResult.Success(Unit)
     }
 

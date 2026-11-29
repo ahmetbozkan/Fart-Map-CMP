@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
+import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.LogRecord
@@ -122,6 +123,38 @@ class DataStorePreferencesRepositoryTest {
         assertTrue(repo.playMarkerSounds.first())
         assertTrue(repo.setPlayMarkerSounds(false) is AppResult.Failure)
         assertEquals(listOf("read_marker_sounds", "write_marker_sounds"), logs.map { it.operation })
+    }
+
+    @Test
+    fun telemetryConsentDefaultsUndecidedRoundTripsAndSurvivesSignOutClearing() = runTest {
+        val store = newStore()
+        val repo = DataStorePreferencesRepository(store, logger)
+        assertEquals(TelemetryConsent.UNDECIDED, repo.telemetryConsent.first())
+
+        assertEquals(AppResult.Success(Unit), repo.setTelemetryConsent(true))
+        assertEquals(TelemetryConsent.GRANTED, repo.telemetryConsent.first())
+
+        repo.setTelemetryConsent(false)
+        repo.clearUserScoped()
+        assertEquals(TelemetryConsent.DENIED, repo.telemetryConsent.first(), "the consent is device-scoped")
+
+        store.edit { it[stringPreferencesKey("telemetry_consent")] = "maybe" }
+        assertEquals(TelemetryConsent.UNDECIDED, repo.telemetryConsent.first(), "an unknown stored value is UNDECIDED")
+    }
+
+    @Test
+    fun aStorageErrorReadsConsentAsUnavailableAndAFailedSaveIsATypedFailure() = runTest {
+        val logs = mutableListOf<LogRecord>()
+        val broken = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = flow { throw IOException("corrupt") }
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw IOException("disk full")
+        }
+        val repo = DataStorePreferencesRepository(broken, Logger(listOf(LogSink { logs += it })))
+
+        assertEquals(TelemetryConsent.UNAVAILABLE, repo.telemetryConsent.first())
+        assertTrue(repo.setTelemetryConsent(true) is AppResult.Failure)
+        assertEquals(listOf("read_telemetry_consent", "write_telemetry_consent"), logs.map { it.operation })
     }
 
     @Test

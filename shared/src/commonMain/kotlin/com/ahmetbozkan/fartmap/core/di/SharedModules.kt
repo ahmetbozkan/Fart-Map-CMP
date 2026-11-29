@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.di
 
+import com.ahmetbozkan.fartmap.core.data.consent.TelemetryConsentGate
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStorePreferencesRepository
 import com.ahmetbozkan.fartmap.core.data.profile.ProfileBootstrap
 import com.ahmetbozkan.fartmap.core.data.session.AccountProviderSync
@@ -96,6 +97,12 @@ private val dataModule = module {
     }
     single(createdAtStart = true) {
         AccountProviderSync(session = get(), accounts = get()).also {
+            it.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        }
+    }
+    // Eager: applies the stored consent as soon as the app starts (TelemetryCollection comes from firebaseData).
+    single(createdAtStart = true) {
+        TelemetryConsentGate(preferences = get(), collection = get(), logger = get()).also {
             it.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         }
     }

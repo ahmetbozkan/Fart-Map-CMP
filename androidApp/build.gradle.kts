@@ -56,7 +56,6 @@ android {
             versionNameSuffix = "-dev"
             resValue("string", "app_name", "Fart Map Dev")
             buildConfigField("String", "APP_ENV", "\"dev\"")
-            manifestPlaceholders["telemetryEnabled"] = "false"
             // Read by the Maps SDK from the manifest (com.google.android.geo.API_KEY); empty → blank tiles, no crash.
             manifestPlaceholders["mapsApiKey"] = secret("MAPS_API_KEY_DEV")
         }
@@ -64,7 +63,6 @@ android {
             dimension = "env"
             resValue("string", "app_name", "Fart Map")
             buildConfigField("String", "APP_ENV", "\"prod\"")
-            manifestPlaceholders["telemetryEnabled"] = "true"
             manifestPlaceholders["mapsApiKey"] = secret("MAPS_API_KEY_PROD")
         }
     }

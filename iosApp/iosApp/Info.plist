@@ -6,6 +6,10 @@
 	<string>$(APP_ENV)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
+	<false/>
+	<key>FirebaseCrashlyticsCollectionEnabled</key>
+	<false/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Fart Map uses your location only to center the map on you. Nobody else sees where you are.</string>
 </dict>

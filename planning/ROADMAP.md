@@ -76,7 +76,7 @@
   - [ ] STORY-01-06-03: RevenueCat purchases: SDK on both platforms, Offerings prices, Buy and restore in the unlock sheet, webhook function → `user_entitlements` (items and packs; grants only from the authenticated RevenueCat event, unknown product ids rejected); then the prod catalog seed
   - [ ] STORY-01-06-04: Rewarded ads: AdMob + UMP consent, SSV callback function issuing `rewarded_unlocks` tokens under the Remote Config cap, rules accept a token, the fart trigger consumes it
   - [ ] STORY-01-06-05: Starter pack offer once after the first successful log (dismissible, no countdown; Remote Config timing and copy)
-  - [ ] STORY-01-06-06: Analytics and crash consent (collection moves behind consent, STATE "Decided")
+  - [x] STORY-01-06-06: Analytics and crash consent (opt-in, owner issue #43)
 - **EPIC-01-07:** Social tab, Rank tab, Profile and Settings (Phase 1 variants; all four tabs stay, ADR-0024 accepted with no trims). Keep the guest link card on Profile (STORY-01-02-04) and add it to Rank (`RankTabScreen.md`). Sign-out with the anonymous-loss warning (ADR-0018 §4) is also the way out for a guest whose Google account already has its own Fart Map account (link conflict).
 - **EPIC-01-08:** Reaction push notification and deep link; permission prompt after the first successful log (ADR-0023).
 - **EPIC-01-09:** Backend rules, functions, emulator tests and CI deploy (cross-cutting; grows with each epic).

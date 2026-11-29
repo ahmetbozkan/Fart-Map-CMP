@@ -18,8 +18,8 @@ import org.koin.mp.KoinPlatformTools
  */
 fun startApp(environmentName: String, googleSignIn: GoogleSignInBridge) {
     if (KoinPlatformTools.defaultContext().getOrNull() != null) return
+    FirebaseTelemetry.configure()
     val environment = AppEnvironment.parse(environmentName)
-    FirebaseTelemetry.configure(environment)
     FirestoreSetup.configure()
     val iosPlatform = module {
         single<GoogleIdTokenProvider> {

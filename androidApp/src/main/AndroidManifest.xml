@@ -14,13 +14,14 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <!-- Collection defaults per flavor (dev off, prod on); FirebaseTelemetry applies the same switch at runtime. -->
+        <!-- Collection is off until the user opts in (PRIV-03, STORY-01-06-06): TelemetryConsentGate turns it on
+             for prod builds with consent only. -->
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
-            android:value="${telemetryEnabled}" />
+            android:value="false" />
         <meta-data
             android:name="firebase_analytics_collection_enabled"
-            android:value="${telemetryEnabled}" />
+            android:value="false" />
         <!-- Maps SDK key per flavor, from untracked secrets.properties (STORY-01-03-02). -->
         <meta-data
             android:name="com.google.android.geo.API_KEY"

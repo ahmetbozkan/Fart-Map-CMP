@@ -10,6 +10,7 @@ import com.ahmetbozkan.fartmap.core.domain.session.AuthGateway
 import com.ahmetbozkan.fartmap.core.domain.session.LocalDataReset
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.LogSink
+import com.ahmetbozkan.fartmap.core.observability.TelemetryCollection
 import com.ahmetbozkan.fartmap.feature.map.domain.MapFartRepository
 import com.ahmetbozkan.fartmap.feature.map.domain.ReactionRepository
 import com.ahmetbozkan.fartmap.firebase.cosmetics.FirestoreCosmeticRepository
@@ -25,6 +26,7 @@ import com.ahmetbozkan.fartmap.firebase.session.FirebaseAuthGateway
 import com.ahmetbozkan.fartmap.firebase.session.FirestoreAccountRepository
 import com.ahmetbozkan.fartmap.firebase.telemetry.CrashlyticsLogSink
 import com.ahmetbozkan.fartmap.firebase.telemetry.FirebaseAnalyticsTracker
+import com.ahmetbozkan.fartmap.firebase.telemetry.FirebaseTelemetryCollection
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.analytics.analytics
 import dev.gitlive.firebase.crashlytics.crashlytics
@@ -45,6 +47,7 @@ private val sessionModule = module {
 private val telemetryModule = module {
     single(named("crashlytics")) { CrashlyticsLogSink(Firebase.crashlytics) } bind LogSink::class
     single<AnalyticsTracker> { FirebaseAnalyticsTracker(Firebase.analytics, get()) }
+    single<TelemetryCollection> { FirebaseTelemetryCollection(get(), Firebase.crashlytics, Firebase.analytics, get()) }
 }
 
 private val firestoreModule = module {

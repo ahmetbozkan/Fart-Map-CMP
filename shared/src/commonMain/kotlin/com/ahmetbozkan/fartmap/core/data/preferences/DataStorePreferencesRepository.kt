@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
+import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
@@ -78,6 +79,19 @@ class DataStorePreferencesRepository(
         store.edit { it[PLAY_MARKER_SOUNDS_ENABLED] = enabled }
     }
 
+    override val telemetryConsent: Flow<TelemetryConsent> = store.data
+        .map { TelemetryConsent.fromWire(it[TELEMETRY_CONSENT]) }
+        .catch { failure ->
+            if (failure !is IOException) throw failure
+            logFailure("read_telemetry_consent", failure)
+            emit(TelemetryConsent.UNAVAILABLE)
+        }
+
+    override suspend fun setTelemetryConsent(granted: Boolean): AppResult<Unit> = write("write_telemetry_consent") {
+        val value = if (granted) TelemetryConsent.GRANTED else TelemetryConsent.DENIED
+        store.edit { it[TELEMETRY_CONSENT] = checkNotNull(value.wireName) }
+    }
+
     override suspend fun clearUserScoped(): AppResult<Unit> = write("clear_user_scoped") {
         store.edit { prefs -> USER_SCOPED_KEYS.forEach { prefs.remove(it) } }
     }
@@ -131,6 +145,7 @@ class DataStorePreferencesRepository(
         private val AGE_GATE_BLOCKED = booleanPreferencesKey("age_gate_blocked")
         private val MAP_FILTER_LAST_SELECTED = stringPreferencesKey("map_filter_last_selected")
         private val PLAY_MARKER_SOUNDS_ENABLED = booleanPreferencesKey("play_marker_sounds_enabled")
+        private val TELEMETRY_CONSENT = stringPreferencesKey("telemetry_consent")
 
         // User-scoped: wiped on sign-out. Every new user key must be added to USER_SCOPED_KEYS.
         private val LAST_VISIBILITY_MODE = stringPreferencesKey("last_visibility_mode")
