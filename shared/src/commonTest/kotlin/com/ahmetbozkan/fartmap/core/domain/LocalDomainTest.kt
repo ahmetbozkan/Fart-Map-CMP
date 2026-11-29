@@ -299,12 +299,32 @@ class LocalDomainTest {
         next = AppResult.Failure(AppError.Unknown)
         assertEquals(AppResult.Failure(AppError.Unknown), retry())
         assertTrue(marker.value)
+        assertEquals(1, prefs.userScopedClears, "the keys are cleared even when the wipe fails")
 
         next = AppResult.Success(Unit)
         prefs.lastVisibility = VisibilityMode.PUBLIC
         assertEquals(AppResult.Success(Unit), retry())
         assertEquals(2, resets)
         assertNull(prefs.lastVisibility, "the retry also clears the old account's keys")
+        assertFalse(marker.value)
+    }
+
+    @Test
+    fun aRetryCancelledMidWipeStillFinishesTheCleanup() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        val prefs = FakePreferencesRepository().apply { lastVisibility = VisibilityMode.PUBLIC }
+        marker.value = true
+        val job = launch {
+            RetryPendingLocalReset(marker, lock, prefs) {
+                gate.await()
+                AppResult.Success(Unit)
+            }()
+        }
+        runCurrent()
+        job.cancel()
+        gate.complete(Unit)
+        job.join()
+        assertNull(prefs.lastVisibility)
         assertFalse(marker.value)
     }
 
