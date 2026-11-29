@@ -89,3 +89,5 @@ internal val LogFartState.avatarIsFree: Boolean
     get() = avatars.firstOrNull { it.id == avatarId }?.isFree ?: true
 
 internal fun List<CosmeticOption>.isUsable(id: String) = any { it.id == id && !it.isLocked }
+
+internal fun List<CosmeticOption>.isLocked(id: String) = any { it.id == id && it.isLocked }

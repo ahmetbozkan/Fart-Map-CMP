@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.feature.logfart.presentation
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.cosmeticOptions
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
@@ -131,6 +132,12 @@ sealed interface LogFartAction {
     /** The "Play sounds on tap" switch; works while uploading and never marks the form dirty. */
     data class PlaySoundsOnTapChanged(val enabled: Boolean) : LogFartAction
 
+    /**
+     * The unlock sheet reported [target] usable (server mirror only, STORY-01-06-02): select it, or hold it as pending
+     * until this screen's options catch up. Ignored while not editable.
+     */
+    data class UnlockedFromSheet(val target: UnlockTarget) : LogFartAction
+
     /** The locked voice row (CREATE-03.2 rule 2). */
     data object VoiceRowTapped : LogFartAction
 
@@ -164,4 +171,7 @@ sealed interface LogFartEvent {
 
     /** Preview a picked sound (STORY-01-05-04); the route hands it to `SoundPlayer`. */
     data class PlaySound(val soundId: String) : LogFartEvent
+
+    /** A locked avatar or sound chip was tapped: open the unlock sheet (STORY-01-06-02). */
+    data class OpenUnlock(val target: UnlockTarget) : LogFartEvent
 }

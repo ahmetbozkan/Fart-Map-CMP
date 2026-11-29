@@ -29,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -48,6 +49,7 @@ import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
@@ -56,6 +58,7 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.platform.MapHost
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.StaticMapHost
+import com.ahmetbozkan.fartmap.core.presentation.unlock.CosmeticUnlockSheet
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.ic_close
 import com.ahmetbozkan.fartmap.resources.ic_pin
@@ -115,6 +118,8 @@ fun LogFartEntry(
     val currentSoundPlayer by rememberUpdatedState(soundPlayer)
     var showVoiceInfo by rememberSaveable { mutableStateOf(false) }
     var showLeaveDialog by rememberSaveable { mutableStateOf(false) }
+    // Plain `remember`: a rotation closes the sheet (one tap reopens it); the form itself survives as before.
+    var unlockTarget by remember { mutableStateOf<UnlockTarget?>(null) }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -123,11 +128,22 @@ fun LogFartEntry(
                 LogFartEvent.ShowVoiceInfo -> showVoiceInfo = true
                 LogFartEvent.ConfirmLeave -> showLeaveDialog = true
                 is LogFartEvent.PlaySound -> currentSoundPlayer.play(event.soundId)
+                is LogFartEvent.OpenUnlock -> unlockTarget = event.target
             }
         }
     }
     BackHandler { viewModel.onAction(LogFartAction.Close) }
     LogFartScreen(state = state, mapHost = mapHost, onAction = viewModel::onAction, modifier = modifier)
+    unlockTarget?.let { target ->
+        CosmeticUnlockSheet(
+            target = target,
+            onDismiss = { unlockTarget = null },
+            onUnlocked = {
+                unlockTarget = null
+                viewModel.onAction(LogFartAction.UnlockedFromSheet(it))
+            },
+        )
+    }
     if (showVoiceInfo) VoiceInfoSheet(onDismiss = { showVoiceInfo = false })
     if (showLeaveDialog) {
         LeaveDraftDialog(

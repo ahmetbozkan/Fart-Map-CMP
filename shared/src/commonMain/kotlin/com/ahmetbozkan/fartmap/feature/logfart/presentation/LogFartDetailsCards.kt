@@ -214,9 +214,9 @@ private fun OptionChip(
     FilterChip(
         selected = selected,
         onClick = onClick,
-        // A locked chip stays visible but disabled until the unlock sheet exists (EPIC-01-06), so it never looks or
-        // announces as a choice that does nothing.
-        enabled = enabled && !locked,
+        // A locked chip stays tappable while the form is editable: the tap opens the unlock sheet (STORY-01-06-02).
+        // It's announced as locked and carries the lock icon, so it never reads as a plain choice.
+        enabled = enabled,
         label = { Text(label) },
         leadingIcon = if (locked) {
             {
