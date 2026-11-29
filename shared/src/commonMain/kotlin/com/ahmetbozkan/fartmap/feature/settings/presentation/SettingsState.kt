@@ -7,15 +7,20 @@ enum class SignOutPrompt { GUEST, LINKED }
 
 /**
  * Settings (STORY-01-07-01), pushed from Profile. The two switches only ever show the stored values
- * (`play_marker_sounds_enabled`, `telemetry_consent` = GRANTED). [signingOut] is true from the confirmed sign-out until
- * the root leaves the shell (or a failure); every action is ignored meanwhile.
+ * (`play_marker_sounds_enabled`, `telemetry_consent` = GRANTED). [signingOut] / [deletingAccount] are true from the
+ * confirmed sign-out / account deletion (STORY-01-07-03) until the root leaves the shell (or a failure); every action
+ * is ignored while either is ([busy]).
  */
 data class SettingsState(
     val playMarkerSounds: Boolean = true,
     val shareTelemetry: Boolean = false,
     val signOutPrompt: SignOutPrompt? = null,
     val signingOut: Boolean = false,
-)
+    val deletePrompt: Boolean = false,
+    val deletingAccount: Boolean = false,
+) {
+    val busy: Boolean get() = signingOut || deletingAccount
+}
 
 sealed interface SettingsAction {
     data class SetPlayMarkerSounds(val enabled: Boolean) : SettingsAction
@@ -31,6 +36,12 @@ sealed interface SettingsAction {
     data object ConfirmSignOut : SettingsAction
 
     data object CancelSignOut : SettingsAction
+
+    data object DeleteAccountTapped : SettingsAction
+
+    data object ConfirmDeleteAccount : SettingsAction
+
+    data object CancelDeleteAccount : SettingsAction
 
     data object Back : SettingsAction
 }

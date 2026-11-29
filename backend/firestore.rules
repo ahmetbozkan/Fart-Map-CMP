@@ -317,7 +317,8 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Everything else (comments, follow writes, progression, leaderboards, function_runs) stays closed until
+    // Everything else (comments, follow writes, progression, leaderboards, function_runs, and the server-only
+    // account_deletions sweep markers of STORY-01-07-03) stays closed until
     // the story that owns it opens it. Allows are OR-ed, so this never narrows a rule above; it documents intent.
     match /{document=**} {
       allow read, write: if false;

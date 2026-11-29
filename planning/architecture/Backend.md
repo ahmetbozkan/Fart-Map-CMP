@@ -86,6 +86,7 @@ Any additional Firebase product adoption requires architecture review and, if it
 2. Functions never embed secrets; configuration comes from the Firebase secret manager / environment per project.
 3. Phase 1 responsibilities: reaction counters, reaction push fan-out, report auto-hide, entitlement mirroring (RevenueCat webhook), rewarded-ad token issuance and consumption, location projection re-validation (ADR-0019).
 4. Every function has emulator-suite tests; rules tests run against the emulator in CI.
+5. **Deferred work through TTL.** A job that must run "some time after X" writes a marker doc with an `expire_at` Timestamp and a TTL policy (`firestore.indexes.json` `fieldOverrides`); an `onDocumentDeleted` trigger on that collection does the work. TTL deletes land after expiry, usually within a day, so this suits safety nets, not exact timing. First use: the account-deletion sweep (`account_deletions/{uid}`, STORY-01-07-03). No Cloud Scheduler is needed.
 
 ## 6a2) Remote Config
 

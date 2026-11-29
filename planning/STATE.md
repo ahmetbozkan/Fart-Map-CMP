@@ -32,11 +32,12 @@
 - STORY-01-06-06 Done: crash and analytics consent. Collection is off by default in both flavors; a one-time map dialog ("Help us fix the stink?") and a Profile switch store `telemetry_consent` (device-scoped); `TelemetryConsentGate` turns collection on only for GRANTED in `prod`, and a refusal deletes unsent crash reports. **EPIC-01-06 done except the deferred -03 to -05** (OwnerTodo F, issue #45 "B"); test plan `planning/testing/EPIC-01-06.md`.
 - EPIC-01-07 (Settings, Social, Rank, Profile) split into -01..-06 (ROADMAP). STORY-01-07-01 Done: Profile → Settings with "Play sounds on tap", the crash/usage switch (moved off Profile), "Bin the saved draft" and sign-out (guest warning per ADR-0018 §4; the way out of a link conflict). `SignOut` runs non-cancellably; an unconfirmed cache wipe (`local_reset_pending`) is redone at the auth entry before any sign-in.
 - STORY-01-07-02 Done: Settings → Blocked people lists the user's blocks by public display name (`ProfileRepository.observePublicProfile`; "Someone you blocked" when there's no name) with Loading / Empty / Error+Retry, and Unblock after a confirmation (one never-awaited batch delete, offline-safe; the map shows their farts again at once). No rules change.
+- STORY-01-07-03 Done: Settings → Delete account (one confirmation, guests and linked alike). The `deleteAccount` callable removes the user's farts, reactions, blocks, filed reports, entitlements and profile, then the Auth user; an `account_deletions` TTL marker reruns the data pass (`onAccountDeletionExpired`) after the last ID token expired. Firestore's network is paused during the request; then the existing `SignOut` wipe. Every new per-user collection must extend `deleteUserData` (DataContracts §3.18).
 
 ## Next
 1. Owner: run the EPIC-01-06 test plan (`planning/testing/EPIC-01-06.md`; re-seed the dev catalog first, `OwnerTodo.md` A) and file failures as `bug` issues.
 2. Owner: run the EPIC-01-05, -04, -03 and -02 test plans (`planning/testing/`) if not done yet; seed the dev catalog and dev test farts first (`OwnerTodo.md` A, D).
-3. EPIC-01-07 continues with -03 (delete account). EPIC-01-06 -03/-04/-05 are deferred until the `OwnerTodo.md` F account work (owner, issue #45 "B"); account and console work never stops the autopilot (`autopilot-story` §1). Owner: re-seed the dev catalog (`OwnerTodo.md` A); review `launch-catalog.json` ids before creating store products; decide launch prices and ADR-0026 (location precision); the `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence.
+3. EPIC-01-07 continues with -04 (server-kept stat counters + Rank; its counters must join `deleteUserData`). EPIC-01-06 -03/-04/-05 are deferred until the `OwnerTodo.md` F account work (owner, issue #45 "B"); account and console work never stops the autopilot (`autopilot-story` §1). Owner: re-seed the dev catalog (`OwnerTodo.md` A); review `launch-catalog.json` ids before creating store products; decide launch prices and ADR-0026 (location precision); the `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence.
 4. On the Mac: commit the `Package.resolved` Xcode updates (GoogleSignIn + FirebaseFunctions pins).
 
 ## Pending owner decisions
@@ -46,6 +47,7 @@
 - Minimum iOS version (the template uses 18.2).
 - Open items in `planning/product/Scope.md` §7a marked "Phase 1 launch": push preferences, sensitive zones.
 - Auto-hide abuse: three cheap anonymous accounts can hide any fart until App Check (STORY-01-02-05) lands. Keep 3 distinct reporters (ADR-0015), or weight reports (e.g. linked accounts only)?
+- Account deletion, decided by the agent in STORY-01-07-03 (owner may reverse): no re-authentication before deleting, and hidden/reported farts are hard-deleted with the account (the reports others filed stay).
 - Fart detail sheet shows no author name or avatar yet (needs the public profile read; STORY-01-05-01 Decisions). Owner to confirm it can wait for a later story.
 
 ## Owner actions (external consoles)

@@ -117,3 +117,15 @@ describe("users: devices", () => {
     await assertFails(user(env, BOB).doc(`users/${ALICE}/devices/d1`).get());
   });
 });
+
+describe("account_deletions: server only (STORY-01-07-03)", () => {
+  it("denies every client, the deleted user included", async () => {
+    await seed(env, { [`account_deletions/${ALICE}`]: { expire_at: new Date() } });
+    for (const db of [user(env, ALICE), user(env, BOB), anonymous(env, ALICE), signedOut(env)]) {
+      await assertFails(db.doc(`account_deletions/${ALICE}`).get());
+      await assertFails(db.doc(`account_deletions/${ALICE}`).set({ expire_at: new Date() }));
+      await assertFails(db.doc(`account_deletions/${ALICE}`).delete());
+      await assertFails(db.collection("account_deletions").get());
+    }
+  });
+});

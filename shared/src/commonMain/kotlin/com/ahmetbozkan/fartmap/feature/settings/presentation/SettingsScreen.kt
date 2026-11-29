@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -52,6 +53,12 @@ import com.ahmetbozkan.fartmap.resources.settings_back
 import com.ahmetbozkan.fartmap.resources.settings_blocked_body
 import com.ahmetbozkan.fartmap.resources.settings_blocked_button
 import com.ahmetbozkan.fartmap.resources.settings_blocked_title
+import com.ahmetbozkan.fartmap.resources.settings_delete_account
+import com.ahmetbozkan.fartmap.resources.settings_delete_body
+import com.ahmetbozkan.fartmap.resources.settings_delete_cancel
+import com.ahmetbozkan.fartmap.resources.settings_delete_confirm
+import com.ahmetbozkan.fartmap.resources.settings_delete_title
+import com.ahmetbozkan.fartmap.resources.settings_deleting_account
 import com.ahmetbozkan.fartmap.resources.settings_draft_body
 import com.ahmetbozkan.fartmap.resources.settings_draft_button
 import com.ahmetbozkan.fartmap.resources.settings_draft_cleared
@@ -127,6 +134,12 @@ fun SettingsScreen(
             onCancel = { onAction(SettingsAction.CancelSignOut) },
         )
     }
+    if (state.deletePrompt) {
+        DeleteAccountDialog(
+            onConfirm = { onAction(SettingsAction.ConfirmDeleteAccount) },
+            onCancel = { onAction(SettingsAction.CancelDeleteAccount) },
+        )
+    }
 }
 
 @Composable
@@ -147,7 +160,7 @@ private fun TopBar(onBack: () -> Unit) {
 
 @Composable
 private fun SettingsList(state: SettingsState, onAction: (SettingsAction) -> Unit) {
-    val enabled = !state.signingOut
+    val enabled = !state.busy
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.screenEdge),
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -184,7 +197,21 @@ private fun SettingsList(state: SettingsState, onAction: (SettingsAction) -> Uni
             onClick = { onAction(SettingsAction.ClearDraft) },
         )
         SectionHeader(Res.string.settings_section_account)
-        SignOutButton(signingOut = state.signingOut, onClick = { onAction(SettingsAction.SignOutTapped) })
+        BusyButton(
+            label = Res.string.settings_sign_out,
+            busyLabel = Res.string.settings_signing_out,
+            running = state.signingOut,
+            enabled = enabled,
+            onClick = { onAction(SettingsAction.SignOutTapped) },
+        )
+        BusyButton(
+            label = Res.string.settings_delete_account,
+            busyLabel = Res.string.settings_deleting_account,
+            running = state.deletingAccount,
+            enabled = enabled,
+            destructive = true,
+            onClick = { onAction(SettingsAction.DeleteAccountTapped) },
+        )
     }
 }
 
@@ -256,24 +283,53 @@ private fun ActionCard(
     }
 }
 
+/** Sign out and Delete account: a full-width outlined button that shows progress while its action runs. */
 @Composable
-private fun SignOutButton(signingOut: Boolean, onClick: () -> Unit) {
+private fun BusyButton(
+    label: StringResource,
+    busyLabel: StringResource,
+    running: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    destructive: Boolean = false,
+) {
     OutlinedButton(
         onClick = onClick,
-        enabled = !signingOut,
+        enabled = enabled,
         shape = PillShape,
+        colors = if (destructive) {
+            ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+        } else {
+            ButtonDefaults.outlinedButtonColors()
+        },
         modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget),
     ) {
-        if (signingOut) {
+        if (running) {
             CircularProgressIndicator(
                 strokeWidth = Spacing.xxs,
                 modifier = Modifier.padding(end = Spacing.sm).size(Spacing.lg),
             )
-            Text(stringResource(Res.string.settings_signing_out))
+            Text(stringResource(busyLabel))
         } else {
-            Text(stringResource(Res.string.settings_sign_out))
+            Text(stringResource(label))
         }
     }
+}
+
+/** Two equal text buttons; the copy states the consequence and nothing nudges either way. */
+@Composable
+private fun DeleteAccountDialog(onConfirm: () -> Unit, onCancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(Res.string.settings_delete_title)) },
+        text = { Text(stringResource(Res.string.settings_delete_body)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(stringResource(Res.string.settings_delete_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onCancel) { Text(stringResource(Res.string.settings_delete_cancel)) }
+        },
+    )
 }
 
 /** Two equal text buttons: the warning informs, it doesn't push (ADR-0018 §3/§4). */
@@ -340,3 +396,15 @@ private fun SettingsScreenLinkedSignOutPreview() = FartMapTheme {
 @Preview
 @Composable
 private fun SettingsScreenSigningOutPreview() = FartMapTheme { SettingsScreen(SettingsState(signingOut = true), {}) }
+
+@Preview
+@Composable
+private fun SettingsScreenDeletePromptPreview() = FartMapTheme {
+    SettingsScreen(SettingsState(deletePrompt = true), {})
+}
+
+@Preview
+@Composable
+private fun SettingsScreenDeletingPreview() = FartMapTheme(darkTheme = true) {
+    SettingsScreen(SettingsState(deletingAccount = true), {})
+}

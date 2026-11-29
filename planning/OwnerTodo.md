@@ -119,3 +119,4 @@ A free account can run the app on a simulator and on your own phone for 7 days. 
 - [ ] **Remote Config template** in dev and prod.
 - [ ] **Font files:** Inter and JetBrains Mono (OFL) for `core/design`, or tell an agent to download them.
 - [ ] **Domain + landing page** for App Links / Universal Links (EPIC-01-10, ADR-0023/0024).
+  - Why else: Google Play's Data safety form asks for a **web URL where people can request account deletion** (`product/Growth.md` §2). In-app deletion exists (Settings → Delete account, STORY-01-07-03); the page only has to explain it and offer a contact for people who no longer have the app. An agent can write it once the domain exists.
