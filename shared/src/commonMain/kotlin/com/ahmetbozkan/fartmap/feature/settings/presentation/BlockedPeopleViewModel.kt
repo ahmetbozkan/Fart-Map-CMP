@@ -10,6 +10,7 @@ import com.ahmetbozkan.fartmap.feature.settings.domain.BlockedPeopleUpdate
 import com.ahmetbozkan.fartmap.feature.settings.domain.ObserveBlockedPeople
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -29,6 +30,8 @@ class BlockedPeopleViewModel(
     init {
         viewModelScope.launch {
             sessions.session
+                // A transient Loading isn't a session end: only a resolved non-Active state closes the screen.
+                .filter { it != SessionState.Loading }
                 .map { (it as? SessionState.Active)?.uid }
                 .distinctUntilChanged()
                 .collect { activeUid ->
@@ -55,7 +58,7 @@ class BlockedPeopleViewModel(
 
     private fun subscribe(activeUid: String) {
         listJob?.cancel()
-        setState { copy(phase = BlockedPeoplePhase.LOADING) }
+        setState { copy(phase = BlockedPeoplePhase.LOADING, people = emptyList(), unblockPrompt = null) }
         listJob = viewModelScope.launch {
             observeBlockedPeople(activeUid).collect { update ->
                 when (update) {

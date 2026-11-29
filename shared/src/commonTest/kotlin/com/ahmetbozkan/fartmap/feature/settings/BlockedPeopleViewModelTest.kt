@@ -165,6 +165,21 @@ class BlockedPeopleViewModelTest {
     }
 
     @Test
+    fun aTransientLoadingSessionNeitherClosesNorResubscribes() = runTest {
+        val active = sessions.session.value
+        val vm = newViewModel()
+        val events = recording(vm)
+        safety.emitBlocked("b")
+
+        sessions.set(SessionState.Loading)
+        sessions.set(active)
+
+        assertTrue(events.isEmpty())
+        assertEquals(1, safety.observeCount)
+        assertEquals(listOf(breezy), vm.state.value.people)
+    }
+
+    @Test
     fun theScreenClosesWhenTheSessionEnds() = runTest {
         val vm = newViewModel()
         val events = recording(vm)

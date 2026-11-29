@@ -91,6 +91,29 @@ class ObserveBlockedPeopleTest {
     }
 
     @Test
+    fun knownNamesDontBlinkToTheFallbackWhenTheSetChanges() = runTest {
+        profiles.publicProfiles.value = mapOf(
+            "b" to PublicProfile("Breezy Bean 40"),
+            "z" to PublicProfile("Zesty Tuba 12"),
+        )
+        val updates = collecting()
+        safety.emitBlocked("b", "z")
+        val before = updates.size
+
+        safety.emitBlocked("z", "n")
+
+        val after = updates.drop(before).filterIsInstance<BlockedPeopleUpdate.Loaded>()
+        assertTrue(after.isNotEmpty())
+        after.forEach { update ->
+            assertEquals("Zesty Tuba 12", update.people.first { it.uid == "z" }.displayName, "never back to null")
+        }
+        assertEquals(
+            BlockedPeopleUpdate.Loaded(listOf(BlockedPerson("z", "Zesty Tuba 12"), BlockedPerson("n", null))),
+            updates.last(),
+        )
+    }
+
+    @Test
     fun theBlocksFlowEndingIsAFailure() = runTest {
         profiles.publicProfiles.value = mapOf("b" to PublicProfile("Breezy Bean 40"))
         val updates = collecting()

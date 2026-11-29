@@ -5,10 +5,13 @@ import com.ahmetbozkan.fartmap.core.domain.safety.SafetyRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 
 /** Someone the user blocked. [displayName] is null until their public profile is read, or when there is none. */
@@ -32,25 +35,39 @@ class ObserveBlockedPeople(
     private val safety: SafetyRepository,
     private val profiles: ProfileRepository,
 ) {
+    /**
+     * A change of the blocked set re-joins every row; each row starts from the name last seen for it in this
+     * collection, so the names already shown don't blink to the fallback (and the order doesn't jump) meanwhile.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun invoke(uid: String): Flow<BlockedPeopleUpdate> =
-        safety.observeBlockedUids(uid)
-            .map<Set<String>, Set<String>?> { it }
-            .onCompletion { cause -> if (cause == null) emit(null) }
-            .flatMapLatest { uids ->
-                when {
-                    uids == null -> flowOf(BlockedPeopleUpdate.Failed)
-                    uids.isEmpty() -> flowOf(BlockedPeopleUpdate.Loaded(emptyList()))
-                    else -> combine(uids.map(::person)) { people ->
-                        BlockedPeopleUpdate.Loaded(sorted(people.toList()))
+    operator fun invoke(uid: String): Flow<BlockedPeopleUpdate> = flow {
+        var known: Map<String, String?> = emptyMap()
+        emitAll(
+            safety.observeBlockedUids(uid)
+                .map<Set<String>, Set<String>?> { it }
+                .onCompletion { cause -> if (cause == null) emit(null) }
+                .flatMapLatest { uids ->
+                    val seed = known
+                    when {
+                        uids == null -> flowOf(BlockedPeopleUpdate.Failed)
+                        uids.isEmpty() -> flowOf(BlockedPeopleUpdate.Loaded(emptyList()))
+                        else -> combine(uids.map { person(it, seed[it]) }) { people ->
+                            BlockedPeopleUpdate.Loaded(sorted(people.toList()))
+                        }
                     }
                 }
-            }
+                .onEach { update ->
+                    if (update is BlockedPeopleUpdate.Loaded) {
+                        known = update.people.associate { it.uid to it.displayName }
+                    }
+                },
+        )
+    }
 
-    private fun person(uid: String): Flow<BlockedPerson> =
+    private fun person(uid: String, lastName: String?): Flow<BlockedPerson> =
         profiles.observePublicProfile(uid)
             .map { BlockedPerson(uid, it?.displayName) }
-            .onStart { emit(BlockedPerson(uid, null)) }
+            .onStart { emit(BlockedPerson(uid, lastName)) }
 
     private fun sorted(people: List<BlockedPerson>): List<BlockedPerson> = people.sortedWith(
         compareBy<BlockedPerson> { it.displayName == null }

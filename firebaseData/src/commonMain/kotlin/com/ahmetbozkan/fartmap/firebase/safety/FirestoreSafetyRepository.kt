@@ -132,8 +132,8 @@ class FirestoreSafetyRepository(
             .catch { failure ->
                 if (failure is CancellationException) throw failure
                 // Ends the flow (the SafetyRepository contract): the map keeps the last set it saw, the blocked-people
-                // list shows an error. The exception itself isn't
-                // passed on: its message could name the caller's block docs (blocker and blocked uids).
+                // list shows an error. The exception itself isn't passed on: its message could name the caller's
+                // block docs (blocker and blocked uids).
                 logger.error(
                     feature = FEATURE,
                     operation = "observe_blocks",

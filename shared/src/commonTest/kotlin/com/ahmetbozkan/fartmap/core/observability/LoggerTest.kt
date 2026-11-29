@@ -44,6 +44,22 @@ class LoggerTest {
         assertFalse("k".repeat(40) in t.cause?.message.orEmpty())
     }
 
+    /** STORY-01-07-02 review: a refused block/unblock write must not reveal who blocked whom through its message. */
+    @Test
+    fun firestoreDocPathsWithUidsAreMaskedInThrowables() {
+        val blocker = "aB3dE5gH7jK9mN1pQ3sT5vX7zY2w"
+        val blocked = "Zz9Yy8Xx7Ww6Vv5Uu4Tt3Ss2Rr1Q"
+        val boom = IllegalStateException(
+            "PERMISSION_DENIED: Missing or insufficient permissions for blocks/${blocker}_$blocked and users/$blocked",
+        )
+        logger.error("write", "safety.unblock", "write_rejected", AppError.PermissionDenied, boom)
+
+        val message = records.single().throwable?.message.orEmpty()
+        assertFalse(blocker in message)
+        assertFalse(blocked in message)
+        assertTrue(message.startsWith("IllegalStateException: PERMISSION_DENIED"))
+    }
+
     @Test
     fun benignKeysStayReadable() {
         listOf("latency_ms", "platform", "author", "template", "longPress", "geometryVersion").forEach {
