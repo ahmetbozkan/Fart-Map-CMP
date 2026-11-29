@@ -21,6 +21,7 @@
 ## Consequences
 - STORY-01-07-04 ships this design. It is the safer option, so the story doesn't depend on acceptance. Rejecting the ADR in favour of A or B means a follow-up story.
 - `deleteUserData` deletes the doc (DataContracts §3.18).
+- The counters are vanity numbers, not trust signals. A second account can raise `reactions_received_count`, and days active only counts delivered log events. They must not drive entitlements, leaderboards (Phase 3) or purchases without an anti-abuse rule (for example distinct linked reactors) designed in that story.
 - Docs to update on acceptance: RankTabScreen.md (data source), `Scope.md` §3 note (owner-only in Phase 1).
 
 ## Owner choice
