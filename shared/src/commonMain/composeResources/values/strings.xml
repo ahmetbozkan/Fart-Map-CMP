@@ -67,6 +67,23 @@
     <string name="settings_sign_out_linked_body">Your farts are safe with your Google account. Anything still waiting for a connection is dropped.</string>
     <string name="settings_sign_out_linked_confirm">Sign out</string>
     <string name="settings_sign_out_cancel">Stay</string>
+    <string name="settings_blocked_title">Blocked people</string>
+    <string name="settings_blocked_body">The ones whose farts you'd rather not smell. They're never told.</string>
+    <string name="settings_blocked_button">See blocked people</string>
+
+    <string name="blocked_title">Blocked people</string>
+    <string name="blocked_back">Back to Settings</string>
+    <string name="blocked_empty">Nobody's on your naughty list. The air is clear.</string>
+    <string name="blocked_error">We couldn't sniff out your block list. Check your connection and try again.</string>
+    <string name="blocked_retry">Try again</string>
+    <string name="blocked_unknown_name">Someone you blocked</string>
+    <string name="blocked_unblock">Unblock</string>
+    <string name="blocked_unblock_cd">Unblock %1$s</string>
+    <string name="blocked_dialog_title">Unblock %1$s?</string>
+    <string name="blocked_dialog_body">Their farts come back on your map and they can react to yours again. They won't be told.</string>
+    <string name="blocked_dialog_confirm">Unblock</string>
+    <string name="blocked_dialog_cancel">Keep blocked</string>
+    <string name="blocked_unblocked">Unblocked. Fresh air for everyone.</string>
 
     <string name="map_filter_mine">Mine</string>
     <string name="map_filter_followers">Followers</string>
@@ -140,7 +157,7 @@
     <string name="safety_report_thanks_body">Your report is private. The author won't know it was you.</string>
     <string name="safety_report_done">Done</string>
     <string name="safety_block_title">Block this person?</string>
-    <string name="safety_block_body">You won't see their farts and they can't react to yours. They won't be told. Unblocking comes later in Settings, so be sure.</string>
+    <string name="safety_block_body">You won't see their farts and they can't react to yours. They won't be told. You can unblock them in Settings.</string>
     <string name="safety_block_confirm">Block</string>
     <string name="safety_block_cancel">Never mind</string>
 

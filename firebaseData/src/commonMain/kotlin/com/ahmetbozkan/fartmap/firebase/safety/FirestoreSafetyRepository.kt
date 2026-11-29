@@ -78,8 +78,8 @@ internal object SafetyDocs {
 }
 
 /**
- * Report and block through the single write path (LocalData.md §3): one batch per action launched in [AppWriteScope],
- * never awaited, so both work offline. A refused write (a repeated report) is logged by the write scope with its op
+ * Report, block and unblock through the single write path (LocalData.md §3): one batch per action launched in
+ * [AppWriteScope], never awaited, so all three work offline. A refused write (a repeated report) is logged by the write scope with its op
  * name only; no report id, reporter or target is ever logged here (Security.md §7).
  */
 class FirestoreSafetyRepository(
@@ -100,16 +100,29 @@ class FirestoreSafetyRepository(
     }
 
     override fun blockUser(uid: String, blockedUid: String): AppResult<Unit> {
-        val error = invalid(uid, blockedUid)
-            ?: AppError.ValidationFailed("blocked_id").takeIf { uid == blockedUid }
-        if (error != null) return AppResult.Failure(error)
+        invalidPair(uid, blockedUid)?.let { return AppResult.Failure(it) }
         val db = firestore.get()
-        val ref = db.collection(BLOCKS).document(SafetyDocs.blockId(uid, blockedUid))
+        val ref = blockRef(uid, blockedUid)
         writes.launchWrite(op = "safety.block") {
             db.batch().set(ref, BlockDto.serializer(), SafetyDocs.block(uid, blockedUid)).commit()
         }
         return AppResult.Success(Unit)
     }
+
+    override fun unblockUser(uid: String, blockedUid: String): AppResult<Unit> {
+        invalidPair(uid, blockedUid)?.let { return AppResult.Failure(it) }
+        val db = firestore.get()
+        val ref = blockRef(uid, blockedUid)
+        writes.launchWrite(op = "safety.unblock") { db.batch().delete(ref).commit() }
+        return AppResult.Success(Unit)
+    }
+
+    // Block and unblock address the same doc: the id the rules require.
+    private fun blockRef(uid: String, blockedUid: String) =
+        firestore.get().collection(BLOCKS).document(SafetyDocs.blockId(uid, blockedUid))
+
+    private fun invalidPair(uid: String, blockedUid: String): AppError? =
+        invalid(uid, blockedUid) ?: AppError.ValidationFailed("blocked_id").takeIf { uid == blockedUid }
 
     override fun observeBlockedUids(uid: String): Flow<Set<String>> =
         firestore.get().collection(BLOCKS)
@@ -118,8 +131,9 @@ class FirestoreSafetyRepository(
             .map { snapshot -> SafetyDocs.blockedUids(snapshot.documents.map { it.toBlockRead() }) }
             .catch { failure ->
                 if (failure is CancellationException) throw failure
-                // Ends the flow; callers keep the last set they saw (ObserveVisibleMapFarts). The exception itself isn't
-                // passed on: its message could name the caller's block docs (blocker and blocked uids).
+                // Ends the flow (the SafetyRepository contract): the map keeps the last set it saw, the blocked-people
+                // list shows an error. The exception itself isn't passed on: its message could name the caller's
+                // block docs (blocker and blocked uids).
                 logger.error(
                     feature = FEATURE,
                     operation = "observe_blocks",

@@ -24,6 +24,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -37,6 +38,7 @@ import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartEntry
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
 import com.ahmetbozkan.fartmap.feature.rank.presentation.RankScreen
+import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsHost
 import com.ahmetbozkan.fartmap.feature.social.presentation.SocialScreen
 import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeHost
@@ -73,6 +75,14 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private data class TabItem(val route: TabRoute, val label: StringResource, val icon: DrawableResource)
 
+/** Full screens pushed over a tab; they hide the bottom bar. */
+private val pushedRoutes = listOf(
+    LogFartRoute::class,
+    WardrobeRoute::class,
+    SettingsRoute::class,
+    BlockedPeopleRoute::class,
+)
+
 private val tabItems = listOf(
     TabItem(TabRoute.Map, Res.string.tab_map, Res.drawable.ic_tab_map),
     TabItem(TabRoute.Social, Res.string.tab_social, Res.drawable.ic_tab_social),
@@ -97,9 +107,7 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
     val scope = rememberCoroutineScope()
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
     // Pushed full screens hide the bar (the tabs are flat destinations; a pushed screen would un-highlight its tab).
-    val showTabBar = destination?.hasRoute(LogFartRoute::class) != true &&
-        destination?.hasRoute(WardrobeRoute::class) != true &&
-        destination?.hasRoute(SettingsRoute::class) != true
+    val showTabBar = pushedRoutes.none { destination?.hasRoute(it) == true }
     val state by viewModel.state.collectAsStateWithLifecycle()
     ShellEffects(state, viewModel::onAction, viewModel.events, snackbar)
 
@@ -128,8 +136,7 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                 )
             }
-            composable<WardrobeRoute> { WardrobeHost(onClose = { navController.popBackStack() }) }
-            composable<SettingsRoute> { SettingsHost(onClose = { navController.popBackStack() }) }
+            profileScreens(navController)
             composable<LogFartRoute> { entry ->
                 LogFartEntry(
                     startCamera = entry.toRoute<LogFartRoute>().startCamera(),
@@ -147,6 +154,18 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
             }
         }
     }
+}
+
+/** The full screens pushed from the Profile tab: Wardrobe, Settings and Settings → Blocked people. */
+private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
+    composable<WardrobeRoute> { WardrobeHost(onClose = { navController.popBackStack() }) }
+    composable<SettingsRoute> {
+        SettingsHost(
+            onClose = { navController.popBackStack() },
+            onOpenBlockedPeople = { navController.navigate(BlockedPeopleRoute) },
+        )
+    }
+    composable<BlockedPeopleRoute> { BlockedPeopleHost(onClose = { navController.popBackStack() }) }
 }
 
 /** The consent dialog, else the link-nudge dialog, and the snackbars for shell events. */

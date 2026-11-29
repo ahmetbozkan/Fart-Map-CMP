@@ -10,11 +10,15 @@ import kotlinx.coroutines.flow.transformWhile
 /**
  * Records report and block hand-offs; [result] is what the next one returns. The blocked-uid list is pushed by the
  * test with [emitBlocked] (nothing is emitted until then, like a listener waiting for its first snapshot);
- * [failBlocked] ends the flow as a failed listener does.
+ * [failBlocked] ends the flow as a failed listener does, and is the only way it ends (the
+ * [SafetyRepository.observeBlockedUids] contract).
  */
 class FakeSafetyRepository : SafetyRepository {
     val reports = mutableListOf<Pair<String, ReportReason>>()
     val blocks = mutableListOf<String>()
+
+    /** (caller, unblocked) per unblock hand-off. */
+    val unblocks = mutableListOf<Pair<String, String>>()
     var result: AppResult<Unit> = AppResult.Success(Unit)
     var observeCount = 0
         private set
@@ -34,6 +38,11 @@ class FakeSafetyRepository : SafetyRepository {
 
     override fun blockUser(uid: String, blockedUid: String): AppResult<Unit> {
         blocks += blockedUid
+        return result
+    }
+
+    override fun unblockUser(uid: String, blockedUid: String): AppResult<Unit> {
+        unblocks += uid to blockedUid
         return result
     }
 
