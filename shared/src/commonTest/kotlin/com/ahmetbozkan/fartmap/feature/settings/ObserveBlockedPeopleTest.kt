@@ -99,6 +99,8 @@ class ObserveBlockedPeopleTest {
         val updates = collecting()
         safety.emitBlocked("b", "z")
         val before = updates.size
+        // The re-started listener for "z" hasn't heard back yet (absent = no snapshot): only the seed can name it.
+        profiles.publicProfiles.value = mapOf("b" to PublicProfile("Breezy Bean 40"))
 
         safety.emitBlocked("z", "n")
 

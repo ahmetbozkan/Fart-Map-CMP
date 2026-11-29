@@ -180,6 +180,22 @@ class BlockedPeopleViewModelTest {
     }
 
     @Test
+    fun aDifferentUserStartsFromAnEmptyLoadingList() = runTest {
+        val vm = newViewModel()
+        safety.emitBlocked("b")
+        vm.onAction(BlockedPeopleAction.UnblockTapped(breezy))
+
+        safety.resetReplay()
+        sessions.set(SessionState.Active("other", SessionState.Kind.LINKED, AgeBand.ADULT))
+
+        assertEquals(BlockedPeoplePhase.LOADING, vm.state.value.phase)
+        assertTrue(vm.state.value.people.isEmpty())
+        assertNull(vm.state.value.unblockPrompt)
+        vm.onAction(BlockedPeopleAction.ConfirmUnblock)
+        assertTrue(safety.unblocks.isEmpty(), "no stale prompt to confirm")
+    }
+
+    @Test
     fun theScreenClosesWhenTheSessionEnds() = runTest {
         val vm = newViewModel()
         val events = recording(vm)

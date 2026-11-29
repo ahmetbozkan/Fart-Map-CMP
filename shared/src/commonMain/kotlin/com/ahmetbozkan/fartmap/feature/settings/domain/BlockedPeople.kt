@@ -4,6 +4,7 @@ import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.safety.SafetyRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
@@ -11,7 +12,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onCompletion
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 
 /** Someone the user blocked. [displayName] is null until their public profile is read, or when there is none. */
@@ -41,24 +41,23 @@ class ObserveBlockedPeople(
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     operator fun invoke(uid: String): Flow<BlockedPeopleUpdate> = flow {
-        var known: Map<String, String?> = emptyMap()
+        // Per collection. A StateFlow, because the join (writer) and the next set's seed (reader) run in different
+        // coroutines, possibly on different threads; it's written before each list leaves the join.
+        val known = MutableStateFlow<Map<String, String?>>(emptyMap())
         emitAll(
             safety.observeBlockedUids(uid)
                 .map<Set<String>, Set<String>?> { it }
                 .onCompletion { cause -> if (cause == null) emit(null) }
                 .flatMapLatest { uids ->
-                    val seed = known
+                    val seed = known.value
                     when {
                         uids == null -> flowOf(BlockedPeopleUpdate.Failed)
                         uids.isEmpty() -> flowOf(BlockedPeopleUpdate.Loaded(emptyList()))
                         else -> combine(uids.map { person(it, seed[it]) }) { people ->
-                            BlockedPeopleUpdate.Loaded(sorted(people.toList()))
+                            val rows = people.toList()
+                            known.value = rows.associate { it.uid to it.displayName }
+                            BlockedPeopleUpdate.Loaded(sorted(rows))
                         }
-                    }
-                }
-                .onEach { update ->
-                    if (update is BlockedPeopleUpdate.Loaded) {
-                        known = update.people.associate { it.uid to it.displayName }
                     }
                 },
         )
