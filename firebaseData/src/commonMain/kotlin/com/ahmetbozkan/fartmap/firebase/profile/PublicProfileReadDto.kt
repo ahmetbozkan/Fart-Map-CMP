@@ -14,7 +14,8 @@ import kotlinx.serialization.Serializable
 internal data class PublicProfileReadDto(@SerialName("display_name") val displayName: String = "")
 
 /** Null for a blank name: such a doc can't be shown, so the caller falls back. */
-internal fun PublicProfileReadDto.toDomain(): PublicProfile? = displayName.takeIf(String::isNotBlank)?.let(::PublicProfile)
+internal fun PublicProfileReadDto.toDomain(): PublicProfile? =
+    if (displayName.isBlank()) null else PublicProfile(displayName)
 
 /**
  * The public-profile listener's error handling: logged and retried with backoff, so the flow never ends. The log

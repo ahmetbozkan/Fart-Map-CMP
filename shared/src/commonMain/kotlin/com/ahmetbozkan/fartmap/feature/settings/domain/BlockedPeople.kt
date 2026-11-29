@@ -41,7 +41,9 @@ class ObserveBlockedPeople(
                 when {
                     uids == null -> flowOf(BlockedPeopleUpdate.Failed)
                     uids.isEmpty() -> flowOf(BlockedPeopleUpdate.Loaded(emptyList()))
-                    else -> combine(uids.map(::person)) { people -> BlockedPeopleUpdate.Loaded(sorted(people.toList())) }
+                    else -> combine(uids.map(::person)) { people ->
+                        BlockedPeopleUpdate.Loaded(sorted(people.toList()))
+                    }
                 }
             }
 

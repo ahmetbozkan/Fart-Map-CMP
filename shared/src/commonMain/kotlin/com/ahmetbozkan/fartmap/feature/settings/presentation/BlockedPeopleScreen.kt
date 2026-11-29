@@ -84,7 +84,12 @@ fun BlockedPeopleHost(
         }
     }
     BackHandler { viewModel.onAction(BlockedPeopleAction.Back) }
-    BlockedPeopleScreen(state = state, onAction = viewModel::onAction, snackbarHostState = snackbar, modifier = modifier)
+    BlockedPeopleScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        snackbarHostState = snackbar,
+        modifier = modifier,
+    )
 }
 
 @Composable

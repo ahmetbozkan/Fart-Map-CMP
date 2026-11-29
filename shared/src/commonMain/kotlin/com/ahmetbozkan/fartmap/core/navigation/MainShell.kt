@@ -24,6 +24,7 @@ import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -135,14 +136,7 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
                     onOpenSettings = { navController.navigate(SettingsRoute) },
                 )
             }
-            composable<WardrobeRoute> { WardrobeHost(onClose = { navController.popBackStack() }) }
-            composable<SettingsRoute> {
-                SettingsHost(
-                    onClose = { navController.popBackStack() },
-                    onOpenBlockedPeople = { navController.navigate(BlockedPeopleRoute) },
-                )
-            }
-            composable<BlockedPeopleRoute> { BlockedPeopleHost(onClose = { navController.popBackStack() }) }
+            profileScreens(navController)
             composable<LogFartRoute> { entry ->
                 LogFartEntry(
                     startCamera = entry.toRoute<LogFartRoute>().startCamera(),
@@ -160,6 +154,18 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
             }
         }
     }
+}
+
+/** The full screens pushed from the Profile tab: Wardrobe, Settings and Settings → Blocked people. */
+private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
+    composable<WardrobeRoute> { WardrobeHost(onClose = { navController.popBackStack() }) }
+    composable<SettingsRoute> {
+        SettingsHost(
+            onClose = { navController.popBackStack() },
+            onOpenBlockedPeople = { navController.navigate(BlockedPeopleRoute) },
+        )
+    }
+    composable<BlockedPeopleRoute> { BlockedPeopleHost(onClose = { navController.popBackStack() }) }
 }
 
 /** The consent dialog, else the link-nudge dialog, and the snackbars for shell events. */
