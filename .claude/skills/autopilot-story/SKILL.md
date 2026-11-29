@@ -23,6 +23,14 @@ Everything in `CLAUDE.md` and `planning/WorkingAgreement.md` still holds, except
 
 **Interruptions.** The driver may stop you at any time (usage limit, crash, the owner). It later resumes the same session, or starts a fresh one that resumes through §0. Commit and push after each meaningful step (a passing slice, a fix, the story update), so at most a few minutes of work is only on disk. When you are resumed, check `git status`, the branch and the story before doing anything else.
 
+**Advisor.** The driver usually runs you on a mid-tier model with a stronger advisor attached (`--advisor`). Consulting it sends your whole conversation to the stronger model, so each consult costs real money and the cost grows with the session. Use it at these moments only, roughly 3–5 times per story:
+- **before you finish `## Plan`** (§3), so the approach is checked before any code;
+- **before retry attempts 2 and 3** (§8), with the failure and what you already tried;
+- **before setting the story to `Done`** (§5), on a story that touches rules, functions, auth, location or money;
+- when you are about to make a design choice the docs don't settle and that is expensive to undo.
+
+Don't consult it for routine edits, test fixes with an obvious cause, docs, or anything a reviewer agent already covers. If the advisor's advice conflicts with what you can verify (a test result, a spec line), follow the evidence and note the conflict in the story's `## Evidence`. If no advisor is attached, skip these steps.
+
 ## 0. Resume before starting anything new
 
 1. `git status`. If the tree is dirty from a crashed run, look at what's there: if it belongs to the story on the current branch, keep it and continue that story; never discard work you didn't inspect.
@@ -93,7 +101,7 @@ Do **not** use plan mode: nobody can approve it.
 ## 7. CI, then merge
 
 1. Wait for CI: `gh pr checks <pr> --watch --interval 60`, with the Bash timeout at its maximum (600000 ms); repeat the command until every check has finished. The iOS jobs can take 10–15 minutes (they finish in seconds when the PR has no iOS-relevant change).
-2. **A check failed** → `gh run view <run-id> --log-failed`, find the cause, fix it locally, verify, commit, push, wait again. Each fix is one attempt on the retry ladder (§8). On Windows the iOS jobs are your only iOS compiler: read its log carefully before changing Swift or `iosMain` code.
+2. **A check failed** → run the **`ci-triage`** agent with the run id (it reads the log on Haiku and returns the first real error and its likely cause; don't load the whole log yourself). Then fix it locally, verify, commit, push, wait again. Open `gh run view <run-id> --log-failed` yourself only when the triage is unclear. Each fix is one attempt on the retry ladder (§8). On Windows the iOS jobs are your only iOS compiler: read its log carefully before changing Swift or `iosMain` code.
 3. **`main` moved and the PR conflicts** → `git fetch origin && git merge origin/main`, resolve, verify, push (never rebase a pushed branch, never force-push).
 4. **All checks green:**
    - With `--hold-sensitive`, if `gh pr diff <pr> --name-only` touches `backend/firestore.rules`, `backend/storage.rules`, `backend/functions/`, anything with `entitlement`, `unlock`, `purchase` or `location` in its path: run `gh pr ready <pr>`, then escalate with "ready for your review, not merged" (§8) instead of merging.
@@ -105,6 +113,7 @@ Do **not** use plan mode: nobody can approve it.
 
 **Technical problems** (a failing test, build or CI job, a reviewer finding, a plan blocker, a merge that won't go through):
 - attempt 1 is your first fix; then **at most 2 retries, and each retry must use a different approach** from every earlier attempt (a different root-cause hypothesis, a different design, a different API). Running the same fix again, or a cosmetic variant of it, doesn't count as a retry and isn't allowed;
+- before choosing the approach for attempt 2, and again before attempt 3, consult the **advisor** (see "Advisor" above) with the failure and what you already tried;
 - log every attempt in the story's `## Evidence` as `attempt N: <approach> → <result>`;
 - when the third attempt fails, escalate.
 

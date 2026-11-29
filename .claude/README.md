@@ -78,10 +78,17 @@ scripts/autopilot.sh                     # up to 5 stories, stop at the epic bou
 scripts/autopilot.sh --max 2 --hold-sensitive
 scripts/autopilot.sh --cross-epics       # also split and start the next epic
 scripts/autopilot.sh --model claude-opus-5-5   # a harder story (default claude-sonnet-5-5)
+scripts/autopilot.sh --advisor off       # no advisor (default claude-opus-5-5)
 scripts/autopilot.sh --help              # all options
 ```
 
-**Model.** The driver passes `--model` (default `claude-sonnet-5-5`), so the agent never inherits whatever you last chose with `/model` in an interactive session. Each session logs its model on the "model:" line and on the viewer's session line. The review agents keep their own model from their frontmatter (Sonnet; `spec-scout` uses Haiku).
+**Model and advisor.** The driver passes `--model` (default `claude-sonnet-5-5`), so the agent never inherits whatever you last chose with `/model` in an interactive session.
+- **Advisor:** it also attaches an advisor with `--advisor` (default `claude-opus-5-5`), Claude Code's [advisor tool](https://code.claude.com/docs/en/advisor). The main model does the work and consults Opus at hard decisions.
+- **When it consults:** the skill's "Advisor" section limits consults to roughly 3–5 per story: before the plan, before retry attempts 2 and 3, and before marking a sensitive story Done.
+- **What a consult costs:** each one sends the whole conversation to Opus without caching. In a test, one consult at about 50k tokens cost about $0.21, and the cost grows with the session.
+- **Where to see it:** the live view logs `advisor consulted (#n)`, and at session end a `by model:` line shows the cost split.
+- **Pairing rule:** the advisor must rank at or above `--model`; otherwise Claude Code silently runs without it.
+- **Review agents** keep their own model from their frontmatter: Sonnet; `spec-scout` and `ci-triage` use Haiku. `ci-triage` reads failed CI logs so the main session doesn't load them.
 
 It stops on `epic-boundary` (the notification points to the epic's manual test plan in `planning/testing/`), `roadmap-done`, the story cap, an escalation you didn't answer in time, a sign-in problem, or two failed sessions in a row. Everything it keeps is in `.autopilot/` (gitignored). Keep the PC awake and plugged in while it runs.
 
