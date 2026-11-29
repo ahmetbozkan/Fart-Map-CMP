@@ -200,4 +200,34 @@
     <string name="error_conflict">Someone beat you to it.</string>
     <string name="error_auth_expired">Your session went stale. Sign in again.</string>
     <string name="error_unknown">Something went sideways. Try again?</string>
+
+    <!-- Unlock sheet (STORY-01-06-02) -->
+    <string name="unlock_kind_avatar">Avatar</string>
+    <string name="unlock_kind_sound">Sound</string>
+    <string name="unlock_kind_pack">Pack</string>
+    <string name="unlock_pack_contents">In the box: %1$s</string>
+    <string name="unlock_hear_it">Hear it</string>
+    <string name="unlock_buy">Buy</string>
+    <string name="unlock_till_soon">The till opens soon. Look all you like.</string>
+    <string name="unlock_offline">Needs a connection. Your free stuff still works.</string>
+    <string name="unlock_success">It's yours.</string>
+    <string name="unlock_missing_title">This one wandered off</string>
+    <string name="unlock_missing_body">It's not on the rack anymore. Plenty more where that came from.</string>
+    <string name="unlock_close">Close</string>
+
+    <!-- Wardrobe (STORY-01-06-02) -->
+    <string name="wardrobe_title">Wardrobe</string>
+    <string name="wardrobe_back">Back</string>
+    <string name="wardrobe_entry_title">Wardrobe</string>
+    <string name="wardrobe_entry_body">Avatars, sounds and packs. Try them on, hear them rip.</string>
+    <string name="wardrobe_entry_button">Open the Wardrobe</string>
+    <string name="wardrobe_section_avatars">Avatars</string>
+    <string name="wardrobe_section_sounds">Sounds</string>
+    <string name="wardrobe_section_packs">Packs</string>
+    <string name="wardrobe_status_free">Free</string>
+    <string name="wardrobe_status_owned">Owned</string>
+    <string name="wardrobe_status_locked">Locked</string>
+    <string name="wardrobe_hear_it">Hear %1$s</string>
+    <string name="wardrobe_no_packs">No packs on the rack yet. The tailors are on a bean break.</string>
+    <string name="wardrobe_offline">You're offline. This is the rack as we last saw it.</string>
 </resources>

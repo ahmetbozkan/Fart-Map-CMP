@@ -5,6 +5,7 @@ import com.ahmetbozkan.fartmap.core.data.profile.ProfileBootstrap
 import com.ahmetbozkan.fartmap.core.data.session.AccountProviderSync
 import com.ahmetbozkan.fartmap.core.data.session.DefaultSessionRepository
 import com.ahmetbozkan.fartmap.core.data.write.DefaultAppWriteScope
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
@@ -14,6 +15,7 @@ import com.ahmetbozkan.fartmap.core.domain.write.PendingWriteMonitor
 import com.ahmetbozkan.fartmap.core.navigation.MainShellViewModel
 import com.ahmetbozkan.fartmap.core.navigation.RootViewModel
 import com.ahmetbozkan.fartmap.core.observability.ConsoleLogSink
+import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockSheetViewModel
 import com.ahmetbozkan.fartmap.core.observability.LogSink
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.observability.Severity
@@ -116,6 +118,7 @@ private val featureModule = module {
     factory { OwnFartDeleter(get(), get(), get(), get()) }
     viewModel { (fartId: String) -> ReactionsViewModel(fartId, get(), get(), get()) }
     viewModelOf(::MainShellViewModel)
+    viewModel { (target: UnlockTarget) -> UnlockSheetViewModel(target, get(), get(), get(), get()) }
     viewModel { (startCamera: MapCamera) ->
         LogFartViewModel(
             startCamera = startCamera,

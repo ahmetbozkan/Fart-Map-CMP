@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.observability
 
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.safety.ReportReason
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
@@ -133,6 +134,24 @@ sealed interface AnalyticsEvent {
     }
 
     enum class SafetyTarget(val wireName: String) { FART("fart"), USER("user") }
+
+    /** Profile → Wardrobe opened (MON-01). No parameters. */
+    data object WardrobeOpened : AnalyticsEvent {
+        override val name = "wardrobe_opened"
+        override val params: Map<String, Any> get() = emptyMap()
+    }
+
+    /**
+     * The unlock sheet was shown for a locked target. [itemType] null is a pack. [options] says which unlock paths
+     * the sheet could offer: `none` until purchases (STORY-01-06-03), then `buy`, then `buy_ad` (STORY-01-06-04).
+     */
+    data class CosmeticSheetShown(val itemType: CosmeticType?, val options: SheetOptions) : AnalyticsEvent {
+        override val name = "cosmetic_sheet_shown"
+        override val params: Map<String, Any>
+            get() = mapOf("item_type" to (itemType?.wireName?.lowercase() ?: "pack"), "options" to options.wireName)
+    }
+
+    enum class SheetOptions(val wireName: String) { NONE("none"), BUY("buy"), BUY_AD("buy_ad") }
 
     companion object {
         private const val FEW = 10
