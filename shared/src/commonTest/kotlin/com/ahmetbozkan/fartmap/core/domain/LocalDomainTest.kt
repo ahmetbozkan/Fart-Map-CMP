@@ -201,7 +201,7 @@ class LocalDomainTest {
         assertEquals(AppResult.Success(Unit), result)
         assertTrue(marker.value)
 
-        val retried = RetryPendingLocalReset(marker, lock) { AppResult.Success(Unit) }()
+        val retried = RetryPendingLocalReset(marker, lock, prefs) { AppResult.Success(Unit) }()
         assertEquals(AppResult.Failure(AppError.Unknown), retried)
     }
 
@@ -263,13 +263,14 @@ class LocalDomainTest {
             concurrent--
             AppResult.Success(Unit)
         }
+        val prefs = FakePreferencesRepository()
         val signOut = launch {
-            SignOut(InMemorySessionRepository(), RecordingWrites(), reset, FakePreferencesRepository(), marker, lock)()
+            SignOut(InMemorySessionRepository(), RecordingWrites(), reset, prefs, marker, lock)()
         }
         runCurrent()
         assertTrue(marker.value) // the auth entry is already showing, the wipe is still running
 
-        val retry = async { RetryPendingLocalReset(marker, lock, reset)() }
+        val retry = async { RetryPendingLocalReset(marker, lock, prefs, reset)() }
         runCurrent()
         assertEquals(1, resets, "the retry waits instead of starting a second wipe")
 
@@ -285,12 +286,14 @@ class LocalDomainTest {
     fun retryResetsOnlyWhenPendingAndKeepsTheMarkOnFailure() = runTest {
         var resets = 0
         var next: AppResult<Unit> = AppResult.Success(Unit)
-        val retry = RetryPendingLocalReset(marker, lock) {
+        val prefs = FakePreferencesRepository()
+        val retry = RetryPendingLocalReset(marker, lock, prefs) {
             resets++
             next
         }
         assertEquals(AppResult.Success(Unit), retry())
         assertEquals(0, resets)
+        assertEquals(0, prefs.userScopedClears)
 
         marker.value = true
         next = AppResult.Failure(AppError.Unknown)
@@ -298,16 +301,31 @@ class LocalDomainTest {
         assertTrue(marker.value)
 
         next = AppResult.Success(Unit)
+        prefs.lastVisibility = VisibilityMode.PUBLIC
         assertEquals(AppResult.Success(Unit), retry())
         assertEquals(2, resets)
+        assertNull(prefs.lastVisibility, "the retry also clears the old account's keys")
         assertFalse(marker.value)
     }
 
     @Test
-    fun clearFailureIsReported() = runTest {
-        val prefs = FakePreferencesRepository().apply { clearError = AppError.Unknown }
+    fun clearFailureIsReportedAndKeepsTheMarkUntilTheRetryClearsTheKeys() = runTest {
+        val prefs = FakePreferencesRepository().apply {
+            clearError = AppError.Unknown
+            lastVisibility = VisibilityMode.PUBLIC
+        }
         val result = SignOut(InMemorySessionRepository(), RecordingWrites(), OK_RESET, prefs, marker, lock)()
         assertEquals(AppResult.Failure(AppError.Unknown), result)
+        assertTrue(marker.value, "a wiped cache with uncleared keys is still pending")
+
+        val retry = RetryPendingLocalReset(marker, lock, prefs, OK_RESET)
+        assertEquals(AppResult.Failure(AppError.Unknown), retry())
+        assertTrue(marker.value)
+
+        prefs.clearError = null
+        assertEquals(AppResult.Success(Unit), retry())
+        assertNull(prefs.lastVisibility)
+        assertFalse(marker.value)
     }
 
     @Test

@@ -19,8 +19,9 @@ fun interface LocalDataReset {
  * 0. mark the wipe as pending (`local_reset_pending`); if that can't be stored, stop: nothing has changed;
  * 1. end the session; if that fails, stop: the user is still signed in and keeps their data;
  * 2. cancel pending writes, so the old account's writes neither race the wipe nor surface as the next user's errors;
- * 3. wipe the cache, and clear the pending mark only once the wipe succeeded;
- * 4. clear user-scoped preferences — always, even if the wipe failed.
+ * 3. wipe the cache;
+ * 4. clear user-scoped preferences — always, even if the wipe failed;
+ * 5. clear the pending mark only once both 3 and 4 succeeded.
  * Returns the first failure.
  *
  * The whole run is non-cancellable: the session ending moves the root to the auth entry, which cancels the screen
@@ -58,11 +59,16 @@ class SignOut(
 
     private suspend fun wipe(): AppResult<Unit> {
         writes.cancelPending()
-        // A throwing reset still clears the user keys before the exception goes on to the caller.
+        // A throwing reset still clears the user keys before the exception goes on to the caller (the mark stays set).
         val reset = runCatching { localData.reset() }
-        // A failed clear of the mark is logged by the marker; the sign-out itself succeeded.
-        if (reset.getOrNull() is AppResult.Success) resetMarker.setPending(false)
         val cleared = preferences.clearUserScoped()
-        return listOf(reset.getOrThrow(), cleared).firstOrNull { it is AppResult.Failure } ?: AppResult.Success(Unit)
+        val result = firstFailure(reset.getOrThrow(), cleared)
+        // The mark goes only once both are confirmed, so a kill in between still makes the auth entry redo both.
+        // A failed clear of the mark is logged by the marker; the sign-out itself succeeded.
+        if (result is AppResult.Success) resetMarker.setPending(false)
+        return result
     }
 }
+
+internal fun firstFailure(vararg results: AppResult<Unit>): AppResult<Unit> =
+    results.firstOrNull { it is AppResult.Failure } ?: AppResult.Success(Unit)

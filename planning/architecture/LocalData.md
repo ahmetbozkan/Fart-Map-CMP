@@ -44,7 +44,7 @@
 | `play_marker_sounds_enabled` | true ("Play sounds on tap", set on the Log Fart sound card or in Settings; a storage error reads as true). Device-scoped: kept by sign-out |
 | `map_filter_last_selected` | EVERYONE (MINE / FOLLOWERS / EVERYONE; unknown → EVERYONE). Device-scoped: kept by sign-out |
 | `telemetry_consent` | Unset → UNDECIDED (`granted` / `denied`; unknown → UNDECIDED; a read error → UNAVAILABLE, never stored). Crash and analytics collection is on only for GRANTED (PRIV-03, Observability §3). Device-scoped: kept by sign-out |
-| `local_reset_pending` | false. Set by `SignOut` before the session ends, cleared after a confirmed cache wipe; while set, the auth entry wipes again before any sign-in (§7). A read error reads as true. Device-scoped: it outlives the sign-out it belongs to |
+| `local_reset_pending` | false. Set by `SignOut` before the session ends, cleared after a confirmed cache wipe and user-key clear; while set, the auth entry wipes again before any sign-in (§7). A read error reads as true. Device-scoped: it outlives the sign-out it belongs to |
 | `onboarding_completed` | false |
 | `show_following_list_public` | Mirror of the profile flag for UX (ADR-0012) |
 | `notification_permission_prompted` | false; the prompt shows once, after the first successful log (ADR-0023) |
@@ -67,10 +67,11 @@ Never store secrets, auth tokens or precise coordinates of other users in DataSt
   0. sets `local_reset_pending`; if that can't be stored, it stops and nothing has changed;
   1. `SessionRepository.signOut()`; if it fails, nothing is wiped (the user is still signed in) and Settings shows the error;
   2. `AppWriteScope.cancelPending()`, so the old account's writes neither race the wipe nor surface as the next user's rejections;
-  3. `LocalDataReset`: `terminate()` → `clearPersistence()` → `FirestoreSetup.configure()` (settings are re-applied even after a failed wipe); `local_reset_pending` is cleared only once the wipe succeeded;
-  4. clears the user-scoped DataStore keys (draft, nudges, offers, last visibility), always, even if the wipe failed. Device-scoped keys (`first_open_done`, `map_filter_last_selected`, `play_marker_sounds_enabled`, `telemetry_consent`, `local_reset_pending`) are kept.
+  3. `LocalDataReset`: `terminate()` → `clearPersistence()` → `FirestoreSetup.configure()` (settings are re-applied even after a failed wipe);
+  4. clears the user-scoped DataStore keys (draft, nudges, offers, last visibility), always, even if the wipe failed. Device-scoped keys (`first_open_done`, `map_filter_last_selected`, `play_marker_sounds_enabled`, `telemetry_consent`, `local_reset_pending`) are kept;
+  5. clears `local_reset_pending` only once both 3 and 4 succeeded.
 
-  **Unconfirmed wipe:** a failed wipe, or a process killed mid-wipe, leaves `local_reset_pending` set. The auth entry runs `RetryPendingLocalReset` before every sign-in, and no new session starts until the wipe succeeds (the screen that started the sign-out is gone, so it can't surface the failure).
+  **Unconfirmed cleanup:** a failed wipe or key clear, or a process killed in between, leaves `local_reset_pending` set. The auth entry runs `RetryPendingLocalReset` (non-cancellable: wipe + user-scoped key clear) before every sign-in, and no new session starts until both succeed (the screen that started the sign-out is gone, so it can't surface the failure). `LocalResetLock` keeps a sign-out and a retry from wiping at the same time.
 
   **Rule for features:** Firestore listeners are scoped to the active session and stop when it leaves `Active`, so nothing touches Firestore during the reset or while signed out. Pending unsynced writes from the old account are dropped. Sign-out always asks first; for an anonymous account the question warns that the content can't be reached again (ADR-0018 §4).
 - **Server-side changes:** content that loses visibility (block, unfollow, moderation hide, delete) disappears from listeners automatically. The server is authoritative and no tombstones are needed.

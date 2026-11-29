@@ -52,6 +52,7 @@ class SettingsViewModelTest {
     private val writes = CountingWrites()
     private val marker = FakeLocalResetMarker()
     private var resets = 0
+    private var resetResult: AppResult<Unit> = AppResult.Success(Unit)
 
     private fun newViewModel() = SettingsViewModel(
         sessions = sessions,
@@ -59,7 +60,7 @@ class SettingsViewModelTest {
         drafts = drafts,
         signOut = SignOut(sessions, writes, {
             resets++
-            AppResult.Success(Unit)
+            resetResult
         }, prefs, marker, LocalResetLock()),
     )
 
@@ -215,6 +216,23 @@ class SettingsViewModelTest {
         assertEquals(0, writes.cancels)
         assertEquals(0, resets)
         assertEquals(0, prefs.userScopedClears)
+    }
+
+    @Test
+    fun aFailedWipeAfterTheSessionEndedShowsNothingAndLeavesTheMarkForTheAuthEntry() = runTest {
+        // The session is gone, so the root already replaces this screen with the auth entry; the retry there finishes
+        // the wipe before any sign-in. Showing the error on a screen being torn down would only flash.
+        resetResult = AppResult.Failure(AppError.Unknown)
+        val vm = newViewModel()
+        val events = recording(vm)
+        vm.onAction(SettingsAction.SignOutTapped)
+        vm.onAction(SettingsAction.ConfirmSignOut)
+
+        assertEquals(SessionState.SignedOut, sessions.session.value)
+        assertTrue(events.isEmpty())
+        assertTrue(vm.state.value.signingOut)
+        assertTrue(marker.value)
+        assertEquals(1, prefs.userScopedClears)
     }
 
     @Test

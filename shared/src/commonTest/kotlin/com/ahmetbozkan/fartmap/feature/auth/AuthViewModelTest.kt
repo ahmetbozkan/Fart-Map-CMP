@@ -9,6 +9,7 @@ import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.session.SignInOutcome
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocalResetMarker
+import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthAction
@@ -80,7 +81,7 @@ class AuthViewModelTest {
 
     private fun newViewModel() = AuthViewModel(
         sessions,
-        RetryPendingLocalReset(marker, LocalResetLock()) {
+        RetryPendingLocalReset(marker, LocalResetLock(), FakePreferencesRepository()) {
             resets++
             resetResult
         },
