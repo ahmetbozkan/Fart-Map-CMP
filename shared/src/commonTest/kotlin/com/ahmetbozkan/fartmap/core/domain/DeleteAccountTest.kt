@@ -38,12 +38,14 @@ class DeleteAccountTest {
         }
     }
 
+    private val countingReset = LocalDataReset {
+        resets++
+        AppResult.Success(Unit)
+    }
+
     private fun deleteAccount() = DeleteAccount(
         deleter,
-        SignOut(sessions, writes, LocalDataReset {
-            resets++
-            AppResult.Success(Unit)
-        }, prefs, FakeLocalResetMarker(), LocalResetLock()),
+        SignOut(sessions, writes, countingReset, prefs, FakeLocalResetMarker(), LocalResetLock()),
     )
 
     @Test

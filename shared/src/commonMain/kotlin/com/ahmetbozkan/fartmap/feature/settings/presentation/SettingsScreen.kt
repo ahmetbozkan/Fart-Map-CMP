@@ -399,7 +399,9 @@ private fun SettingsScreenSigningOutPreview() = FartMapTheme { SettingsScreen(Se
 
 @Preview
 @Composable
-private fun SettingsScreenDeletePromptPreview() = FartMapTheme { SettingsScreen(SettingsState(deletePrompt = true), {}) }
+private fun SettingsScreenDeletePromptPreview() = FartMapTheme {
+    SettingsScreen(SettingsState(deletePrompt = true), {})
+}
 
 @Preview
 @Composable
