@@ -8,8 +8,14 @@ import { describe, expect, it } from "vitest";
 interface IndexField { fieldPath: string; order?: string }
 interface Index { collectionGroup: string; queryScope: string; fields: IndexField[] }
 
+interface OverrideIndex { order?: string; arrayConfig?: string; queryScope: string }
+interface FieldOverride { collectionGroup: string; fieldPath: string; ttl?: boolean; indexes: OverrideIndex[] }
+
 const file = resolve(__dirname, "../../firestore.indexes.json");
-const indexes = (JSON.parse(readFileSync(file, "utf8")) as { indexes: Index[] }).indexes;
+const config = JSON.parse(readFileSync(file, "utf8")) as { indexes: Index[]; fieldOverrides: FieldOverride[] };
+const indexes = config.indexes;
+const override = (group: string, field: string) =>
+  config.fieldOverrides.find((o) => o.collectionGroup === group && o.fieldPath === field);
 
 const shape = (index: Index) => index.fields.map((f) => `${f.fieldPath}:${f.order}`);
 
@@ -23,5 +29,18 @@ describe("firestore.indexes.json: map queries", () => {
       index.collectionGroup === "farts" && index.queryScope === "COLLECTION"
       && JSON.stringify(shape(index)) === JSON.stringify(expected));
     expect(match, `missing farts index ${expected.join(", ")}`).toBeDefined();
+  });
+});
+
+describe("firestore.indexes.json: account deletion (STORY-01-07-03)", () => {
+  it("indexes reactions.user_id for the collection-group query and keeps the collection defaults", () => {
+    const scopes = override("reactions", "user_id")?.indexes.map((i) => `${i.queryScope}:${i.order ?? i.arrayConfig}`);
+    expect(scopes).toEqual(expect.arrayContaining([
+      "COLLECTION:ASCENDING", "COLLECTION:DESCENDING", "COLLECTION:CONTAINS", "COLLECTION_GROUP:ASCENDING",
+    ]));
+  });
+
+  it("expires account_deletions markers through a TTL policy", () => {
+    expect(override("account_deletions", "expire_at")?.ttl).toBe(true);
   });
 });

@@ -67,6 +67,12 @@
     <string name="settings_sign_out_linked_body">Your farts are safe with your Google account. Anything still waiting for a connection is dropped.</string>
     <string name="settings_sign_out_linked_confirm">Sign out</string>
     <string name="settings_sign_out_cancel">Stay</string>
+    <string name="settings_delete_account">Delete account</string>
+    <string name="settings_deleting_account">Clearing the air…</string>
+    <string name="settings_delete_title">Delete your account for good?</string>
+    <string name="settings_delete_body">Every fart you logged, your reactions, blocks, profile and anything you unlocked vanish, and so does the account. No undo, no lingering smell.</string>
+    <string name="settings_delete_confirm">Delete for good</string>
+    <string name="settings_delete_cancel">Keep my account</string>
     <string name="settings_blocked_title">Blocked people</string>
     <string name="settings_blocked_body">The ones whose farts you'd rather not smell. They're never told.</string>
     <string name="settings_blocked_button">See blocked people</string>

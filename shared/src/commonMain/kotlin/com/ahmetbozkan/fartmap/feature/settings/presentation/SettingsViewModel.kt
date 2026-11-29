@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
+import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.session.SignOut
@@ -12,7 +13,8 @@ import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import kotlinx.coroutines.launch
 
 /**
- * Settings: the sound and telemetry switches, the way to Blocked people, binning the Log Fart draft, and sign-out.
+ * Settings: the sound and telemetry switches, the way to Blocked people, binning the Log Fart draft, sign-out and
+ * account deletion (STORY-01-07-03, same confirm → run → session ends pattern as sign-out).
  *
  * Sign-out asks first; the guest variant carries the ADR-0018 §4 warning. A confirmed sign-out runs [SignOut], whose
  * success ends the session; the root then replaces the shell with the auth entry, so no navigation event is sent and
@@ -23,6 +25,7 @@ class SettingsViewModel(
     private val preferences: PreferencesRepository,
     private val drafts: DraftCache,
     private val signOut: SignOut,
+    private val deleteAccount: DeleteAccount,
 ) : StateViewModel<SettingsState, SettingsAction, SettingsEvent>(SettingsState()) {
 
     init {
@@ -35,7 +38,7 @@ class SettingsViewModel(
     }
 
     override fun onAction(action: SettingsAction) {
-        if (state.value.signingOut) return
+        if (state.value.busy) return
         when (action) {
             is SettingsAction.SetPlayMarkerSounds -> write(action.enabled != state.value.playMarkerSounds) {
                 preferences.setPlayMarkerSounds(action.enabled)
@@ -48,6 +51,10 @@ class SettingsViewModel(
             SettingsAction.SignOutTapped -> askSignOut()
             SettingsAction.ConfirmSignOut -> confirmSignOut()
             SettingsAction.CancelSignOut -> setState { copy(signOutPrompt = null) }
+            SettingsAction.DeleteAccountTapped ->
+                if (sessions.session.value is SessionState.Active) setState { copy(deletePrompt = true) }
+            SettingsAction.ConfirmDeleteAccount -> confirmDeleteAccount()
+            SettingsAction.CancelDeleteAccount -> setState { copy(deletePrompt = false) }
             SettingsAction.Back -> sendEvent(SettingsEvent.Close)
         }
     }
@@ -83,6 +90,19 @@ class SettingsViewModel(
             val result = signOut()
             if (result is AppResult.Failure && sessions.session.value is SessionState.Active) {
                 setState { copy(signingOut = false) }
+                sendEvent(SettingsEvent.ShowMessage(result.error))
+            }
+        }
+    }
+
+    /** Same shape as sign-out: success ends the session (the root leaves), a failure while still Active is shown. */
+    private fun confirmDeleteAccount() {
+        if (!state.value.deletePrompt) return
+        setState { copy(deletePrompt = false, deletingAccount = true) }
+        viewModelScope.launch {
+            val result = deleteAccount()
+            if (result is AppResult.Failure && sessions.session.value is SessionState.Active) {
+                setState { copy(deletingAccount = false) }
                 sendEvent(SettingsEvent.ShowMessage(result.error))
             }
         }

@@ -2,9 +2,11 @@ import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { onCall, onRequest } from "firebase-functions/v2/https";
-import { onDocumentCreated, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { deleteUserData, handleDeleteAccount, scheduleSweep } from "./callables/deleteAccount";
 import { handleSyncAccountProviders, syncAccountProviders as writeAccountProviders } from "./callables/syncAccountProviders";
 import { REGION } from "./region";
+import { handleAccountDeletionExpired } from "./triggers/accountDeletionExpired";
 import { handleFartCreated } from "./triggers/fartCreated";
 import { handleFartRemoved } from "./triggers/fartRemoved";
 import { handleReactionWritten } from "./triggers/reactionWritten";
@@ -83,4 +85,31 @@ export const syncAccountProviders = onCall({ region: REGION, maxInstances: 10 },
     },
     request.auth,
   ),
+);
+
+/**
+ * Deletes the caller's data and Auth user, then schedules the sweep (callables/deleteAccount.ts, STORY-01-07-03).
+ * maxInstances caps spend until App Check enforcement lands (STORY-01-02-05); 300 s covers users with many farts
+ * (the client waits 330 s).
+ */
+export const deleteAccount = onCall({ region: REGION, maxInstances: 10, timeoutSeconds: 300 }, (request) =>
+  handleDeleteAccount(
+    {
+      deleteData: (uid) => deleteUserData(getFirestore(), uid),
+      deleteAuthUser: (uid) => getAuth().deleteUser(uid),
+      scheduleSweep: (uid) => scheduleSweep(getFirestore(), uid),
+    },
+    request.auth,
+  ),
+);
+
+/**
+ * Second data pass for a deleted account once Firestore TTL removes its `account_deletions` marker
+ * (triggers/accountDeletionExpired.ts). `retry: true`; `runOnce` keeps redeliveries idempotent.
+ */
+export const onAccountDeletionExpired = onDocumentDeleted(
+  { document: "account_deletions/{uid}", region: REGION, retry: true },
+  async (event) => {
+    await handleAccountDeletionExpired(getFirestore(), event.id, event.params.uid);
+  },
 );

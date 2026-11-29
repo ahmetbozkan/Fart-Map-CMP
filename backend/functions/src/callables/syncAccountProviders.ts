@@ -1,5 +1,6 @@
 import { FieldValue, type DocumentData, type Firestore } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
+import { errorCode } from "../lib/errors";
 import { logError, logInfo } from "../lib/log";
 
 /**
@@ -93,13 +94,4 @@ export async function handleSyncAccountProviders(
   }
   logInfo("sync_account_providers_done", { status });
   return { status };
-}
-
-// A stable code only (e.g. `auth/user-not-found`); messages can contain identifiers.
-function errorCode(error: unknown): string {
-  if (typeof error === "object" && error !== null && "code" in error) {
-    const code = (error as { code: unknown }).code;
-    if (typeof code === "string" || typeof code === "number") return String(code);
-  }
-  return "unknown";
 }

@@ -125,6 +125,9 @@ internal data class AccountProvidersDto(
     val isStale: Boolean get() = isAnonymous || linkedProviders.isEmpty()
 }
 
+/** The Cloud Functions region; must equal REGION in backend/functions/src/region.ts. */
+internal const val FUNCTIONS_REGION = "europe-west1"
+
 internal const val WIRE_AGE_ADULT = "AGE_18_PLUS"
 internal const val WIRE_AGE_TEEN = "AGE_13_17"
 
@@ -210,9 +213,6 @@ class FirestoreAccountRepository(
         const val INITIAL_RETRY_MS = 1_000L
         const val MAX_RETRY_MS = 30_000L
         const val MAX_RETRY_SHIFT = 5L
-
-        // Must equal REGION in backend/functions/src/region.ts.
-        const val FUNCTIONS_REGION = "europe-west1"
         const val SYNC_ACCOUNT_PROVIDERS = "syncAccountProviders"
     }
 
