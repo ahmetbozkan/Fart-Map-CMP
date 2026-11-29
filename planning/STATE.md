@@ -34,7 +34,7 @@
 ## Next
 1. Owner: run the EPIC-01-05 test plan (`planning/testing/EPIC-01-05.md`, Android + iOS, sound on) and file failures as `bug` issues.
 2. Owner: run the EPIC-01-04, -03 and -02 test plans (`planning/testing/`) if not done yet; seed the dev catalog and dev test farts first (`OwnerTodo.md` A, D).
-3. EPIC-01-06 next: -03 (purchases) and -04 (rewarded ads) wait for `OwnerTodo.md` F, -05 waits for -03 (autopilot has nothing it can do in this epic until F lands). Owner: check the consent dialog and switch on a `prod` build (`stories/STORY-01-06-06.md` Validation; it goes into the epic test plan). Owner: re-seed the dev catalog (`OwnerTodo.md` A) to see locked items in the Wardrobe; review `launch-catalog.json` ids before creating store products, then the F console work (RevenueCat, AdMob, store products) and launch prices, which unblock -03/-04. Owner: decide ADR-0026 (location precision). Owner: `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence (autopilot can't edit `.claude/`).
+3. EPIC-01-07 (Social, Rank, Profile, Settings) next. EPIC-01-06 -03/-04/-05 are deferred until the `OwnerTodo.md` F account work (owner, issue #45 "B"); account and console work never stops the autopilot (`autopilot-story` §1). Owner: check the consent dialog and switch on a `prod` build (`stories/STORY-01-06-06.md`); re-seed the dev catalog (`OwnerTodo.md` A); review `launch-catalog.json` ids before creating store products; decide launch prices and ADR-0026 (location precision); the `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence.
 4. On the Mac: commit the `Package.resolved` Xcode updates (GoogleSignIn + FirebaseFunctions pins).
 
 ## Pending owner decisions
