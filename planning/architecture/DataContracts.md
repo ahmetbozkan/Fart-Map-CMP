@@ -360,6 +360,18 @@ Readable by the owner; never client-written. The daily cap (3) is enforced in th
 
 Owner read/write only; removed on sign-out.
 
+## 3.17 `account_deletions/{userId}` (server-only, STORY-01-07-03)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `expire_at` | Timestamp | Yes | Deletion time + 2 h (above the ID token lifetime). TTL policy in `firestore.indexes.json` |
+
+Written by the `deleteAccount` callable only after the Auth user is deleted. When TTL removes it, `onAccountDeletionExpired` runs the data pass again (Backend.md §6a rule 5). Clients have no access (catch-all deny).
+
+### 3.18 Account deletion coverage
+
+`deleteUserData` in `backend/functions/src/callables/deleteAccount.ts` lists every collection that holds per-user data (§3.1–§3.3, §3.6, §3.12 filed reports, §3.14–§3.16). **A story that adds a per-user collection or field outside these (comments, follows, progress, XP, achievements, challenges, leaderboards, stat counters) extends `deleteUserData` and its emulator test in the same PR.** The caller's reactions are found through a collection-group query on `reactions.user_id` (field override in `firestore.indexes.json`).
+
 ## 4) Contract-Level Validation Rules
 
 1. `fart_id`, `author_user_id`, and path IDs must match identity context.
