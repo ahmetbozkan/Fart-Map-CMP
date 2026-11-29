@@ -20,8 +20,9 @@ import kotlin.time.Duration.Companion.seconds
  * Firestore's network is disabled before the request: otherwise the server's deletion reaches this device's listeners
  * first, `ProfileBootstrap` re-creates `users/{uid}` with the still-valid ID token, and the session flashes the age
  * gate. It also keeps queued writes from landing after the deletion. On success the network stays off: `SignOut`'s
- * wipe terminates this instance and the next one starts online. On any failure (or cancellation) it is re-enabled.
- * `disableNetwork` isn't persisted, so a killed process comes back online.
+ * wipe terminates this instance and the next one starts online. On any failure it is re-enabled. `DeleteAccount` runs
+ * this non-cancellably, so the cancellation branch only guards other callers. `disableNetwork` isn't persisted, so a
+ * killed process comes back online.
  *
  * The client timeout is above the function's 300 s, so a slow deletion isn't reported as failed while it still runs.
  */

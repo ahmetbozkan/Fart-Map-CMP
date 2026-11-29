@@ -5,8 +5,8 @@ import { logError, logInfo } from "../lib/log";
 
 /**
  * `deleteAccount` callable (STORY-01-07-03, PRIV-03 baseline, App Store 5.1.1(v)). Deletes the caller's Fart Map data,
- * then their Firebase Auth user, then schedules one more data pass after every ID token of theirs has expired
- * (`account_deletions/{uid}` + TTL → `onAccountDeletionExpired`). Takes no input; only `request.auth.uid` is used.
+ * schedules one more data pass for after every ID token of theirs has expired (`account_deletions/{uid}` + TTL →
+ * `onAccountDeletionExpired`), then deletes their Firebase Auth user. Takes no input; only `request.auth.uid` is used.
  *
  * Every collection that holds per-user data must be listed in [deleteUserData] (DataContracts.md "Account deletion").
  */
@@ -53,7 +53,9 @@ export async function deleteUserData(db: Firestore, uid: string): Promise<Deleti
     blocks.forEach(del);
     const reports = await refs(db.collection("moderation_reports").where("reporter_user_id", "==", uid));
     reports.forEach(del);
-    const monetization = await existing([db.doc(`user_entitlements/${uid}`), db.doc(`rewarded_unlocks/${uid}`)]);
+    // `rewarded_unlocks/{uid}` is only a path to its tokens (no doc of its own), so the tokens are counted.
+    const monetization = await existing([db.doc(`user_entitlements/${uid}`)])
+      + (await refs(db.collection(`rewarded_unlocks/${uid}/tokens`))).length;
     del(db.doc(`user_entitlements/${uid}`));
     deleteTree(db.doc(`rewarded_unlocks/${uid}`));
     await settle(writer, pending);
@@ -115,9 +117,11 @@ export interface DeleteDeps {
 }
 
 /**
- * The callable body. Order: data, then Auth, then the sweep marker (STORY-01-07-03 Decisions). A failed data pass
- * keeps the Auth user, so the user can sign in and retry; the marker is written only once the Auth user is gone, so
- * the sweep never touches a live account. Logs carry counts and error codes only, never the uid.
+ * The callable body. Order: data, then the sweep marker, then Auth (STORY-01-07-03 Decisions). Every failure before
+ * the Auth delete keeps the Auth user, so the client can retry the whole call; the marker is in place before the Auth
+ * user goes, so a deleted account always gets its second pass. A marker left by a failed Auth delete sweeps an account
+ * whose owner asked for deletion, which is what they wanted; a retry overwrites it (no trigger). Logs carry counts and
+ * error codes only, never the uid.
  */
 export async function handleDeleteAccount(
   deps: DeleteDeps,
@@ -132,6 +136,12 @@ export async function handleDeleteAccount(
     throw new HttpsError("internal", "Could not delete the account data.");
   }
   try {
+    await deps.scheduleSweep(auth.uid);
+  } catch (error) {
+    logError("delete_account_failed", { stage: "sweep", code: errorCode(error) });
+    throw new HttpsError("internal", "Could not finish deleting the account.");
+  }
+  try {
     await deps.deleteAuthUser(auth.uid);
   } catch (error) {
     const code = errorCode(error);
@@ -139,12 +149,6 @@ export async function handleDeleteAccount(
       logError("delete_account_failed", { stage: "auth", code });
       throw new HttpsError("internal", "Could not delete the account.");
     }
-  }
-  try {
-    await deps.scheduleSweep(auth.uid);
-  } catch (error) {
-    // The account is gone; only the safety-net pass is missing, so the deletion still succeeds.
-    logError("delete_account_sweep_unscheduled", { code: errorCode(error) });
   }
   logInfo("delete_account_done", { ...counts });
   return { status: "deleted" };

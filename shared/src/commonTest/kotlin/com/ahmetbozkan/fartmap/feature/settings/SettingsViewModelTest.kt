@@ -340,6 +340,29 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun aFailedSignOutAfterTheServerDeletedIsShownAndATapAgainFinishesIt() = runTest {
+        // The server already deleted; the ID token stays valid for a while, so the retried call is an idempotent
+        // no-op on the server (Auth user already gone counts as done) and the local sign-out runs again.
+        sessions.signOutResult = AppResult.Failure(AppError.Unknown)
+        val vm = newViewModel()
+        val events = recording(vm)
+        vm.onAction(SettingsAction.DeleteAccountTapped)
+        vm.onAction(SettingsAction.ConfirmDeleteAccount)
+
+        assertEquals(listOf<SettingsEvent>(SettingsEvent.ShowMessage(AppError.Unknown)), events)
+        assertFalse(vm.state.value.deletingAccount)
+        assertEquals(guest, sessions.session.value)
+
+        sessions.signOutResult = AppResult.Success(Unit)
+        vm.onAction(SettingsAction.DeleteAccountTapped)
+        vm.onAction(SettingsAction.ConfirmDeleteAccount)
+
+        assertEquals(2, deleter.calls)
+        assertEquals(SessionState.SignedOut, sessions.session.value)
+        assertEquals(1, resets)
+    }
+
+    @Test
     fun backCloses() = runTest {
         val vm = newViewModel()
         val events = recording(vm)

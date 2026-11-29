@@ -38,10 +38,10 @@ describe("handleDeleteAccount", () => {
     expect(d.calls).toEqual([]);
   });
 
-  it("deletes the data, then the Auth user, then schedules the sweep, for the caller only", async () => {
+  it("deletes the data, then schedules the sweep, then deletes the Auth user, for the caller only", async () => {
     const d = deps();
     await expect(handleDeleteAccount(d, { uid: "alice" })).resolves.toEqual({ status: "deleted" });
-    expect(d.calls).toEqual(["data:alice", "auth:alice", "sweep:alice"]);
+    expect(d.calls).toEqual(["data:alice", "sweep:alice", "auth:alice"]);
   });
 
   it("keeps the Auth user and schedules nothing when the data pass fails", async () => {
@@ -56,16 +56,16 @@ describe("handleDeleteAccount", () => {
     expect(d.calls).toEqual(["data:alice", "sweep:alice"]);
   });
 
-  it("fails without a sweep when the Auth delete fails, so a live account is never swept", async () => {
+  it("fails when the Auth delete fails, leaving the sweep scheduled for the account its owner asked to delete", async () => {
     const d = deps({ deleteAuthUser: failWith("auth/internal-error") });
     await expect(handleDeleteAccount(d, { uid: "alice" })).rejects.toMatchObject({ code: "internal" });
-    expect(d.calls).toEqual(["data:alice"]);
+    expect(d.calls).toEqual(["data:alice", "sweep:alice"]);
   });
 
-  it("still reports success when only the sweep marker can't be written", async () => {
+  it("keeps the Auth user when the sweep marker can't be written, so the client can retry", async () => {
     const d = deps({ scheduleSweep: failWith("unavailable") });
-    await expect(handleDeleteAccount(d, { uid: "alice" })).resolves.toEqual({ status: "deleted" });
-    expect(d.calls).toEqual(["data:alice", "auth:alice"]);
+    await expect(handleDeleteAccount(d, { uid: "alice" })).rejects.toMatchObject({ code: "internal" });
+    expect(d.calls).toEqual(["data:alice"]);
   });
 
   it("uses the auth uid, never anything the caller could send", async () => {

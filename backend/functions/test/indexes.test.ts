@@ -33,11 +33,11 @@ describe("firestore.indexes.json: map queries", () => {
 });
 
 describe("firestore.indexes.json: account deletion (STORY-01-07-03)", () => {
-  it("indexes reactions.user_id for the collection-group query and keeps the collection defaults", () => {
+  // Only the collection-group index: clients never query reactions (the rules allow single-doc gets only), so the
+  // collection-scope single-field indexes would cost writes for nothing.
+  it("indexes reactions.user_id for the collection-group query only", () => {
     const scopes = override("reactions", "user_id")?.indexes.map((i) => `${i.queryScope}:${i.order ?? i.arrayConfig}`);
-    expect(scopes).toEqual(expect.arrayContaining([
-      "COLLECTION:ASCENDING", "COLLECTION:DESCENDING", "COLLECTION:CONTAINS", "COLLECTION_GROUP:ASCENDING",
-    ]));
+    expect(scopes).toEqual(["COLLECTION_GROUP:ASCENDING"]);
   });
 
   it("expires account_deletions markers through a TTL policy", () => {
