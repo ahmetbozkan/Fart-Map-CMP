@@ -40,8 +40,9 @@ Everything in `CLAUDE.md` and `planning/WorkingAgreement.md` still holds, except
      - then §6 review and §7 CI and merge;
      - write status `merged` with `"story": "bug #<n>"`.
      If the fix would need an owner decision (§1 list), or the report is unclear, comment on the issue with what you need (marker first) and move on to the next item. A `bug` issue whose latest comment carries the marker is waiting for the owner: skip it until a comment without the marker follows.
-   - **Otherwise** the argument decides: the given id, or for `next` the first unchecked story in the active epic of `ROADMAP.md`.
-4. **Epic boundary.** If the active epic has no unchecked stories left (deferred ones excepted): the epic is ticked in `ROADMAP.md` and its manual test plan `planning/testing/EPIC-PP-EE.md` exists. Both ride along in the last story's PR (§5), so they should already be on `main`. If the plan is missing, write it now as its own docs PR (§5–§7) before doing anything else. Then, without `--cross-epics`, write status `epic-boundary` with the plan's path in `summary`, and stop. With `--cross-epics`, split the next epic into stories (§1 rules apply to each, and the split is recorded in the first story's `## Decisions`), then continue with its first story. If no epics are left in the phase, write `roadmap-done`.
+   - **A `Deferred (OwnerTodo …)` story whose item is now ticked** in `OwnerTodo.md`, in any epic → take it before new stories (oldest epic first), and remove the deferral note.
+   - **Otherwise** the argument decides: the given id, or for `next` the first unchecked, non-deferred story in the active epic of `ROADMAP.md`.
+4. **Epic boundary.** If the active epic has no unchecked stories left (deferred ones excepted): the epic is ticked in `ROADMAP.md` and its manual test plan `planning/testing/EPIC-PP-EE.md` exists. Both ride along in the last story's PR (§5), so they should already be on `main`. If the plan is missing, write it now as its own docs PR (§5–§7) before doing anything else. The plan covers what shipped and lists the deferred stories under "Not in this epic"; when a deferred story ships later, its PR adds its cases to that epic's plan. Then, without `--cross-epics`, write status `epic-boundary` with the plan's path in `summary`, and stop. With `--cross-epics`, split the next epic into stories (§1 rules apply to each, and the split is recorded in the first story's `## Decisions`), then continue with its first story. If no epics are left in the phase, write `roadmap-done`.
 5. Make sure you start from fresh `main`: `git switch main && git pull --ff-only` before creating a branch.
 
 ## 1. Author or check the story
@@ -51,7 +52,15 @@ If `planning/stories/<id>.md` doesn't exist, write it from the ROADMAP line with
 **Stop and escalate at once (§8, no retries) when:**
 - the story needs something in the "Escalate" column of `WorkingAgreement.md` §6: a privacy or safety default, monetization posture, security posture, reversing an accepted ADR, moving scope across phases, a feature not in `planning/product/features/`, two authoritative docs in hard conflict, a committed secret;
 - the story depends on a **Proposed** ADR (STATE "Pending owner decisions");
-- the story needs an **owner action** in an external console (`planning/OwnerTodo.md`), for example Google/Apple sign-in setup or App Check registration, and it isn't ticked there. Spot this now, before writing code. A new owner action you discover goes into `OwnerTodo.md` (right section, why + steps) in the same PR or escalation; never tick an item yourself unless the owner says it's done. If only part of the story needs it, you may ship the part that doesn't, as long as the acceptance criteria still make sense; otherwise escalate.
+- the story needs an **owner action** in an external console (`planning/OwnerTodo.md`), for example Google/Apple sign-in setup or App Check registration, and it isn't ticked there. Spot this now, before writing code. A new owner action you discover goes into `OwnerTodo.md` (right section, why + steps) in the same PR or escalation; never tick an item yourself unless the owner says it's done. If only part of the story needs it, you may ship the part that doesn't, as long as the acceptance criteria still make sense; otherwise escalate. **Exception: account and console work never stops the run** (see below).
+
+**Account and console work is deferred, not escalated** (owner, 2026-11-29). When a story is blocked only by unticked account or console work (`OwnerTodo.md` sections C–F, e.g. Play Console, App Store Connect, the paid Apple account, RevenueCat, AdMob, APNs, a domain, prod setup):
+1. Mark it in `ROADMAP.md` as `- [ ] STORY-…: … **Deferred (OwnerTodo <section>: <item>)**`: unchecked, with the reason. Make sure the item is in `OwnerTodo.md` with steps.
+2. If part of the story works without the account (shared code, Android-only plumbing, a build that compiles but has no live keys), split that part into its own story and ship it, as long as its acceptance criteria can be proven now. Never ship something unverifiable that touches rules, functions, entitlements or money just to make progress.
+3. Move on to the next story; a deferred story doesn't block the epic boundary (§0.4).
+4. When the owner ticks the item, the deferred story comes back (§0.3).
+
+An owner **decision** (prices, a policy, a Proposed ADR) is still an escalation; only account and console setup is deferred.
 
 ## 2. Decide the open questions yourself
 
