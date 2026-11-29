@@ -61,6 +61,10 @@ data class LogFartRoute(val startLat: Double, val startLng: Double, val startZoo
     }
 }
 
+/** The Wardrobe (MON-01, STORY-01-06-02), pushed from the Profile tab without the bottom bar. */
+@Serializable
+data object WardrobeRoute
+
 /** Session → root destination (Architecture.md §7). */
 fun SessionState.rootRoute(): Route = when (this) {
     SessionState.Loading -> SplashRoute

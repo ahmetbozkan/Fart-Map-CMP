@@ -35,6 +35,7 @@ import com.ahmetbozkan.fartmap.feature.map.presentation.OwnFartDeleter
 import com.ahmetbozkan.fartmap.feature.map.presentation.ReactionsViewModel
 import com.ahmetbozkan.fartmap.feature.onboarding.presentation.AgeGateViewModel
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileViewModel
+import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -111,6 +112,7 @@ private val featureModule = module {
     viewModelOf(::AuthViewModel)
     viewModelOf(::AgeGateViewModel)
     viewModelOf(::ProfileViewModel)
+    viewModelOf(::WardrobeViewModel)
     // A fresh use case per map ViewModel: it remembers the last block list across the map's re-subscriptions.
     factory { ObserveVisibleMapFarts(get(), get()) }
     viewModel { MapViewModel(get(), get(), get(), get(), get(), clock = Clock.System) }

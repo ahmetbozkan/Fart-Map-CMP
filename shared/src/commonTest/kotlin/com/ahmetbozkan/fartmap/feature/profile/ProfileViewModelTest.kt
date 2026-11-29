@@ -54,6 +54,18 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun theWardrobeCardOpensTheWardrobeForGuestsAndLinkedUsers() = runTest {
+        val vm = ProfileViewModel(sessions)
+        val events = recording(vm)
+
+        vm.onAction(ProfileAction.OpenWardrobe)
+        sessions.set(guest.copy(kind = LINKED))
+        vm.onAction(ProfileAction.OpenWardrobe)
+
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenWardrobe, ProfileEvent.OpenWardrobe), events)
+    }
+
+    @Test
     fun aSuccessfulLinkAnnouncesItAndHidesTheCard() = runTest {
         val vm = ProfileViewModel(sessions)
         val events = recording(vm)
