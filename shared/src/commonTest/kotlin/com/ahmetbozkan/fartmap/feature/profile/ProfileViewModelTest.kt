@@ -127,8 +127,10 @@ class ProfileViewModelTest {
         stats.emit(UserStatsUpdate.Loaded(UserStats(fartsLogged = -1, reactionsReceived = 0, daysActive = 0)))
         assertEquals(0, vm.state.value.header.fartCount)
 
+        assertFalse(vm.state.value.header.fartCountFailed)
         stats.emit(UserStatsUpdate.Failed)
         assertNull(vm.state.value.header.fartCount)
+        assertTrue(vm.state.value.header.fartCountFailed)
         assertEquals("Zesty Tuba 12", vm.state.value.header.displayName) // the rest stays
     }
 
@@ -162,6 +164,8 @@ class ProfileViewModelTest {
         assertEquals(ProfileHeaderState(), vm.state.value.header)
         assertFalse(vm.state.value.avatarPickerOpen)
         assertFalse(vm.state.value.canEditAvatar)
+        assertFalse(vm.state.value.avatarOptionsLoaded)
+        assertEquals(emptyList(), vm.state.value.avatarOptions)
     }
 
     // ---- Options (acceptance 2) ----

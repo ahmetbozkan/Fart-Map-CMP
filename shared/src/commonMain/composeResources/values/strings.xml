@@ -34,7 +34,8 @@
     <string name="profile_edit_avatar">Edit avatar</string>
     <string name="profile_avatar_sheet_title">Pick your look</string>
     <string name="profile_avatar_loading">Raiding the wardrobe…</string>
-    <string name="profile_avatar_locked">%1$s, locked. Tap to see how to get it</string>
+    <string name="profile_avatar_locked">Locked. Tap to see how to get it</string>
+    <string name="profile_fart_count_failed">Your fart count wandered off. Rank can fetch it.</string>
     <string name="avatar_rejected">That look didn't stick. Try another one.</string>
 
     <string name="rank_title">Rank</string>

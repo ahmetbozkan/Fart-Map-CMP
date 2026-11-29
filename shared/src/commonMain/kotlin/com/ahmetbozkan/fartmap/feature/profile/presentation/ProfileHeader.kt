@@ -23,9 +23,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import com.ahmetbozkan.fartmap.core.design.AvatarSize
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
@@ -40,6 +40,7 @@ import com.ahmetbozkan.fartmap.resources.profile_avatar_locked
 import com.ahmetbozkan.fartmap.resources.profile_avatar_sheet_title
 import com.ahmetbozkan.fartmap.resources.profile_edit_avatar
 import com.ahmetbozkan.fartmap.resources.profile_fart_count
+import com.ahmetbozkan.fartmap.resources.profile_fart_count_failed
 import com.ahmetbozkan.fartmap.resources.profile_fart_count_loading
 import com.ahmetbozkan.fartmap.resources.profile_name_loading
 import com.ahmetbozkan.fartmap.resources.profile_name_pending
@@ -79,9 +80,13 @@ internal fun ProfileHeader(
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
+                val count = header.fartCount
                 Text(
-                    text = header.fartCount?.let { pluralStringResource(Res.plurals.profile_fart_count, it, it) }
-                        ?: stringResource(Res.string.profile_fart_count_loading),
+                    text = when {
+                        count != null -> pluralStringResource(Res.plurals.profile_fart_count, count, count)
+                        header.fartCountFailed -> stringResource(Res.string.profile_fart_count_failed)
+                        else -> stringResource(Res.string.profile_fart_count_loading)
+                    },
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -161,11 +166,11 @@ internal fun AvatarPickerContent(
 
 @Composable
 private fun AvatarRow(option: CosmeticOption, selected: Boolean, onTap: () -> Unit) {
-    val lockedDescription = stringResource(Res.string.profile_avatar_locked, option.name)
+    val lockedState = stringResource(Res.string.profile_avatar_locked)
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onTap)
-            .semantics { if (option.isLocked) contentDescription = lockedDescription },
+            .semantics { if (option.isLocked) stateDescription = lockedState },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {

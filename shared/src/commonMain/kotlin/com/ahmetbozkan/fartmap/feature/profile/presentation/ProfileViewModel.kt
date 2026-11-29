@@ -45,6 +45,7 @@ class ProfileViewModel(
     private val cosmetics: CosmeticRepository,
 ) : StateViewModel<ProfileState, ProfileAction, ProfileEvent>(ProfileState()) {
 
+    // The Active uid the header shows. Set in `flatMapLatest` and read by actions; both run on the main dispatcher.
     private var uid: String? = null
 
     init {
@@ -69,10 +70,13 @@ class ProfileViewModel(
     /** One wrapper so "no profile doc" (null inside) differs from "not heard yet" (null wrapper). */
     private data class ProfileRead(val profile: PublicProfile?)
 
-    /** Null fields: not arrived yet. [fartCount] null also after a stats failure. */
+    /** The stats side of the header: a count, or a failure (the listener has ended). */
+    private data class FartCount(val value: Int?, val failed: Boolean = false)
+
+    /** Null fields: not arrived yet. */
     private data class Snapshot(
         val profile: ProfileRead?,
-        val fartCount: Int?,
+        val fartCount: FartCount,
         val catalog: List<CosmeticItem>?,
         val owned: Set<String>?,
     )
@@ -85,18 +89,25 @@ class ProfileViewModel(
         ::Snapshot,
     )
 
-    private fun fartCounts(uid: String): Flow<Int?> = stats.observeOwnStats(uid)
+    private fun fartCounts(uid: String): Flow<FartCount> = stats.observeOwnStats(uid)
         .map { update ->
             when (update) {
-                is UserStatsUpdate.Loaded -> update.stats.fartsLogged.coerceAtLeast(0)
-                UserStatsUpdate.Failed -> null
+                is UserStatsUpdate.Loaded -> FartCount(update.stats.fartsLogged.coerceAtLeast(0))
+                UserStatsUpdate.Failed -> FartCount(value = null, failed = true)
             }
         }
-        .onStart { emit(null) }
+        .onStart { emit(FartCount(null)) }
 
     private fun show(snapshot: Snapshot?) {
         if (snapshot == null) {
-            setState { copy(header = ProfileHeaderState(), avatarPickerOpen = false, avatarOptionsLoaded = false) }
+            setState {
+                copy(
+                    header = ProfileHeaderState(),
+                    avatarPickerOpen = false,
+                    avatarOptionsLoaded = false,
+                    avatarOptions = emptyList(),
+                )
+            }
             return
         }
         val catalog = snapshot.catalog
@@ -108,7 +119,8 @@ class ProfileViewModel(
             displayName = profile?.displayName,
             avatarId = avatarId,
             avatarName = avatarId?.let { avatarName(it, catalog.orEmpty()) },
-            fartCount = snapshot.fartCount,
+            fartCount = snapshot.fartCount.value,
+            fartCountFailed = snapshot.fartCount.failed,
         )
         val options = if (catalog != null && owned != null) {
             cosmeticOptions(catalog, owned, CosmeticType.AVATAR)

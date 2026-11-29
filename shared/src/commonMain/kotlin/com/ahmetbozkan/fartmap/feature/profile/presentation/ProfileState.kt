@@ -25,7 +25,7 @@ data class ProfileState(
 /**
  * [loaded] is true once the profile listener has spoken; then a null [displayName] means there is no profile doc yet.
  * [avatarName] is the catalog (or bundled starter) name of [avatarId], null when unknown. [fartCount] is null until
- * the stats arrive, and stays null after a stats failure (the Rank tab owns the Retry).
+ * the stats arrive; after a stats failure it is null and [fartCountFailed] is true (the Rank tab owns the Retry).
  */
 data class ProfileHeaderState(
     val loaded: Boolean = false,
@@ -33,6 +33,7 @@ data class ProfileHeaderState(
     val avatarId: String? = null,
     val avatarName: String? = null,
     val fartCount: Int? = null,
+    val fartCountFailed: Boolean = false,
 )
 
 sealed interface ProfileAction {

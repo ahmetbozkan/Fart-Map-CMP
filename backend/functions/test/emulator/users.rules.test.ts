@@ -94,6 +94,7 @@ describe("users: public profile (ADR-0025)", () => {
     await assertFails(alice.update(change(RETIRED_FREE)));
     await assertFails(alice.update(change(FREE_SOUND))); // wrong type
     await assertFails(alice.update({ avatar_id: FREE_AVATAR })); // updated_at must move too
+    await assertFails(alice.update({ avatar_id: 42, updated_at: serverNow() })); // not a string
 
     await assertSucceeds(bob.update(change(PAID_AVATAR)));
     await assertSucceeds(bob.update(change(RETIRED_OWNED)));
