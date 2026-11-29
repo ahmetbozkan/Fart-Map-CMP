@@ -37,7 +37,7 @@
 ## Interactions
 - User actions: tap link-account card (anonymous only).
 - Feedback/animation notes: none beyond global rules.
-- Validation behavior: stats are the server-maintained counters; no client computation.
+- Validation behavior: stats are the server-maintained counters; no client computation. Since STORY-01-07-04 they live in the owner-only `user_stats/{uid}` doc (DataContracts §3.1a), not on `users/{uid}`; Proposed ADR-0027 asks the owner to confirm. "Days active" counts days with a logged fart (UTC).
 
 ## Safety and Privacy UX
 - Visibility/privacy defaults shown: N/A.
