@@ -100,15 +100,18 @@ sealed interface LogFartAction {
 
     data object OpenSettings : LogFartAction
 
-    /** "Adjust location". */
-    data object OpenPicker : LogFartAction
+    /** The pin picker's actions. */
+    sealed interface PickerAction : LogFartAction
 
-    data class PickerMoved(val camera: MapCamera) : LogFartAction
+    /** "Adjust location". */
+    data object OpenPicker : PickerAction
+
+    data class PickerMoved(val camera: MapCamera) : PickerAction
 
     /** "Use this spot". */
-    data object ConfirmPin : LogFartAction
+    data object ConfirmPin : PickerAction
 
-    data object CancelPicker : LogFartAction
+    data object CancelPicker : PickerAction
 
     data class VisibilitySelected(val visibility: VisibilityMode) : LogFartAction
 

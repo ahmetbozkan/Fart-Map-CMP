@@ -89,7 +89,10 @@ class LogFartUnlockTest {
         vm.onAction(LogFartAction.AvatarSelected("avatar_paid_king"))
         vm.onAction(LogFartAction.SoundSelected("sound_paid_tuba"))
 
-        assertEquals(listOf(UnlockTarget.Item("avatar_paid_king"), UnlockTarget.Item("sound_paid_tuba")), events.unlocks())
+        assertEquals(
+            listOf(UnlockTarget.Item("avatar_paid_king"), UnlockTarget.Item("sound_paid_tuba")),
+            events.unlocks()
+        )
         assertEquals(before.avatarId, vm.state.value.avatarId)
         assertNull(vm.state.value.soundId)
         assertEquals(before.isDirty, vm.state.value.isDirty)

@@ -89,10 +89,7 @@ class LogFartViewModel(
         when (action) {
             LogFartAction.UseMyLocation -> onUseMyLocation()
             LogFartAction.OpenSettings -> location.openAppSettings()
-            LogFartAction.OpenPicker -> onOpenPicker()
-            is LogFartAction.PickerMoved -> setState { copy(picker = picker?.copy(center = action.camera)) }
-            LogFartAction.ConfirmPin -> onConfirmPin()
-            LogFartAction.CancelPicker -> setState { copy(picker = null) }
+            is LogFartAction.PickerAction -> onPickerAction(action)
             is LogFartAction.VisibilitySelected -> onVisibilitySelected(action.visibility)
             is LogFartAction.FieldEdit -> onFieldEdit(action)
             is LogFartAction.PlaySoundsOnTapChanged -> onPlaySoundsOnTap(action.enabled)
@@ -111,13 +108,14 @@ class LogFartViewModel(
      */
     private fun onFieldEdit(edit: LogFartAction.FieldEdit) {
         if (!state.value.isEditable) return
-        lockedTarget(edit)?.let {
-            sendEvent(LogFartEvent.OpenUnlock(it))
-            return
+        val locked = lockedTarget(edit)
+        if (locked != null) {
+            sendEvent(LogFartEvent.OpenUnlock(locked))
+        } else {
+            setState { reduce(edit) }
+            val soundId = (edit as? LogFartAction.SoundSelected)?.id
+            if (soundId != null && state.value.sounds.isUsable(soundId)) sendEvent(LogFartEvent.PlaySound(soundId))
         }
-        setState { reduce(edit) }
-        val soundId = (edit as? LogFartAction.SoundSelected)?.id ?: return
-        if (state.value.sounds.isUsable(soundId)) sendEvent(LogFartEvent.PlaySound(soundId))
     }
 
     private fun lockedTarget(edit: LogFartAction.FieldEdit): UnlockTarget? {
@@ -266,6 +264,15 @@ class LogFartViewModel(
             LocationPermission.NOT_DETERMINED -> null
         }
         if (wire != null) analytics.track(AnalyticsEvent.LocationPermissionResult(wire))
+    }
+
+    private fun onPickerAction(action: LogFartAction.PickerAction) {
+        when (action) {
+            LogFartAction.OpenPicker -> onOpenPicker()
+            is LogFartAction.PickerMoved -> setState { copy(picker = picker?.copy(center = action.camera)) }
+            LogFartAction.ConfirmPin -> onConfirmPin()
+            LogFartAction.CancelPicker -> setState { copy(picker = null) }
+        }
     }
 
     private fun onOpenPicker() {

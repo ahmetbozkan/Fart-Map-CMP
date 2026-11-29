@@ -67,8 +67,13 @@ class UnlockSheetViewModel(
 
     override fun onAction(action: UnlockSheetAction) {
         when (action) {
-            UnlockSheetAction.PreviewSound -> state.value.preview?.soundId?.let { sendEvent(UnlockSheetEvent.PlaySound(it)) }
+            UnlockSheetAction.PreviewSound -> previewSound()
         }
+    }
+
+    private fun previewSound() {
+        val soundId = state.value.preview?.soundId ?: return
+        sendEvent(UnlockSheetEvent.PlaySound(soundId))
     }
 
     /** A null status means missing (unknown, or retired and not owned). */
@@ -92,9 +97,8 @@ class UnlockSheetViewModel(
     }
 
     private fun resolvePack(pack: CosmeticPack?, catalog: List<CosmeticItem>, owned: Set<String>): Resolved {
-        if (pack == null) return Resolved(null, null)
-        val status = packStatus(pack, owned)
-        if (!pack.isActive && status != CosmeticStatus.OWNED) return Resolved(null, null)
+        val status = pack?.let { packStatus(it, owned) }
+        if (pack == null || (!pack.isActive && status != CosmeticStatus.OWNED)) return Resolved(null, null)
         val names = catalog.associate { it.id to it.name }
         val preview = UnlockPreview(
             itemType = null,
@@ -110,7 +114,9 @@ class UnlockSheetViewModel(
         when (resolved.status) {
             null -> setState { copy(phase = UnlockPhase.MISSING, preview = null) }
             CosmeticStatus.LOCKED -> showLocked(resolved.preview)
-            CosmeticStatus.OWNED, CosmeticStatus.FREE -> finish(successCopy = wasLocked && resolved.status == CosmeticStatus.OWNED)
+            // "It's yours." only for a purchase-style unlock seen while locked; a free or stale target closes quietly.
+            CosmeticStatus.OWNED -> finish(successCopy = wasLocked)
+            CosmeticStatus.FREE -> finish(successCopy = false)
         }
     }
 

@@ -177,12 +177,12 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `notification_permission_prompted` / `notification_permission_result` | in-context prompt | `granted` | Notification trust |
 | `location_permission_result` | a foreground location request ("center on me") ended with a decision; not sent when already granted, already blocked, or undecided | `result` (granted/denied/blocked) | Location trust, map activation |
 | `notification_opened` | deep link resolved | `type` | Retention via social trigger |
-| `cosmetic_sheet_shown` | locked item tapped | `item_type`, `options` (buy/ad) | Monetization funnel |
+| `cosmetic_sheet_shown` | the unlock sheet shown for a locked item or pack (once per open; not sent when the target is already usable) | `item_type` (avatar/sound/pack), `options` (`none` while no unlock path works, STORY-01-06-02; `buy` from -03; `buy_ad` from -04) | Monetization funnel |
 | `purchase_started` / `purchase_completed` / `purchase_failed` | store flow | `item_type`, `result_category` | Conversion |
 | `rewarded_ad_requested` / `rewarded_ad_completed` / `rewarded_unlock_consumed` | ad flow | `item_type` | Ad funnel, cap monitoring |
 | `write_rejected` | `PendingWriteMonitor` sees a server rejection | `operation`, `error_category` | Correctness |
 | `share_created` / `share_link_opened` | share sheet completed / landing page or app link opened | `surface` | Virality (ADR-0023) |
-| `wardrobe_opened` / `starter_offer_shown` / `starter_offer_result` | shop and offer funnel | `result_category` | Conversion (ADR-0024) |
+| `wardrobe_opened` / `starter_offer_shown` / `starter_offer_result` | shop and offer funnel | `wardrobe_opened`: none; `starter_offer_result`: `result_category` | Conversion (ADR-0024) |
 
 Funnel transitions in `Metrics.md` §7 are derived from these events; no additional events are added without updating this table.
 

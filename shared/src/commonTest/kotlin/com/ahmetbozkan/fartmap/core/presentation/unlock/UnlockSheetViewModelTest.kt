@@ -34,21 +34,40 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class UnlockSheetViewModelTest {
     private val dispatcher = StandardTestDispatcher()
-    private val sessions = InMemorySessionRepository(SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.ADULT))
+    private val sessions = InMemorySessionRepository(
+        SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.ADULT)
+    )
     private val network = FakeNetworkStatus()
     private val tracked = mutableListOf<AnalyticsEvent>()
 
     private val king = CosmeticItem(
-        "avatar_king", CosmeticType.AVATAR, "King", isFree = false, isActive = true, sortOrder = 1,
+        "avatar_king",
+        CosmeticType.AVATAR,
+        "King",
+        isFree = false,
+        isActive = true,
+        sortOrder = 1,
         description = "Long may he reign.",
     )
     private val tuba = CosmeticItem(
-        "sound_tuba", CosmeticType.SOUND, "Tuba", isFree = false, isActive = true, sortOrder = 2,
+        "sound_tuba",
+        CosmeticType.SOUND,
+        "Tuba",
+        isFree = false,
+        isActive = true,
+        sortOrder = 2,
         description = "Brass section, one member.",
     )
     private val freeAvatar = CosmeticItem("avatar_free", CosmeticType.AVATAR, "Bean", true, true, 0)
     private val retired = CosmeticItem("avatar_old", CosmeticType.AVATAR, "Old", false, false, 3)
-    private val royal = CosmeticPack("pack_royal", "Royal Court", "Crowns.", listOf("avatar_king", "sound_tuba"), 1, true)
+    private val royal = CosmeticPack(
+        "pack_royal",
+        "Royal Court",
+        "Crowns.",
+        listOf("avatar_king", "sound_tuba"),
+        1,
+        true
+    )
 
     private val cosmetics = FakeCosmeticRepository(
         catalog = listOf(king, tuba, freeAvatar, retired),
@@ -79,7 +98,10 @@ class UnlockSheetViewModelTest {
 
         assertEquals(UnlockPhase.READY, vm.state.value.phase)
         assertEquals(UnlockPreview(CosmeticType.AVATAR, "King", "Long may he reign."), vm.state.value.preview)
-        assertEquals(listOf(AnalyticsEvent.CosmeticSheetShown(CosmeticType.AVATAR, AnalyticsEvent.SheetOptions.NONE)), shown())
+        assertEquals(
+            listOf(AnalyticsEvent.CosmeticSheetShown(CosmeticType.AVATAR, AnalyticsEvent.SheetOptions.NONE)),
+            shown()
+        )
         assertEquals("avatar", shown().single().params["item_type"])
         assertEquals("none", shown().single().params["options"])
     }

@@ -101,7 +101,7 @@ fun WardrobeHost(
             target = target,
             onDismiss = { unlockTarget = null },
             // The row's badge follows the owned set by itself; the sheet just closes.
-            onUnlocked = { unlockTarget = null },
+            onUnlock = { unlockTarget = null },
         )
     }
 }
@@ -127,7 +127,10 @@ private fun TopBar(onBack: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         IconButton(onClick = onBack, modifier = Modifier.size(Spacing.minTouchTarget)) {
-            Icon(painterResource(Res.drawable.ic_arrow_back), contentDescription = stringResource(Res.string.wardrobe_back))
+            Icon(
+                painter = painterResource(Res.drawable.ic_arrow_back),
+                contentDescription = stringResource(Res.string.wardrobe_back),
+            )
         }
         Text(text = stringResource(Res.string.wardrobe_title), style = MaterialTheme.typography.titleLarge)
     }

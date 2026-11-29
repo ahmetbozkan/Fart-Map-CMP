@@ -173,15 +173,12 @@ class FirestoreCosmeticRepository(
     }
 
     // Same for packs; an invalid one (blank name, < 2 distinct items) is skipped too. No content is logged.
-    private fun DocumentSnapshot.toPack(): CosmeticPack? {
-        val pack = try {
-            data(CosmeticPackDto.serializer()).toDomain(id)
-        } catch (failure: SerializationException) {
-            return packSkipped(failure::class.simpleName)
-        } catch (failure: IllegalArgumentException) {
-            return packSkipped(failure::class.simpleName)
-        }
-        return pack ?: packSkipped("invalid")
+    private fun DocumentSnapshot.toPack(): CosmeticPack? = try {
+        data(CosmeticPackDto.serializer()).toDomain(id) ?: packSkipped("invalid")
+    } catch (failure: SerializationException) {
+        packSkipped(failure::class.simpleName)
+    } catch (failure: IllegalArgumentException) {
+        packSkipped(failure::class.simpleName)
     }
 
     private fun packSkipped(reason: String?): CosmeticPack? {

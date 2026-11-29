@@ -54,13 +54,13 @@ import org.koin.core.parameter.parametersOf
  * The cosmetic unlock sheet (`CosmeticUnlockSheet.md`) for a locked item or pack. Each open gets a fresh
  * [UnlockSheetViewModel]: the sheet provides its own [ViewModelStoreOwner], remembered per [UnlockTarget.key] and
  * cleared when the sheet leaves, so a reopened sheet never reuses an earlier phase, one-shot event or analytics flag.
- * [onUnlocked] fires only from the server mirror (see the ViewModel); the host closes the sheet then.
+ * [onUnlock] fires only from the server mirror (see the ViewModel); the host closes the sheet then.
  */
 @Composable
 fun CosmeticUnlockSheet(
     target: UnlockTarget,
     onDismiss: () -> Unit,
-    onUnlocked: (UnlockTarget) -> Unit,
+    onUnlock: (UnlockTarget) -> Unit,
     modifier: Modifier = Modifier,
     soundPlayer: SoundPlayer = koinInject(),
 ) {
@@ -74,12 +74,12 @@ fun CosmeticUnlockSheet(
     CompositionLocalProvider(LocalViewModelStoreOwner provides owner) {
         val viewModel: UnlockSheetViewModel = koinViewModel(key = target.key) { parametersOf(target) }
         val state by viewModel.state.collectAsStateWithLifecycle()
-        val currentOnUnlocked by rememberUpdatedState(onUnlocked)
+        val currentOnUnlock by rememberUpdatedState(onUnlock)
         LaunchedEffect(viewModel) {
             viewModel.events.collect { event ->
                 when (event) {
                     is UnlockSheetEvent.PlaySound -> soundPlayer.play(event.soundId)
-                    is UnlockSheetEvent.Unlocked -> currentOnUnlocked(event.target)
+                    is UnlockSheetEvent.Unlocked -> currentOnUnlock(event.target)
                 }
             }
         }
@@ -124,7 +124,9 @@ fun UnlockSheetContent(
 }
 
 @Composable
-private fun TargetPreview(preview: UnlockPreview, onHear: () -> Unit) {
+private fun TargetPreview(preview: UnlockPreview, onHear: () -> Unit) = Column(
+    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+) {
     Text(
         text = stringResource(
             when (preview.itemType) {
@@ -152,32 +154,33 @@ private fun TargetPreview(preview: UnlockPreview, onHear: () -> Unit) {
 }
 
 @Composable
-private fun Footer(phase: UnlockPhase) {
+private fun Footer(phase: UnlockPhase) = Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
     if (phase == UnlockPhase.UNLOCKED) {
         Text(
             text = stringResource(Res.string.unlock_success),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
         )
-        return
+    } else {
+        // Buy stays visible but disabled until purchases exist (STORY-01-06-03): never a made-up price.
+        Button(
+            onClick = {},
+            enabled = false,
+            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget),
+        ) {
+            Text(stringResource(Res.string.unlock_buy))
+        }
+        val note = if (phase == UnlockPhase.OFFLINE) Res.string.unlock_offline else Res.string.unlock_till_soon
+        Text(
+            text = stringResource(note),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
-    // Buy stays visible but disabled until purchases exist (STORY-01-06-03): never a made-up price.
-    Button(
-        onClick = {},
-        enabled = false,
-        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget),
-    ) {
-        Text(stringResource(Res.string.unlock_buy))
-    }
-    Text(
-        text = stringResource(if (phase == UnlockPhase.OFFLINE) Res.string.unlock_offline else Res.string.unlock_till_soon),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
 }
 
 @Composable
-private fun Missing(onClose: () -> Unit) {
+private fun Missing(onClose: () -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
     Text(
         text = stringResource(Res.string.unlock_missing_title),
         style = MaterialTheme.typography.titleLarge,

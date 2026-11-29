@@ -138,7 +138,7 @@ fun LogFartEntry(
         CosmeticUnlockSheet(
             target = target,
             onDismiss = { unlockTarget = null },
-            onUnlocked = {
+            onUnlock = {
                 unlockTarget = null
                 viewModel.onAction(LogFartAction.UnlockedFromSheet(it))
             },

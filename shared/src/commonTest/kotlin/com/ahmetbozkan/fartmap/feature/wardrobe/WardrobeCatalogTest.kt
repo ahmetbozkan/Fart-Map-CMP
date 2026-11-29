@@ -35,8 +35,11 @@ class WardrobeCatalogTest {
         assertEquals(listOf("free", "a_paid", "z_paid", "owned", "retired_owned"), rows.map { it.item.id })
         assertEquals(
             listOf(
-                CosmeticStatus.FREE, CosmeticStatus.LOCKED, CosmeticStatus.LOCKED,
-                CosmeticStatus.OWNED, CosmeticStatus.OWNED,
+                CosmeticStatus.FREE,
+                CosmeticStatus.LOCKED,
+                CosmeticStatus.LOCKED,
+                CosmeticStatus.OWNED,
+                CosmeticStatus.OWNED,
             ),
             rows.map { it.status },
         )

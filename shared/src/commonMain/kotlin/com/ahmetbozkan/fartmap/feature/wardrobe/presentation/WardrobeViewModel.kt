@@ -16,6 +16,7 @@ import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import com.ahmetbozkan.fartmap.feature.wardrobe.domain.wardrobeEntries
 import com.ahmetbozkan.fartmap.feature.wardrobe.domain.wardrobePacks
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
@@ -45,8 +46,8 @@ class WardrobeViewModel(
                 .distinctUntilChanged()
                 .flatMapLatest { uid ->
                     combine(
-                        cosmetics.observeCatalog().map<List<CosmeticItem>, List<CosmeticItem>?> { it }.onStart { emit(null) },
-                        cosmetics.observeOwnedItemIds(uid).map<Set<String>, Set<String>?> { it }.onStart { emit(null) },
+                        cosmetics.observeCatalog().nullUntilFirst(),
+                        cosmetics.observeOwnedItemIds(uid).nullUntilFirst(),
                         cosmetics.observePacks().onStart { emit(emptyList()) },
                         ::Snapshot,
                     )
@@ -56,7 +57,13 @@ class WardrobeViewModel(
     }
 
     /** Null catalog or owned set: not arrived yet. */
-    private data class Snapshot(val catalog: List<CosmeticItem>?, val owned: Set<String>?, val packs: List<CosmeticPack>)
+    private data class Snapshot(
+        val catalog: List<CosmeticItem>?,
+        val owned: Set<String>?,
+        val packs: List<CosmeticPack>,
+    )
+
+    private fun <T : Any> Flow<T>.nullUntilFirst(): Flow<T?> = map<T, T?> { it }.onStart { emit(null) }
 
     private fun show(snapshot: Snapshot) {
         val catalog = snapshot.catalog
@@ -77,10 +84,14 @@ class WardrobeViewModel(
 
     override fun onAction(action: WardrobeAction) {
         when (action) {
-            is WardrobeAction.EntryTapped -> if (isLocked(action.target)) sendEvent(WardrobeEvent.OpenUnlock(action.target))
+            is WardrobeAction.EntryTapped -> onEntryTapped(action.target)
             is WardrobeAction.PreviewSound -> sendEvent(WardrobeEvent.PlaySound(action.soundId))
             WardrobeAction.Back -> sendEvent(WardrobeEvent.Close)
         }
+    }
+
+    private fun onEntryTapped(target: UnlockTarget) {
+        if (isLocked(target)) sendEvent(WardrobeEvent.OpenUnlock(target))
     }
 
     private fun isLocked(target: UnlockTarget): Boolean {
