@@ -35,8 +35,16 @@ interface SafetyRepository {
     fun blockUser(uid: String, blockedUid: String): AppResult<Unit>
 
     /**
-     * The users [uid] has blocked, live (from the local cache first). A failed read is logged and ends the flow, so
-     * callers keep the last set they saw.
+     * Removes the caller's block of [blockedUid] (PRIV-01, Settings → Blocked people); never awaited, works offline.
+     * The unblocked user is never told. A block they hold on the caller still stands.
+     */
+    fun unblockUser(uid: String, blockedUid: String): AppResult<Unit>
+
+    /**
+     * The users [uid] has blocked, live (from the local cache first).
+     *
+     * Contract: while the listener works the flow never completes. It ends (normally, without an exception) only after
+     * a failed read, which is logged. The map keeps the last set it saw; the blocked-people list shows an error.
      */
     fun observeBlockedUids(uid: String): Flow<Set<String>>
 }

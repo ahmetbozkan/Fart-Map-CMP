@@ -49,6 +49,9 @@ import com.ahmetbozkan.fartmap.resources.log_sound_play_on_tap
 import com.ahmetbozkan.fartmap.resources.profile_telemetry_body
 import com.ahmetbozkan.fartmap.resources.profile_telemetry_title
 import com.ahmetbozkan.fartmap.resources.settings_back
+import com.ahmetbozkan.fartmap.resources.settings_blocked_body
+import com.ahmetbozkan.fartmap.resources.settings_blocked_button
+import com.ahmetbozkan.fartmap.resources.settings_blocked_title
 import com.ahmetbozkan.fartmap.resources.settings_draft_body
 import com.ahmetbozkan.fartmap.resources.settings_draft_button
 import com.ahmetbozkan.fartmap.resources.settings_draft_cleared
@@ -79,16 +82,19 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun SettingsHost(
     onClose: () -> Unit,
+    onOpenBlockedPeople: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val currentOnClose by rememberUpdatedState(onClose)
+    val currentOnOpenBlockedPeople by rememberUpdatedState(onOpenBlockedPeople)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 SettingsEvent.Close -> currentOnClose()
+                SettingsEvent.OpenBlockedPeople -> currentOnOpenBlockedPeople()
                 SettingsEvent.DraftCleared -> snackbar.showSnackbar(getString(Res.string.settings_draft_cleared))
                 is SettingsEvent.ShowMessage -> snackbar.showSnackbar(getString(event.error.messageResource()))
             }
@@ -161,6 +167,13 @@ private fun SettingsList(state: SettingsState, onAction: (SettingsAction) -> Uni
             checked = state.shareTelemetry,
             enabled = enabled,
             onChange = { onAction(SettingsAction.SetShareTelemetry(it)) },
+        )
+        ActionCard(
+            title = Res.string.settings_blocked_title,
+            body = Res.string.settings_blocked_body,
+            button = Res.string.settings_blocked_button,
+            enabled = enabled,
+            onClick = { onAction(SettingsAction.OpenBlockedPeople) },
         )
         SectionHeader(Res.string.settings_section_drafts)
         ActionCard(

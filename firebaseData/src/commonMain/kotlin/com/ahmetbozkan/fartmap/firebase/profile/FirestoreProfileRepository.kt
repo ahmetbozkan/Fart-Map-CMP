@@ -2,20 +2,25 @@ package com.ahmetbozkan.fartmap.firebase.profile
 
 import com.ahmetbozkan.fartmap.core.domain.profile.NewProfile
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
+import com.ahmetbozkan.fartmap.core.domain.profile.PublicProfile
 import com.ahmetbozkan.fartmap.core.domain.write.AppWriteScope
+import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
 import dev.gitlive.firebase.firestore.BaseTimestamp
 import dev.gitlive.firebase.firestore.BaseTimestampSerializer
+import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.Timestamp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transform
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -77,6 +82,31 @@ class FirestoreProfileRepository(
             delay(retryDelay(attempt))
             true
         }
+
+    override fun observePublicProfile(uid: String): Flow<PublicProfile?> = profileDoc(uid).snapshots
+        .map { snap -> if (snap.exists) snap.toPublicProfile() else null }
+        .publicProfileWithRetry(logger)
+
+    // A malformed or nameless doc can't be shown; the caller falls back. Only the reason is logged, never the uid.
+    private fun DocumentSnapshot.toPublicProfile(): PublicProfile? {
+        val profile = try {
+            data(PublicProfileReadDto.serializer()).toDomain()
+        } catch (failure: SerializationException) {
+            return publicProfileSkipped(failure::class.simpleName ?: "unknown")
+        }
+        return profile ?: publicProfileSkipped("blank_name")
+    }
+
+    private fun publicProfileSkipped(reason: String): PublicProfile? {
+        logger.warn(
+            feature = PUBLIC_PROFILE_FEATURE,
+            operation = PUBLIC_PROFILE_OPERATION,
+            event = "public_profile_skipped",
+            error = AppError.ValidationFailed("profile"),
+            attributes = mapOf("reason" to reason),
+        )
+        return null
+    }
 
     override fun createProfile(uid: String, profile: NewProfile): AppResult<Unit> {
         val doc = profileDoc(uid)

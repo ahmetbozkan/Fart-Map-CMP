@@ -24,6 +24,8 @@ sealed interface SettingsAction {
 
     data object ClearDraft : SettingsAction
 
+    data object OpenBlockedPeople : SettingsAction
+
     data object SignOutTapped : SettingsAction
 
     data object ConfirmSignOut : SettingsAction
@@ -37,6 +39,8 @@ sealed interface SettingsEvent {
     data object Close : SettingsEvent
 
     data object DraftCleared : SettingsEvent
+
+    data object OpenBlockedPeople : SettingsEvent
 
     data class ShowMessage(val error: AppError) : SettingsEvent
 }

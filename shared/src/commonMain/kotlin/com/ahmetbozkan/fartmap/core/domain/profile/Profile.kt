@@ -9,8 +9,17 @@ import kotlin.random.Random
 /** What the client sets when it creates `users/{uid}` (DataContracts.md §3.1, ADR-0025); counters are server-side. */
 data class NewProfile(val displayName: String, val avatarId: String)
 
+/** What anyone signed in may read of someone's `users/{uid}` (DataContracts.md §3.1); the avatar joins with -05. */
+data class PublicProfile(val displayName: String)
+
 /** The public profile doc `users/{uid}` (implemented in `firebaseData`). */
 interface ProfileRepository {
+    /**
+     * [uid]'s public profile, live and cache first. Null when there is no doc (or it is unreadable). Listener errors
+     * are logged and retried with backoff, so the flow never ends while collected.
+     */
+    fun observePublicProfile(uid: String): Flow<PublicProfile?>
+
     /**
      * True when the doc exists (a pending local write counts); false only when the server confirms it doesn't.
      * A miss served from the local cache emits nothing, so a new device never re-creates an existing profile.

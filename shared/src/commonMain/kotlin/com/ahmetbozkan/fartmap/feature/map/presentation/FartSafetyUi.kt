@@ -140,7 +140,7 @@ private fun ReasonRow(label: String, selected: Boolean, onSelect: () -> Unit) {
     }
 }
 
-/** The block confirmation (PRIV-01). Says plainly that unblocking waits for Settings (EPIC-01-07). */
+/** The block confirmation (PRIV-01). Says where to undo it: Settings → Blocked people (STORY-01-07-02). */
 @Composable
 fun BlockUserDialog(onAction: (FartSafetyAction) -> Unit, modifier: Modifier = Modifier) {
     AlertDialog(

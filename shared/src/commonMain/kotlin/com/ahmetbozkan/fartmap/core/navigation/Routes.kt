@@ -69,6 +69,10 @@ data object WardrobeRoute
 @Serializable
 data object SettingsRoute
 
+/** Blocked people (PRIV-01, STORY-01-07-02), pushed from Settings without the bottom bar. */
+@Serializable
+data object BlockedPeopleRoute
+
 /** Session → root destination (Architecture.md §7). */
 fun SessionState.rootRoute(): Route = when (this) {
     SessionState.Loading -> SplashRoute

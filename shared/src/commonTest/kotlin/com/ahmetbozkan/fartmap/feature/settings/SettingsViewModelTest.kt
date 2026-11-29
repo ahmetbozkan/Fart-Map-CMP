@@ -181,14 +181,27 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun blockedPeopleOpensFromSettings() = runTest {
+        val vm = newViewModel()
+        val events = recording(vm)
+
+        vm.onAction(SettingsAction.OpenBlockedPeople)
+
+        assertEquals(listOf<SettingsEvent>(SettingsEvent.OpenBlockedPeople), events)
+    }
+
+    @Test
     fun whileSigningOutEveryActionIsIgnored() = runTest {
         val gate = CompletableDeferred<Unit>()
         sessions.signOutGate = gate
         val vm = newViewModel()
+        val events = recording(vm)
         vm.onAction(SettingsAction.SignOutTapped)
         vm.onAction(SettingsAction.ConfirmSignOut)
         assertTrue(vm.state.value.signingOut)
 
+        vm.onAction(SettingsAction.OpenBlockedPeople)
+        assertTrue(events.isEmpty(), "Blocked people doesn't open mid sign-out")
         vm.onAction(SettingsAction.SignOutTapped)
         vm.onAction(SettingsAction.ConfirmSignOut)
         vm.onAction(SettingsAction.ClearDraft)

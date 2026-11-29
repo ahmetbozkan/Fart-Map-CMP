@@ -12,7 +12,7 @@ import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import kotlinx.coroutines.launch
 
 /**
- * Settings: the sound and telemetry switches, binning the Log Fart draft, and sign-out.
+ * Settings: the sound and telemetry switches, the way to Blocked people, binning the Log Fart draft, and sign-out.
  *
  * Sign-out asks first; the guest variant carries the ADR-0018 §4 warning. A confirmed sign-out runs [SignOut], whose
  * success ends the session; the root then replaces the shell with the auth entry, so no navigation event is sent and
@@ -44,6 +44,7 @@ class SettingsViewModel(
                 preferences.setTelemetryConsent(action.enabled)
             }
             SettingsAction.ClearDraft -> clearDraft()
+            SettingsAction.OpenBlockedPeople -> sendEvent(SettingsEvent.OpenBlockedPeople)
             SettingsAction.SignOutTapped -> askSignOut()
             SettingsAction.ConfirmSignOut -> confirmSignOut()
             SettingsAction.CancelSignOut -> setState { copy(signOutPrompt = null) }
