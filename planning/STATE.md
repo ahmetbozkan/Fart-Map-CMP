@@ -33,7 +33,7 @@
 ## Next
 1. Owner: run the EPIC-01-05 test plan (`planning/testing/EPIC-01-05.md`, Android + iOS, sound on) and file failures as `bug` issues.
 2. Owner: run the EPIC-01-04, -03 and -02 test plans (`planning/testing/`) if not done yet; seed the dev catalog and dev test farts first (`OwnerTodo.md` A, D).
-3. EPIC-01-06 next: -03 (purchases) and -04 (rewarded ads) wait for `OwnerTodo.md` F, -05 waits for -03; -06 (analytics/crash consent) needs no console. Owner: re-seed the dev catalog (`OwnerTodo.md` A) to see locked items in the Wardrobe; review `launch-catalog.json` ids before creating store products, then the F console work (RevenueCat, AdMob, store products) and launch prices, which unblock -03/-04. Owner: decide ADR-0026 (location precision). Owner: `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence (autopilot can't edit `.claude/`).
+3. EPIC-01-06 next: -03 (purchases) and -04 (rewarded ads) wait for `OwnerTodo.md` F, -05 waits for -03; -06 (analytics/crash consent, `stories/STORY-01-06-06.md`, branch `43-telemetry-consent`) is Blocked on the owner's consent defaults (needs-owner issue). Owner: re-seed the dev catalog (`OwnerTodo.md` A) to see locked items in the Wardrobe; review `launch-catalog.json` ids before creating store products, then the F console work (RevenueCat, AdMob, store products) and launch prices, which unblock -03/-04. Owner: decide ADR-0026 (location precision). Owner: `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence (autopilot can't edit `.claude/`).
 4. On the Mac: commit the `Package.resolved` Xcode updates (GoogleSignIn + FirebaseFunctions pins).
 
 ## Pending owner decisions
@@ -43,6 +43,7 @@
 - Minimum iOS version (the template uses 18.2).
 - Open items in `planning/product/Scope.md` §7a marked "Phase 1 launch": push preferences, sensitive zones.
 - Auto-hide abuse: three cheap anonymous accounts can hide any fart until App Check (STORY-01-02-05) lands. Keep 3 distinct reporters (ADR-0015), or weight reports (e.g. linked accounts only)?
+- Analytics/crash consent defaults (STORY-01-06-06): opt-in vs opt-out, dismiss = refusal, the 13–17 default, where it's asked. Recommended: opt-in for every band, one dialog on the map after the age gate, dismiss = "No thanks", Profile switch.
 - Fart detail sheet shows no author name or avatar yet (needs the public profile read; STORY-01-05-01 Decisions). Owner to confirm it can wait for a later story.
 
 ## Owner actions (external consoles)
