@@ -29,11 +29,12 @@
 - STORY-01-05-04 Done: the fart's sound plays on marker tap, "Hear it rip" in the sheet, Log Fart chips preview, "Play sounds on tap" (`play_marker_sounds_enabled`, device-scoped). `core/platform/SoundPlayer` (common, latest request wins) over `AudioClipPlayer` (`MediaPlayer` / `AVAudioPlayer` ambient). Three generated placeholder sounds are bundled (`OwnerTodo.md` F to replace). **EPIC-01-05 complete**; test plan `planning/testing/EPIC-01-05.md`.
 - EPIC-01-06 (cosmetics monetization) split into -01..-06 (ROADMAP). STORY-01-06-01 Done: launch catalog `backend/catalog/launch-catalog.json` (8 paid avatars, 9 paid sounds with bundled placeholder clips, 2 packs in the new `cosmetic_packs`), product id = item/pack id, `seed:catalog` validates both files and seeds prod only with `--confirm-prod` (after -03). -03/-04 wait for `OwnerTodo.md` F.
 - STORY-01-06-02 Done: Profile → Wardrobe (avatars, sounds, packs with Free / Owned / Locked, "Hear it" for any sound) and the unlock sheet shell (`core/presentation/unlock`) opened from locked Wardrobe rows and Log Fart chips. Buy is shown disabled ("The till opens soon") until -03; "It's yours." only from the server mirror. One status rule (`cosmeticStatus` / `packStatus`) for pickers, Wardrobe and sheet.
+- STORY-01-06-06 Done: crash and analytics consent. Collection is off by default in both flavors; a one-time map dialog ("Help us fix the stink?") and a Profile switch store `telemetry_consent` (device-scoped); `TelemetryConsentGate` turns collection on only for GRANTED in `prod`, and a refusal deletes unsent crash reports.
 
 ## Next
 1. Owner: run the EPIC-01-05 test plan (`planning/testing/EPIC-01-05.md`, Android + iOS, sound on) and file failures as `bug` issues.
 2. Owner: run the EPIC-01-04, -03 and -02 test plans (`planning/testing/`) if not done yet; seed the dev catalog and dev test farts first (`OwnerTodo.md` A, D).
-3. EPIC-01-06 next: -03 (purchases) and -04 (rewarded ads) wait for `OwnerTodo.md` F, -05 waits for -03; -06 (analytics/crash consent, `stories/STORY-01-06-06.md`, branch `43-telemetry-consent`) is Blocked on the owner's consent defaults (issue #43). Owner: re-seed the dev catalog (`OwnerTodo.md` A) to see locked items in the Wardrobe; review `launch-catalog.json` ids before creating store products, then the F console work (RevenueCat, AdMob, store products) and launch prices, which unblock -03/-04. Owner: decide ADR-0026 (location precision). Owner: `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence (autopilot can't edit `.claude/`).
+3. EPIC-01-06 next: -03 (purchases) and -04 (rewarded ads) wait for `OwnerTodo.md` F, -05 waits for -03 (autopilot has nothing it can do in this epic until F lands). Owner: check the consent dialog and switch on a `prod` build (`stories/STORY-01-06-06.md` Validation; it goes into the epic test plan). Owner: re-seed the dev catalog (`OwnerTodo.md` A) to see locked items in the Wardrobe; review `launch-catalog.json` ids before creating store products, then the F console work (RevenueCat, AdMob, store products) and launch prices, which unblock -03/-04. Owner: decide ADR-0026 (location precision). Owner: `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence (autopilot can't edit `.claude/`).
 4. On the Mac: commit the `Package.resolved` Xcode updates (GoogleSignIn + FirebaseFunctions pins).
 
 ## Pending owner decisions
@@ -43,14 +44,13 @@
 - Minimum iOS version (the template uses 18.2).
 - Open items in `planning/product/Scope.md` §7a marked "Phase 1 launch": push preferences, sensitive zones.
 - Auto-hide abuse: three cheap anonymous accounts can hide any fart until App Check (STORY-01-02-05) lands. Keep 3 distinct reporters (ADR-0015), or weight reports (e.g. linked accounts only)?
-- Analytics/crash consent defaults (STORY-01-06-06): opt-in vs opt-out, dismiss = refusal, the 13–17 default, where it's asked. Recommended: opt-in for every band, one dialog on the map after the age gate, dismiss = "No thanks", Profile switch.
 - Fart detail sheet shows no author name or avatar yet (needs the public profile read; STORY-01-05-01 Decisions). Owner to confirm it can wait for a later story.
 
 ## Owner actions (external consoles)
 The full checklist, with instructions, is `planning/OwnerTodo.md`: A now (CI minutes, dev catalog seed), B the Mac/iOS manual check, C prod parity, D the Maps key, E the paid Apple account (Apple sign-in, App Check), F monetization and launch consoles.
 
 ## Decided (owner)
-- Crash and analytics collection stays on in `prod` until the consent screen (EPIC-01-06) exists; then collection moves behind consent.
+- Crash and analytics collection is opt-in for every age band (2026-11-29, issue #43 "A A A A"): one dialog on the map after the age gate, dismiss = "No thanks" (never re-asked), a Profile switch; PRIV-03.
 - PUBLIC is adults-only, enforced in rules (2026-11-23, ADR-0023 amendment): 13–17 users post FOLLOWERS or PRIVATE only.
 - Autopilot may merge its own PRs after review and green CI, checked by the guard hook (2026-11-23; GitHub Free, no auto-merge). Defaults: stop at each epic boundary, merge everything that passes (flags `--cross-epics`, `--hold-sensitive`).
 - Location permission (2026-11-26, issue #25): asked on the first "center on me" tap, never at launch; once granted, later starts open on the user.

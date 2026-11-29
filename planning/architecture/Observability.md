@@ -38,6 +38,8 @@ Primary goals:
 
 Do not merge these into one unstructured stream.
 
+**Consent (channels 2 and 3 on the device, PRIV-03):** Crashlytics and Analytics collection is **off by default** in both flavors (Android manifest, iOS Info.plist, and `FirebaseTelemetry.configure()` as the first startup call). `TelemetryConsentGate` (`core/data/consent`) applies `telemetry_consent` (LocalData §5) through the `TelemetryCollection` contract: on only for GRANTED and only in `prod` builds (`dev` stays off, ADR-0015). UNDECIDED and DENIED also delete unsent crash reports. A read error keeps collection off without deleting. No analytics event records the choice itself.
+
 ---
 
 ## 4) Error Modeling Contract

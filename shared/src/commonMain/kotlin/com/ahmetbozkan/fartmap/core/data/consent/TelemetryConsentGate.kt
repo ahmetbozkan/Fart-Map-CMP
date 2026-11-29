@@ -31,9 +31,16 @@ class TelemetryConsentGate(
     private fun applyConsent(consent: TelemetryConsent) {
         when (consent) {
             TelemetryConsent.GRANTED -> collection.apply(enabled = true, discardUnsent = false)
-            TelemetryConsent.UNDECIDED, TelemetryConsent.DENIED -> collection.apply(enabled = false, discardUnsent = true)
+            TelemetryConsent.UNDECIDED,
+            TelemetryConsent.DENIED,
+            -> collection.apply(enabled = false, discardUnsent = true)
             TelemetryConsent.UNAVAILABLE -> collection.apply(enabled = false, discardUnsent = false)
         }
-        logger.debug("telemetry", "apply_consent", "telemetry_consent_applied", mapOf("consent" to consent.name))
+        logger.debug(
+            feature = "telemetry",
+            operation = "apply_consent",
+            event = "telemetry_consent_applied",
+            attributes = mapOf("consent" to consent.name),
+        )
     }
 }

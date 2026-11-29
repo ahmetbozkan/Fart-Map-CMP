@@ -44,6 +44,7 @@ class MainShellViewModelTest {
     }
     private val guest = SessionState.Active("u1", SessionState.Kind.ANONYMOUS, AgeBand.ADULT)
     private val sessions = InMemorySessionRepository(guest)
+
     // Consent already answered, so the nudge tests below see no consent prompt; the consent tests reset it.
     private val prefs = FakePreferencesRepository().apply { consent.value = TelemetryConsent.GRANTED }
     private val tracked = mutableListOf<AnalyticsEvent>()
