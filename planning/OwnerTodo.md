@@ -26,6 +26,8 @@
 
 - [ ] **Re-seed the dev catalog (STORY-01-06-01).** The launch catalog (8 paid avatars, 9 paid sounds, 2 packs) reaches dev only through the seed. Same steps as the item above: `npm --prefix backend/functions run seed:catalog -- --project fart-map-dev`. Optionally re-run `seed:farts` too, so some map markers use paid sounds. Re-running is safe (upsert by id).
 
+- [ ] **Backfill the dev stats once (STORY-01-07-04).** The Rank tab's counters (`user_stats`) only count farts and reactions written after the story's dev deploy, so older dev accounts show too-low numbers. Once, after that deploy and while nobody is logging: `npm --prefix backend/functions run backfill:stats -- --project fart-map-dev` (same `gcloud auth application-default login` as the seeds). It recomputes every account from its farts and reactions, so re-running it later is also a repair. Prod needs nothing (no users yet).
+
 - [ ] **Review reports (STORY-01-05-03, ongoing once testers or users exist).** Reports are readable only in the Firebase console (Admin path), never in the app (DataContracts §3.12, §5.6). Nobody else looks at them.
   1. Firebase console → Firestore → `moderation_reports`, filter `status == OPEN`. Check at least weekly, and daily once the app is public.
   2. Do `reason_code == MINOR_SAFETY` first. Child-safety reports may need legal or authority escalation (`ContentSafety.md` §5).

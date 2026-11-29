@@ -1,6 +1,7 @@
 import { FieldValue, type Firestore } from "firebase-admin/firestore";
 import { runOnce, triggerKey } from "../lib/idempotency";
 import { logInfo } from "../lib/log";
+import { prepareStatsUpdate } from "../lib/userStats";
 
 /** The reaction types of SOCIAL-01 (DataContracts §3.3). Anything else is ignored, never counted. */
 export const REACTION_TYPES = ["DEAD", "TOXIC", "RIP", "SMELLED", "LEGEND"] as const;
@@ -40,12 +41,15 @@ export function counterDelta(
  * - `runOnce` keyed on the event: a redelivery doesn't apply the delta twice (deltas are not idempotent on their own).
  * - The parent is read and updated in one transaction, so a concurrent reaction can't lose an increment.
  * - A missing parent (the fart was purged) is skipped and logged; no counter is invented.
+ * - In the same transaction the fart author's `reactions_received_count` moves by the same ±1 (STORY-01-07-04),
+ *   unless [reactorId] is the author (own reactions don't count). A type change moves nothing.
  * - Logs carry the fart id and outcome only.
  */
 export async function handleReactionWritten(
   db: Firestore,
   eventId: string,
   fartId: string,
+  reactorId: string,
   before: ReactionFields,
   after: ReactionFields,
 ): Promise<"ran" | "skipped"> {
@@ -62,12 +66,18 @@ export async function handleReactionWritten(
         logInfo("reaction_parent_missing", { fartId });
         return;
       }
+      // Reads before writes: the author's counters are read here and written after the fart.
+      const author = snap.data()?.author_user_id;
+      const statsWrite = typeof author === "string" && author !== reactorId
+        ? await prepareStatsUpdate(tx, db, author, { reactionsReceived: delta.count })
+        : null;
       const update: Record<string, unknown> = {};
       if (delta.count !== 0) update.reaction_count = FieldValue.increment(delta.count);
       for (const [type, change] of Object.entries(delta.breakdown)) {
         update[`reaction_breakdown.${type}`] = FieldValue.increment(change ?? 0);
       }
       tx.update(fartRef, update);
+      statsWrite?.();
     });
     logInfo("reaction_counter_applied", { fartId });
   });

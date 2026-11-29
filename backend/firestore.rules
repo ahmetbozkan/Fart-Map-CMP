@@ -294,6 +294,15 @@ service cloud.firestore {
       allow read, update, delete: if false;
     }
 
+    // ---------- activity counters (server-written, STORY-01-07-04, Proposed ADR-0027) ----------
+
+    // Farts logged, reactions received, days active: kept by the fart and reaction triggers, read by the owner only
+    // (a public count would show others when someone logs a PRIVATE fart).
+    match /user_stats/{userId} {
+      allow read: if isUser(userId);
+      allow write: if false;
+    }
+
     // ---------- monetization (server-written, ADR-0016/0017) ----------
 
     match /cosmetic_items/{itemId} {

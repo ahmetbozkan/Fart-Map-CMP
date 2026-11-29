@@ -72,6 +72,19 @@ It does not set `bio` or `signature_style_id`. The create is tried once per uid 
 
 Readable by the owner only; never readable by other users (it reveals whether a user is a minor).
 
+### 3.1a `user_stats/{userId}` (server-written, owner-read; STORY-01-07-04, Proposed ADR-0027)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `user_id` | String | Yes | Equals path `userId` |
+| `fart_count` | Int | Yes | Farts logged minus farts removed (author delete or moderation), any visibility. May be −1 for a moment when events arrive out of order; clients show `max(0, n)` |
+| `reactions_received_count` | Int | Yes | Other users' reaction docs on this user's farts (own reactions excluded; a type change isn't a new reaction; an unreact lowers it; removing the fart doesn't) |
+| `days_active_count` | Int | Yes | Distinct UTC days on which the server saw this user log a fart (trigger event time, never the client-picked fart time) |
+| `last_active_day` | String | Yes | `YYYY-MM-DD` (UTC) of the latest counted day |
+| `updated_at` | Timestamp | Yes | Server timestamp |
+
+Written only by `onFartCreated` (+1 fart, maybe +1 day), `onFartRemoved` (−1 fart) and `onReactionWritten` (±1 received), through `backend/functions/src/lib/userStats.ts`, and only while `users/{uid}/private/account` exists, so nothing is re-created after an account deletion. Readable by the owner only; no client writes. A missing doc means all zeros. Repair or backfill (dev): `npm run backfill:stats -- --project fart-map-dev`.
+
 ---
 
 ## 3.2 `farts/{fartId}`
@@ -370,7 +383,7 @@ Written by the `deleteAccount` callable after the data pass and before the Auth 
 
 ### 3.18 Account deletion coverage
 
-`deleteUserData` in `backend/functions/src/callables/deleteAccount.ts` lists every collection that holds per-user data (§3.1–§3.3, §3.6, §3.12 filed reports, §3.14–§3.16). **A story that adds a per-user collection or field outside these (comments, follows, progress, XP, achievements, challenges, leaderboards, stat counters) extends `deleteUserData` and its emulator test in the same PR.** The caller's reactions are found through a collection-group query on `reactions.user_id` (field override in `firestore.indexes.json`). The same applies outside Firestore: the story that sends the uid to a third party (RevenueCat app user id, an Analytics user id, push providers) adds its delete call to the `deleteAccount` callable, or clears it at sign-out where the processor has no delete API. Today no uid leaves Firebase.
+`deleteUserData` in `backend/functions/src/callables/deleteAccount.ts` lists every collection that holds per-user data (§3.1–§3.3 with §3.1a stats, §3.6, §3.12 filed reports, §3.14–§3.16). **A story that adds a per-user collection or field outside these (comments, follows, progress, XP, achievements, challenges, leaderboards) extends `deleteUserData` and its emulator test in the same PR.** The caller's reactions are found through a collection-group query on `reactions.user_id` (field override in `firestore.indexes.json`). The same applies outside Firestore: the story that sends the uid to a third party (RevenueCat app user id, an Analytics user id, push providers) adds its delete call to the `deleteAccount` callable, or clears it at sign-out where the processor has no delete API. Today no uid leaves Firebase.
 
 ## 4) Contract-Level Validation Rules
 
@@ -426,6 +439,7 @@ This section defines required behavior; exact rule code lives in implementation.
 ### 5.5 User profile and following-list privacy
 
 - `users/{userId}` (public profile fields only) is readable by any signed-in user; `users/{userId}/private/account` (age band, providers, anonymity, suspension) only by its owner (ADR-0025).
+- `user_stats/{userId}` (activity counters) is readable by its owner only and written by functions only (§3.1a, Proposed ADR-0027).
 - Following list identities readable only when owner opted in (`is_following_list_public == true`) or by owner.
 - Follower count may remain public.
 

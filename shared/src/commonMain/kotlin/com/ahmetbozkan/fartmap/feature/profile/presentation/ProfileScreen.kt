@@ -7,10 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
@@ -29,15 +26,13 @@ import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.EmptyState
+import com.ahmetbozkan.fartmap.core.design.components.LinkAccountCard
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.resources.Res
+import com.ahmetbozkan.fartmap.resources.link_card_conflict
+import com.ahmetbozkan.fartmap.resources.link_card_success
 import com.ahmetbozkan.fartmap.resources.placeholder_profile_body
 import com.ahmetbozkan.fartmap.resources.placeholder_profile_title
-import com.ahmetbozkan.fartmap.resources.profile_link_body
-import com.ahmetbozkan.fartmap.resources.profile_link_button
-import com.ahmetbozkan.fartmap.resources.profile_link_conflict
-import com.ahmetbozkan.fartmap.resources.profile_link_success
-import com.ahmetbozkan.fartmap.resources.profile_link_title
 import com.ahmetbozkan.fartmap.resources.profile_settings_body
 import com.ahmetbozkan.fartmap.resources.profile_settings_button
 import com.ahmetbozkan.fartmap.resources.profile_settings_title
@@ -65,8 +60,8 @@ fun ProfileRoute(
             when (event) {
                 ProfileEvent.OpenWardrobe -> currentOnOpenWardrobe()
                 ProfileEvent.OpenSettings -> currentOnOpenSettings()
-                ProfileEvent.Linked -> snackbar.showSnackbar(getString(Res.string.profile_link_success))
-                ProfileEvent.LinkConflict -> snackbar.showSnackbar(getString(Res.string.profile_link_conflict))
+                ProfileEvent.Linked -> snackbar.showSnackbar(getString(Res.string.link_card_success))
+                ProfileEvent.LinkConflict -> snackbar.showSnackbar(getString(Res.string.link_card_conflict))
                 is ProfileEvent.ShowMessage -> snackbar.showSnackbar(getString(event.error.messageResource()))
             }
         }
@@ -109,34 +104,6 @@ fun ProfileScreen(
             )
         }
         SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
-    }
-}
-
-@Composable
-private fun LinkAccountCard(linking: Boolean, onLink: () -> Unit, modifier: Modifier = Modifier) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(Spacing.cardPadding)) {
-            Text(text = stringResource(Res.string.profile_link_title), style = MaterialTheme.typography.titleMedium)
-            Text(
-                text = stringResource(Res.string.profile_link_body),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = Spacing.xs),
-            )
-            Button(
-                onClick = onLink,
-                enabled = !linking,
-                shape = PillShape,
-                modifier = Modifier.padding(top = Spacing.md).heightIn(min = Spacing.minTouchTarget),
-            ) {
-                if (linking) {
-                    CircularProgressIndicator(
-                        strokeWidth = Spacing.xxs,
-                        modifier = Modifier.padding(end = Spacing.sm).size(Spacing.lg),
-                    )
-                }
-                Text(stringResource(Res.string.profile_link_button))
-            }
-        }
     }
 }
 

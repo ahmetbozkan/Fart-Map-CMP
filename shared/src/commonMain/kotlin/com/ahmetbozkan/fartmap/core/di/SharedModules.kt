@@ -42,6 +42,7 @@ import com.ahmetbozkan.fartmap.feature.map.presentation.OwnFartDeleter
 import com.ahmetbozkan.fartmap.feature.map.presentation.ReactionsViewModel
 import com.ahmetbozkan.fartmap.feature.onboarding.presentation.AgeGateViewModel
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileViewModel
+import com.ahmetbozkan.fartmap.feature.rank.presentation.RankViewModel
 import com.ahmetbozkan.fartmap.feature.settings.domain.ObserveBlockedPeople
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleViewModel
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsViewModel
@@ -67,7 +68,7 @@ import kotlin.time.ExperimentalTime
  * `sharedModules(env) + firebaseDataModules()`: Android in `FartMapApplication`, iOS in umbrella `startApp`.
  * The [Logger] collects every [LogSink] bound by any module (console here, Crashlytics in `firebaseData`).
  * `firebaseData` supplies the Firebase-backed contracts used here (`AuthGateway`, `AccountRepository`,
- * `ProfileRepository`, `WriteErrorMapper`, `LocalDataReset`).
+ * `ProfileRepository`, `UserStatsRepository`, `WriteErrorMapper`, `LocalDataReset`).
  */
 fun sharedModules(environment: AppEnvironment): List<Module> =
     listOf(coreModule(environment), dataModule, featureModule, platformModule)
@@ -133,6 +134,7 @@ private val featureModule = module {
     viewModelOf(::AuthViewModel)
     viewModelOf(::AgeGateViewModel)
     viewModelOf(::ProfileViewModel)
+    viewModelOf(::RankViewModel)
     viewModelOf(::SettingsViewModel)
     factoryOf(::ObserveBlockedPeople)
     viewModelOf(::BlockedPeopleViewModel)
