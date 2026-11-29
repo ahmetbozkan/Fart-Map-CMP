@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.feature.auth
 
 import com.ahmetbozkan.fartmap.core.domain.session.AgeGateOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
+import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
 import com.ahmetbozkan.fartmap.core.domain.session.RetryPendingLocalReset
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
@@ -79,7 +80,7 @@ class AuthViewModelTest {
 
     private fun newViewModel() = AuthViewModel(
         sessions,
-        RetryPendingLocalReset(marker) {
+        RetryPendingLocalReset(marker, LocalResetLock()) {
             resets++
             resetResult
         },

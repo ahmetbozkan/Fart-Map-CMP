@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.feature.settings
 
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
+import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.ANONYMOUS
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.LINKED
@@ -59,7 +60,7 @@ class SettingsViewModelTest {
         signOut = SignOut(sessions, writes, {
             resets++
             AppResult.Success(Unit)
-        }, prefs, marker),
+        }, prefs, marker, LocalResetLock()),
     )
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())

@@ -11,6 +11,7 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
+import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetMarker
 import com.ahmetbozkan.fartmap.core.domain.session.RetryPendingLocalReset
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
@@ -117,6 +118,7 @@ private val dataModule = module {
         arrayOf(LogDraftRepository::class, DraftCache::class)
     single { DefaultAppWriteScope(logger = get(), errorMapper = get()) } binds
         arrayOf(AppWriteScope::class, PendingWriteMonitor::class)
+    single { LocalResetLock() }
     factoryOf(::SignOut)
     factoryOf(::RetryPendingLocalReset)
 }

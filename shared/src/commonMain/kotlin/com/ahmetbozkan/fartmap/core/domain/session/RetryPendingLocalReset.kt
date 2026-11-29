@@ -11,13 +11,18 @@ import kotlinx.coroutines.flow.first
  */
 class RetryPendingLocalReset(
     private val resetMarker: LocalResetMarker,
+    private val resetLock: LocalResetLock,
     private val localData: LocalDataReset,
 ) {
-    suspend operator fun invoke(): AppResult<Unit> {
-        if (!resetMarker.pending.first()) return AppResult.Success(Unit)
-        return when (val reset = localData.reset()) {
-            is AppResult.Failure -> reset
-            is AppResult.Success -> resetMarker.setPending(false)
+    /** Waits for a sign-out still wiping, then re-reads the mark under the lock, so a finished wipe isn't redone. */
+    suspend operator fun invoke(): AppResult<Unit> = resetLock.withLock {
+        if (!resetMarker.pending.first()) {
+            AppResult.Success(Unit)
+        } else {
+            when (val reset = localData.reset()) {
+                is AppResult.Failure -> reset
+                is AppResult.Success -> resetMarker.setPending(false)
+            }
         }
     }
 }

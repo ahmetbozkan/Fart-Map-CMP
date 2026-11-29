@@ -33,24 +33,36 @@ class SignOut(
     private val localData: LocalDataReset,
     private val preferences: PreferencesRepository,
     private val resetMarker: LocalResetMarker,
+    private val resetLock: LocalResetLock,
 ) {
+    // The lock covers the whole run, from before the session ends: a retry at the auth entry waits for this wipe and
+    // then finds the mark cleared, so it never wipes under a session started in between.
     suspend operator fun invoke(): AppResult<Unit> = withContext(NonCancellable) {
+        resetLock.withLock { signOutAndWipe() }
+    }
+
+    private suspend fun signOutAndWipe(): AppResult<Unit> {
         val marked = resetMarker.setPending(true)
-        if (marked is AppResult.Failure) return@withContext marked
+        if (marked is AppResult.Failure) return marked
 
-        val signedOut = sessions.signOut()
-        if (signedOut is AppResult.Failure) {
-            // Still signed in, nothing wiped; a stale mark would only cost one harmless extra reset later.
-            resetMarker.setPending(false)
-            return@withContext signedOut
+        return when (val signedOut = sessions.signOut()) {
+            is AppResult.Success -> wipe()
+            is AppResult.Failure -> {
+                // Still signed in, nothing wiped; a stale mark would only cost one harmless extra reset later, so the
+                // result of this clear is deliberately not checked (the marker logs a failure).
+                resetMarker.setPending(false)
+                signedOut
+            }
         }
+    }
 
+    private suspend fun wipe(): AppResult<Unit> {
         writes.cancelPending()
         // A throwing reset still clears the user keys before the exception goes on to the caller.
         val reset = runCatching { localData.reset() }
         // A failed clear of the mark is logged by the marker; the sign-out itself succeeded.
         if (reset.getOrNull() is AppResult.Success) resetMarker.setPending(false)
         val cleared = preferences.clearUserScoped()
-        listOf(reset.getOrThrow(), cleared).firstOrNull { it is AppResult.Failure } ?: AppResult.Success(Unit)
+        return listOf(reset.getOrThrow(), cleared).firstOrNull { it is AppResult.Failure } ?: AppResult.Success(Unit)
     }
 }
