@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.feature.profile.presentation
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -18,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -35,22 +38,30 @@ import com.ahmetbozkan.fartmap.resources.profile_link_button
 import com.ahmetbozkan.fartmap.resources.profile_link_conflict
 import com.ahmetbozkan.fartmap.resources.profile_link_success
 import com.ahmetbozkan.fartmap.resources.profile_link_title
+import com.ahmetbozkan.fartmap.resources.wardrobe_entry_body
+import com.ahmetbozkan.fartmap.resources.wardrobe_entry_button
+import com.ahmetbozkan.fartmap.resources.wardrobe_entry_title
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
-fun ProfileRoute(modifier: Modifier = Modifier, viewModel: ProfileViewModel = koinViewModel()) {
+fun ProfileRoute(
+    onOpenWardrobe: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ProfileViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val currentOnOpenWardrobe by rememberUpdatedState(onOpenWardrobe)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
-            val message = when (event) {
-                ProfileEvent.Linked -> getString(Res.string.profile_link_success)
-                ProfileEvent.LinkConflict -> getString(Res.string.profile_link_conflict)
-                is ProfileEvent.ShowMessage -> getString(event.error.messageResource())
+            when (event) {
+                ProfileEvent.OpenWardrobe -> currentOnOpenWardrobe()
+                ProfileEvent.Linked -> snackbar.showSnackbar(getString(Res.string.profile_link_success))
+                ProfileEvent.LinkConflict -> snackbar.showSnackbar(getString(Res.string.profile_link_conflict))
+                is ProfileEvent.ShowMessage -> snackbar.showSnackbar(getString(event.error.messageResource()))
             }
-            snackbar.showSnackbar(message)
         }
     }
     ProfileScreen(state = state, onAction = viewModel::onAction, snackbarHostState = snackbar, modifier = modifier)
@@ -70,10 +81,14 @@ fun ProfileScreen(
             body = stringResource(Res.string.placeholder_profile_body),
             modifier = Modifier.fillMaxSize(),
         )
-        Column(modifier = Modifier.align(Alignment.TopCenter).padding(Spacing.screenEdge)) {
+        Column(
+            modifier = Modifier.align(Alignment.TopCenter).padding(Spacing.screenEdge),
+            verticalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
             if (state.canLink) {
                 LinkAccountCard(linking = state.linking, onLink = { onAction(ProfileAction.LinkGoogle) })
             }
+            WardrobeCard(onOpen = { onAction(ProfileAction.OpenWardrobe) })
         }
         SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
     }
@@ -102,6 +117,28 @@ private fun LinkAccountCard(linking: Boolean, onLink: () -> Unit, modifier: Modi
                     )
                 }
                 Text(stringResource(Res.string.profile_link_button))
+            }
+        }
+    }
+}
+
+/** The Wardrobe entry (MON-01): browse avatars, sounds and packs. */
+@Composable
+private fun WardrobeCard(onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(Spacing.cardPadding)) {
+            Text(text = stringResource(Res.string.wardrobe_entry_title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = stringResource(Res.string.wardrobe_entry_body),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(top = Spacing.xs),
+            )
+            OutlinedButton(
+                onClick = onOpen,
+                shape = PillShape,
+                modifier = Modifier.padding(top = Spacing.md).heightIn(min = Spacing.minTouchTarget),
+            ) {
+                Text(stringResource(Res.string.wardrobe_entry_button))
             }
         }
     }

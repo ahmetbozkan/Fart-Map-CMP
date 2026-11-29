@@ -29,6 +29,7 @@ class ProfileViewModel(
     override fun onAction(action: ProfileAction) {
         when (action) {
             ProfileAction.LinkGoogle -> linkGoogle()
+            ProfileAction.OpenWardrobe -> sendEvent(ProfileEvent.OpenWardrobe)
         }
     }
 

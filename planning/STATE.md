@@ -1,7 +1,7 @@
 # STATE
 
 > Live operating state. Keep it under about 40 lines; history belongs in git and PRs, decisions in `planning/decisions/`. The SessionStart hook prints the "Now" block. Update it with every story status change.
-> Last updated: 2026-11-28.
+> Last updated: 2026-11-29.
 
 ## Now
 - Phase 1, EPIC-01-01. STORY-01-01-01 Done. Planning consolidation, `.claude/` setup, static analysis and ADR-0022/0023/0024 acceptance merged (PRs #2–#5).
@@ -28,11 +28,12 @@
 - STORY-01-05-03 Done (PR #38): Report (seven reasons, `moderation_reports`) and Block (the blocker's map drops the blocked user's farts) on others' farts; `onReportCreated` hides a fart at 3 distinct reporters; reports reviewed in the console (`OwnerTodo.md` A). Owner chose blocker-side hiding only for Phase 1 (issue #37 "A"), so -05 is closed.
 - STORY-01-05-04 Done: the fart's sound plays on marker tap, "Hear it rip" in the sheet, Log Fart chips preview, "Play sounds on tap" (`play_marker_sounds_enabled`, device-scoped). `core/platform/SoundPlayer` (common, latest request wins) over `AudioClipPlayer` (`MediaPlayer` / `AVAudioPlayer` ambient). Three generated placeholder sounds are bundled (`OwnerTodo.md` F to replace). **EPIC-01-05 complete**; test plan `planning/testing/EPIC-01-05.md`.
 - EPIC-01-06 (cosmetics monetization) split into -01..-06 (ROADMAP). STORY-01-06-01 Done: launch catalog `backend/catalog/launch-catalog.json` (8 paid avatars, 9 paid sounds with bundled placeholder clips, 2 packs in the new `cosmetic_packs`), product id = item/pack id, `seed:catalog` validates both files and seeds prod only with `--confirm-prod` (after -03). -03/-04 wait for `OwnerTodo.md` F.
+- STORY-01-06-02 Done: Profile → Wardrobe (avatars, sounds, packs with Free / Owned / Locked, "Hear it" for any sound) and the unlock sheet shell (`core/presentation/unlock`) opened from locked Wardrobe rows and Log Fart chips. Buy is shown disabled ("The till opens soon") until -03; "It's yours." only from the server mirror. One status rule (`cosmeticStatus` / `packStatus`) for pickers, Wardrobe and sheet.
 
 ## Next
 1. Owner: run the EPIC-01-05 test plan (`planning/testing/EPIC-01-05.md`, Android + iOS, sound on) and file failures as `bug` issues.
 2. Owner: run the EPIC-01-04, -03 and -02 test plans (`planning/testing/`) if not done yet; seed the dev catalog and dev test farts first (`OwnerTodo.md` A, D).
-3. STORY-01-06-02 (Wardrobe shop + unlock sheet shell) is next and needs no console. Owner: re-seed the dev catalog (`OwnerTodo.md` A); review `launch-catalog.json` ids before creating store products, then the F console work (RevenueCat, AdMob, store products) and launch prices, which unblock -03/-04. Owner: decide ADR-0026 (location precision). Owner: `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence (autopilot can't edit `.claude/`).
+3. EPIC-01-06 next: -03 (purchases) and -04 (rewarded ads) wait for `OwnerTodo.md` F, -05 waits for -03; -06 (analytics/crash consent) needs no console. Owner: re-seed the dev catalog (`OwnerTodo.md` A) to see locked items in the Wardrobe; review `launch-catalog.json` ids before creating store products, then the F console work (RevenueCat, AdMob, store products) and launch prices, which unblock -03/-04. Owner: decide ADR-0026 (location precision). Owner: `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence (autopilot can't edit `.claude/`).
 4. On the Mac: commit the `Package.resolved` Xcode updates (GoogleSignIn + FirebaseFunctions pins).
 
 ## Pending owner decisions

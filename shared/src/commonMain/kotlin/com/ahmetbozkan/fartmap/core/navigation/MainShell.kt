@@ -38,6 +38,7 @@ import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
 import com.ahmetbozkan.fartmap.feature.rank.presentation.RankScreen
 import com.ahmetbozkan.fartmap.feature.social.presentation.SocialScreen
+import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeHost
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.ic_tab_map
 import com.ahmetbozkan.fartmap.resources.ic_tab_profile
@@ -90,7 +91,9 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
-    val showTabBar = destination?.hasRoute(LogFartRoute::class) != true
+    // Pushed full screens hide the bar (the tabs are flat destinations; a pushed screen would un-highlight its tab).
+    val showTabBar = destination?.hasRoute(LogFartRoute::class) != true &&
+        destination?.hasRoute(WardrobeRoute::class) != true
     val state by viewModel.state.collectAsStateWithLifecycle()
     ShellEffects(state, viewModel::onAction, viewModel.events, snackbar)
 
@@ -113,7 +116,8 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
             }
             composable<TabRoute.Social> { SocialScreen() }
             composable<TabRoute.Rank> { RankScreen() }
-            composable<TabRoute.Profile> { ProfileRoute() }
+            composable<TabRoute.Profile> { ProfileRoute(onOpenWardrobe = { navController.navigate(WardrobeRoute) }) }
+            composable<WardrobeRoute> { WardrobeHost(onClose = { navController.popBackStack() }) }
             composable<LogFartRoute> { entry ->
                 LogFartEntry(
                     startCamera = entry.toRoute<LogFartRoute>().startCamera(),

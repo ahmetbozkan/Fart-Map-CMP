@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.firebase.cosmetics
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPack
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.observability.AppError
@@ -23,8 +24,8 @@ import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * The client's read projection of `cosmetic_items/{id}` (DataContracts.md §3.13). Every field has a default so a
- * missing one decodes; the defaults are never usable (not free, not active). Undeclared fields (`updated_at`, store
- * product ids) are ignored.
+ * missing one decodes; the defaults are never usable (not free, not active, not ad-unlockable). Undeclared fields
+ * (`updated_at`, store product ids, `asset_ref`) are ignored.
  */
 @Serializable
 internal data class CosmeticItemDto(
@@ -33,6 +34,8 @@ internal data class CosmeticItemDto(
     @SerialName("is_free") val isFree: Boolean = false,
     @SerialName("is_active") val isActive: Boolean = false,
     @SerialName("sort_order") val sortOrder: Int = 0,
+    @SerialName("description") val description: String? = null,
+    @SerialName("rewarded_unlockable") val rewardedUnlockable: Boolean = false,
 )
 
 /** The id is the document id; an unknown type is not offered. */
@@ -45,8 +48,38 @@ internal fun CosmeticItemDto.toDomain(id: String): CosmeticItem? {
         isFree = isFree,
         isActive = isActive,
         sortOrder = sortOrder,
+        description = description,
+        rewardedUnlockable = rewardedUnlockable,
     )
 }
+
+/**
+ * The client's read projection of `cosmetic_packs/{id}` (DataContracts.md §3.13a). Defaults are never usable
+ * (inactive, no items); store product ids and `updated_at` are ignored.
+ */
+@Serializable
+internal data class CosmeticPackDto(
+    @SerialName("name") val name: String = "",
+    @SerialName("description") val description: String? = null,
+    @SerialName("item_ids") val itemIds: List<String> = emptyList(),
+    @SerialName("sort_order") val sortOrder: Int = 0,
+    @SerialName("is_active") val isActive: Boolean = false,
+)
+
+/** The id is the document id. A pack without a name or with fewer than 2 distinct items breaks §3.13a: skipped. */
+internal fun CosmeticPackDto.toDomain(id: String): CosmeticPack? {
+    if (name.isBlank() || itemIds.toSet().size < MIN_PACK_ITEMS || itemIds.size != itemIds.toSet().size) return null
+    return CosmeticPack(
+        id = id,
+        name = name,
+        description = description,
+        itemIds = itemIds,
+        sortOrder = sortOrder,
+        isActive = isActive,
+    )
+}
+
+private const val MIN_PACK_ITEMS = 2
 
 /** `user_entitlements/{uid}` (DataContracts.md §3.14): only which items are granted matters to the client. */
 @Serializable
@@ -102,6 +135,15 @@ class FirestoreCosmeticRepository(
             true
         }
 
+    override fun observePacks(): Flow<List<CosmeticPack>> = firestore.get().collection(PACKS).snapshots
+        .map { snapshot -> snapshot.documents.mapNotNull { it.toPack() } }
+        .retryWhen { failure, attempt ->
+            if (failure is CancellationException) return@retryWhen false
+            logFailure("observe_packs", "cosmetic_packs_listen_failed", failure)
+            delay(retryDelay(attempt))
+            true
+        }
+
     override fun observeOwnedItemIds(uid: String): Flow<Set<String>> =
         firestore.get().document("$ENTITLEMENTS/$uid").snapshots
             .map { snap -> if (snap.exists) snap.data(EntitlementsDto.serializer()).ownedIds() else emptySet() }
@@ -130,6 +172,26 @@ class FirestoreCosmeticRepository(
         return null
     }
 
+    // Same for packs; an invalid one (blank name, < 2 distinct items) is skipped too. No content is logged.
+    private fun DocumentSnapshot.toPack(): CosmeticPack? = try {
+        data(CosmeticPackDto.serializer()).toDomain(id) ?: packSkipped("invalid")
+    } catch (failure: SerializationException) {
+        packSkipped(failure::class.simpleName)
+    } catch (failure: IllegalArgumentException) {
+        packSkipped(failure::class.simpleName)
+    }
+
+    private fun packSkipped(reason: String?): CosmeticPack? {
+        logger.warn(
+            feature = FEATURE,
+            operation = "observe_packs",
+            event = "cosmetic_pack_skipped",
+            error = AppError.ValidationFailed("cosmetic_pack"),
+            attributes = mapOf("exception" to (reason ?: "unknown")),
+        )
+        return null
+    }
+
     private fun logFailure(operation: String, event: String, failure: Throwable) {
         logger.error(
             feature = FEATURE,
@@ -145,6 +207,7 @@ class FirestoreCosmeticRepository(
 
     private companion object {
         const val CATALOG = "cosmetic_items"
+        const val PACKS = "cosmetic_packs"
         const val ENTITLEMENTS = "user_entitlements"
         const val FEATURE = "cosmetics"
         const val INITIAL_RETRY_MS = 1_000L

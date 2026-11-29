@@ -5,6 +5,7 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.cosmeticOptions
 import com.ahmetbozkan.fartmap.core.domain.fart.FartRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
@@ -88,13 +89,11 @@ class LogFartViewModel(
         when (action) {
             LogFartAction.UseMyLocation -> onUseMyLocation()
             LogFartAction.OpenSettings -> location.openAppSettings()
-            LogFartAction.OpenPicker -> onOpenPicker()
-            is LogFartAction.PickerMoved -> setState { copy(picker = picker?.copy(center = action.camera)) }
-            LogFartAction.ConfirmPin -> onConfirmPin()
-            LogFartAction.CancelPicker -> setState { copy(picker = null) }
+            is LogFartAction.PickerAction -> onPickerAction(action)
             is LogFartAction.VisibilitySelected -> onVisibilitySelected(action.visibility)
             is LogFartAction.FieldEdit -> onFieldEdit(action)
             is LogFartAction.PlaySoundsOnTapChanged -> onPlaySoundsOnTap(action.enabled)
+            is LogFartAction.UnlockedFromSheet -> onUnlockedFromSheet(action.target)
             LogFartAction.VoiceRowTapped -> sendEvent(LogFartEvent.ShowVoiceInfo)
             LogFartAction.Submit -> onSubmit()
             LogFartAction.Close -> onClose()
@@ -104,13 +103,48 @@ class LogFartViewModel(
 
     /**
      * Applies a field edit while editable. A pick of a usable sound previews it (STORY-01-05-04), re-taps of the selected
-     * chip included: the preview follows the tap, not a state change. "No sound" and locked chips stay silent.
+     * chip included: the preview follows the tap, not a state change. "No sound" stays silent. A locked avatar or
+     * sound chip opens the unlock sheet and leaves the selection as it is (STORY-01-06-02).
      */
     private fun onFieldEdit(edit: LogFartAction.FieldEdit) {
         if (!state.value.isEditable) return
-        setState { reduce(edit) }
-        val soundId = (edit as? LogFartAction.SoundSelected)?.id ?: return
-        if (state.value.sounds.isUsable(soundId)) sendEvent(LogFartEvent.PlaySound(soundId))
+        val locked = lockedTarget(edit)
+        if (locked != null) {
+            sendEvent(LogFartEvent.OpenUnlock(locked))
+        } else {
+            setState { reduce(edit) }
+            val soundId = (edit as? LogFartAction.SoundSelected)?.id
+            if (soundId != null && state.value.sounds.isUsable(soundId)) sendEvent(LogFartEvent.PlaySound(soundId))
+        }
+    }
+
+    private fun lockedTarget(edit: LogFartAction.FieldEdit): UnlockTarget? {
+        val current = state.value
+        val id = when (edit) {
+            is LogFartAction.AvatarSelected -> edit.id.takeIf { current.avatars.isLocked(it) }
+            is LogFartAction.SoundSelected -> edit.id?.takeIf { current.sounds.isLocked(it) }
+            else -> null
+        }
+        return id?.let { UnlockTarget.Item(it) }
+    }
+
+    /**
+     * The sheet saw the item usable in the server mirror. Selected at once when this screen's options agree, else held
+     * as pending and picked by [applyPending] on the next options update. Either way it's a user pick (dirty).
+     */
+    private fun onUnlockedFromSheet(target: UnlockTarget) {
+        val current = state.value
+        if (!current.isEditable || target !is UnlockTarget.Item) return
+        val id = target.id
+        setState {
+            when {
+                avatars.isUsable(id) -> copy(avatarId = id, pendingAvatarId = null, isDirty = true)
+                sounds.isUsable(id) -> copy(soundId = id, pendingSoundId = null, isDirty = true)
+                avatars.any { it.id == id } -> copy(pendingAvatarId = id, isDirty = true)
+                sounds.any { it.id == id } -> copy(pendingSoundId = id, isDirty = true)
+                else -> this
+            }
+        }
     }
 
     /**
@@ -230,6 +264,15 @@ class LogFartViewModel(
             LocationPermission.NOT_DETERMINED -> null
         }
         if (wire != null) analytics.track(AnalyticsEvent.LocationPermissionResult(wire))
+    }
+
+    private fun onPickerAction(action: LogFartAction.PickerAction) {
+        when (action) {
+            LogFartAction.OpenPicker -> onOpenPicker()
+            is LogFartAction.PickerMoved -> setState { copy(picker = picker?.copy(center = action.camera)) }
+            LogFartAction.ConfirmPin -> onConfirmPin()
+            LogFartAction.CancelPicker -> setState { copy(picker = null) }
+        }
     }
 
     private fun onOpenPicker() {

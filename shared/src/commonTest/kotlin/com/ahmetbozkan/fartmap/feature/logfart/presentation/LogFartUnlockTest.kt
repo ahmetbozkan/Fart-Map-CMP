@@ -1,0 +1,171 @@
+package com.ahmetbozkan.fartmap.feature.logfart.presentation
+
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.StarterCosmetics
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
+import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
+import com.ahmetbozkan.fartmap.core.domain.location.LocationLookup
+import com.ahmetbozkan.fartmap.core.domain.location.LocationPermission
+import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.session.SessionState
+import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
+import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeFartRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
+import com.ahmetbozkan.fartmap.core.fakes.FakeLogDraftRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
+import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
+import com.ahmetbozkan.fartmap.core.observability.Logger
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
+
+/** STORY-01-06-02 acceptance 7: locked chips open the unlock sheet; an unlock from the sheet selects the item. */
+@OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
+class LogFartUnlockTest {
+    private val clock = object : Clock {
+        override fun now(): Instant = Instant.fromEpochMilliseconds(1_764_000_003_000L)
+    }
+    private val sessions =
+        InMemorySessionRepository(SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.ADULT))
+    private val farts = FakeFartRepository()
+    private val king = CosmeticItem("avatar_paid_king", CosmeticType.AVATAR, "King", false, true, 50)
+    private val tuba = CosmeticItem("sound_paid_tuba", CosmeticType.SOUND, "Tuba Solo", false, true, 40)
+    private val cosmetics = FakeCosmeticRepository(catalog = StarterCosmetics.items + king + tuba)
+
+    @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @AfterTest fun tearDown() = Dispatchers.resetMain()
+
+    private fun viewModel() = LogFartViewModel(
+        startCamera = MapCamera(41.0, 29.0, 12f),
+        sessions = sessions,
+        preferences = FakePreferencesRepository(),
+        location = FakeLocationProvider(
+            status = LocationPermission.GRANTED,
+            lookup = LocationLookup.Found(DeviceLocation(41.05, 29.02)),
+        ),
+        network = FakeNetworkStatus(),
+        farts = farts,
+        cosmetics = cosmetics,
+        drafts = FakeLogDraftRepository(),
+        analytics = AnalyticsTracker { },
+        logger = Logger(sinks = emptyList()),
+        clock = clock,
+    )
+
+    private fun TestScope.events(vm: LogFartViewModel): List<LogFartEvent> {
+        val events = mutableListOf<LogFartEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.toList(events) }
+        return events
+    }
+
+    private fun List<LogFartEvent>.unlocks() = filterIsInstance<LogFartEvent.OpenUnlock>().map { it.target }
+
+    @Test
+    fun aLockedChipOpensTheSheetAndKeepsTheSelection() = runTest {
+        val vm = viewModel()
+        val events = events(vm)
+        val before = vm.state.value
+
+        vm.onAction(LogFartAction.AvatarSelected("avatar_paid_king"))
+        vm.onAction(LogFartAction.SoundSelected("sound_paid_tuba"))
+
+        assertEquals(
+            listOf(UnlockTarget.Item("avatar_paid_king"), UnlockTarget.Item("sound_paid_tuba")),
+            events.unlocks()
+        )
+        assertEquals(before.avatarId, vm.state.value.avatarId)
+        assertNull(vm.state.value.soundId)
+        assertEquals(before.isDirty, vm.state.value.isDirty)
+        assertTrue(events.filterIsInstance<LogFartEvent.PlaySound>().isEmpty())
+    }
+
+    @Test
+    fun usableAndUnknownChipsDoNotOpenTheSheet() = runTest {
+        val vm = viewModel()
+        val events = events(vm)
+
+        vm.onAction(LogFartAction.AvatarSelected("avatar_free_cloud"))
+        vm.onAction(LogFartAction.SoundSelected(null))
+        vm.onAction(LogFartAction.AvatarSelected("avatar_made_up"))
+
+        assertTrue(events.unlocks().isEmpty())
+        assertEquals("avatar_free_cloud", vm.state.value.avatarId)
+    }
+
+    @Test
+    fun nothingHappensWhileUploading() = runTest {
+        val vm = viewModel()
+        val events = events(vm)
+        lateinit var during: LogFartState
+        farts.onCreate = {
+            vm.onAction(LogFartAction.AvatarSelected("avatar_paid_king"))
+            cosmetics.owned.value = setOf("avatar_paid_king")
+            vm.onAction(LogFartAction.UnlockedFromSheet(UnlockTarget.Item("avatar_paid_king")))
+            during = vm.state.value
+        }
+
+        vm.onAction(LogFartAction.Submit)
+
+        assertEquals(LogStatus.UPLOADING, during.status)
+        assertTrue(events.unlocks().isEmpty())
+        assertTrue(during.avatarId != "avatar_paid_king")
+    }
+
+    @Test
+    fun anUnlockThisScreenAlreadySeesSelectsTheItem() = runTest {
+        val vm = viewModel()
+        cosmetics.owned.value = setOf("avatar_paid_king", "sound_paid_tuba")
+
+        vm.onAction(LogFartAction.UnlockedFromSheet(UnlockTarget.Item("avatar_paid_king")))
+        vm.onAction(LogFartAction.UnlockedFromSheet(UnlockTarget.Item("sound_paid_tuba")))
+
+        assertEquals("avatar_paid_king", vm.state.value.avatarId)
+        assertEquals("sound_paid_tuba", vm.state.value.soundId)
+        assertTrue(vm.state.value.isDirty)
+    }
+
+    @Test
+    fun anUnlockAheadOfThisScreensOptionsIsPendingThenSelected() = runTest {
+        val vm = viewModel()
+
+        vm.onAction(LogFartAction.UnlockedFromSheet(UnlockTarget.Item("avatar_paid_king")))
+        assertEquals("avatar_paid_king", vm.state.value.pendingAvatarId)
+        assertTrue(vm.state.value.avatarId != "avatar_paid_king")
+
+        cosmetics.owned.value = setOf("avatar_paid_king")
+
+        assertEquals("avatar_paid_king", vm.state.value.avatarId)
+        assertNull(vm.state.value.pendingAvatarId)
+    }
+
+    @Test
+    fun aPackOrUnknownUnlockChangesNothing() = runTest {
+        val vm = viewModel()
+        val before = vm.state.value
+
+        vm.onAction(LogFartAction.UnlockedFromSheet(UnlockTarget.Pack("pack_royal")))
+        vm.onAction(LogFartAction.UnlockedFromSheet(UnlockTarget.Item("avatar_made_up")))
+
+        assertEquals(before, vm.state.value)
+    }
+}

@@ -14,7 +14,11 @@ enum class CosmeticType(val wireName: String) {
     }
 }
 
-/** One `cosmetic_items/{id}` catalog entry, as the client needs it. */
+/**
+ * One `cosmetic_items/{id}` catalog entry, as the client needs it. [description] is the one-line humor copy of the
+ * Wardrobe and the unlock sheet (every paid item has one). [rewardedUnlockable] says the ad path may unlock it once
+ * (STORY-01-06-04); it grants nothing by itself.
+ */
 data class CosmeticItem(
     val id: String,
     val type: CosmeticType,
@@ -22,10 +26,22 @@ data class CosmeticItem(
     val isFree: Boolean,
     val isActive: Boolean,
     val sortOrder: Int,
+    val description: String? = null,
+    val rewardedUnlockable: Boolean = false,
+)
+
+/** One `cosmetic_packs/{id}` entry (DataContracts.md §3.13a): a store product granting [itemIds]. */
+data class CosmeticPack(
+    val id: String,
+    val name: String,
+    val description: String?,
+    val itemIds: List<String>,
+    val sortOrder: Int,
+    val isActive: Boolean,
 )
 
 /**
- * A picker entry. [isLocked] items stay visible but can't be selected until the unlock sheet exists (EPIC-01-06).
+ * A picker entry. [isLocked] items stay visible; tapping one opens the unlock sheet (STORY-01-06-02).
  * [isFree] is false for an owned paid item (`avatar_is_free` analytics).
  */
 data class CosmeticOption(
@@ -40,6 +56,9 @@ interface CosmeticRepository {
     /** Every catalog item. A read failure is logged and retried; nothing is emitted meanwhile. */
     fun observeCatalog(): Flow<List<CosmeticItem>>
 
+    /** Every pack. A read failure is logged and retried; nothing is emitted meanwhile. */
+    fun observePacks(): Flow<List<CosmeticPack>>
+
     /**
      * The item ids granted in `user_entitlements/{uid}`; a missing doc is empty. A read failure is logged, emits the
      * empty set (fail closed: paid items show locked) and is retried.
@@ -47,20 +66,61 @@ interface CosmeticRepository {
     fun observeOwnedItemIds(uid: String): Flow<Set<String>>
 }
 
+/** How an item or pack stands for the user. FREE and OWNED are usable; LOCKED shows a lock and opens the sheet. */
+enum class CosmeticStatus { FREE, OWNED, LOCKED }
+
 /**
- * The options of one picker, mirroring the rules' `cosmeticAllowed`: (free and active) or owned is usable; active,
- * paid and not owned is locked; inactive and not owned is hidden. Sorted by sort order, then id. When no option is
- * usable (no catalog yet, offline first run, only paid items), the bundled starter items are offered instead, so the
- * picker always has a valid choice.
+ * The rules' `cosmeticAllowed`, from the client's side: owned is OWNED (even when retired), free and active is FREE,
+ * active and paid is LOCKED, inactive and not owned is hidden (null). UX only: the server decides on every write.
+ */
+fun cosmeticStatus(item: CosmeticItem, owned: Set<String>): CosmeticStatus? = when {
+    item.id in owned -> CosmeticStatus.OWNED
+    !item.isActive -> null
+    item.isFree -> CosmeticStatus.FREE
+    else -> CosmeticStatus.LOCKED
+}
+
+/**
+ * A pack is OWNED only when it lists items and every one of them is owned, including ids the catalog doesn't know
+ * (fail closed). Never FREE: a pack is a purchase.
+ */
+fun packStatus(pack: CosmeticPack, owned: Set<String>): CosmeticStatus =
+    if (pack.itemIds.isNotEmpty() && pack.itemIds.all { it in owned }) CosmeticStatus.OWNED else CosmeticStatus.LOCKED
+
+/** What a locked tap asks the unlock sheet to show. [key] identifies one sheet (its ViewModel key). */
+sealed interface UnlockTarget {
+    val id: String
+    val key: String
+
+    data class Item(override val id: String) : UnlockTarget {
+        override val key: String get() = "item:$id"
+    }
+
+    data class Pack(override val id: String) : UnlockTarget {
+        override val key: String get() = "pack:$id"
+    }
+}
+
+/** Catalog order: sort order, then id. */
+val catalogOrder: Comparator<CosmeticItem> = compareBy<CosmeticItem> { it.sortOrder }.thenBy { it.id }
+
+/**
+ * The options of one picker, from [cosmeticStatus]: FREE and OWNED are usable, LOCKED is locked, hidden items are
+ * left out. Sorted by [catalogOrder]. When no option is usable (no catalog yet, offline first run, only paid items),
+ * the bundled starter items are offered instead, so the picker always has a valid choice.
  */
 fun cosmeticOptions(catalog: List<CosmeticItem>, owned: Set<String>, type: CosmeticType): List<CosmeticOption> {
     val options = catalog.asSequence()
         .filter { it.type == type }
-        .filter { it.isActive || it.id in owned }
-        .sortedWith(compareBy<CosmeticItem> { it.sortOrder }.thenBy { it.id })
-        .map { item ->
-            val usable = (item.isFree && item.isActive) || item.id in owned
-            CosmeticOption(id = item.id, name = item.name, isFree = item.isFree, isLocked = !usable)
+        .sortedWith(catalogOrder)
+        .mapNotNull { item ->
+            val status = cosmeticStatus(item, owned) ?: return@mapNotNull null
+            CosmeticOption(
+                id = item.id,
+                name = item.name,
+                isFree = item.isFree,
+                isLocked = status == CosmeticStatus.LOCKED,
+            )
         }
         .toList()
     if (options.any { !it.isLocked }) return options

@@ -14,9 +14,14 @@ data class ProfileState(
 
 sealed interface ProfileAction {
     data object LinkGoogle : ProfileAction
+
+    /** The Wardrobe card (MON-01), shown to every signed-in user. */
+    data object OpenWardrobe : ProfileAction
 }
 
 sealed interface ProfileEvent {
+    data object OpenWardrobe : ProfileEvent
+
     data object Linked : ProfileEvent
 
     /** The Google account already belongs to another Fart Map account; the guest session stays. */
