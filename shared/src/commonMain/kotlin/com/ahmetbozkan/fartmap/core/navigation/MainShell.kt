@@ -37,7 +37,7 @@ import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartEntry
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
-import com.ahmetbozkan.fartmap.feature.rank.presentation.RankScreen
+import com.ahmetbozkan.fartmap.feature.rank.presentation.RankRoute
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsHost
 import com.ahmetbozkan.fartmap.feature.social.presentation.SocialScreen
@@ -51,6 +51,8 @@ import com.ahmetbozkan.fartmap.resources.ic_tab_map
 import com.ahmetbozkan.fartmap.resources.ic_tab_profile
 import com.ahmetbozkan.fartmap.resources.ic_tab_rank
 import com.ahmetbozkan.fartmap.resources.ic_tab_social
+import com.ahmetbozkan.fartmap.resources.link_card_conflict
+import com.ahmetbozkan.fartmap.resources.link_card_success
 import com.ahmetbozkan.fartmap.resources.link_nudge_body
 import com.ahmetbozkan.fartmap.resources.link_nudge_confirm
 import com.ahmetbozkan.fartmap.resources.link_nudge_dismiss
@@ -58,8 +60,6 @@ import com.ahmetbozkan.fartmap.resources.link_nudge_title
 import com.ahmetbozkan.fartmap.resources.log_offline
 import com.ahmetbozkan.fartmap.resources.log_rejected
 import com.ahmetbozkan.fartmap.resources.log_success
-import com.ahmetbozkan.fartmap.resources.profile_link_conflict
-import com.ahmetbozkan.fartmap.resources.profile_link_success
 import com.ahmetbozkan.fartmap.resources.tab_map
 import com.ahmetbozkan.fartmap.resources.tab_profile
 import com.ahmetbozkan.fartmap.resources.tab_rank
@@ -129,7 +129,7 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
                 )
             }
             composable<TabRoute.Social> { SocialScreen() }
-            composable<TabRoute.Rank> { RankScreen() }
+            composable<TabRoute.Rank> { RankRoute() }
             composable<TabRoute.Profile> {
                 ProfileRoute(
                     onOpenWardrobe = { navController.navigate(WardrobeRoute) },
@@ -198,8 +198,8 @@ private fun ShellEffects(
 
 private fun MainShellEvent.messageResource(): StringResource = when (this) {
     MainShellEvent.FartRejected -> Res.string.log_rejected
-    MainShellEvent.LinkNudgeLinked -> Res.string.profile_link_success
-    MainShellEvent.LinkNudgeConflict -> Res.string.profile_link_conflict
+    MainShellEvent.LinkNudgeLinked -> Res.string.link_card_success
+    MainShellEvent.LinkNudgeConflict -> Res.string.link_card_conflict
     is MainShellEvent.LinkNudgeFailed -> error.messageResource()
     is MainShellEvent.ConsentSaveFailed -> error.messageResource()
 }

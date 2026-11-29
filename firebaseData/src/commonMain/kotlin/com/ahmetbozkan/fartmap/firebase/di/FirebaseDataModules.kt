@@ -4,6 +4,7 @@ import com.ahmetbozkan.fartmap.core.data.write.WriteErrorMapper
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.FartRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
+import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsRepository
 import com.ahmetbozkan.fartmap.core.domain.safety.SafetyRepository
 import com.ahmetbozkan.fartmap.core.domain.session.AccountDeleter
 import com.ahmetbozkan.fartmap.core.domain.session.AccountRepository
@@ -21,6 +22,7 @@ import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
 import com.ahmetbozkan.fartmap.firebase.map.FirestoreMapFartRepository
 import com.ahmetbozkan.fartmap.firebase.profile.FirestoreProfileRepository
+import com.ahmetbozkan.fartmap.firebase.profile.FirestoreUserStatsRepository
 import com.ahmetbozkan.fartmap.firebase.reaction.FirestoreReactionRepository
 import com.ahmetbozkan.fartmap.firebase.safety.FirestoreSafetyRepository
 import com.ahmetbozkan.fartmap.firebase.session.FirebaseAccountDeleter
@@ -45,6 +47,7 @@ private val sessionModule = module {
     single<AccountRepository> { FirestoreAccountRepository(get(), get(), get()) }
     single<AccountDeleter> { FirebaseAccountDeleter(get(), get()) }
     single<ProfileRepository> { FirestoreProfileRepository(get(), get(), get()) }
+    single<UserStatsRepository> { FirestoreUserStatsRepository(get(), get()) }
 }
 
 private val telemetryModule = module {

@@ -23,14 +23,23 @@
 
     <string name="placeholder_social_title">Your squad is still in the bathroom</string>
     <string name="placeholder_social_body">Friends, follows and reactions are on their way.</string>
-    <string name="placeholder_rank_title">The leaderboard is taking a deep breath</string>
-    <string name="placeholder_rank_body">Rankings arrive once there is something worth ranking.</string>
     <string name="placeholder_profile_title">Your legend starts here</string>
     <string name="placeholder_profile_body">One brave log and this page becomes all about you.</string>
 
-    <string name="profile_link_title">Keep your legacy safe</string>
-    <string name="profile_link_body">You're here as a guest. Link Google and your farts survive a new phone.</string>
-    <string name="profile_link_button">Link Google</string>
+    <string name="rank_title">Rank</string>
+    <string name="rank_stat_farts">Farts logged</string>
+    <string name="rank_stat_reactions">Reactions received</string>
+    <string name="rank_stat_days">Days active</string>
+    <string name="rank_stat_loading">Counting…</string>
+    <string name="rank_empty_title">No stats yet. Science needs data.</string>
+    <string name="rank_empty_body">Log your first fart and the numbers start rolling.</string>
+    <string name="rank_teaser_title">Leaderboards are brewing</string>
+    <string name="rank_teaser_body">Keep logging. When the rankings land, you'll want a head start.</string>
+    <string name="rank_error">Could not load your stats. The abacus slipped.</string>
+
+    <string name="link_card_title">Keep your legacy safe</string>
+    <string name="link_card_body">You're here as a guest. Link Google and your farts survive a new phone.</string>
+    <string name="link_card_button">Link Google</string>
     <string name="link_nudge_title">Keep this one forever?</string>
     <string name="link_nudge_body">Your first fart is on the map. Link Google and it survives a lost or new phone.</string>
     <string name="link_nudge_confirm">Link Google</string>
@@ -41,8 +50,8 @@
     <string name="consent_decline">No thanks</string>
     <string name="profile_telemetry_title">Crash reports &amp; usage stats</string>
     <string name="profile_telemetry_body">Helps us find what breaks. Never your location or your name. Off unless you say so.</string>
-    <string name="profile_link_success">Linked. Your legacy is safe now.</string>
-    <string name="profile_link_conflict">That Google account already has its own Fart Map. To use it, sign out in Settings. This guest's farts stay behind.</string>
+    <string name="link_card_success">Linked. Your legacy is safe now.</string>
+    <string name="link_card_conflict">That Google account already has its own Fart Map. To use it, sign out in Settings. This guest's farts stay behind.</string>
     <string name="profile_settings_title">Settings</string>
     <string name="profile_settings_body">Sounds, privacy, drafts and the exit door.</string>
     <string name="profile_settings_button">Open Settings</string>
