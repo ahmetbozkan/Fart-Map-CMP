@@ -118,6 +118,7 @@ class FirestoreMapFartRepository(
                 .orderBy("timestamp_epoch_ms", Direction.DESCENDING)
                 .limit(query.limit),
             query.limit,
+            operation = "observe_nearby",
         )
             .map { result -> MapFartsUpdate.Loaded(result.farts, result.isFromCache, result.isTruncated) }
             .failAsUpdate(operation = "observe_nearby", event = "nearby_listen_failed")
@@ -149,28 +150,28 @@ class FirestoreMapFartRepository(
         return scoped.where { "is_removed" equalTo false }
     }
 
-    private fun listen(query: Query, limit: Int): Flow<CellResult> =
-        query.snapshots(includeMetadataChanges = true).map { snapshot -> snapshot.toCellResult(limit) }
+    private fun listen(query: Query, limit: Int, operation: String = "observe_map"): Flow<CellResult> =
+        query.snapshots(includeMetadataChanges = true).map { snapshot -> snapshot.toCellResult(limit, operation) }
 
-    private fun QuerySnapshot.toCellResult(limit: Int) = CellResult(
-        farts = documents.mapNotNull { it.toMapFart() },
+    private fun QuerySnapshot.toCellResult(limit: Int, operation: String) = CellResult(
+        farts = documents.mapNotNull { it.toMapFart(operation) },
         isFromCache = metadata.isFromCache,
         isTruncated = documents.size >= limit,
     )
 
     // A malformed document is skipped, not fatal: one bad doc must not blank the whole map. No content is logged.
-    private fun DocumentSnapshot.toMapFart(): MapFart? = try {
+    private fun DocumentSnapshot.toMapFart(operation: String): MapFart? = try {
         data(MapFartDto.serializer()).toDomain(id, isPending = metadata.hasPendingWrites)
     } catch (failure: SerializationException) {
-        skipped(failure)
+        skipped(failure, operation)
     } catch (failure: IllegalArgumentException) {
-        skipped(failure)
+        skipped(failure, operation)
     }
 
-    private fun skipped(failure: Exception): MapFart? {
+    private fun skipped(failure: Exception, operation: String): MapFart? {
         logger.warn(
             feature = FEATURE,
-            operation = "observe_map",
+            operation = operation,
             event = "map_doc_skipped",
             error = AppError.ValidationFailed("fart"),
             attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),
