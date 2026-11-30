@@ -1,4 +1,4 @@
-package com.ahmetbozkan.fartmap.feature.map.presentation
+package com.ahmetbozkan.fartmap.core.presentation.fart
 
 import com.ahmetbozkan.fartmap.core.domain.safety.ReportReason
 import com.ahmetbozkan.fartmap.core.domain.safety.SafetyRepository

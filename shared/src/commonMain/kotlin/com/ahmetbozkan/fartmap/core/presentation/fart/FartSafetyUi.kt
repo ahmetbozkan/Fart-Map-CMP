@@ -1,4 +1,4 @@
-package com.ahmetbozkan.fartmap.feature.map.presentation
+package com.ahmetbozkan.fartmap.core.presentation.fart
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

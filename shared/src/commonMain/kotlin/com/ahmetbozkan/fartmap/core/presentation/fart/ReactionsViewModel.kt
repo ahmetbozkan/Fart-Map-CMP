@@ -1,14 +1,14 @@
-package com.ahmetbozkan.fartmap.feature.map.presentation
+package com.ahmetbozkan.fartmap.core.presentation.fart
 
 import androidx.lifecycle.viewModelScope
+import com.ahmetbozkan.fartmap.core.domain.reaction.ObservedReaction
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionRepository
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
-import com.ahmetbozkan.fartmap.feature.map.domain.ObservedReaction
-import com.ahmetbozkan.fartmap.feature.map.domain.ReactionRepository
-import com.ahmetbozkan.fartmap.feature.map.domain.ReactionType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest

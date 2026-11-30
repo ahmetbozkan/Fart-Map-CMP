@@ -1,9 +1,9 @@
 package com.ahmetbozkan.fartmap.core.fakes
 
+import com.ahmetbozkan.fartmap.core.domain.reaction.ObservedReaction
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionRepository
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.observability.AppResult
-import com.ahmetbozkan.fartmap.feature.map.domain.ObservedReaction
-import com.ahmetbozkan.fartmap.feature.map.domain.ReactionRepository
-import com.ahmetbozkan.fartmap.feature.map.domain.ReactionType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 

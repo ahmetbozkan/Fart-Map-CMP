@@ -1,8 +1,9 @@
 package com.ahmetbozkan.fartmap.core.fakes
 
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFartRepository
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFartsUpdate
-import com.ahmetbozkan.fartmap.feature.map.domain.MapQuery
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
+import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
+import com.ahmetbozkan.fartmap.core.domain.fart.NearbyQuery
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.transformWhile
@@ -27,5 +28,22 @@ class FakeMapFartRepository : MapFartRepository {
 
     suspend fun emit(update: MapFartsUpdate) {
         checkNotNull(latest) { "no subscription yet" }.emit(update)
+    }
+
+    val nearbyQueries = mutableListOf<NearbyQuery>()
+    private var latestNearby: MutableSharedFlow<MapFartsUpdate>? = null
+
+    override fun observeNearbyFarts(query: NearbyQuery): Flow<MapFartsUpdate> {
+        nearbyQueries += query
+        val flow = MutableSharedFlow<MapFartsUpdate>(replay = 1)
+        latestNearby = flow
+        return flow.transformWhile { update ->
+            emit(update)
+            update !is MapFartsUpdate.Failed
+        }
+    }
+
+    suspend fun emitNearby(update: MapFartsUpdate) {
+        checkNotNull(latestNearby) { "no nearby subscription yet" }.emit(update)
     }
 }

@@ -1,17 +1,19 @@
 package com.ahmetbozkan.fartmap.firebase.map
 
+import com.ahmetbozkan.fartmap.core.domain.fart.MapArea
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
+import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
+import com.ahmetbozkan.fartmap.core.domain.fart.MapSource
+import com.ahmetbozkan.fartmap.core.domain.fart.NearbyQuery
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.Logger
-import com.ahmetbozkan.fartmap.feature.map.domain.MapArea
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFart
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFartRepository
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFartsUpdate
-import com.ahmetbozkan.fartmap.feature.map.domain.MapQuery
-import com.ahmetbozkan.fartmap.feature.map.domain.MapSource
-import com.ahmetbozkan.fartmap.feature.map.domain.ReactionType
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
+import dev.gitlive.firebase.firestore.Direction
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.Query
 import dev.gitlive.firebase.firestore.QuerySnapshot
@@ -43,6 +45,7 @@ internal data class MapFartDto(
     @SerialName("reaction_count") val reactionCount: Int = 0,
     @SerialName("reaction_breakdown") val reactionBreakdown: Map<String, Int> = emptyMap(),
     @SerialName("sound_id") val soundId: String? = null,
+    @SerialName("avatar_id") val avatarId: String? = null,
 )
 
 /** One cell listener's latest snapshot; [isTruncated] when it returned as many docs as its limit. */
@@ -69,6 +72,7 @@ internal fun MapFartDto.toDomain(id: String, isPending: Boolean = false) = MapFa
         type to count.coerceAtLeast(0)
     }.toMap(),
     soundId = soundId?.takeIf { it.isNotBlank() },
+    avatarId = avatarId?.takeIf { it.isNotBlank() },
 )
 
 /**
@@ -97,19 +101,42 @@ class FirestoreMapFartRepository(
             }
         }
         if (listeners.isEmpty()) return flowOf(merge(emptyList()))
-        return combine(listeners) { cells -> merge(cells.toList()) }.catch { failure ->
+        return combine(listeners) { cells -> merge(cells.toList()) }
+            .failAsUpdate(operation = "observe_map", event = "map_listen_failed")
+    }
+
+    /**
+     * One live listener over the user's geohash-6 cell and its neighbours (STORY-01-07-06): PUBLIC, not hidden, not
+     * removed, newest first. Never filtered on the client; the rules admit exactly this shape. No cells or content are
+     * logged.
+     */
+    override fun observeNearbyFarts(query: NearbyQuery): Flow<MapFartsUpdate> {
+        if (query.cells.isEmpty()) return flowOf(MapFartsUpdate.Loaded(emptyList(), isFromCache = false))
+        return listen(
+            baseQuery(MapSource.Public)
+                .where { "coarse_location_key" inArray query.cells }
+                .orderBy("timestamp_epoch_ms", Direction.DESCENDING)
+                .limit(query.limit),
+            query.limit,
+            operation = "observe_nearby",
+        )
+            .map { result -> MapFartsUpdate.Loaded(result.farts, result.isFromCache, result.isTruncated) }
+            .failAsUpdate(operation = "observe_nearby", event = "nearby_listen_failed")
+    }
+
+    private fun Flow<MapFartsUpdate>.failAsUpdate(operation: String, event: String): Flow<MapFartsUpdate> =
+        catch { failure ->
             if (failure is CancellationException) throw failure
             val error = FirestoreWriteErrorMapper.map(failure)
             logger.error(
                 feature = FEATURE,
-                operation = "observe_map",
-                event = "map_listen_failed",
+                operation = operation,
+                event = event,
                 error = error,
                 throwable = failure,
             )
             emit(MapFartsUpdate.Failed(error))
         }
-    }
 
     private fun baseQuery(source: MapSource): Query {
         val farts: Query = firestore.get().collection("farts")
@@ -123,28 +150,28 @@ class FirestoreMapFartRepository(
         return scoped.where { "is_removed" equalTo false }
     }
 
-    private fun listen(query: Query, limit: Int): Flow<CellResult> =
-        query.snapshots(includeMetadataChanges = true).map { snapshot -> snapshot.toCellResult(limit) }
+    private fun listen(query: Query, limit: Int, operation: String = "observe_map"): Flow<CellResult> =
+        query.snapshots(includeMetadataChanges = true).map { snapshot -> snapshot.toCellResult(limit, operation) }
 
-    private fun QuerySnapshot.toCellResult(limit: Int) = CellResult(
-        farts = documents.mapNotNull { it.toMapFart() },
+    private fun QuerySnapshot.toCellResult(limit: Int, operation: String) = CellResult(
+        farts = documents.mapNotNull { it.toMapFart(operation) },
         isFromCache = metadata.isFromCache,
         isTruncated = documents.size >= limit,
     )
 
     // A malformed document is skipped, not fatal: one bad doc must not blank the whole map. No content is logged.
-    private fun DocumentSnapshot.toMapFart(): MapFart? = try {
+    private fun DocumentSnapshot.toMapFart(operation: String): MapFart? = try {
         data(MapFartDto.serializer()).toDomain(id, isPending = metadata.hasPendingWrites)
     } catch (failure: SerializationException) {
-        skipped(failure)
+        skipped(failure, operation)
     } catch (failure: IllegalArgumentException) {
-        skipped(failure)
+        skipped(failure, operation)
     }
 
-    private fun skipped(failure: Exception): MapFart? {
+    private fun skipped(failure: Exception, operation: String): MapFart? {
         logger.warn(
             feature = FEATURE,
-            operation = "observe_map",
+            operation = operation,
             event = "map_doc_skipped",
             error = AppError.ValidationFailed("fart"),
             attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),

@@ -15,7 +15,7 @@
 - Persistence is enabled with a cache size of **at least 200 MB** via GitLive `firestoreSettings` (or unlimited if measurement shows eviction of the user's own content). It is set once, at startup, before the first Firestore call: `FirestoreSetup.configure()` in `firebaseData`, called by `FartMapApplication` and umbrella `startApp`.
 - **Repositories never hold a `FirebaseFirestore`.** They take `FirestoreProvider` and call `get()` per use: GitLive's `Firebase.firestore` returns the platform's current instance, and after `terminate()` (§7) that is a new instance.
 - **Reads come from snapshot listeners** (`snapshots`). They emit from cache first, then from the server. A one-shot read uses the default source; `Source.CACHE` is used only for explicit offline-only paths.
-- **No full-collection listeners.** The map listens to geohash-prefix range queries for the viewport (public geohash field in `DataContracts.md` §3.2; composite indexes in `backend/firestore.indexes.json`). The profile listens by `owner_id`.
+- **No full-collection listeners.** The map listens to geohash-prefix range queries for the viewport (public geohash field in `DataContracts.md` §3.2; composite indexes in `backend/firestore.indexes.json`). The profile listens by `owner_id`. The Social tab listens to one `coarse_location_key in […]` query over the user's geohash-6 cell and its neighbours, newest first, with a growing limit (STORY-01-07-06/-07).
 
 ## 3) Write pattern (the single remote write path)
 

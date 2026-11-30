@@ -1,8 +1,8 @@
 package com.ahmetbozkan.fartmap.firebase.map
 
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFart
-import com.ahmetbozkan.fartmap.feature.map.domain.ReactionType
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -74,6 +74,15 @@ class MapFartDtoTest {
         assertNull(decode("""{"sound_id": "  "}""").toDomain("f").soundId)
         assertNull(decode("""{"sound_id": null}""").toDomain("f").soundId)
         assertNull(decode("{}").toDomain("f").soundId)
+    }
+
+    @Test
+    fun avatarIdMapsAndBlankIsNull() {
+        assertEquals("avatar_free_pear", decode("""{"avatar_id": "avatar_free_pear"}""").toDomain("f").avatarId)
+        assertNull(decode("""{"avatar_id": ""}""").toDomain("f").avatarId)
+        assertNull(decode("""{"avatar_id": "  "}""").toDomain("f").avatarId)
+        assertNull(decode("""{"avatar_id": null}""").toDomain("f").avatarId)
+        assertNull(decode("{}").toDomain("f").avatarId)
     }
 
     @Test

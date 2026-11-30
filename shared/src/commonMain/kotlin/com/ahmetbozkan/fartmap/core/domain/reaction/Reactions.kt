@@ -1,4 +1,4 @@
-package com.ahmetbozkan.fartmap.feature.map.domain
+package com.ahmetbozkan.fartmap.core.domain.reaction
 
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import kotlinx.coroutines.flow.Flow

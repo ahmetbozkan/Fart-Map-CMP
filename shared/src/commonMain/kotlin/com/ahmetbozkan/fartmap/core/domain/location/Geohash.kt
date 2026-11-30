@@ -60,6 +60,29 @@ object Geohash {
         return box.toBounds()
     }
 
+    /**
+     * [cell] and its same-precision neighbours (up to 8), distinct and sorted. Longitude wraps at the antimeridian; rows
+     * past a pole are dropped. Throws like [bounds] on an invalid cell.
+     */
+    fun neighbourhood(cell: String): List<String> {
+        val box = bounds(cell)
+        val cells = mutableSetOf<String>()
+        for (dLat in -1..1) {
+            val lat = box.centerLat + dLat * box.latSize
+            if (lat < -MAX_LAT || lat > MAX_LAT) continue
+            for (dLng in -1..1) {
+                val lng = wrapLongitude(box.centerLng + dLng * box.lngSize)
+                cells += encode(lat, lng, cell.length)
+            }
+        }
+        return cells.sorted()
+    }
+
+    private fun wrapLongitude(lng: Double): Double {
+        val full = 2 * MAX_LNG
+        return ((lng + MAX_LNG) % full + full) % full - MAX_LNG
+    }
+
     internal fun requireCoordinates(lat: Double, lng: Double) {
         require(lat.isFinite() && lat in -MAX_LAT..MAX_LAT) { "latitude must be within -90..90" }
         require(lng.isFinite() && lng in -MAX_LNG..MAX_LNG) { "longitude must be within -180..180" }

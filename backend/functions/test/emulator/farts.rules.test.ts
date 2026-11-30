@@ -1,6 +1,6 @@
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import type firebase from "firebase/compat/app";
-import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   ALICE, BOB, CAROL, FREE_SOUND, PAID_AVATAR, PAID_SOUND, PRECISE, anonymous, catalog, createEnv, createFart, newFart,
   seed, serverNow, signedOut, storedFart, user, type Db,
@@ -348,6 +348,51 @@ describe("farts: map queries (STORY-01-03-03)", () => {
     await assertFails(inCell(db.collection("farts")
       .where("author_user_id", "==", ALICE).where("is_removed", "==", false)).get());
     await assertFails(inCell(publicBase(signedOut(env))).get());
+  });
+});
+
+// The Social tab's nearby listener (STORY-01-07-06): the user's geohash-6 cell and its neighbours, newest first.
+describe("farts: nearby query (STORY-01-07-06)", () => {
+  beforeEach(async () => {
+    await seed(env, {
+      "farts/p": storedFart("p", ALICE, { coarse_location_key: "sxk97b" }),
+      "farts/h": storedFart("h", ALICE, { coarse_location_key: "sxk97b", is_hidden: true }),
+    });
+  });
+
+  const nearby = (q: Query): Query => q
+    .where("coarse_location_key", "in", ["sxk97b", "sxk97c"])
+    .orderBy("timestamp_epoch_ms", "desc")
+    .limit(20);
+
+  it("the Social tab's nearby query is allowed only in its safe shape", async () => {
+    const safe = (db: Db): Query => nearby(db.collection("farts")
+      .where("visibility_mode", "==", "PUBLIC")
+      .where("is_hidden", "==", false)
+      .where("is_removed", "==", false));
+    await assertSucceeds(safe(user(env, ALICE)).get());
+    await assertFails(nearby(user(env, ALICE).collection("farts")
+      .where("visibility_mode", "==", "PUBLIC")
+      .where("is_removed", "==", false)).get());
+    await assertFails(safe(signedOut(env)).get());
+  });
+
+  it("denies a nearby query without the PUBLIC filter, or asking for another visibility", async () => {
+    await assertFails(nearby(user(env, BOB).collection("farts")
+      .where("is_hidden", "==", false)
+      .where("is_removed", "==", false)).get());
+    await assertFails(nearby(user(env, BOB).collection("farts")
+      .where("visibility_mode", "==", "FOLLOWERS")
+      .where("is_hidden", "==", false)
+      .where("is_removed", "==", false)).get());
+  });
+
+  it("never returns a hidden fart from the safe query", async () => {
+    const snap = await assertSucceeds(nearby(user(env, BOB).collection("farts")
+      .where("visibility_mode", "==", "PUBLIC")
+      .where("is_hidden", "==", false)
+      .where("is_removed", "==", false)).get());
+    expect(snap.docs.map((d) => d.id)).toEqual(["p"]);
   });
 });
 

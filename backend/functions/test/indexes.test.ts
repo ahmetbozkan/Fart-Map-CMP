@@ -32,6 +32,19 @@ describe("firestore.indexes.json: map queries", () => {
   });
 });
 
+describe("firestore.indexes.json: nearby query (STORY-01-07-06)", () => {
+  it("has the Social tab's public cells, newest first index", () => {
+    const expected = [
+      "visibility_mode:ASCENDING", "is_hidden:ASCENDING", "is_removed:ASCENDING",
+      "coarse_location_key:ASCENDING", "timestamp_epoch_ms:DESCENDING",
+    ];
+    const match = indexes.find((index) =>
+      index.collectionGroup === "farts" && index.queryScope === "COLLECTION"
+      && JSON.stringify(shape(index)) === JSON.stringify(expected));
+    expect(match, `missing farts index ${expected.join(", ")}`).toBeDefined();
+  });
+});
+
 describe("firestore.indexes.json: account deletion (STORY-01-07-03)", () => {
   // Only the collection-group index: clients never query reactions (the rules allow single-doc gets only), so the
   // collection-scope single-field indexes would cost writes for nothing.
