@@ -56,7 +56,7 @@ Subagents are not a "team of roles" handing work to each other. Each one starts 
 
 ## Autopilot
 
-`scripts/autopilot.sh` runs stories back to back without you. Each story gets a headless session (`claude -p "/autopilot-story next" --permission-mode acceptEdits --settings .claude/autopilot.settings.json`), so nothing waits on a prompt: edits are allowed, Bash runs what `settings.json` plus `autopilot.settings.json` allow, and anything else is denied (the guard hook still applies). The rules are in `planning/WorkingAgreement.md` §2 (gates) and §6 (retry ladder, escalation); the procedure is `.claude/skills/autopilot-story/SKILL.md`.
+`scripts/autopilot.sh` runs stories back to back without you. Each story runs as three headless sessions, plan, build and ship (`claude -p "/autopilot-plan next" …`, then `/autopilot-build`, then `/autopilot-ship`, all with `--permission-mode acceptEdits --settings .claude/autopilot.settings.json`), so nothing waits on a prompt: edits are allowed, Bash runs what `settings.json` plus `autopilot.settings.json` allow, and anything else is denied (the guard hook still applies). The rules are in `planning/WorkingAgreement.md` §2 (gates) and §6 (retry ladder, escalation); the procedure is the three phase skills plus the shared `.claude/skills/autopilot-story/RULES.md`.
 
 **One-time setup:**
 1. Install `gh` and run `gh auth login`.
@@ -77,18 +77,32 @@ Subagents are not a "team of roles" handing work to each other. Each one starts 
 scripts/autopilot.sh                     # up to 5 stories, stop at the epic boundary
 scripts/autopilot.sh --max 2 --hold-sensitive
 scripts/autopilot.sh --cross-epics       # also split and start the next epic
-scripts/autopilot.sh --model claude-opus-5-5   # a harder story (default claude-sonnet-5-5)
+scripts/autopilot.sh --model claude-opus-5-5   # force one model for every phase (default: per phase, see below)
 scripts/autopilot.sh --advisor off       # no advisor (default claude-opus-5-5)
 scripts/autopilot.sh --help              # all options
 ```
 
-**Model and advisor.** The driver passes `--model` (default `claude-sonnet-5-5`), so the agent never inherits whatever you last chose with `/model` in an interactive session.
-- **Advisor:** it also attaches an advisor with `--advisor` (default `claude-opus-5-5`), Claude Code's [advisor tool](https://code.claude.com/docs/en/advisor). The main model does the work and consults Opus at hard decisions.
-- **When it consults:** the skill's "Advisor" section limits consults to roughly 3–5 per story: before the plan, before retry attempts 2 and 3, and before marking a sensitive story Done.
-- **What a consult costs:** each one sends the whole conversation to Opus without caching. In a test, one consult at about 50k tokens cost about $0.21, and the cost grows with the session.
-- **Where to see it:** the live view logs `advisor consulted (#n)`, and at session end a `by model:` line shows the cost split.
-- **Pairing rule:** the advisor must rank at or above `--model`; otherwise Claude Code silently runs without it.
+**Phases and models.** Each story is three fresh sessions, so each starts small and runs on the model its work needs. The driver keeps `.autopilot/phase.json` so an interrupted phase resumes on its own.
+
+| Phase | Model (default) | Effort | Advisor | Ends with |
+|---|---|---|---|---|
+| plan | `--plan-model` (Opus) | high | none | `planned`: branch pushed, story planned, `Executor:` chosen |
+| build | the plan's `Executor:` | medium | Opus, unless the executor is Opus | `pr-open`: draft PR open |
+| ship | `--ship-model` (Sonnet) | medium | Opus | `merged` |
+- **Executor rubric** (`autopilot-plan` §4): `opus` for `Risk: high` stories (rules, functions handling entitlements, purchases, unlock tokens, auth or precise location, schema changes, account deletion) and large Kotlin+Swift capabilities; `haiku` for docs, test plans or copy with no code; `sonnet` for the rest. The plan-reviewer agent runs only for `Risk: high`.
+- **Size cap:** about 8 tasks or ~800 changed lines per story; the planner splits bigger ones.
+- **Overrides:** `--model X` forces one model for every phase, and `--advisor off` drops the advisor. Your interactive `/model` never affects the autopilot.
+- **Advisor:** Claude Code's [advisor tool](https://code.claude.com/docs/en/advisor). Build and ship consult Opus only before retry attempts 2 and 3, or on a design question the plan doesn't settle (`RULES.md` R4). Each consult sends the whole session to Opus uncached; a test consult at about 50k tokens cost about $0.21.
+- **Where to see it:** each session logs a `phase: … model: … effort: … advisor: …` line, the live view logs `advisor consulted (#n)`, and a `by model:` line at session end shows the cost split.
 - **Review agents** keep their own model from their frontmatter: Sonnet; `spec-scout` and `ci-triage` use Haiku. `ci-triage` reads failed CI logs so the main session doesn't load them.
+
+**Slim sessions.** Everything a session loads before it starts working is re-read on every turn, and a story takes hundreds of turns, so the driver keeps that fixed part small (measured 2026-11-30: about 45k tokens before, about 22k after):
+- `--setting-sources project,local`: your user-level plugins (Figma and others), with their skills, stay out of autopilot sessions.
+- `--strict-mcp-config`: no MCP servers.
+- `--tools "Task,Bash,Read,Edit,Write,Glob,Grep,Skill"`: only the built-in tools the skill uses (no web search, cron, artifacts and so on).
+- The SessionStart hook prints STATE "Next" only, and STATE "Now" holds at most 5 items.
+
+Project hooks (guard, merge check), skills and agents still load; a push to `main` is still blocked under these flags. If the agent ever needs a tool that isn't listed, add it to `--tools` in `scripts/autopilot.sh`.
 
 It stops on `epic-boundary` (the notification points to the epic's manual test plan in `planning/testing/`), `roadmap-done`, the story cap, an escalation you didn't answer in time, a sign-in problem, or two failed sessions in a row. Everything it keeps is in `.autopilot/` (gitignored). Keep the PC awake and plugged in while it runs.
 

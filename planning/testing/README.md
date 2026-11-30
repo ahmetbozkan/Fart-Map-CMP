@@ -1,6 +1,6 @@
 # Epic test plans
 
-The owner tests by hand once per epic, not per story. When an epic's last (non-deferred) story is done, the agent that finishes it writes `planning/testing/EPIC-PP-EE.md` in that story's PR, alongside the ROADMAP epic tick. The owner runs it on Android and iOS, files a `bug` issue per failure, and the autopilot fixes those issues before the next story (`autopilot-story` §0).
+The owner tests by hand once per epic, not per story. When an epic's last (non-deferred) story is done, the agent that finishes it writes `planning/testing/EPIC-PP-EE.md` in that story's PR, alongside the ROADMAP epic tick. The owner runs it on Android and iOS, files a `bug` issue per failure, and the autopilot fixes those issues before the next story (`autopilot-plan` §0).
 
 Example: `EPIC-01-02.md`.
 

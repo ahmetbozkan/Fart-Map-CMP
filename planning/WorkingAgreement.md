@@ -25,15 +25,20 @@
    - Open `bug` issues are fixed before the next story starts.
 7. Commit (message ends with the Co-Authored-By line), push the branch, and open a **draft** PR. Never push to `main`, never force-push. In this interactive loop the agent never merges; the owner does.
 
-### Autopilot (the `/autopilot-story` skill, driven by `scripts/autopilot.sh`)
+### Autopilot (`scripts/autopilot.sh` with the `/autopilot-plan`, `/autopilot-build` and `/autopilot-ship` skills)
 
-The same loop without the owner's approvals. One fresh headless session per story; each owner gate is replaced by a check:
+The same loop without the owner's approvals. Each story runs as three fresh headless sessions, each on the model its work needs:
+- **plan:** Opus, effort high; it also picks the build model: `Executor: opus` for risky stories (rules, entitlement/auth/location functions, schema changes) or large Kotlin+Swift capabilities, `haiku` for docs only, `sonnet` otherwise;
+- **build:** on that executor, with an Opus advisor;
+- **ship:** Sonnet with an Opus advisor.
+
+Stories are capped at about 8 tasks / ~800 changed lines (bigger ones are split). Each owner gate is replaced by a check:
 
 | Gate | Interactive | Autopilot |
 |---|---|---|
 | Story authored | Owner confirms | Agent checks it against "Ready when" (§4) |
 | Open questions | Owner answers | Agent decides from the docs (§1, §6 tie-break) and lists each answer under `## Decisions` in the story |
-| Plan | Owner approves plan mode | `## Plan` in the story, reviewed by the `plan-reviewer` agent (up to 2 revisions) |
+| Plan | Owner approves plan mode | `## Plan` in the story, written on Opus; reviewed by the `plan-reviewer` agent (up to 2 revisions) when the story is `Risk: high` |
 | PR review | Owner reads the PR | `code-reviewer` (+ `security-reviewer` when relevant) posts findings on the PR; the agent fixes them (up to 2 more rounds) |
 | CI | Owner checks | Agent watches `gh pr checks`, fixes failures through the retry ladder (§6) |
 | Merge | Owner merges | `gh pr ready`, then `gh pr merge <n> --squash --match-head-commit <sha>`; the guard hook lets it through only if GitHub reports every required check green on that exact sha |

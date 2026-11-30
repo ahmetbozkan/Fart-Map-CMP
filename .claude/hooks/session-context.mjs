@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// SessionStart: print a compact orientation (branch, dirty files, STATE "Now" block) into context.
+// SessionStart: print a compact orientation (branch, dirty files, STATE "Next" block) into context.
+// "Now" is left out on purpose: this text is re-read on every turn of every session, so it stays small.
+// Sessions that need history read planning/STATE.md or ROADMAP.md themselves.
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -12,9 +14,8 @@ const dirty = git('status', '--short').split('\n').filter(Boolean);
 let now = '';
 try {
   const state = readFileSync(path.join(dir, 'planning', 'STATE.md'), 'utf8').replace(/\r\n/g, '\n');
-  const m = state.match(/## Now\n([\s\S]*?)(\n## |$)/);
   const n = state.match(/## Next\n([\s\S]*?)(\n## |$)/);
-  now = [m && `Now:\n${m[1].trim()}`, n && `Next:\n${n[1].trim()}`].filter(Boolean).join('\n');
+  now = n ? `Next (planning/STATE.md):\n${n[1].trim()}` : '';
 } catch { now = 'planning/STATE.md not found.'; }
 
 const lines = [
