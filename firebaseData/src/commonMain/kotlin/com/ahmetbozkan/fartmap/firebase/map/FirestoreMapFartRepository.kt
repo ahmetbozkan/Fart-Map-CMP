@@ -6,12 +6,14 @@ import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
 import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
 import com.ahmetbozkan.fartmap.core.domain.fart.MapSource
+import com.ahmetbozkan.fartmap.core.domain.fart.NearbyQuery
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
+import dev.gitlive.firebase.firestore.Direction
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.Query
 import dev.gitlive.firebase.firestore.QuerySnapshot
@@ -43,6 +45,7 @@ internal data class MapFartDto(
     @SerialName("reaction_count") val reactionCount: Int = 0,
     @SerialName("reaction_breakdown") val reactionBreakdown: Map<String, Int> = emptyMap(),
     @SerialName("sound_id") val soundId: String? = null,
+    @SerialName("avatar_id") val avatarId: String? = null,
 )
 
 /** One cell listener's latest snapshot; [isTruncated] when it returned as many docs as its limit. */
@@ -69,6 +72,7 @@ internal fun MapFartDto.toDomain(id: String, isPending: Boolean = false) = MapFa
         type to count.coerceAtLeast(0)
     }.toMap(),
     soundId = soundId?.takeIf { it.isNotBlank() },
+    avatarId = avatarId?.takeIf { it.isNotBlank() },
 )
 
 /**
@@ -97,19 +101,41 @@ class FirestoreMapFartRepository(
             }
         }
         if (listeners.isEmpty()) return flowOf(merge(emptyList()))
-        return combine(listeners) { cells -> merge(cells.toList()) }.catch { failure ->
+        return combine(listeners) { cells -> merge(cells.toList()) }
+            .failAsUpdate(operation = "observe_map", event = "map_listen_failed")
+    }
+
+    /**
+     * One live listener over the user's geohash-6 cell and its neighbours (STORY-01-07-06): PUBLIC, not hidden, not
+     * removed, newest first. Never filtered on the client; the rules admit exactly this shape. No cells or content are
+     * logged.
+     */
+    override fun observeNearbyFarts(query: NearbyQuery): Flow<MapFartsUpdate> {
+        if (query.cells.isEmpty()) return flowOf(MapFartsUpdate.Loaded(emptyList(), isFromCache = false))
+        return listen(
+            baseQuery(MapSource.Public)
+                .where { "coarse_location_key" inArray query.cells }
+                .orderBy("timestamp_epoch_ms", Direction.DESCENDING)
+                .limit(query.limit),
+            query.limit,
+        )
+            .map { result -> MapFartsUpdate.Loaded(result.farts, result.isFromCache, result.isTruncated) }
+            .failAsUpdate(operation = "observe_nearby", event = "nearby_listen_failed")
+    }
+
+    private fun Flow<MapFartsUpdate>.failAsUpdate(operation: String, event: String): Flow<MapFartsUpdate> =
+        catch { failure ->
             if (failure is CancellationException) throw failure
             val error = FirestoreWriteErrorMapper.map(failure)
             logger.error(
                 feature = FEATURE,
-                operation = "observe_map",
-                event = "map_listen_failed",
+                operation = operation,
+                event = event,
                 error = error,
                 throwable = failure,
             )
             emit(MapFartsUpdate.Failed(error))
         }
-    }
 
     private fun baseQuery(source: MapSource): Query {
         val farts: Query = firestore.get().collection("farts")

@@ -77,6 +77,15 @@ class MapFartDtoTest {
     }
 
     @Test
+    fun avatarIdMapsAndBlankIsNull() {
+        assertEquals("avatar_free_pear", decode("""{"avatar_id": "avatar_free_pear"}""").toDomain("f").avatarId)
+        assertNull(decode("""{"avatar_id": ""}""").toDomain("f").avatarId)
+        assertNull(decode("""{"avatar_id": "  "}""").toDomain("f").avatarId)
+        assertNull(decode("""{"avatar_id": null}""").toDomain("f").avatarId)
+        assertNull(decode("{}").toDomain("f").avatarId)
+    }
+
+    @Test
     fun aBlankOrMissingDescriptionIsNull() {
         assertNull(decode("""{"description_text": "   "}""").toDomain("f").description)
         assertNull(decode("{}").toDomain("f").description)
