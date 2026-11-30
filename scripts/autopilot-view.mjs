@@ -92,6 +92,7 @@ function describeTool(name, input = {}) {
 }
 
 const tools = new Map(); // tool_use_id -> { name, input }
+let advisorCalls = 0;
 const toolText = (c) => (Array.isArray(c) ? c.map((x) => x.text || '').join(' ') : String(c ?? ''));
 
 function milestones(tool, resultText) {
@@ -126,6 +127,14 @@ function handle(ev) {
         const d = describeTool(c.name, c.input);
         if (d) out(d, indent);
       }
+      // The advisor (`--advisor`) is a server tool: the main model asks a stronger model for guidance.
+      if (c.type === 'server_tool_use' && c.name === 'advisor') {
+        advisorCalls++;
+        out(`advisor consulted (#${advisorCalls})`, indent);
+      }
+      if (c.type === 'advisor_tool_result' && c.content?.type && /error/i.test(c.content.type)) {
+        out(`  ! advisor unavailable: ${one(c.content.error_code || c.content.type, 120)}`, indent);
+      }
     }
     return;
   }
@@ -147,6 +156,11 @@ function handle(ev) {
     if (args.result) writeFileSync(args.result, JSON.stringify(ev, null, 2));
     const mins = Math.round((ev.duration_ms || 0) / 60000);
     out(`session ended: ${ev.subtype}${ev.is_error ? ' (error)' : ''}, ${ev.num_turns ?? '?'} turns, ${mins} min${ev.total_cost_usd ? `, ~$${ev.total_cost_usd.toFixed(2)} API-equivalent` : ''}`);
+    // Per-model split, so the advisor's share of the cost is visible next to the main model's.
+    const perModel = Object.entries(ev.modelUsage || {})
+      .filter(([, u]) => u && typeof u.costUSD === 'number')
+      .map(([m, u]) => `${m.replace(/^claude-/, '')} $${u.costUSD.toFixed(2)}`);
+    if (perModel.length > 1 || advisorCalls) out(`  by model: ${perModel.join(', ')}; advisor consults: ${advisorCalls}`);
     if (ev.is_error && ev.result) out(`  claude said: ${one(ev.result, 300)}`);
     const denials = ev.permission_denials || [];
     if (denials.length) {
