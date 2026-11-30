@@ -20,7 +20,8 @@ const args = Object.fromEntries(
 );
 
 // ---------- usage-limit parsing (exported behaviour, used by autopilot.sh) ----------
-export const LIMIT_RE = /usage limit|limit reached|hit your (usage )?limit|rate.?limit|out of (extra )?usage|limit will reset|resets? (at|in)\b/i;
+// Matches e.g. "You've hit your 5-hour limit · resets 5:40pm (Europe/Berlin)", "usage limit reached", "resets in 2h".
+export const LIMIT_RE = /usage limit|limit reached|hit your [\w -]*limit|rate.?limit|out of (extra )?usage|limit will reset|resets? (at|in)\b|resets? \d/i;
 
 export function limitWaitSeconds(message, now = new Date()) {
   const msg = String(message || '');
