@@ -351,6 +351,33 @@ describe("farts: map queries (STORY-01-03-03)", () => {
   });
 });
 
+// The Social tab's nearby listener (STORY-01-07-06): the user's geohash-6 cell and its neighbours, newest first.
+describe("farts: nearby query (STORY-01-07-06)", () => {
+  beforeEach(async () => {
+    await seed(env, {
+      "farts/p": storedFart("p", ALICE, { coarse_location_key: "sxk97b" }),
+      "farts/h": storedFart("h", ALICE, { coarse_location_key: "sxk97b", is_hidden: true }),
+    });
+  });
+
+  const nearby = (q: Query): Query => q
+    .where("coarse_location_key", "in", ["sxk97b", "sxk97c"])
+    .orderBy("timestamp_epoch_ms", "desc")
+    .limit(20);
+
+  it("the Social tab's nearby query is allowed only in its safe shape", async () => {
+    const safe = (db: Db): Query => nearby(db.collection("farts")
+      .where("visibility_mode", "==", "PUBLIC")
+      .where("is_hidden", "==", false)
+      .where("is_removed", "==", false));
+    await assertSucceeds(safe(user(env, ALICE)).get());
+    await assertFails(nearby(user(env, ALICE).collection("farts")
+      .where("visibility_mode", "==", "PUBLIC")
+      .where("is_removed", "==", false)).get());
+    await assertFails(safe(signedOut(env)).get());
+  });
+});
+
 describe("farts: update and delete", () => {
   beforeEach(async () => {
     await seed(env, { "farts/f1": storedFart("f1", ALICE) });
