@@ -144,8 +144,15 @@ while [[ $merged -lt $max ]]; do
   # Git Bash (MSYS) rewrites any argument starting with "/" when it starts a native Windows .exe, so
   # "/autopilot-story ..." would reach claude.exe as "C:/Program Files/Git/autopilot-story ..." and the skill
   # would never load. Both variables turn that conversion off for this call; they are ignored elsewhere.
+  #
+  # Slim session (measured 2026-11-30: ~45k → ~20k tokens loaded before any work, re-read on every turn):
+  # project/local settings only (no user-level plugins and their skills), no MCP servers, and only the
+  # built-in tools the skill uses. Project hooks (guard, merge check), skills and agents still load.
   MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' claude -p "$prompt" "${resume_args[@]}" \
     --model "$model" "${advisor_args[@]}" \
+    --setting-sources project,local \
+    --strict-mcp-config \
+    --tools "Task,Bash,Read,Edit,Write,Glob,Grep,Skill" \
     --permission-mode acceptEdits \
     --settings .claude/autopilot.settings.json \
     --max-turns "$max_turns" \

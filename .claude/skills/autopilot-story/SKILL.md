@@ -90,7 +90,7 @@ Do **not** use plan mode: nobody can approve it.
 
 ## 5. Record and open the PR
 
-1. Tick the story tasks, fill `## Evidence`, set the story to `Done`, tick it in `ROADMAP.md`, and update `planning/STATE.md` (Now / Next) as if the PR were merged. The guard only lets the merge through on green CI, so "merged" and "Done" are the same event and no follow-up commit is needed. If the PR ends up not merging, you set these back before escalating.
+1. Tick the story tasks, fill `## Evidence`, set the story to `Done`, tick it in `ROADMAP.md`, and update `planning/STATE.md` as if the PR were merged: "Now" keeps at most 5 items (fold finished epics into one line; never append a line per story), "Next" says what comes next. The guard only lets the merge through on green CI, so "merged" and "Done" are the same event and no follow-up commit is needed. If the PR ends up not merging, you set these back before escalating.
    - Manual checks go in the story's `## Validation`, not in STATE "Next". The owner tests once per epic, not per story.
    - **Last story of the epic** (every other story is done or deferred):
      - also tick the epic in `ROADMAP.md`;

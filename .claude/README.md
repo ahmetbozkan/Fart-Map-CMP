@@ -90,6 +90,14 @@ scripts/autopilot.sh --help              # all options
 - **Pairing rule:** the advisor must rank at or above `--model`; otherwise Claude Code silently runs without it.
 - **Review agents** keep their own model from their frontmatter: Sonnet; `spec-scout` and `ci-triage` use Haiku. `ci-triage` reads failed CI logs so the main session doesn't load them.
 
+**Slim sessions.** Everything a session loads before it starts working is re-read on every turn, and a story takes hundreds of turns, so the driver keeps that fixed part small (measured 2026-11-30: about 45k tokens before, about 22k after):
+- `--setting-sources project,local`: your user-level plugins (Figma and others), with their skills, stay out of autopilot sessions.
+- `--strict-mcp-config`: no MCP servers.
+- `--tools "Task,Bash,Read,Edit,Write,Glob,Grep,Skill"`: only the built-in tools the skill uses (no web search, cron, artifacts and so on).
+- The SessionStart hook prints STATE "Next" only, and STATE "Now" holds at most 5 items.
+
+Project hooks (guard, merge check), skills and agents still load; a push to `main` is still blocked under these flags. If the agent ever needs a tool that isn't listed, add it to `--tools` in `scripts/autopilot.sh`.
+
 It stops on `epic-boundary` (the notification points to the epic's manual test plan in `planning/testing/`), `roadmap-done`, the story cap, an escalation you didn't answer in time, a sign-in problem, or two failed sessions in a row. Everything it keeps is in `.autopilot/` (gitignored). Keep the PC awake and plugged in while it runs.
 
 **Denied commands.** The session summary lists every permission denial. If the agent needed a safe command, add it to `.claude/autopilot.settings.json`, not to `settings.json`, so interactive sessions keep the stricter list. That file also denies deploys, `gcloud`, `curl`, `git reset --hard` and `git clean` for the agent. Merges to `main` deploy the backend to `fart-map-dev`; prod stays behind the `prod` environment approval.
