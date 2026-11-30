@@ -145,6 +145,7 @@ merged=0; crashes=0; i=0
 while [[ $merged -lt $max ]]; do
   i=$((i + 1))
   rm -f "$status_file" "$result_file"
+  mkdir -p "$dir/logs"   # recreate if something removed it mid-run; the stderr redirect below fails without it
   stamp="$(date +%Y%m%d-%H%M%S)"
   raw="$dir/logs/run-$stamp.jsonl"
   # Which phase runs now: the plan phase unless an earlier session handed off a build or ship.
