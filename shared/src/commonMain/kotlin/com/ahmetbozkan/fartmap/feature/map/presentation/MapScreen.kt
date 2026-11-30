@@ -96,7 +96,8 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * The Map tab, the launch screen (MAP-01): the native map via [MapHost], the filter row and the data states.
  * [onOpenLogFart] navigates to Log Fart; [logged] is a fart Log Fart just handed off (the shell passes it back once),
- * and [onLoggedConsume] tells the shell it was taken.
+ * and [onLoggedConsume] tells the shell it was taken. [focus] is a camera "View on Map" handed over from the Social tab
+ * (same hand-off, [onFocusConsume]).
  */
 @Composable
 fun MapRoute(
@@ -104,6 +105,8 @@ fun MapRoute(
     modifier: Modifier = Modifier,
     logged: LoggedFart? = null,
     onLoggedConsume: () -> Unit = {},
+    focus: MapCamera? = null,
+    onFocusConsume: () -> Unit = {},
     viewModel: MapViewModel = koinViewModel(),
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
@@ -116,6 +119,7 @@ fun MapRoute(
     val currentSoundPlayer by rememberUpdatedState(soundPlayer)
     val currentOnOpenLogFart by rememberUpdatedState(onOpenLogFart)
     val currentOnLoggedConsume by rememberUpdatedState(onLoggedConsume)
+    val currentOnFocusConsume by rememberUpdatedState(onFocusConsume)
     // NavHost composes only the current tab, so this runs each time the Map tab is shown (map_viewed).
     LaunchedEffect(Unit) { viewModel.onAction(MapAction.Shown) }
     // Buffered: a move that arrives before the host collects (the map has no size yet) is applied when it does.
@@ -142,6 +146,12 @@ fun MapRoute(
         if (logged != null) {
             viewModel.onAction(MapAction.FocusLogged(logged))
             currentOnLoggedConsume()
+        }
+    }
+    LaunchedEffect(focus) {
+        if (focus != null) {
+            viewModel.onAction(MapAction.FocusFart(focus))
+            currentOnFocusConsume()
         }
     }
     MapScreen(

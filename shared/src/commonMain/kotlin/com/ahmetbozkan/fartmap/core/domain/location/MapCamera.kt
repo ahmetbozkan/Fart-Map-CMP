@@ -45,6 +45,12 @@ data class MapCamera(
         private const val TILE_POINTS = 256.0
         private const val FULL_TURN = 360.0
 
+        /** Street level: "center on me", a logged fart, "View on Map". */
+        const val STREET_ZOOM = 15f
+
+        /** Istanbul at city zoom (the dev seed's center): where the map and Social start without a location. */
+        val DEFAULT = MapCamera(lat = 41.0082, lng = 28.9784, zoom = 12f)
+
         /**
          * The inverse of [lngSpan] for a region the SDK reports (MapKit): the zoom at which [lngDelta] fills
          * [widthPoints]. Untrusted input: the center and zoom are clamped, and a non-finite or empty value gives null.

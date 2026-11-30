@@ -41,7 +41,7 @@ sealed interface AnalyticsEvent {
             get() = mapOf("is_own" to isOwn, "source" to source.wireName)
     }
 
-    enum class MarkerSource(val wireName: String) { MAP("map") }
+    enum class MarkerSource(val wireName: String) { MAP("map"), SOCIAL_TAB("social_tab") }
 
     /** A foreground location permission request ended with a decision ("center on me", STORY-01-03-04). */
     data class LocationPermissionResult(val result: Result) : AnalyticsEvent {

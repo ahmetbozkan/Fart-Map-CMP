@@ -21,8 +21,22 @@
     <string name="tab_rank">Rank</string>
     <string name="tab_profile">Profile</string>
 
-    <string name="placeholder_social_title">Your squad is still in the bathroom</string>
-    <string name="placeholder_social_body">Friends, follows and reactions are on their way.</string>
+    <string name="social_title">Social</string>
+    <string name="social_empty_title">Nobody has let one rip nearby yet.</string>
+    <string name="social_empty_body">Be the first. History is waiting.</string>
+    <string name="social_empty_cta">Log a fart</string>
+    <string name="social_error_title">Could not load nearby activity. The wind changed.</string>
+    <string name="social_offline">You're offline. These are the last whiffs we caught; new ones sync later.</string>
+    <string name="social_card_you">You</string>
+    <string name="social_card_someone">Someone nearby</string>
+    <string name="social_card_flavor_intensity">Flavor %1$d · %2$d%% intensity</string>
+    <plurals name="social_card_reactions">
+        <item quantity="one">%1$d reaction</item>
+        <item quantity="other">%1$d reactions</item>
+    </plurals>
+    <string name="social_view_on_map">View on Map</string>
+    <string name="social_load_more">Sniff out more</string>
+    <string name="social_end">That's everything nearby. The map has the rest.</string>
     <string name="profile_name_loading">Sniffing out your name…</string>
     <string name="profile_name_pending">Your name is on its way</string>
     <string name="profile_wearing">Wearing: %1$s</string>

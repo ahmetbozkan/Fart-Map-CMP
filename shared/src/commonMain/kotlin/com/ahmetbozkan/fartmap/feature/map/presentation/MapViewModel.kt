@@ -10,6 +10,7 @@ import com.ahmetbozkan.fartmap.core.domain.fart.MapSource
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.location.GeohashCover
+import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.LocationLookup
 import com.ahmetbozkan.fartmap.core.domain.location.LocationPermission
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
@@ -59,6 +60,7 @@ class MapViewModel(
     private val preferences: PreferencesRepository,
     private val analytics: AnalyticsTracker,
     private val location: LocationProvider,
+    private val lastCamera: LastMapCamera,
     private val clock: Clock,
 ) : StateViewModel<MapState, MapAction, MapEvent>(MapState()) {
 
@@ -120,6 +122,7 @@ class MapViewModel(
             }
             MapAction.LogFartTapped -> sendEvent(MapEvent.OpenLogFart(state.value.camera))
             is MapAction.FocusLogged -> onFocusLogged(action.logged)
+            is MapAction.FocusFart -> onFocusFart(action.camera)
             is MapAction.SheetAction -> onSheetAction(action)
         }
     }
@@ -185,6 +188,19 @@ class MapViewModel(
             restoredFilter.value = MapFilter.MINE
         }
         sendEvent(MapEvent.MoveCamera(MapCamera(logged.publicLat, logged.publicLng, MapState.CENTER_ZOOM)))
+    }
+
+    /**
+     * "View on Map" from the Social tab: centers on the fart. Social lists PUBLIC farts only, and Everyone is the one
+     * filter that shows all of them, so Mine/Followers switch to it for this session without saving.
+     */
+    private fun onFocusFart(camera: MapCamera) {
+        userMovedCamera = true
+        if ((restoredFilter.value ?: state.value.filter) != MapFilter.EVERYONE) {
+            setState { copy(filter = MapFilter.EVERYONE) }
+            restoredFilter.value = MapFilter.EVERYONE
+        }
+        sendEvent(MapEvent.MoveCamera(camera))
     }
 
     private suspend fun moveToStartLocation() {
@@ -317,6 +333,7 @@ class MapViewModel(
     }
 
     private fun onCameraIdle(idle: MapAction.CameraIdle) {
+        lastCamera.update(idle.camera)
         val current = state.value
         // The first report is the baseline. Later, a recreated map (tab switch) opens at State's camera and may report
         // it a hair off; only a camera clearly away from both counts as the user moving the map.

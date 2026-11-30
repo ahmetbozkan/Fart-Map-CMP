@@ -131,8 +131,9 @@ private fun SafetyActions(onReport: () -> Unit, onBlock: () -> Unit) {
     }
 }
 
+/** "Logged 2 hours ago" / "Logged just now"; also used by the Social cards. */
 @Composable
-private fun whenText(content: FartDetailContent): String =
+internal fun whenText(content: FartDetailContent): String =
     if (content.ageUnderHour) {
         stringResource(Res.string.map_detail_when_recent)
     } else {

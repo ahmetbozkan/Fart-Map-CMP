@@ -35,6 +35,13 @@ class AnalyticsEventTest {
     }
 
     @Test
+    fun markerOpenedFromTheSocialTabUsesItsWireName() {
+        val event = MarkerOpened(isOwn = false, source = MarkerSource.SOCIAL_TAB)
+
+        assertEquals("social_tab", event.params["source"])
+    }
+
+    @Test
     fun locationPermissionResultCarriesOnlyTheResult() {
         val wires = LocationPermissionResult.Result.entries.map { LocationPermissionResult(it).params }
 

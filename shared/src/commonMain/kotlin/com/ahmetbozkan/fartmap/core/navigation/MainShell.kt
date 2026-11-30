@@ -34,13 +34,14 @@ import androidx.navigation.toRoute
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
+import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartEntry
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
 import com.ahmetbozkan.fartmap.feature.rank.presentation.RankRoute
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsHost
-import com.ahmetbozkan.fartmap.feature.social.presentation.SocialScreen
+import com.ahmetbozkan.fartmap.feature.social.presentation.SocialRoute
 import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeHost
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.avatar_rejected
@@ -98,6 +99,9 @@ private val tabItems = listOf(
  * Log Fart (STORY-01-04-02) opens over the Map tab without the bottom bar. Its result comes back here: the shell pops
  * it, shows the snackbar and hands the [LoggedFart] to the map once, so features never import each other. Server
  * rejections of fart writes ([MainShellViewModel]) show up in the same snackbar host.
+ *
+ * The Social tab (STORY-01-07-07) hands the map a camera the same way ("View on Map": the shell switches to the Map tab
+ * and passes the camera once), and its empty state opens Log Fart over the Map tab, where Log Fart lives.
  */
 @Composable
 fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koinViewModel()) {
@@ -107,6 +111,7 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
+    var mapFocus by remember { mutableStateOf<MapCamera?>(null) }
     // Pushed full screens hide the bar (the tabs are flat destinations; a pushed screen would un-highlight its tab).
     val showTabBar = pushedRoutes.none { destination?.hasRoute(it) == true }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -127,9 +132,11 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
                     onOpenLogFart = { camera -> navController.navigate(LogFartRoute.from(camera)) },
                     logged = lastLogged,
                     onLoggedConsume = { lastLogged = null },
+                    focus = mapFocus,
+                    onFocusConsume = { mapFocus = null },
                 )
             }
-            composable<TabRoute.Social> { SocialScreen() }
+            socialTab(navController, onFocusMap = { mapFocus = it })
             composable<TabRoute.Rank> { RankRoute() }
             composable<TabRoute.Profile> {
                 ProfileRoute(
@@ -154,6 +161,25 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
                 )
             }
         }
+    }
+}
+
+/**
+ * The Social tab's hand-offs to the Map tab: "View on Map" passes the camera through [onFocusMap] and switches tabs;
+ * the empty state's CTA switches to the Map tab and opens Log Fart there.
+ */
+private fun NavGraphBuilder.socialTab(navController: NavHostController, onFocusMap: (MapCamera) -> Unit) {
+    composable<TabRoute.Social> {
+        SocialRoute(
+            onViewOnMap = { camera ->
+                onFocusMap(camera)
+                navController.switchTab(TabRoute.Map)
+            },
+            onOpenLogFart = { camera ->
+                navController.switchTab(TabRoute.Map)
+                navController.navigate(LogFartRoute.from(camera))
+            },
+        )
     }
 }
 
@@ -261,16 +287,19 @@ private fun TabBar(destination: NavDestination?, navController: NavHostControlle
             val label = stringResource(item.label)
             NavigationBarItem(
                 selected = destination?.hierarchy?.any { it.hasRoute(item.route::class) } == true,
-                onClick = {
-                    navController.navigate(item.route) {
-                        popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                        launchSingleTop = true
-                        restoreState = true
-                    }
-                },
+                onClick = { navController.switchTab(item.route) },
                 icon = { Icon(painterResource(item.icon), contentDescription = label) },
                 label = { Text(label) },
             )
         }
+    }
+}
+
+/** Switches to [route]'s tab the way the tab bar does: each tab keeps its own back stack. */
+private fun NavHostController.switchTab(route: TabRoute) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }

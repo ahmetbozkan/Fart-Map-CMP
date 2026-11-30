@@ -36,6 +36,9 @@ object Spacing {
 @Immutable
 object AvatarSize {
     val profileHeader: Dp = 64.dp
+
+    /** The decorative circle on a Social card. */
+    val card: Dp = 40.dp
 }
 
 /** Elevation levels (DesignSpecification.md §7). */
