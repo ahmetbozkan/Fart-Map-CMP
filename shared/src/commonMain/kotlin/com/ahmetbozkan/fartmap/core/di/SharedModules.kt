@@ -144,7 +144,7 @@ private val featureModule = module {
     viewModelOf(::WardrobeViewModel)
     // A fresh use case per map ViewModel: it remembers the last block list across the map's re-subscriptions.
     factory { ObserveVisibleMapFarts(get(), get()) }
-    viewModel { MapViewModel(get(), get(), get(), get(), get(), get(), clock = Clock.System) }
+    viewModel { MapViewModel(get(), get(), get(), get(), get(), clock = Clock.System) }
     viewModel { SocialViewModel(get(), get(), get(), get(), get(), clock = Clock.System) }
     viewModelOf(::FartSafetyViewModel)
     factory { OwnFartDeleter(get(), get(), get(), get()) }

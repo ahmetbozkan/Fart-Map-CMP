@@ -2,7 +2,6 @@ package com.ahmetbozkan.fartmap.feature.map.presentation
 
 import com.ahmetbozkan.fartmap.core.domain.fart.MapSource
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
-import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
@@ -31,7 +30,7 @@ import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
-/** The map's side of the Social tab: it remembers its camera and "View on Map" focuses a fart (STORY-01-07-07). */
+/** The map's side of the Social tab: "View on Map" focuses a fart (STORY-01-07-07). */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 class MapViewModelFocusTest {
     private val clock = object : Clock {
@@ -42,7 +41,6 @@ class MapViewModelFocusTest {
     private val target = MapCamera(lat = 41.05, lng = 29.05, zoom = MapCamera.STREET_ZOOM)
     private val repository = FakeMapFartRepository()
     private val preferences = FakePreferencesRepository()
-    private val lastCamera = LastMapCamera()
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -54,7 +52,6 @@ class MapViewModelFocusTest {
         preferences = preferences,
         analytics = AnalyticsTracker { },
         location = FakeLocationProvider(),
-        lastCamera = lastCamera,
         clock = clock,
     )
 
@@ -62,15 +59,6 @@ class MapViewModelFocusTest {
         val events = mutableListOf<MapEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.toList(events) }
         return events
-    }
-
-    @Test
-    fun cameraIdleIsRemembered() = runTest {
-        val vm = viewModel()
-
-        vm.onAction(MapAction.CameraIdle(viewport, camera))
-
-        assertEquals(camera, lastCamera.camera.value)
     }
 
     @Test

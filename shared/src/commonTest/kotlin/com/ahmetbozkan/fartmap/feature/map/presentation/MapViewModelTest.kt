@@ -7,7 +7,6 @@ import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
 import com.ahmetbozkan.fartmap.core.domain.fart.MapSource
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
 import com.ahmetbozkan.fartmap.core.domain.location.GeohashCover
-import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
@@ -85,7 +84,6 @@ class MapViewModelTest {
             preferences,
             analytics,
             FakeLocationProvider(),
-            LastMapCamera(),
             clock,
         )
 

@@ -39,6 +39,7 @@ import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
@@ -112,6 +113,7 @@ fun MapRoute(
     deleter: OwnFartDeleter = koinInject(),
     safetyViewModel: FartSafetyViewModel = koinViewModel(),
     soundPlayer: SoundPlayer = koinInject(),
+    lastCamera: LastMapCamera = koinInject(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val safety by safetyViewModel.state.collectAsStateWithLifecycle()
@@ -142,18 +144,20 @@ fun MapRoute(
     LaunchedEffect(openFartId, safety.fartId) {
         if (safety.fartId != null && safety.fartId != openFartId) safetyViewModel.onAction(FartSafetyAction.Dismiss)
     }
-    LaunchedEffect(logged) {
-        if (logged != null) {
-            viewModel.onAction(MapAction.FocusLogged(logged))
+    MapHandOffs(
+        camera = state.camera,
+        lastCamera = lastCamera,
+        logged = logged,
+        onFocusNewFart = {
+            viewModel.onAction(MapAction.FocusLogged(it))
             currentOnLoggedConsume()
-        }
-    }
-    LaunchedEffect(focus) {
-        if (focus != null) {
-            viewModel.onAction(MapAction.FocusFart(focus))
+        },
+        focus = focus,
+        onFocusFart = {
+            viewModel.onAction(MapAction.FocusFart(it))
             currentOnFocusConsume()
-        }
-    }
+        },
+    )
     MapScreen(
         state = state,
         mapHost = mapHost,
@@ -163,6 +167,27 @@ fun MapRoute(
         safety = safety,
         onSafetyAction = safetyViewModel::onAction,
     )
+}
+
+/**
+ * What the shell hands the map: a fart Log Fart just logged, a camera "View on Map" asks for (each taken once), and
+ * the map's camera, kept in [lastCamera] for the Social tab (which starts where the map was left).
+ */
+@Composable
+private fun MapHandOffs(
+    camera: MapCamera,
+    lastCamera: LastMapCamera,
+    logged: LoggedFart?,
+    onFocusNewFart: (LoggedFart) -> Unit,
+    focus: MapCamera?,
+    onFocusFart: (MapCamera) -> Unit,
+) {
+    val currentOnFocusNewFart by rememberUpdatedState(onFocusNewFart)
+    val currentOnFocusFart by rememberUpdatedState(onFocusFart)
+    // `camera` only changes on a camera idle, so this is the map's last resting place.
+    LaunchedEffect(camera) { lastCamera.update(camera) }
+    LaunchedEffect(logged) { if (logged != null) currentOnFocusNewFart(logged) }
+    LaunchedEffect(focus) { if (focus != null) currentOnFocusFart(focus) }
 }
 
 /**

@@ -3,7 +3,6 @@ package com.ahmetbozkan.fartmap.feature.map.presentation
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapSource
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
-import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
@@ -54,7 +53,6 @@ class MapViewModelLogTest {
         preferences = preferences,
         analytics = AnalyticsTracker { },
         location = FakeLocationProvider(),
-        lastCamera = LastMapCamera(),
         clock = clock,
     )
 

@@ -3,7 +3,6 @@ package com.ahmetbozkan.fartmap.feature.map.presentation
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
-import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
@@ -73,7 +72,6 @@ class MapViewModelDeleteTest {
         preferences = FakePreferencesRepository(),
         analytics = AnalyticsTracker { tracked += it },
         location = FakeLocationProvider(),
-        lastCamera = LastMapCamera(),
         clock = clock,
     )
 

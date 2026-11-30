@@ -2,7 +2,6 @@ package com.ahmetbozkan.fartmap.feature.map.presentation
 
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
-import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.LocationLookup
 import com.ahmetbozkan.fartmap.core.domain.location.LocationPermission
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
@@ -62,7 +61,6 @@ class MapViewModelLocationTest {
         preferences = FakePreferencesRepository(),
         analytics = AnalyticsTracker { tracked += it },
         location = location,
-        lastCamera = LastMapCamera(),
         clock = clock,
     )
 
