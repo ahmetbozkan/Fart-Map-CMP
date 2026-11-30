@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -39,6 +38,7 @@ import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
@@ -46,14 +46,15 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.platform.MapHost
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.StaticMapHost
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFart
+import com.ahmetbozkan.fartmap.core.presentation.fart.DeleteFartDialog
+import com.ahmetbozkan.fartmap.core.presentation.fart.FartDetailHost
+import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyAction
+import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyState
+import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
+import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.ic_add
 import com.ahmetbozkan.fartmap.resources.ic_my_location
-import com.ahmetbozkan.fartmap.resources.map_delete_body
-import com.ahmetbozkan.fartmap.resources.map_delete_confirm
-import com.ahmetbozkan.fartmap.resources.map_delete_keep
-import com.ahmetbozkan.fartmap.resources.map_delete_title
 import com.ahmetbozkan.fartmap.resources.map_empty_body
 import com.ahmetbozkan.fartmap.resources.map_empty_mine_body
 import com.ahmetbozkan.fartmap.resources.map_empty_title
@@ -91,7 +92,6 @@ import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 
 /**
  * The Map tab, the launch screen (MAP-01): the native map via [MapHost], the filter row and the data states.
@@ -208,12 +208,15 @@ fun MapScreen(
             DataCard(state = state, onRetry = { onAction(MapAction.Retry) })
         }
         state.selectedFart?.let { fart ->
-            OpenFartSheet(
+            FartDetailHost(
                 fart = fart,
-                state = state,
+                uid = state.uid,
+                nowEpochMs = state.nowEpochMs,
                 safety = safety,
-                onAction = onAction,
                 onSafetyAction = onSafetyAction,
+                onRequestDelete = { onAction(MapAction.RequestDeleteFromDetail) },
+                onDismiss = { onAction(MapAction.DetailDismissed) },
+                onPlaySound = { onAction(MapAction.PlaySoundTapped) },
             )
         }
         if (state.pendingDeleteId != null) {
@@ -223,62 +226,6 @@ fun MapScreen(
             )
         }
     }
-}
-
-/**
- * The detail sheet of the open fart, with its reactions (one ViewModel per fart, keyed by id; STORY-01-05-02) and the
- * report/block flow drawn over it while that flow belongs to this fart (STORY-01-05-03).
- */
-@Composable
-private fun OpenFartSheet(
-    fart: MapFart,
-    state: MapState,
-    safety: FartSafetyState,
-    onAction: (MapAction) -> Unit,
-    onSafetyAction: (FartSafetyAction) -> Unit,
-) {
-    val reactions: ReactionsViewModel = koinViewModel(key = fart.id) { parametersOf(fart.id) }
-    val reactionState by reactions.state.collectAsStateWithLifecycle()
-    FartDetailSheet(
-        content = fart.toDetailContent(state.uid, state.nowEpochMs),
-        onRequestDelete = { onAction(MapAction.RequestDeleteFromDetail) },
-        onDismiss = {
-            onSafetyAction(FartSafetyAction.Dismiss)
-            onAction(MapAction.DetailDismissed)
-        },
-        own = reactionState.own,
-        reactionBreakdown = fart.reactionBreakdown,
-        onReaction = { reactions.onAction(ReactionsAction.Toggle(it)) },
-        onReport = { onSafetyAction(FartSafetyAction.OpenReport(fart.id, fart.authorUid)) },
-        onBlock = { onSafetyAction(FartSafetyAction.OpenBlock(fart.id, fart.authorUid)) },
-        onPlaySound = { onAction(MapAction.PlaySoundTapped) },
-    )
-    if (safety.fartId != fart.id) return
-    when (safety.step) {
-        SafetyStep.REPORT_PICK, SafetyStep.REPORT_SENT -> ReportReasonSheet(state = safety, onAction = onSafetyAction)
-        SafetyStep.BLOCK_CONFIRM -> BlockUserDialog(onAction = onSafetyAction)
-        SafetyStep.NONE -> Unit
-    }
-}
-
-/** The own-fart delete (CREATE-09), opened from the detail sheet, behind a confirmation. */
-@Composable
-private fun DeleteFartDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.map_delete_title)) },
-        text = { Text(stringResource(Res.string.map_delete_body)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm, modifier = Modifier.heightIn(min = Spacing.minTouchTarget)) {
-                Text(stringResource(Res.string.map_delete_confirm))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Spacing.minTouchTarget)) {
-                Text(stringResource(Res.string.map_delete_keep))
-            }
-        },
-    )
 }
 
 /** "Center on me" (STORY-01-03-04): asks for location on the first tap, then centers the map. */

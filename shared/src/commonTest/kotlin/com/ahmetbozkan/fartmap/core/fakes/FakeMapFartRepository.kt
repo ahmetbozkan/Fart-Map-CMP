@@ -1,8 +1,8 @@
 package com.ahmetbozkan.fartmap.core.fakes
 
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFartRepository
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFartsUpdate
-import com.ahmetbozkan.fartmap.feature.map.domain.MapQuery
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
+import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.transformWhile

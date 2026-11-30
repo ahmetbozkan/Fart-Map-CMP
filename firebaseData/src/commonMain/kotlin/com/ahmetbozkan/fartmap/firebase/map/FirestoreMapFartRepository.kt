@@ -1,15 +1,15 @@
 package com.ahmetbozkan.fartmap.firebase.map
 
+import com.ahmetbozkan.fartmap.core.domain.fart.MapArea
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
+import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
+import com.ahmetbozkan.fartmap.core.domain.fart.MapSource
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.Logger
-import com.ahmetbozkan.fartmap.feature.map.domain.MapArea
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFart
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFartRepository
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFartsUpdate
-import com.ahmetbozkan.fartmap.feature.map.domain.MapQuery
-import com.ahmetbozkan.fartmap.feature.map.domain.MapSource
-import com.ahmetbozkan.fartmap.feature.map.domain.ReactionType
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
 import dev.gitlive.firebase.firestore.DocumentSnapshot

@@ -1,4 +1,4 @@
-package com.ahmetbozkan.fartmap.feature.map.domain
+package com.ahmetbozkan.fartmap.core.domain.fart
 
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository

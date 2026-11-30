@@ -1,5 +1,6 @@
-package com.ahmetbozkan.fartmap.feature.map.domain
+package com.ahmetbozkan.fartmap.core.domain.fart
 
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import kotlinx.coroutines.flow.Flow

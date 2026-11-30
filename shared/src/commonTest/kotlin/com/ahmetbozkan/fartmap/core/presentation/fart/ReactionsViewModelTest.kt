@@ -1,5 +1,6 @@
-package com.ahmetbozkan.fartmap.feature.map.presentation
+package com.ahmetbozkan.fartmap.core.presentation.fart
 
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakeReactionRepository
@@ -9,7 +10,6 @@ import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.LogRecord
 import com.ahmetbozkan.fartmap.core.observability.LogSink
 import com.ahmetbozkan.fartmap.core.observability.Logger
-import com.ahmetbozkan.fartmap.feature.map.domain.ReactionType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher

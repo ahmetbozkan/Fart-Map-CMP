@@ -1,5 +1,8 @@
 package com.ahmetbozkan.fartmap.feature.map.presentation
 
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
+import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
@@ -13,9 +16,6 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeSafetyRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFart
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFartsUpdate
-import com.ahmetbozkan.fartmap.feature.map.domain.ObserveVisibleMapFarts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList

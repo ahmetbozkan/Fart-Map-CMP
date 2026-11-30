@@ -1,8 +1,8 @@
 package com.ahmetbozkan.fartmap.firebase.map
 
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFart
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFartsUpdate
 import com.ahmetbozkan.fartmap.firebase.map.FirestoreMapFartRepository.Companion.merge
 import kotlin.test.Test
 import kotlin.test.assertEquals

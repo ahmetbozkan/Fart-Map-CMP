@@ -1,12 +1,12 @@
 package com.ahmetbozkan.fartmap.firebase.reaction
 
+import com.ahmetbozkan.fartmap.core.domain.reaction.ObservedReaction
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionRepository
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.write.AppWriteScope
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.Logger
-import com.ahmetbozkan.fartmap.feature.map.domain.ObservedReaction
-import com.ahmetbozkan.fartmap.feature.map.domain.ReactionRepository
-import com.ahmetbozkan.fartmap.feature.map.domain.ReactionType
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
 import dev.gitlive.firebase.firestore.BaseTimestamp

@@ -9,6 +9,7 @@ import com.ahmetbozkan.fartmap.core.data.session.DefaultSessionRepository
 import com.ahmetbozkan.fartmap.core.data.write.DefaultAppWriteScope
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
+import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
@@ -30,16 +31,15 @@ import com.ahmetbozkan.fartmap.core.platform.BundledSoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.DefaultsRemoteConfig
 import com.ahmetbozkan.fartmap.core.platform.RemoteConfig
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
+import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
+import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
+import com.ahmetbozkan.fartmap.core.presentation.fart.ReactionsViewModel
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockSheetViewModel
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthViewModel
 import com.ahmetbozkan.fartmap.feature.logfart.data.DataStoreLogDraftRepository
 import com.ahmetbozkan.fartmap.feature.logfart.domain.LogDraftRepository
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartViewModel
-import com.ahmetbozkan.fartmap.feature.map.domain.ObserveVisibleMapFarts
-import com.ahmetbozkan.fartmap.feature.map.presentation.FartSafetyViewModel
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapViewModel
-import com.ahmetbozkan.fartmap.feature.map.presentation.OwnFartDeleter
-import com.ahmetbozkan.fartmap.feature.map.presentation.ReactionsViewModel
 import com.ahmetbozkan.fartmap.feature.onboarding.presentation.AgeGateViewModel
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileViewModel
 import com.ahmetbozkan.fartmap.feature.rank.presentation.RankViewModel

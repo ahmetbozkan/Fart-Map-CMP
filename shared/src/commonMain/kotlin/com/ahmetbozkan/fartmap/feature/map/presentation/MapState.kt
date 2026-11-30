@@ -1,11 +1,11 @@
 package com.ahmetbozkan.fartmap.feature.map.presentation
 
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.observability.AppError
-import com.ahmetbozkan.fartmap.feature.map.domain.MapFart
 
 /**
  * The Map tab (MAP-01..03). [farts] are the loaded farts inside [viewport] for [filter]; [status] says whether that
