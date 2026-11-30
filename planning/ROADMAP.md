@@ -84,7 +84,10 @@
   - [x] STORY-01-07-03 (`stories/STORY-01-07-03.md`): Delete account (PRIV-03 baseline, App Store 5.1.1(v)): Settings → confirm → a callable that deletes the user's data and auth account (plus a TTL-driven second pass), back to the auth entry
   - [x] STORY-01-07-04 (`stories/STORY-01-07-04.md`): Server-kept stat counters (farts logged, reactions received, days active) in the owner-only `user_stats/{uid}` (Proposed ADR-0027) and the Rank tab (stat cards, "Leaderboards are brewing" teaser, guest link card; `RankTabScreen.md`); joins `deleteUserData`
   - [x] STORY-01-07-05 (`stories/STORY-01-07-05.md`): Profile tab: header with avatar, generated name and fart count; Edit avatar (free + owned; locked opens the unlock sheet)
-  - [ ] STORY-01-07-06: Social tab: nearby PUBLIC, non-hidden farts as cards with "View on Map" and the detail sheet (`SocialTabScreen.md`)
+  - The Social tab is split in three for size (`stories/STORY-01-07-06.md` §Decisions).
+  - [ ] STORY-01-07-06 (`stories/STORY-01-07-06.md`): Shared fart pieces in core: the map's fart read model, reactions, the detail sheet stack and the block filter move from `feature/map` to `core` (no behavior change); `Geohash.cellAndNeighbours`; `LastMapCamera` (the map reports its camera for the Social tab)
+  - [ ] STORY-01-07-07: Social tab list: nearby PUBLIC, non-hidden farts (the geohash-5 cell of the map's last camera and its neighbours) as cards, newest first; loading / empty (Log CTA) / error / offline; pull to refresh (`SocialTabScreen.md`)
+  - [ ] STORY-01-07-08: Social card actions: card tap opens the detail sheet over the list (reactions, report/block, own delete, sound), "View on Map" recenters the Map tab, `marker_opened` with source `social_tab`; the EPIC-01-07 manual test plan
 - **EPIC-01-08:** Reaction push notification and deep link; permission prompt after the first successful log (ADR-0023).
 - **EPIC-01-09:** Backend rules, functions, emulator tests and CI deploy (cross-cutting; grows with each epic).
 - **EPIC-01-10:** Growth kernel (ADR-0023): share card rendering on both platforms, App Links / Universal Links on an owned domain, web landing page, Play Install Referrer, official landmark markers (admin script), aggregated regional counts.
