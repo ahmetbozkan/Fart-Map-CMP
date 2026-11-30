@@ -1,16 +1,22 @@
 #!/usr/bin/env bash
 # Runs stories unattended in headless Claude Code sessions until one needs the owner.
 # Usage: scripts/autopilot.sh [options]
+# Each story runs as three fresh sessions with a model per phase (skills autopilot-plan / -build / -ship):
+#   plan  on --plan-model (default claude-opus-5-5, effort high): picks, authors and plans the story, and
+#         chooses the build model (Executor: opus | sonnet | haiku);
+#   build on that executor (effort medium, Opus advisor unless the executor is Opus): implements, opens the PR;
+#   ship  on --ship-model (default claude-sonnet-5-5, effort medium, Opus advisor): reviews, CI, merge.
 #   --max N             stop after N merged stories (default 5)
-#   --max-turns N       turn cap per session (default 400)
-#   --model ID          model for the agent sessions (default claude-sonnet-5-5; e.g. claude-opus-5-5 for a hard
-#                       story). Pinned so your interactive /model choice never changes the autopilot.
-#   --advisor ID        stronger model the agent consults at hard decisions (default claude-opus-5-5); "off"
-#                       disables it. It must rank at or above --model, or Claude Code runs without it.
+#   --max-turns N       turn cap for every phase (defaults: plan 120, build 300, ship 200)
+#   --model ID          force one model for every phase (overrides the plan's choice)
+#   --plan-model ID     model for the plan phase (default claude-opus-5-5)
+#   --ship-model ID     model for the ship phase (default claude-sonnet-5-5)
+#   --advisor ID        stronger model consulted at hard moments in build/ship (default claude-opus-5-5); "off"
+#                       disables it. It must rank at or above the session's model, or Claude Code runs without it.
 #   --cross-epics       let the agent open the next epic (default: stop at each epic boundary)
 #   --hold-sensitive    don't merge PRs touching rules, functions, entitlements or location; escalate instead
 #   --story ID          start with this story instead of "next"
-#   --fresh             ignore a saved interrupted session and start a new one
+#   --fresh             forget a saved interrupted session and phase; the plan phase re-reads the state from git
 #   --no-wait           exit instead of waiting on a usage limit or for your answer on a needs-owner issue
 #   --max-wait-hours N  longest wait for a limit reset or your answer (default 8)
 # Interrupted runs (usage limit, Ctrl+C, crash, PC restart) resume the same Claude session on the next start.
@@ -19,12 +25,15 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-max=5; max_turns=400; flags=""; story="next"; fresh=0; wait=1; max_wait_hours=8; model="claude-sonnet-5-5"; advisor="claude-opus-5-5"
+max=5; max_turns=""; flags=""; story="next"; fresh=0; wait=1; max_wait_hours=8; advisor="claude-opus-5-5"
+force_model=""; plan_model="claude-opus-5-5"; ship_model="claude-sonnet-5-5"
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --max) max="$2"; shift 2 ;;
     --max-turns) max_turns="$2"; shift 2 ;;
-    --model) model="$2"; shift 2 ;;
+    --model) force_model="$2"; shift 2 ;;
+    --plan-model) plan_model="$2"; shift 2 ;;
+    --ship-model) ship_model="$2"; shift 2 ;;
     --advisor) advisor="$2"; shift 2 ;;
     --cross-epics) flags="$flags --cross-epics"; shift ;;
     --hold-sensitive) flags="$flags --hold-sensitive"; shift ;;
@@ -32,7 +41,7 @@ while [[ $# -gt 0 ]]; do
     --fresh) fresh=1; shift ;;
     --no-wait) wait=0; shift ;;
     --max-wait-hours) max_wait_hours="$2"; shift 2 ;;
-    -h|--help) sed -n '2,18p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,24p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -45,6 +54,7 @@ command -v gh >/dev/null || { [[ -x "/c/Program Files/GitHub CLI/gh.exe" ]] && e
 dir=".autopilot"
 status_file="$dir/status.json"     # written by the agent as its last step
 session_file="$dir/session.json"   # written by the viewer at session start; removed once a session finishes
+phase_file="$dir/phase.json"       # which phase runs next for which item; written by this script
 result_file="$dir/last-result.json"
 live_log="$dir/live.log"
 mkdir -p "$dir/logs"
@@ -115,7 +125,19 @@ if [[ -n "$(git status --porcelain)" ]]; then
   fi
   log "uncommitted changes on $branch: treating them as the interrupted story's work and resuming."
 fi
-[[ $fresh -eq 1 ]] && rm -f "$session_file"
+[[ $fresh -eq 1 ]] && rm -f "$session_file" "$phase_file"
+
+executor_model() { # executor_model <opus|sonnet|haiku> -> model id (unknown values fall back to Sonnet)
+  case "$1" in
+    opus) echo "claude-opus-5-5" ;;
+    haiku) echo "claude-haiku-5-5" ;;
+    *) echo "claude-sonnet-5-5" ;;
+  esac
+}
+
+set_phase() { # set_phase <phase> <item> <branch> <executor> <pr>
+  node -e 'const [f,phase,item,branch,executor,pr]=process.argv.slice(1); require("fs").writeFileSync(f, JSON.stringify({phase,item,branch,executor,pr}, null, 2));'     "$phase_file" "$1" "$2" "$3" "$4" "$5"
+}
 
 trap 'echo; log "stopped by you. The session is saved; run the script again to resume where it stopped."; exit 130' INT
 
@@ -125,21 +147,34 @@ while [[ $merged -lt $max ]]; do
   rm -f "$status_file" "$result_file"
   stamp="$(date +%Y%m%d-%H%M%S)"
   raw="$dir/logs/run-$stamp.jsonl"
+  # Which phase runs now: the plan phase unless an earlier session handed off a build or ship.
+  phase="$(json "$phase_file" phase)"; [[ -n "$phase" ]] || phase="plan"
+  item="$(json "$phase_file" item)"; item_branch="$(json "$phase_file" branch)"
+  executor="$(json "$phase_file" executor)"; item_pr="$(json "$phase_file" pr)"
+  case "$phase" in
+    build) phase_cmd="/autopilot-build $item $item_branch"; model="$(executor_model "$executor")"; effort="medium"; turns_cap=300 ;;
+    ship)  phase_cmd="/autopilot-ship $item $item_branch $item_pr$flags"; model="$ship_model"; effort="medium"; turns_cap=200 ;;
+    *)     phase="plan"; phase_cmd="/autopilot-plan $story$flags"; model="$plan_model"; effort="high"; turns_cap=120 ;;
+  esac
+  [[ -n "$force_model" ]] && model="$force_model"
+  [[ -n "$max_turns" ]] && turns_cap="$max_turns"
+
   sid="$(json "$session_file" id)"
   if [[ -n "$sid" ]]; then
     mode="resume"
-    prompt="You were interrupted in the middle of an /autopilot-story run (args: next$flags): a usage limit, a crash or the owner stopped the process. Continue from where you stopped. First re-check git status, the current branch, open PRs and the story's Tasks and Evidence, because work may have been committed after your last message. Then finish the remaining steps of the skill and write .autopilot/status.json at the end."
+    prompt="You were interrupted in the middle of the $phase phase ($phase_cmd): a usage limit, a crash or the owner stopped the process. Continue from where you stopped. First re-check git status, the current branch, open PRs and the story's Tasks and Evidence, because work may have been committed after your last message. Then finish the remaining steps of this phase and write .autopilot/status.json at the end."
     resume_args=(--resume "$sid")
-    log "session $i: resuming interrupted session $sid"
+    log "session $i ($phase): resuming interrupted session $sid"
   else
     mode="new"
-    prompt="/autopilot-story $story$flags"
+    prompt="$phase_cmd"
     resume_args=()
-    log "session $i: $prompt"
+    log "session $i ($phase): $prompt"
   fi
+  # The advisor helps a cheaper model; an Opus session gets no Opus advisor.
   advisor_args=()
-  [[ "$advisor" != "off" ]] && advisor_args=(--advisor "$advisor")
-  log "model: $model   advisor: $advisor   live log: $live_log   raw: $raw"
+  [[ "$advisor" != "off" && "$phase" != "plan" && "$model" != *opus* ]] && advisor_args=(--advisor "$advisor")
+  log "phase: $phase   model: $model   effort: $effort   advisor: ${advisor_args[1]:-none}   max turns: $turns_cap   raw: $raw"
 
   # Git Bash (MSYS) rewrites any argument starting with "/" when it starts a native Windows .exe, so
   # "/autopilot-story ..." would reach claude.exe as "C:/Program Files/Git/autopilot-story ..." and the skill
@@ -149,13 +184,13 @@ while [[ $merged -lt $max ]]; do
   # project/local settings only (no user-level plugins and their skills), no MCP servers, and only the
   # built-in tools the skill uses. Project hooks (guard, merge check), skills and agents still load.
   MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' claude -p "$prompt" "${resume_args[@]}" \
-    --model "$model" "${advisor_args[@]}" \
+    --model "$model" "${advisor_args[@]}" --effort "$effort" \
     --setting-sources project,local \
     --strict-mcp-config \
     --tools "Task,Bash,Read,Edit,Write,Glob,Grep,Skill" \
     --permission-mode acceptEdits \
     --settings .claude/autopilot.settings.json \
-    --max-turns "$max_turns" \
+    --max-turns "$turns_cap" \
     --output-format stream-json --verbose 2> "$dir/logs/run-$stamp.err" \
     | node scripts/autopilot-view.mjs --raw "$raw" --live "$live_log" --session "$session_file" --result "$result_file"
   exit_code=${PIPESTATUS[0]}
@@ -172,17 +207,30 @@ while [[ $merged -lt $max ]]; do
   [[ -n "$summary" ]] && log "  $summary"
 
   case "$result" in
+    planned)   # plan → build, on the model the plan chose
+      st_branch="$(json "$status_file" branch)"; st_exec="$(json "$status_file" executor)"; st_risk="$(json "$status_file" risk)"
+      set_phase build "$sid_story" "$st_branch" "${st_exec:-sonnet}" ""
+      crashes=0
+      log "  planned ${sid_story} on $st_branch: build on ${st_exec:-sonnet} (risk ${st_risk:-normal})" ;;
+    pr-open)   # build → ship
+      set_phase ship "$sid_story" "$(json "$status_file" branch)" "$executor" "$pr"
+      crashes=0
+      notify "PR #$pr opened for ${sid_story}; reviewing and merging next. $summary" ;;
     merged)
+      rm -f "$phase_file"
       merged=$((merged + 1)); crashes=0
       notify "Merged ${sid_story:-a story}${pr:+ (PR #$pr)}. $summary" ;;
     escalated)
+      rm -f "$phase_file"   # after your answer, the plan phase re-reads the state and routes the work again
       notify "Needs you: ${sid_story:-a story} is blocked${issue:+, issue #$issue}. $summary"
       if [[ $wait -eq 1 && -n "$issue" ]] && wait_for_owner "$issue"; then crashes=0; continue; fi
       exit 0 ;;
     epic-boundary)
+      rm -f "$phase_file"
       notify "Epic finished after ${sid_story:-the last story}. Test it with its plan in planning/testing/, file failures as 'bug' issues, then re-run (add --cross-epics to keep going). $summary"
       exit 0 ;;
     roadmap-done)
+      rm -f "$phase_file"
       notify "No stories left in the roadmap phase. $summary"
       exit 0 ;;
     crashed)

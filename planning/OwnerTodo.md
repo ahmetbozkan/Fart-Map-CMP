@@ -1,6 +1,6 @@
 # Owner to-do
 
-> The owner's checklist of work only a human can do: console setup, accounts, keys, devices. Each item says why it exists, what it blocks and how to do it. This file is the single list; `STATE.md` points here and keeps only owner *decisions*. Agents add new items here (autopilot-story §1) and never tick them; the owner ticks them, or tells an agent to.
+> The owner's checklist of work only a human can do: console setup, accounts, keys, devices. Each item says why it exists, what it blocks and how to do it. This file is the single list; `STATE.md` points here and keeps only owner *decisions*. Agents add new items here (autopilot-plan §1) and never tick them; the owner ticks them, or tells an agent to.
 >
 > Ids: `dev` = Firebase project `fart-map-dev`, `prod` = `fart-map-1a558`. Android ids: `com.ahmetbozkan.fartmap.dev` (dev flavor) and `com.ahmetbozkan.fartmap` (prod). iOS bundle ids: the same two.
 
