@@ -53,6 +53,7 @@ class SocialViewModel(
 
     private val request = MutableStateFlow<Request?>(null)
     private var center: MapCamera? = null
+    private var awaitingServer = false
     private val uid: Flow<String?> = sessions.session.map { (it as? SessionState.Active)?.uid }.distinctUntilChanged()
 
     init {
@@ -149,6 +150,7 @@ class SocialViewModel(
     private suspend fun resolveAndRequest(attempt: Int) {
         val camera = resolveCenter()
         center = camera
+        awaitingServer = false
         val cells = Geohash.neighbourhood(Geohash.encode(camera.lat, camera.lng))
         request.value = Request(cells, SocialState.PAGE_SIZE, attempt)
     }
@@ -166,7 +168,10 @@ class SocialViewModel(
     }
 
     private fun subscribe(uid: String?, request: Request?): Flow<MapFartsUpdate> {
-        if (uid != state.value.uid) setState { SocialState(uid = uid) }
+        if (uid != state.value.uid) {
+            awaitingServer = false
+            setState { SocialState(uid = uid) }
+        }
         if (uid == null || request == null) return emptyFlow()
         return visibleFarts.nearby(NearbyQuery(request.cells, request.limit), uid)
     }
@@ -175,11 +180,7 @@ class SocialViewModel(
         when (update) {
             is MapFartsUpdate.Loaded -> {
                 val limit = request.value?.limit ?: SocialState.PAGE_SIZE
-                // Blocked authors are filtered after the limit: a full page of them must not read as "nobody nearby".
-                if (update.farts.isEmpty() && update.isTruncated && limit < SocialState.MAX_LIMIT) {
-                    growLimit()
-                    return
-                }
+                if (isNotYetAVerdict(update, limit)) return
                 val now = clock.now().toEpochMilliseconds()
                 setState {
                     copy(
@@ -211,6 +212,21 @@ class SocialViewModel(
                 )
             }
         }
+    }
+
+    /**
+     * Blocked authors are filtered after the limit, so a full page of them must not read as "nobody nearby": the limit
+     * grows instead. Online, the grown listener may answer from cache first; that empty answer is skipped too.
+     */
+    private fun isNotYetAVerdict(update: MapFartsUpdate.Loaded, limit: Int): Boolean {
+        if (update.farts.isEmpty() && update.isTruncated && limit < SocialState.MAX_LIMIT) {
+            awaitingServer = !update.isFromCache
+            growLimit()
+            return true
+        }
+        val skip = awaitingServer && update.isFromCache && update.farts.isEmpty()
+        if (!skip) awaitingServer = false
+        return skip
     }
 
     private companion object {

@@ -238,6 +238,9 @@ class SocialViewModelTest {
         assertEquals(40, repository.nearbyQueries.last().limit)
         assertEquals(SocialPhase.LOADING, vm.state.value.phase)
 
+        loaded(cache = true)
+        assertEquals(SocialPhase.LOADING, vm.state.value.phase)
+
         loaded(fart("a"))
         assertEquals(SocialPhase.CONTENT, vm.state.value.phase)
     }
