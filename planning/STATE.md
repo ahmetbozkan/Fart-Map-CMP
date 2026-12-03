@@ -1,7 +1,7 @@
 # STATE
 
 > Live operating state. Keep it under about 40 lines; history belongs in git and PRs, decisions in `planning/decisions/`. "Now" holds at most 5 items (per-story history is in ROADMAP, stories and git). The SessionStart hook prints "Next". Update it with every story status change.
-> Last updated: 2026-11-30.
+> Last updated: 2026-12-04.
 
 ## Now
 - Phase 1. Done: EPIC-01-01 to -05 (`ROADMAP.md`; owner test plans in `planning/testing/`). EPIC-01-06 shipped except -03 to -05, deferred until `OwnerTodo.md` F (issue #45 "B"); STORY-01-02-05 (App Check) deferred until `OwnerTodo.md` E.
@@ -11,7 +11,7 @@
 
 ## Next
 1. Owner: run the EPIC-01-07 test plan (`planning/testing/EPIC-01-07.md`; backfill the dev stats and seed the dev catalog first, `OwnerTodo.md` A) and file failures as `bug` issues.
-2. Owner: run the EPIC-01-06 test plan (`planning/testing/EPIC-01-06.md`; re-seed the dev catalog first, `OwnerTodo.md` A) and file failures as `bug` issues.
+2. Owner: run the EPIC-01-06 test plan (`planning/testing/EPIC-01-06.md`; re-seed the dev catalog first, `OwnerTodo.md` A) and file failures as `bug` issues. The consent switch it expects on Profile now lives in Settings.
 3. Owner: run the EPIC-01-05, -04, -03 and -02 test plans (`planning/testing/`) if not done yet; seed the dev catalog and dev test farts first (`OwnerTodo.md` A, D).
 4. EPIC-01-06 -03/-04/-05 are deferred until the `OwnerTodo.md` F account work (owner, issue #45 "B"); account and console work never stops the autopilot (`autopilot-plan` §1). Owner: review `launch-catalog.json` ids before creating store products; decide launch prices and ADR-0026 (location precision); the `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence.
 5. On the Mac: commit the `Package.resolved` Xcode updates (GoogleSignIn + FirebaseFunctions pins).
