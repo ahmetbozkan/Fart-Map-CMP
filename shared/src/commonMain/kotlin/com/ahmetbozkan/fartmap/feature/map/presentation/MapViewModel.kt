@@ -120,6 +120,7 @@ class MapViewModel(
             }
             MapAction.LogFartTapped -> sendEvent(MapEvent.OpenLogFart(state.value.camera))
             is MapAction.FocusLogged -> onFocusLogged(action.logged)
+            is MapAction.FocusFart -> onFocusFart(action.camera)
             is MapAction.SheetAction -> onSheetAction(action)
         }
     }
@@ -185,6 +186,19 @@ class MapViewModel(
             restoredFilter.value = MapFilter.MINE
         }
         sendEvent(MapEvent.MoveCamera(MapCamera(logged.publicLat, logged.publicLng, MapState.CENTER_ZOOM)))
+    }
+
+    /**
+     * "View on Map" from the Social tab: centers on the fart. Social lists PUBLIC farts only, and Everyone is the one
+     * filter that shows all of them, so Mine/Followers switch to it for this session without saving.
+     */
+    private fun onFocusFart(camera: MapCamera) {
+        userMovedCamera = true
+        if ((restoredFilter.value ?: state.value.filter) != MapFilter.EVERYONE) {
+            setState { copy(filter = MapFilter.EVERYONE) }
+            restoredFilter.value = MapFilter.EVERYONE
+        }
+        sendEvent(MapEvent.MoveCamera(camera))
     }
 
     private suspend fun moveToStartLocation() {

@@ -39,6 +39,7 @@ import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
@@ -96,7 +97,8 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * The Map tab, the launch screen (MAP-01): the native map via [MapHost], the filter row and the data states.
  * [onOpenLogFart] navigates to Log Fart; [logged] is a fart Log Fart just handed off (the shell passes it back once),
- * and [onLoggedConsume] tells the shell it was taken.
+ * and [onLoggedConsume] tells the shell it was taken. [focus] is a camera "View on Map" handed over from the Social tab
+ * (same hand-off, [onFocusConsume]).
  */
 @Composable
 fun MapRoute(
@@ -104,11 +106,14 @@ fun MapRoute(
     modifier: Modifier = Modifier,
     logged: LoggedFart? = null,
     onLoggedConsume: () -> Unit = {},
+    focus: MapCamera? = null,
+    onFocusConsume: () -> Unit = {},
     viewModel: MapViewModel = koinViewModel(),
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
     safetyViewModel: FartSafetyViewModel = koinViewModel(),
     soundPlayer: SoundPlayer = koinInject(),
+    lastCamera: LastMapCamera = koinInject(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val safety by safetyViewModel.state.collectAsStateWithLifecycle()
@@ -116,6 +121,7 @@ fun MapRoute(
     val currentSoundPlayer by rememberUpdatedState(soundPlayer)
     val currentOnOpenLogFart by rememberUpdatedState(onOpenLogFart)
     val currentOnLoggedConsume by rememberUpdatedState(onLoggedConsume)
+    val currentOnFocusConsume by rememberUpdatedState(onFocusConsume)
     // NavHost composes only the current tab, so this runs each time the Map tab is shown (map_viewed).
     LaunchedEffect(Unit) { viewModel.onAction(MapAction.Shown) }
     // Buffered: a move that arrives before the host collects (the map has no size yet) is applied when it does.
@@ -138,12 +144,20 @@ fun MapRoute(
     LaunchedEffect(openFartId, safety.fartId) {
         if (safety.fartId != null && safety.fartId != openFartId) safetyViewModel.onAction(FartSafetyAction.Dismiss)
     }
-    LaunchedEffect(logged) {
-        if (logged != null) {
-            viewModel.onAction(MapAction.FocusLogged(logged))
+    MapHandOffs(
+        camera = state.camera,
+        lastCamera = lastCamera,
+        logged = logged,
+        onFocusNewFart = {
+            viewModel.onAction(MapAction.FocusLogged(it))
             currentOnLoggedConsume()
-        }
-    }
+        },
+        focus = focus,
+        onFocusFart = {
+            viewModel.onAction(MapAction.FocusFart(it))
+            currentOnFocusConsume()
+        },
+    )
     MapScreen(
         state = state,
         mapHost = mapHost,
@@ -153,6 +167,27 @@ fun MapRoute(
         safety = safety,
         onSafetyAction = safetyViewModel::onAction,
     )
+}
+
+/**
+ * What the shell hands the map: a fart Log Fart just logged, a camera "View on Map" asks for (each taken once), and
+ * the map's camera, kept in [lastCamera] for the Social tab (which starts where the map was left).
+ */
+@Composable
+private fun MapHandOffs(
+    camera: MapCamera,
+    lastCamera: LastMapCamera,
+    logged: LoggedFart?,
+    onFocusNewFart: (LoggedFart) -> Unit,
+    focus: MapCamera?,
+    onFocusFart: (MapCamera) -> Unit,
+) {
+    val currentOnFocusNewFart by rememberUpdatedState(onFocusNewFart)
+    val currentOnFocusFart by rememberUpdatedState(onFocusFart)
+    // `camera` only changes on a camera idle, so this is the map's last resting place.
+    LaunchedEffect(camera) { lastCamera.update(camera) }
+    LaunchedEffect(logged) { if (logged != null) currentOnFocusNewFart(logged) }
+    LaunchedEffect(focus) { if (focus != null) currentOnFocusFart(focus) }
 }
 
 /**

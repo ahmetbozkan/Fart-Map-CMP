@@ -29,7 +29,7 @@ data class MapFart(
     val reactionBreakdown: Map<ReactionType, Int> = emptyMap(),
     /** The chosen sound's cosmetic id (`sound_id`), null when none; played on marker tap (STORY-01-05-04). */
     val soundId: String? = null,
-    /** The fart's avatar cosmetic id (`avatar_id`), null when none; the Social cards show it. */
+    /** The fart's avatar cosmetic id (`avatar_id`), null when none; not drawn yet. */
     val avatarId: String? = null,
 )
 

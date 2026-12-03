@@ -1,5 +1,7 @@
 package com.ahmetbozkan.fartmap.core.navigation
 
+import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
+import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -17,6 +19,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RootViewModelTest {
@@ -28,7 +31,20 @@ class RootViewModelTest {
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = RootViewModel(sessions, AnalyticsTracker { tracked += it }, prefs)
+    private val lastCamera = LastMapCamera()
+
+    private fun viewModel() = RootViewModel(sessions, AnalyticsTracker { tracked += it }, prefs, lastCamera)
+
+    @Test
+    fun signOutForgetsWhereTheMapLooked() = runTest {
+        viewModel()
+        sessions.continueAnonymously()
+        lastCamera.update(MapCamera(40.0, 30.0, 12f))
+
+        sessions.signOut()
+
+        assertNull(lastCamera.camera.value)
+    }
 
     @Test
     fun exposesSessionAndLogsAppOpenOnce() = runTest {

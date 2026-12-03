@@ -34,14 +34,11 @@ data class MapState(
     val pendingDeleteId: String? = null,
 ) {
     companion object {
-        /**
-         * Istanbul at city zoom, the dev fart seed's center: the camera until the user taps "center on me", or the
-         * start camera when location was never granted (no prompt at launch, owner, issue #25).
-         */
-        val DEFAULT_CAMERA = MapCamera(lat = 41.0082, lng = 28.9784, zoom = 12f)
+        /** The start camera until the user taps "center on me" (no prompt at launch, owner, issue #25). */
+        val DEFAULT_CAMERA = MapCamera.DEFAULT
 
         /** Street level, for "center on me". */
-        const val CENTER_ZOOM = 15f
+        const val CENTER_ZOOM = MapCamera.STREET_ZOOM
     }
 }
 
@@ -114,6 +111,9 @@ sealed interface MapAction {
 
     /** Log Fart just handed [logged] off: show where its marker lands (STORY-01-04-02). */
     data class FocusLogged(val logged: LoggedFart) : MapAction
+
+    /** "View on Map" from the Social tab, handed through the shell: center on [camera] (STORY-01-07-07). */
+    data class FocusFart(val camera: MapCamera) : MapAction
 }
 
 /** One-time effects. `MapRoute` is the events' only consumer and maps them exhaustively. */

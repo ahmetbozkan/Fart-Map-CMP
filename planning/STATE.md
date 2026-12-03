@@ -5,14 +5,14 @@
 
 ## Now
 - Phase 1. Done: EPIC-01-01 to -05 (`ROADMAP.md`; owner test plans in `planning/testing/`). EPIC-01-06 shipped except -03 to -05, deferred until `OwnerTodo.md` F (issue #45 "B"); STORY-01-02-05 (App Check) deferred until `OwnerTodo.md` E.
-- EPIC-01-07 (Settings, Social, Rank, Profile): -01 to -06 Done (PRs #48–#52, and -06 fart detail into core + nearby query); -07 (Social tab) is the last story.
+- EPIC-01-07 (Settings, Social, Rank, Profile): all seven stories Done (-07 Social tab last); the epic's test plan is a follow-up docs item.
 - Backend deploys to `fart-map-dev` from CI on every merge to `main`; prod waits behind the `prod` environment approval. The repository is public, so CI minutes are free.
 - Autopilot: hook-checked squash merge, Sonnet sessions with an Opus advisor, account and console work deferred instead of stopping (`.claude/README.md` "Autopilot").
 
 ## Next
 1. Owner: run the EPIC-01-06 test plan (`planning/testing/EPIC-01-06.md`; re-seed the dev catalog first, `OwnerTodo.md` A) and file failures as `bug` issues.
 2. Owner: run the EPIC-01-05, -04, -03 and -02 test plans (`planning/testing/`) if not done yet; seed the dev catalog and dev test farts first (`OwnerTodo.md` A, D).
-3. EPIC-01-07 continues with -07 (Social tab), its last story. Owner: backfill the dev stats once (`OwnerTodo.md` A). EPIC-01-06 -03/-04/-05 are deferred until the `OwnerTodo.md` F account work (owner, issue #45 "B"); account and console work never stops the autopilot (`autopilot-plan` §1). Owner: re-seed the dev catalog (`OwnerTodo.md` A); review `launch-catalog.json` ids before creating store products; decide launch prices and ADR-0026 (location precision); the `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence.
+3. EPIC-01-07 is built; next is its test plan (a docs item, not written yet) and the epic tick. Owner: backfill the dev stats once (`OwnerTodo.md` A). EPIC-01-06 -03/-04/-05 are deferred until the `OwnerTodo.md` F account work (owner, issue #45 "B"); account and console work never stops the autopilot (`autopilot-plan` §1). Owner: re-seed the dev catalog (`OwnerTodo.md` A); review `launch-catalog.json` ids before creating store products; decide launch prices and ADR-0026 (location precision); the `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence.
 4. On the Mac: commit the `Package.resolved` Xcode updates (GoogleSignIn + FirebaseFunctions pins).
 
 ## Pending owner decisions
@@ -25,7 +25,7 @@
 - Open items in `planning/product/Scope.md` §7a marked "Phase 1 launch": push preferences, sensitive zones.
 - Auto-hide abuse: three cheap anonymous accounts can hide any fart until App Check (STORY-01-02-05) lands. Keep 3 distinct reporters (ADR-0015), or weight reports (e.g. linked accounts only)?
 - Account deletion, decided by the agent in STORY-01-07-03 (owner may reverse): no re-authentication before deleting, and hidden/reported farts are hard-deleted with the account (the reports others filed stay).
-- Fart detail sheet shows no author name or avatar yet (needs the public profile read; STORY-01-05-01 Decisions). Owner to confirm it can wait for a later story.
+- The Social cards and the fart detail sheet show no author name or avatar yet (needs the public profile read; STORY-01-05-01 and STORY-01-07-07 Decisions). Owner to confirm it can wait for a later story.
 
 ## Owner actions (external consoles)
 The full checklist, with instructions, is `planning/OwnerTodo.md`: A now (CI minutes, dev catalog seed), B the Mac/iOS manual check, C prod parity, D the Maps key, E the paid Apple account (Apple sign-in, App Check), F monetization and launch consoles.

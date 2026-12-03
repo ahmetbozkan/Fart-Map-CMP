@@ -10,6 +10,7 @@ import com.ahmetbozkan.fartmap.core.data.write.DefaultAppWriteScope
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
+import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
@@ -46,6 +47,7 @@ import com.ahmetbozkan.fartmap.feature.rank.presentation.RankViewModel
 import com.ahmetbozkan.fartmap.feature.settings.domain.ObserveBlockedPeople
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleViewModel
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsViewModel
+import com.ahmetbozkan.fartmap.feature.social.presentation.SocialViewModel
 import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,6 +83,7 @@ private fun coreModule(environment: AppEnvironment) = module {
     } bind LogSink::class
     single { Logger(sinks = getAll<LogSink>()) }
     single<RemoteConfig> { DefaultsRemoteConfig() }
+    single { LastMapCamera() }
     // Main scope: the native clip player and the clip cache are touched on the main thread only.
     single<SoundPlayer> {
         BundledSoundPlayer(clips = get(), scope = CoroutineScope(SupervisorJob() + Dispatchers.Main), logger = get())
@@ -142,6 +145,7 @@ private val featureModule = module {
     // A fresh use case per map ViewModel: it remembers the last block list across the map's re-subscriptions.
     factory { ObserveVisibleMapFarts(get(), get()) }
     viewModel { MapViewModel(get(), get(), get(), get(), get(), clock = Clock.System) }
+    viewModel { SocialViewModel(get(), get(), get(), get(), get(), clock = Clock.System) }
     viewModelOf(::FartSafetyViewModel)
     factory { OwnFartDeleter(get(), get(), get(), get()) }
     viewModel { (fartId: String) -> ReactionsViewModel(fartId, get(), get(), get()) }
