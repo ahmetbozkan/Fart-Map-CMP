@@ -70,6 +70,10 @@
     <string name="link_nudge_body">Your first fart is on the map. Link Google and it survives a lost or new phone.</string>
     <string name="link_nudge_confirm">Link Google</string>
     <string name="link_nudge_dismiss">Not now</string>
+    <string name="notification_prompt_title">Want to know when someone reacts?</string>
+    <string name="notification_prompt_body">We'll give you a nudge when someone reacts to your fart. That's it, no spam.</string>
+    <string name="notification_prompt_confirm">Ping me</string>
+    <string name="notification_prompt_dismiss">Not now</string>
     <string name="consent_title">Help us fix the stink?</string>
     <string name="consent_body">Share crash reports and usage stats so we can find what breaks. Never your location or your name. Change it anytime in Settings.</string>
     <string name="consent_accept">Sure, share</string>

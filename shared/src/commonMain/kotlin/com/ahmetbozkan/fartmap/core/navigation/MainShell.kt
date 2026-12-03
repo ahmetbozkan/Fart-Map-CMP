@@ -62,6 +62,10 @@ import com.ahmetbozkan.fartmap.resources.link_nudge_title
 import com.ahmetbozkan.fartmap.resources.log_offline
 import com.ahmetbozkan.fartmap.resources.log_rejected
 import com.ahmetbozkan.fartmap.resources.log_success
+import com.ahmetbozkan.fartmap.resources.notification_prompt_body
+import com.ahmetbozkan.fartmap.resources.notification_prompt_confirm
+import com.ahmetbozkan.fartmap.resources.notification_prompt_dismiss
+import com.ahmetbozkan.fartmap.resources.notification_prompt_title
 import com.ahmetbozkan.fartmap.resources.tab_map
 import com.ahmetbozkan.fartmap.resources.tab_profile
 import com.ahmetbozkan.fartmap.resources.tab_rank
@@ -195,7 +199,7 @@ private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
     composable<BlockedPeopleRoute> { BlockedPeopleHost(onClose = { navController.popBackStack() }) }
 }
 
-/** The consent dialog, else the link-nudge dialog, and the snackbars for shell events. */
+/** The consent dialog, else the link nudge, else the notification soft-ask; and the snackbars for shell events. */
 @Composable
 private fun ShellEffects(
     state: MainShellState,
@@ -213,6 +217,11 @@ private fun ShellEffects(
             linking = state.linkNudge == LinkNudge.LINKING,
             onAccept = { onAction(MainShellAction.AcceptLinkNudge) },
             onDismiss = { onAction(MainShellAction.DismissLinkNudge) },
+        )
+    } else if (state.showNotificationPrompt) {
+        NotificationPromptDialog(
+            onAccept = { onAction(MainShellAction.AcceptNotificationPrompt) },
+            onDismiss = { onAction(MainShellAction.DismissNotificationPrompt) },
         )
     }
     LaunchedEffect(events) {
@@ -279,6 +288,32 @@ private fun LinkNudgeDialogPreview() = FartMapTheme { LinkNudgeDialog(linking = 
 @Composable
 private fun LinkNudgeDialogLinkingPreview() =
     FartMapTheme(darkTheme = true) { LinkNudgeDialog(linking = true, onAccept = {}, onDismiss = {}) }
+
+/** The soft-ask before the OS notification prompt (ADR-0023). "Not now" and dismiss leave the OS prompt unused. */
+@Composable
+private fun NotificationPromptDialog(onAccept: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.notification_prompt_title)) },
+        text = { Text(stringResource(Res.string.notification_prompt_body)) },
+        confirmButton = {
+            TextButton(onClick = onAccept) { Text(stringResource(Res.string.notification_prompt_confirm)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.notification_prompt_dismiss)) }
+        },
+    )
+}
+
+@Preview
+@Composable
+private fun NotificationPromptDialogPreview() =
+    FartMapTheme { NotificationPromptDialog(onAccept = {}, onDismiss = {}) }
+
+@Preview
+@Composable
+private fun NotificationPromptDialogDarkPreview() =
+    FartMapTheme(darkTheme = true) { NotificationPromptDialog(onAccept = {}, onDismiss = {}) }
 
 @Composable
 private fun TabBar(destination: NavDestination?, navController: NavHostController) {

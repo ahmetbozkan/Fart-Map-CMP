@@ -150,6 +150,9 @@ class DataStorePreferencesRepository(
         /** The unconfirmed-wipe mark, read and written by `DataStoreLocalResetMarker` (STORY-01-07-01). */
         internal val LOCAL_RESET_PENDING = booleanPreferencesKey("local_reset_pending")
 
+        /** Spent by `DataStoreNotificationPromptMarker`; device-scoped, as the OS permission belongs to the install. */
+        internal val NOTIFICATION_PERMISSION_PROMPTED = booleanPreferencesKey("notification_permission_prompted")
+
         // User-scoped: wiped on sign-out. Every new user key must be added to USER_SCOPED_KEYS.
         private val LAST_VISIBILITY_MODE = stringPreferencesKey("last_visibility_mode")
 

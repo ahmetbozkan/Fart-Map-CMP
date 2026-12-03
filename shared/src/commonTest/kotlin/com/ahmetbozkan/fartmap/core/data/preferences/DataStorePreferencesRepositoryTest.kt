@@ -53,6 +53,24 @@ class DataStorePreferencesRepositoryTest {
     }
 
     @Test
+    fun notificationPromptIsTrueExactlyOnce() = runTest {
+        val marker = DataStoreNotificationPromptMarker(newStore(), logger)
+        assertTrue(marker.consume())
+        assertFalse(marker.consume())
+    }
+
+    @Test
+    fun signOutClearingKeepsTheNotificationPromptSpent() = runTest {
+        val store = newStore()
+        val marker = DataStoreNotificationPromptMarker(store, logger)
+        assertTrue(marker.consume())
+
+        DataStorePreferencesRepository(store, logger).clearUserScoped()
+
+        assertFalse(marker.consume())
+    }
+
+    @Test
     fun aStorageErrorReadsAsNotShowingTheNudgeAndLogs() = runTest {
         val logs = mutableListOf<LogRecord>()
         val broken = object : DataStore<Preferences> {

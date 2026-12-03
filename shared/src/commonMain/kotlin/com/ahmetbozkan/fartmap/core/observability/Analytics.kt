@@ -119,6 +119,20 @@ sealed interface AnalyticsEvent {
 
     enum class LinkProvider(val wireName: String) { GOOGLE("google") }
 
+    /** The notification soft-ask became visible after a log (ADR-0023). */
+    data object NotificationPermissionPrompted : AnalyticsEvent {
+        override val name = "notification_permission_prompted"
+        override val params: Map<String, Any>
+            get() = emptyMap()
+    }
+
+    /** The soft-ask was answered: the OS decision after "Ping me", false after "Not now" or a dismiss. */
+    data class NotificationPermissionResult(val granted: Boolean) : AnalyticsEvent {
+        override val name = "notification_permission_result"
+        override val params: Map<String, Any>
+            get() = mapOf("granted" to granted)
+    }
+
     /** A report was submitted (counter-metric, Metrics.md §8). Never the reporter, the target id or any text. */
     data class ReportSubmitted(val targetType: SafetyTarget, val reason: ReportReason) : AnalyticsEvent {
         override val name = "report_submitted"

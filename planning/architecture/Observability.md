@@ -176,7 +176,7 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `fart_deleted` | delete confirmed by the user (intent: the write isn't awaited, so a rare server rejection is still counted) | `age_bucket` (`13_17` / `18_plus`) | Trust |
 | `report_submitted` / `block_applied` | report submitted (intent: the write isn't awaited) / block confirmed | `target_type` (`fart`/`user`); `report_submitted` also `reason_code` (the lowercase DataContracts §3.12 code). Never the reporter, the target id or who blocked whom | Counter-metrics (§8) |
 | `account_link_prompted` / `account_linked` | nudge shown / link success (Phase 1: from the post-first-log nudge only; the Profile card joins in EPIC-01-11) | `provider` (`google`) | Identity, retention |
-| `notification_permission_prompted` / `notification_permission_result` | in-context prompt | `granted` | Notification trust |
+| `notification_permission_prompted` / `notification_permission_result` | in-context prompt | `granted` (false also for "Not now") | Notification trust |
 | `location_permission_result` | a foreground location request ("center on me") ended with a decision; not sent when already granted, already blocked, or undecided | `result` (granted/denied/blocked) | Location trust, map activation |
 | `notification_opened` | deep link resolved | `type` | Retention via social trigger |
 | `cosmetic_sheet_shown` | the unlock sheet shown for a locked item or pack (once per open; not sent when the target is already usable) | `item_type` (avatar/sound/pack), `options` (`none` while no unlock path works, STORY-01-06-02; `buy` from -03; `buy_ad` from -04) | Monetization funnel |

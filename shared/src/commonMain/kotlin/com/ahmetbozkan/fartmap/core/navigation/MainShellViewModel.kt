@@ -1,6 +1,8 @@
 package com.ahmetbozkan.fartmap.core.navigation
 
 import androidx.lifecycle.viewModelScope
+import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
+import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
@@ -12,21 +14,29 @@ import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
+import com.ahmetbozkan.fartmap.core.platform.NotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import kotlinx.coroutines.launch
 
 /** The one-time "link your account" nudge after a guest's first log (ADR-0018 §3). */
 enum class LinkNudge { HIDDEN, VISIBLE, LINKING }
 
+/** The one-time notification soft-ask after a log (ADR-0023). ASKING: the OS prompt is up. */
+enum class NotificationPrompt { HIDDEN, VISIBLE, ASKING }
+
 /**
  * [consentPrompt]: the one-time "share crash reports and usage stats?" dialog (PRIV-03). It wins over the link nudge,
- * which is drawn only when [showLinkNudge] is true.
+ * which is drawn only when [showLinkNudge] is true. The notification soft-ask comes last ([showNotificationPrompt]):
+ * at most one shell dialog at a time.
  */
 data class MainShellState(
     val linkNudge: LinkNudge = LinkNudge.HIDDEN,
     val consentPrompt: Boolean = false,
+    val notificationPrompt: NotificationPrompt = NotificationPrompt.HIDDEN,
 ) {
     val showLinkNudge: Boolean get() = !consentPrompt && linkNudge != LinkNudge.HIDDEN
+    val showNotificationPrompt: Boolean
+        get() = !consentPrompt && linkNudge == LinkNudge.HIDDEN && notificationPrompt == NotificationPrompt.VISIBLE
 }
 
 sealed interface MainShellAction {
@@ -39,6 +49,12 @@ sealed interface MainShellAction {
     data object AcceptLinkNudge : MainShellAction
 
     data object DismissLinkNudge : MainShellAction
+
+    /** "Ping me" on the notification soft-ask. */
+    data object AcceptNotificationPrompt : MainShellAction
+
+    /** "Not now" or dismiss on the notification soft-ask; the OS prompt stays unused. */
+    data object DismissNotificationPrompt : MainShellAction
 }
 
 sealed interface MainShellEvent {
@@ -69,11 +85,16 @@ sealed interface MainShellEvent {
  * And the telemetry consent prompt (owner, issue #43): shown while the stored consent is UNDECIDED, answered once per
  * install; dismissing counts as "No thanks". While it shows, a hand-off neither spends the nudge key nor tracks
  * `account_link_prompted`, so the nudge comes after a later online log.
+ *
+ * Last in line, the notification soft-ask (ADR-0023): once per install, after a log (online or queued), only while the
+ * OS permission can still be asked, and never on the same hand-off as the nudge.
  */
 class MainShellViewModel(
     writes: PendingWriteMonitor,
     private val sessions: SessionRepository,
     private val preferences: PreferencesRepository,
+    private val notifications: NotificationPermissionProvider,
+    private val notificationPrompted: NotificationPromptMarker,
     private val analytics: AnalyticsTracker,
 ) : StateViewModel<MainShellState, MainShellAction, MainShellEvent>(MainShellState()) {
 
@@ -118,7 +139,9 @@ class MainShellViewModel(
     override fun onAction(action: MainShellAction) {
         when (action) {
             is MainShellAction.AnswerConsent -> answerConsent(action.granted)
-            is MainShellAction.LogHandedOff -> maybeShowNudge(action.queuedOffline)
+            is MainShellAction.LogHandedOff -> onLogHandedOff(action.queuedOffline)
+            MainShellAction.AcceptNotificationPrompt -> acceptNotificationPrompt()
+            MainShellAction.DismissNotificationPrompt -> dismissNotificationPrompt()
             MainShellAction.AcceptLinkNudge -> acceptNudge()
             MainShellAction.DismissLinkNudge -> {
                 if (state.value.linkNudge == LinkNudge.VISIBLE) setState { copy(linkNudge = LinkNudge.HIDDEN) }
@@ -136,16 +159,53 @@ class MainShellViewModel(
         }
     }
 
-    private fun maybeShowNudge(queuedOffline: Boolean) {
-        if (queuedOffline || !nudgeCanShowNow()) return
+    // One coroutine, so a hand-off opens at most one dialog: the link nudge first, else the notification soft-ask.
+    private fun onLogHandedOff(queuedOffline: Boolean) {
         viewModelScope.launch {
-            if (!preferences.consumeAccountLinkNudge()) return@launch
-            // The key is spent before the dialog shows: a kill in between loses the nudge (never-nag is the safe side).
-            // The same goes for a consent prompt that appeared meanwhile: no prompt event for a dialog nobody sees.
-            if (!sessions.session.value.isGuest() || state.value.consentPrompt) return@launch
+            if (!tryShowNudge(queuedOffline)) tryShowNotificationPrompt()
+        }
+    }
+
+    private suspend fun tryShowNudge(queuedOffline: Boolean): Boolean {
+        // The key is spent before the dialog shows: a kill in between loses the nudge (never-nag is the safe side).
+        // The same goes for a consent prompt that appeared meanwhile: no prompt event for a dialog nobody sees.
+        val show = !queuedOffline && nudgeCanShowNow() && preferences.consumeAccountLinkNudge() &&
+            sessions.session.value.isGuest() && !state.value.consentPrompt
+        if (show) {
             setState { copy(linkNudge = LinkNudge.VISIBLE) }
             analytics.track(AnalyticsEvent.AccountLinkPrompted(AnalyticsEvent.LinkProvider.GOOGLE))
         }
+        return show
+    }
+
+    private suspend fun tryShowNotificationPrompt() {
+        // The last check runs again after suspending. The key is spent by then: never nag.
+        val show = notificationPromptCanShowNow() && notifications.status() == NotificationPermission.ASKABLE &&
+            notificationPrompted.consume() && notificationPromptCanShowNow()
+        if (show) {
+            setState { copy(notificationPrompt = NotificationPrompt.VISIBLE) }
+            analytics.track(AnalyticsEvent.NotificationPermissionPrompted)
+        }
+    }
+
+    // No other shell dialog, and the consent is known.
+    private fun notificationPromptCanShowNow(): Boolean = consentKnown && !state.value.consentPrompt &&
+        state.value.linkNudge == LinkNudge.HIDDEN && state.value.notificationPrompt == NotificationPrompt.HIDDEN
+
+    private fun acceptNotificationPrompt() {
+        if (state.value.notificationPrompt != NotificationPrompt.VISIBLE) return
+        setState { copy(notificationPrompt = NotificationPrompt.ASKING) }
+        viewModelScope.launch {
+            val granted = notifications.request()
+            setState { copy(notificationPrompt = NotificationPrompt.HIDDEN) }
+            analytics.track(AnalyticsEvent.NotificationPermissionResult(granted))
+        }
+    }
+
+    private fun dismissNotificationPrompt() {
+        if (state.value.notificationPrompt != NotificationPrompt.VISIBLE) return
+        setState { copy(notificationPrompt = NotificationPrompt.HIDDEN) }
+        analytics.track(AnalyticsEvent.NotificationPermissionResult(granted = false))
     }
 
     // Only a guest, with no nudge yet, once the consent is known and its prompt isn't showing.

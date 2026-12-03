@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.navigation
 
+import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
@@ -7,6 +8,8 @@ import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.write.PendingWriteMonitor
 import com.ahmetbozkan.fartmap.core.domain.write.WriteRejected
+import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationPermissionProvider
+import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
@@ -48,13 +51,16 @@ class MainShellViewModelTest {
 
     // Consent already answered, so the nudge tests below see no consent prompt; the consent tests reset it.
     private val prefs = FakePreferencesRepository().apply { consent.value = TelemetryConsent.GRANTED }
+    private val notifications = FakeNotificationPermissionProvider()
+    private val prompted = FakeNotificationPromptMarker()
     private val tracked = mutableListOf<AnalyticsEvent>()
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = MainShellViewModel(monitor, sessions, prefs, AnalyticsTracker { tracked += it })
+    private fun viewModel() =
+        MainShellViewModel(monitor, sessions, prefs, notifications, prompted, AnalyticsTracker { tracked += it })
 
     private fun TestScope.collect(vm: MainShellViewModel): List<MainShellEvent> {
         val events = mutableListOf<MainShellEvent>()
@@ -331,5 +337,170 @@ class MainShellViewModelTest {
 
         vm.onAction(MainShellAction.AnswerConsent(granted = true))
         assertTrue(vm.state.value.showLinkNudge)
+    }
+
+    // STORY-01-08-01: the notification soft-ask.
+
+    private fun askableViewModel(kind: SessionState.Kind = SessionState.Kind.LINKED): MainShellViewModel {
+        sessions.set(SessionState.Active("u1", kind, AgeBand.ADULT))
+        notifications.status = NotificationPermission.ASKABLE
+        return viewModel()
+    }
+
+    private fun MainShellViewModel.handOff(queuedOffline: Boolean = false) =
+        onAction(MainShellAction.LogHandedOff(queuedOffline))
+
+    private fun assertSoftAskShownOnce(vm: MainShellViewModel) {
+        assertTrue(vm.state.value.showNotificationPrompt)
+        assertTrue(prompted.consumed)
+        assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.NotificationPermissionPrompted), tracked)
+    }
+
+    @Test
+    fun theSoftAskShowsAfterAnOnlineLog() = runTest {
+        val vm = askableViewModel()
+
+        vm.handOff()
+
+        assertSoftAskShownOnce(vm)
+    }
+
+    @Test
+    fun theSoftAskShowsAfterAnOfflineLog() = runTest {
+        val vm = askableViewModel()
+
+        vm.handOff(queuedOffline = true)
+
+        assertSoftAskShownOnce(vm)
+    }
+
+    @Test
+    fun pingMeAsksTheOsAndTracksItsDecision() = runTest {
+        for (granted in listOf(true, false)) {
+            prompted.consumed = false
+            notifications.grantOnRequest = granted
+            val gate = CompletableDeferred<Unit>()
+            notifications.requestGate = gate
+            val vm = askableViewModel()
+            vm.handOff()
+
+            vm.onAction(MainShellAction.AcceptNotificationPrompt)
+            assertEquals(NotificationPrompt.ASKING, vm.state.value.notificationPrompt)
+            assertFalse(vm.state.value.showNotificationPrompt)
+            gate.complete(Unit)
+
+            assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
+            assertEquals(AnalyticsEvent.NotificationPermissionResult(granted), tracked.last())
+        }
+        assertEquals(2, notifications.requests)
+    }
+
+    @Test
+    fun pingMeTwiceAsksOnce() = runTest {
+        notifications.requestGate = CompletableDeferred()
+        val vm = askableViewModel()
+        vm.handOff()
+
+        vm.onAction(MainShellAction.AcceptNotificationPrompt)
+        vm.onAction(MainShellAction.AcceptNotificationPrompt)
+        vm.onAction(MainShellAction.DismissNotificationPrompt)
+
+        assertEquals(1, notifications.requests)
+        assertEquals(NotificationPrompt.ASKING, vm.state.value.notificationPrompt)
+    }
+
+    @Test
+    fun notNowLeavesTheOsPromptUnused() = runTest {
+        val vm = askableViewModel()
+        vm.handOff()
+
+        vm.onAction(MainShellAction.DismissNotificationPrompt)
+
+        assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
+        assertEquals(AnalyticsEvent.NotificationPermissionResult(granted = false), tracked.last())
+        assertEquals(0, notifications.requests)
+    }
+
+    @Test
+    fun theSoftAskShowsOncePerInstall() = runTest {
+        val vm = askableViewModel()
+        vm.handOff()
+        vm.onAction(MainShellAction.DismissNotificationPrompt)
+
+        vm.handOff()
+        sessions.set(SessionState.SignedOut)
+        prefs.clearUserScoped()
+        sessions.set(SessionState.Active("u2", SessionState.Kind.LINKED, AgeBand.ADULT))
+        vm.handOff()
+
+        assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
+        assertEquals(1, tracked.count { it == AnalyticsEvent.NotificationPermissionPrompted })
+    }
+
+    @Test
+    fun theLinkNudgeGoesFirstAndTheSoftAskFollowsOnTheNextHandOff() = runTest {
+        val vm = askableViewModel(SessionState.Kind.ANONYMOUS)
+
+        vm.handOff()
+        assertEquals(LinkNudge.VISIBLE, vm.state.value.linkNudge)
+        assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
+        assertFalse(prompted.consumed)
+
+        vm.onAction(MainShellAction.DismissLinkNudge)
+        vm.handOff()
+
+        assertTrue(vm.state.value.showNotificationPrompt)
+    }
+
+    @Test
+    fun noSoftAskWhileTheConsentPromptShows() = runTest {
+        prefs.consent.value = TelemetryConsent.UNDECIDED
+        val vm = askableViewModel()
+
+        vm.handOff()
+
+        assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
+        assertEquals(0, prompted.calls)
+    }
+
+    @Test
+    fun noSoftAskBeforeTheConsentIsRead() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        prefs.consentGate = gate
+        val vm = askableViewModel()
+
+        vm.handOff()
+        gate.complete(Unit)
+
+        assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
+        assertEquals(0, prompted.calls)
+    }
+
+    @Test
+    fun aConsentPromptThatAppearsWhileTheSoftAskKeyIsBeingSpentTracksNothing() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        prompted.gate = gate
+        val vm = askableViewModel()
+
+        vm.handOff()
+        prefs.consent.value = TelemetryConsent.UNDECIDED
+        gate.complete(Unit)
+
+        assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
+        assertTrue(tracked.isEmpty())
+    }
+
+    @Test
+    fun nothingToAskShowsNothingAndKeepsTheKey() = runTest {
+        for (status in listOf(NotificationPermission.GRANTED, NotificationPermission.BLOCKED)) {
+            val vm = askableViewModel()
+            notifications.status = status
+
+            vm.handOff()
+
+            assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt, "status $status")
+        }
+        assertEquals(0, prompted.calls)
+        assertTrue(tracked.isEmpty())
     }
 }
