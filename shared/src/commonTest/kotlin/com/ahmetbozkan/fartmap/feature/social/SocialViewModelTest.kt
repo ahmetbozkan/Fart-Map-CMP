@@ -24,12 +24,15 @@ import com.ahmetbozkan.fartmap.feature.social.presentation.SocialEvent
 import com.ahmetbozkan.fartmap.feature.social.presentation.SocialPhase
 import com.ahmetbozkan.fartmap.feature.social.presentation.SocialState
 import com.ahmetbozkan.fartmap.feature.social.presentation.SocialViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -211,6 +214,45 @@ class SocialViewModelTest {
         val queries = repository.nearbyQueries.size
         vm.onAction(SocialAction.LoadMore)
         assertEquals(queries, repository.nearbyQueries.size)
+    }
+
+    @Test
+    fun aShortCachedAnswerKeepsLoadMore() = runTest {
+        val vm = viewModel()
+        loaded(fart("a"), truncated = true)
+        vm.onAction(SocialAction.LoadMore)
+
+        loaded(fart("a"), cache = true)
+        assertTrue(vm.state.value.hasMore)
+
+        loaded(fart("a"), fart("b"))
+        assertFalse(vm.state.value.hasMore)
+    }
+
+    @Test
+    fun aFullyFilteredPageLoadsOlderFarts() = runTest {
+        val vm = viewModel()
+
+        loaded(truncated = true)
+
+        assertEquals(40, repository.nearbyQueries.last().limit)
+        assertEquals(SocialPhase.LOADING, vm.state.value.phase)
+
+        loaded(fart("a"))
+        assertEquals(SocialPhase.CONTENT, vm.state.value.phase)
+    }
+
+    @Test
+    fun aHangingFixFallsBackToTheCamera() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        location.status = LocationPermission.GRANTED
+        location.lookupGate = CompletableDeferred()
+        lastCamera.update(MapCamera(40.0, 30.0, 12f))
+        viewModel()
+
+        advanceUntilIdle()
+
+        assertEquals(cellsOf(40.0, 30.0), repository.nearbyQueries.single().cells)
     }
 
     @Test

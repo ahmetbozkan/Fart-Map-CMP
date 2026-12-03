@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.navigation
 
 import androidx.lifecycle.viewModelScope
+import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
@@ -23,6 +24,7 @@ class RootViewModel(
     private val sessions: SessionRepository,
     private val analytics: AnalyticsTracker,
     private val preferences: PreferencesRepository,
+    private val lastCamera: LastMapCamera,
 ) : StateViewModel<RootState, RootAction, RootEvent>(RootState()) {
 
     private var appOpenLogged = false
@@ -30,6 +32,8 @@ class RootViewModel(
     init {
         viewModelScope.launch {
             sessions.session.collect { session ->
+                // In memory, and close to the old user's position: the next account must not start there.
+                if (session == SessionState.SignedOut) lastCamera.clear()
                 setState { copy(session = session) }
                 if (session is SessionState.Active && !appOpenLogged) {
                     appOpenLogged = true

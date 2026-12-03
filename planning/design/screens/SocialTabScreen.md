@@ -23,14 +23,14 @@
 - Navigation/back behavior: back from the detail sheet returns to the list position.
 
 ## Layout Structure
-- Top-level regions: top app bar "Social"; list of fart cards (avatar, username, relative time, flavor + intensity, description, reaction counts, coarse area, "View on Map").
+- Top-level regions: top app bar "Social"; list of fart cards (avatar placeholder, "You" or a neutral line instead of a username, relative time, flavor + intensity, description, reaction counts, coarse area, "View on Map").
 - Primary CTA: "View on Map" on every card.
 - Secondary actions: card tap (detail), pull to refresh.
 
 ## UI States
 - Loading: skeleton cards.
 - Empty: "Nobody has let one rip nearby yet. Be the first." with Log CTA.
-- Success: 20 cards per page, infinite scroll.
+- Success: 20 cards per page, with a "load more" footer, up to 100.
 - Error: "Could not load nearby activity" with retry.
 - Offline: cached cards with a sync-later note.
 

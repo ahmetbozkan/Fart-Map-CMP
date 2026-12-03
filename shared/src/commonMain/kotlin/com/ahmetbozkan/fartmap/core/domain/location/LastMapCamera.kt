@@ -16,4 +16,9 @@ class LastMapCamera {
     fun update(camera: MapCamera) {
         current.value = camera
     }
+
+    /** Called on sign-out. */
+    fun clear() {
+        current.value = null
+    }
 }

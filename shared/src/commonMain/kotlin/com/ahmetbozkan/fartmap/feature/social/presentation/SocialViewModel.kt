@@ -92,14 +92,10 @@ class SocialViewModel(
 
     private fun onRetry() {
         if (state.value.phase != SocialPhase.ERROR) return
+        // ERROR only comes from a listener, so there is always a request.
+        val current = request.value ?: return
         setState { copy(phase = SocialPhase.LOADING, error = null) }
-        val current = request.value
-        if (current == null) {
-            // The center never resolved.
-            viewModelScope.launch { resolveAndRequest(attempt = 0) }
-        } else {
-            request.value = current.copy(attempt = current.attempt + 1)
-        }
+        request.value = current.copy(attempt = current.attempt + 1)
     }
 
     private fun onRefresh() {
@@ -111,8 +107,12 @@ class SocialViewModel(
     private fun onLoadMore() {
         val current = state.value
         if (!current.hasMore || current.isLoadingMore) return
-        val requested = request.value ?: return
         setState { copy(isLoadingMore = true) }
+        growLimit()
+    }
+
+    private fun growLimit() {
+        val requested = request.value ?: return
         val limit = (requested.limit + SocialState.PAGE_SIZE).coerceAtMost(SocialState.MAX_LIMIT)
         request.value = requested.copy(limit = limit)
     }
@@ -161,8 +161,9 @@ class SocialViewModel(
             ?: MapCamera.DEFAULT
     }
 
-    private suspend fun currentFix(): DeviceLocation? = location.lastKnownLocation()
-        ?: withTimeoutOrNull(FIX_TIMEOUT) { (location.currentLocation() as? LocationLookup.Found)?.location }
+    private suspend fun currentFix(): DeviceLocation? = withTimeoutOrNull(FIX_TIMEOUT) {
+        location.lastKnownLocation() ?: (location.currentLocation() as? LocationLookup.Found)?.location
+    }
 
     private fun subscribe(uid: String?, request: Request?): Flow<MapFartsUpdate> {
         if (uid != state.value.uid) setState { SocialState(uid = uid) }
@@ -174,12 +175,18 @@ class SocialViewModel(
         when (update) {
             is MapFartsUpdate.Loaded -> {
                 val limit = request.value?.limit ?: SocialState.PAGE_SIZE
+                // Blocked authors are filtered after the limit: a full page of them must not read as "nobody nearby".
+                if (update.farts.isEmpty() && update.isTruncated && limit < SocialState.MAX_LIMIT) {
+                    growLimit()
+                    return
+                }
                 val now = clock.now().toEpochMilliseconds()
                 setState {
                     copy(
                         phase = if (update.farts.isEmpty()) SocialPhase.EMPTY else SocialPhase.CONTENT,
                         farts = update.farts,
-                        hasMore = update.isTruncated && limit < SocialState.MAX_LIMIT,
+                        // A cached answer can be short only because the server hasn't replied: keep "load more".
+                        hasMore = (update.isTruncated || (update.isFromCache && hasMore)) && limit < SocialState.MAX_LIMIT,
                         isFromCache = update.isFromCache,
                         isLoadingMore = false,
                         isRefreshing = false,
