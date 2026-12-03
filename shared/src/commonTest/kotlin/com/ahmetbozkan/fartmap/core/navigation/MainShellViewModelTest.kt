@@ -375,6 +375,16 @@ class MainShellViewModelTest {
     }
 
     @Test
+    fun aGuestsOfflineLogShowsTheSoftAskAndKeepsTheNudge() = runTest {
+        val vm = askableViewModel(SessionState.Kind.ANONYMOUS)
+
+        vm.handOff(queuedOffline = true)
+
+        assertSoftAskShownOnce(vm)
+        assertFalse(prefs.nudgeConsumed)
+    }
+
+    @Test
     fun pingMeAsksTheOsAndTracksItsDecision() = runTest {
         for (granted in listOf(true, false)) {
             prompted.consumed = false

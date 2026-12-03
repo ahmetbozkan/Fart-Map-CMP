@@ -58,6 +58,17 @@ class AnalyticsEventTest {
     }
 
     @Test
+    fun notificationPermissionEventsUseTheirWireNames() {
+        val prompted = AnalyticsEvent.NotificationPermissionPrompted
+        val result = AnalyticsEvent.NotificationPermissionResult(granted = true)
+
+        assertEquals("notification_permission_prompted", prompted.name)
+        assertEquals(emptyMap<String, Any>(), prompted.params)
+        assertEquals("notification_permission_result", result.name)
+        assertEquals(mapOf<String, Any>("granted" to true), result.params)
+    }
+
+    @Test
     fun logStartedCarriesTheEntry() {
         val event = AnalyticsEvent.LogStarted(AnalyticsEvent.LogEntry.FAB)
 

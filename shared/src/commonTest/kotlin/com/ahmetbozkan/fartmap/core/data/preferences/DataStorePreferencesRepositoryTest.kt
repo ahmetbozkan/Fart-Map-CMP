@@ -85,6 +85,20 @@ class DataStorePreferencesRepositoryTest {
     }
 
     @Test
+    fun aStorageErrorReadsAsNotShowingTheNotificationPromptAndLogs() = runTest {
+        val logs = mutableListOf<LogRecord>()
+        val broken = object : DataStore<Preferences> {
+            override val data: Flow<Preferences> = emptyFlow()
+            override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+                throw IOException("disk full")
+        }
+        val marker = DataStoreNotificationPromptMarker(broken, Logger(listOf(LogSink { logs += it })))
+
+        assertFalse(marker.consume())
+        assertEquals(1, logs.size)
+    }
+
+    @Test
     fun visibilityRoundTripsAndUnknownStoredValueReadsPrivate() = runTest {
         val store = newStore()
         val repo = DataStorePreferencesRepository(store, logger)

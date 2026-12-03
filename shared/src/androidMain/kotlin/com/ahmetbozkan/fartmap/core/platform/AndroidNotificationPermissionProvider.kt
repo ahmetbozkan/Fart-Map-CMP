@@ -77,7 +77,15 @@ internal class AndroidNotificationPermissionProvider(
             ActivityResultContracts.RequestPermission(),
         ) { granted -> finish(granted) }
         observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_DESTROY) finish(isGranted())
+            if (event == Lifecycle.Event.ON_DESTROY) {
+                logger.warn(
+                    feature = "notifications",
+                    operation = "request_permission",
+                    event = "request_permission_failed",
+                    attributes = mapOf("reason" to "activity_destroyed"),
+                )
+                finish(isGranted())
+            }
         }
         activity.lifecycle.addObserver(observer)
         // Lifecycle changes must happen on the main thread; cancellation may arrive on any thread.
