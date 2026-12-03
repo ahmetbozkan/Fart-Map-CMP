@@ -6,6 +6,7 @@
 ## Now
 - Phase 1. Done: EPIC-01-01 to -05 (`ROADMAP.md`; owner test plans in `planning/testing/`). EPIC-01-06 shipped except -03 to -05, deferred until `OwnerTodo.md` F (issue #45 "B"); STORY-01-02-05 (App Check) deferred until `OwnerTodo.md` E.
 - EPIC-01-07 (Settings, Social, Rank, Profile): done; all seven stories Done; test plan `testing/EPIC-01-07.md`.
+- EPIC-01-08 (reaction push): split into -01 to -05 (`ROADMAP.md`); STORY-01-08-01 (notification permission ask) In progress; -05 (iOS APNs) deferred until `OwnerTodo.md` E.
 - Backend deploys to `fart-map-dev` from CI on every merge to `main`; prod waits behind the `prod` environment approval. The repository is public, so CI minutes are free.
 - Autopilot: hook-checked squash merge, Sonnet sessions with an Opus advisor, account and console work deferred instead of stopping (`.claude/README.md` "Autopilot").
 
@@ -26,6 +27,7 @@
 - Open items in `planning/product/Scope.md` §7a marked "Phase 1 launch": push preferences, sensitive zones.
 - Auto-hide abuse: three cheap anonymous accounts can hide any fart until App Check (STORY-01-02-05) lands. Keep 3 distinct reporters (ADR-0015), or weight reports (e.g. linked accounts only)?
 - Account deletion, decided by the agent in STORY-01-07-03 (owner may reverse): no re-authentication before deleting, and hidden/reported farts are hard-deleted with the account (the reports others filed stay).
+- Push ask vs the link nudge (STORY-01-08-01, decided by the agent): a guest's online first log shows the link nudge, and the notification soft-ask comes on the next log. The owner may swap the order.
 - The Social cards and the fart detail sheet show no author name or avatar yet (needs the public profile read; STORY-01-05-01 and STORY-01-07-07 Decisions). Owner to confirm it can wait for a later story.
 
 ## Owner actions (external consoles)
