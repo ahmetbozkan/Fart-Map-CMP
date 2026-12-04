@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.feature.settings.presentation
 
 import androidx.lifecycle.viewModelScope
 import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
+import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
@@ -10,13 +11,16 @@ import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.session.SignOut
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Settings: the sound and telemetry switches, the way to Blocked people, binning the Log Fart draft, sign-out and
  * account deletion (STORY-01-07-03, same confirm → run → session ends pattern as sign-out).
  *
- * Sign-out asks first; the guest variant carries the ADR-0018 §4 warning. A confirmed sign-out runs [SignOut], whose
+ * Sign-out asks first; the guest variant carries the ADR-0018 §4 warning. A confirmed sign-out first unregisters the
+ * push device (it needs the session; bounded, never blocks) and then runs [SignOut], whose
  * success ends the session; the root then replaces the shell with the auth entry, so no navigation event is sent and
  * the screen stays in `signingOut` until it is gone. A failure keeps the user signed in and shows the error.
  */
@@ -26,6 +30,7 @@ class SettingsViewModel(
     private val drafts: DraftCache,
     private val signOut: SignOut,
     private val deleteAccount: DeleteAccount,
+    private val pushDevices: PushDeviceRegistration,
 ) : StateViewModel<SettingsState, SettingsAction, SettingsEvent>(SettingsState()) {
 
     init {
@@ -87,6 +92,7 @@ class SettingsViewModel(
         if (state.value.signOutPrompt == null) return
         setState { copy(signOutPrompt = null, signingOut = true) }
         viewModelScope.launch {
+            withContext(NonCancellable) { pushDevices.unregister() }
             val result = signOut()
             if (result is AppResult.Failure && sessions.session.value is SessionState.Active) {
                 setState { copy(signingOut = false) }

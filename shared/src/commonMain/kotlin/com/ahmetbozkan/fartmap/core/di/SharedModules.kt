@@ -1,9 +1,11 @@
 package com.ahmetbozkan.fartmap.core.di
 
 import com.ahmetbozkan.fartmap.core.data.consent.TelemetryConsentGate
+import com.ahmetbozkan.fartmap.core.data.notifications.DefaultPushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStoreLocalResetMarker
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStoreNotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStorePreferencesRepository
+import com.ahmetbozkan.fartmap.core.data.preferences.DataStorePushDeviceIdStore
 import com.ahmetbozkan.fartmap.core.data.profile.ProfileBootstrap
 import com.ahmetbozkan.fartmap.core.data.session.AccountProviderSync
 import com.ahmetbozkan.fartmap.core.data.session.DefaultSessionRepository
@@ -14,6 +16,8 @@ import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
 import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPromptMarker
+import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceIdStore
+import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
@@ -72,7 +76,8 @@ import kotlin.time.ExperimentalTime
  * `sharedModules(env) + firebaseDataModules()`: Android in `FartMapApplication`, iOS in umbrella `startApp`.
  * The [Logger] collects every [LogSink] bound by any module (console here, Crashlytics in `firebaseData`).
  * `firebaseData` supplies the Firebase-backed contracts used here (`AuthGateway`, `AccountRepository`,
- * `ProfileRepository`, `UserStatsRepository`, `WriteErrorMapper`, `LocalDataReset`).
+ * `ProfileRepository`, `UserStatsRepository`, `WriteErrorMapper`, `LocalDataReset`, `DeviceTokenRepository`,
+ * `PushTokenSource`).
  */
 fun sharedModules(environment: AppEnvironment): List<Module> =
     listOf(coreModule(environment), dataModule, featureModule, platformModule)
@@ -121,6 +126,18 @@ private val dataModule = module {
             it.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         }
     }
+    single<PushDeviceIdStore> { DataStorePushDeviceIdStore(store = get(), logger = get()) }
+    // Eager: registers this install for push once a session is active (PushTokenSource comes from firebaseData).
+    single(createdAtStart = true) {
+        DefaultPushDeviceRegistration(
+            session = get(),
+            permission = get(),
+            tokens = get(),
+            devices = get(),
+            deviceIds = get(),
+            logger = get(),
+        ).also { it.start(CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
+    } bind PushDeviceRegistration::class
     single<PreferencesRepository> { DataStorePreferencesRepository(store = get(), logger = get()) }
     single<LocalResetMarker> { DataStoreLocalResetMarker(store = get(), logger = get()) }
     single<NotificationPromptMarker> { DataStoreNotificationPromptMarker(store = get(), logger = get()) }

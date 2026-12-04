@@ -13,6 +13,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeAccountDeleter
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocalResetMarker
 import com.ahmetbozkan.fartmap.core.fakes.FakeLogDraftRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakePushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
@@ -57,6 +58,7 @@ class SettingsViewModelTest {
     private var resetResult: AppResult<Unit> = AppResult.Success(Unit)
 
     private val deleter = FakeAccountDeleter()
+    private val pushDevices = FakePushDeviceRegistration()
 
     private fun newViewModel(): SettingsViewModel {
         val signOut = SignOut(sessions, writes, {
@@ -69,6 +71,7 @@ class SettingsViewModelTest {
             drafts = drafts,
             signOut = signOut,
             deleteAccount = DeleteAccount(deleter, signOut),
+            pushDevices = pushDevices,
         )
     }
 
@@ -80,6 +83,29 @@ class SettingsViewModelTest {
         val events = mutableListOf<SettingsEvent>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.collect { events += it } }
         return events
+    }
+
+    @Test
+    fun thePushDeviceIsUnregisteredBeforeTheSessionEnds() = runTest {
+        var signOutsAtUnregister = -1
+        pushDevices.onUnregister = { signOutsAtUnregister = sessions.signOutRequests }
+        val vm = newViewModel()
+        vm.onAction(SettingsAction.SignOutTapped)
+        vm.onAction(SettingsAction.ConfirmSignOut)
+
+        assertEquals(1, pushDevices.unregisters)
+        assertEquals(0, signOutsAtUnregister)
+        assertEquals(1, sessions.signOutRequests)
+    }
+
+    @Test
+    fun deletingTheAccountLeavesTheDevicesToTheServer() = runTest {
+        val vm = newViewModel()
+        vm.onAction(SettingsAction.DeleteAccountTapped)
+        vm.onAction(SettingsAction.ConfirmDeleteAccount)
+
+        assertEquals(SessionState.SignedOut, sessions.session.value)
+        assertEquals(0, pushDevices.unregisters)
     }
 
     @Test

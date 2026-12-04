@@ -144,6 +144,7 @@ describe("users: devices", () => {
     const db = user(env, ALICE);
     await assertSucceeds(db.doc(`users/${ALICE}/devices/d1`).set(device()));
     await assertSucceeds(db.doc(`users/${ALICE}/devices/d1`).get());
+    await assertSucceeds(db.collection(`users/${ALICE}/devices`).get());
     await assertSucceeds(db.doc(`users/${ALICE}/devices/d1`).delete());
   });
 
@@ -152,6 +153,52 @@ describe("users: devices", () => {
     await assertFails(user(env, ALICE).doc(`users/${ALICE}/devices/d1`).set(device("WINDOWS_PHONE")));
     await seed(env, { [`users/${ALICE}/devices/d1`]: { fcm_token: "t", platform: "IOS" } });
     await assertFails(user(env, BOB).doc(`users/${ALICE}/devices/d1`).get());
+  });
+
+  it("an anonymous owner creates, reads and deletes theirs", async () => {
+    const doc = anonymous(env, "anon-1").doc("users/anon-1/devices/d1");
+    await assertSucceeds(doc.set(device()));
+    await assertSucceeds(doc.get());
+    await assertSucceeds(doc.delete());
+  });
+
+  it("the owner overwrites with a new token, but cannot leave a doc incomplete", async () => {
+    const doc = user(env, ALICE).doc(`users/${ALICE}/devices/d1`);
+    await assertSucceeds(doc.set(device("IOS")));
+    await assertSucceeds(doc.set({ ...device("IOS"), fcm_token: "token-new" }));
+    // A write that drops a field, and a merge onto a doc that already lacks one.
+    await assertFails(doc.set({ fcm_token: "token-new", updated_at: serverNow() }));
+    await seed(env, { [`users/${ALICE}/devices/d2`]: { fcm_token: "t" } });
+    await assertFails(user(env, ALICE).doc(`users/${ALICE}/devices/d2`)
+      .set({ fcm_token: "token-new", updated_at: serverNow() }, { merge: true }));
+  });
+
+  it("denies signed-out callers", async () => {
+    await seed(env, { [`users/${ALICE}/devices/d1`]: { fcm_token: "t", platform: "IOS" } });
+    const db = signedOut(env);
+    await assertFails(db.doc(`users/${ALICE}/devices/d1`).get());
+    await assertFails(db.doc(`users/${ALICE}/devices/d2`).set(device()));
+    await assertFails(db.doc(`users/${ALICE}/devices/d1`).delete());
+    await assertFails(db.collection(`users/${ALICE}/devices`).get());
+  });
+
+  it("denies another user's update, delete and list", async () => {
+    await seed(env, { [`users/${ALICE}/devices/d1`]: { fcm_token: "t", platform: "IOS" } });
+    const db = user(env, BOB);
+    await assertFails(db.doc(`users/${ALICE}/devices/d1`).update({ fcm_token: "stolen", updated_at: serverNow() }));
+    await assertFails(db.doc(`users/${ALICE}/devices/d1`).delete());
+    await assertFails(db.collection(`users/${ALICE}/devices`).get());
+  });
+
+  it("denies bad shapes and accepts a token at the length limit", async () => {
+    const doc = user(env, ALICE).doc(`users/${ALICE}/devices/d1`);
+    await assertFails(doc.set({ ...device(), label: "x" }));
+    await assertFails(doc.set({ fcm_token: "token-abc", updated_at: serverNow() }));
+    await assertFails(doc.set({ ...device(), updated_at: new Date() }));
+    await assertFails(doc.set({ ...device(), fcm_token: "" }));
+    await assertFails(doc.set({ ...device(), fcm_token: "x".repeat(4097) }));
+    await assertFails(doc.set({ ...device(), fcm_token: 42 }));
+    await assertSucceeds(doc.set({ ...device(), fcm_token: "x".repeat(4096) }));
   });
 });
 

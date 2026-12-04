@@ -4,6 +4,7 @@ import com.ahmetbozkan.fartmap.core.data.write.WriteErrorMapper
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.FartRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
+import com.ahmetbozkan.fartmap.core.domain.notifications.DeviceTokenRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsRepository
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionRepository
@@ -21,8 +22,10 @@ import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreLocalDataReset
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
 import com.ahmetbozkan.fartmap.firebase.map.FirestoreMapFartRepository
+import com.ahmetbozkan.fartmap.firebase.notifications.FirestoreDeviceTokenRepository
 import com.ahmetbozkan.fartmap.firebase.profile.FirestoreProfileRepository
 import com.ahmetbozkan.fartmap.firebase.profile.FirestoreUserStatsRepository
+import com.ahmetbozkan.fartmap.firebase.push.pushTokenModule
 import com.ahmetbozkan.fartmap.firebase.reaction.FirestoreReactionRepository
 import com.ahmetbozkan.fartmap.firebase.safety.FirestoreSafetyRepository
 import com.ahmetbozkan.fartmap.firebase.session.FirebaseAccountDeleter
@@ -40,7 +43,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /** Firebase implementations of the `shared` contracts (ADR-0021). Composed at startup next to `sharedModules`. */
-fun firebaseDataModules(): List<Module> = listOf(telemetryModule, firestoreModule, sessionModule)
+fun firebaseDataModules(): List<Module> = listOf(telemetryModule, firestoreModule, sessionModule, pushTokenModule)
 
 private val sessionModule = module {
     single<AuthGateway> { FirebaseAuthGateway(get()) }
@@ -65,4 +68,5 @@ private val firestoreModule = module {
     single<ReactionRepository> { FirestoreReactionRepository(get(), get(), get()) }
     single<CosmeticRepository> { FirestoreCosmeticRepository(get(), get()) }
     single<SafetyRepository> { FirestoreSafetyRepository(get(), get(), get()) }
+    single<DeviceTokenRepository> { FirestoreDeviceTokenRepository(get(), get()) }
 }

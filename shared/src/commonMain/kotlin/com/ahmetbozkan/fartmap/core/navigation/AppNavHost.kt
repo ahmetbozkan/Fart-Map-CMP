@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -36,6 +37,12 @@ fun AppNavHost(modifier: Modifier = Modifier, viewModel: RootViewModel = koinVie
             launchSingleTop = true
         }
         shownRoute = RouteCodec.encode(target)
+    }
+
+    // Covers a permission granted or revoked in the OS dialog or in system settings.
+    LifecycleResumeEffect(Unit) {
+        viewModel.onAction(RootAction.AppResumed)
+        onPauseOrDispose { }
     }
 
     NavHost(navController = navController, startDestination = SplashRoute, modifier = modifier) {

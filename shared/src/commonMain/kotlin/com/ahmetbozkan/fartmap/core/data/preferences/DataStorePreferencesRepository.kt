@@ -153,6 +153,9 @@ class DataStorePreferencesRepository(
         /** Spent by `DataStoreNotificationPromptMarker`; device-scoped, as the OS permission belongs to the install. */
         internal val NOTIFICATION_PERMISSION_PROMPTED = booleanPreferencesKey("notification_permission_prompted")
 
+        /** Created by `DataStorePushDeviceIdStore`; user-scoped, so two accounts never share a device id. */
+        internal val PUSH_DEVICE_ID = stringPreferencesKey("push_device_id")
+
         // User-scoped: wiped on sign-out. Every new user key must be added to USER_SCOPED_KEYS.
         private val LAST_VISIBILITY_MODE = stringPreferencesKey("last_visibility_mode")
 
@@ -160,7 +163,7 @@ class DataStorePreferencesRepository(
         internal val LOG_DRAFT = stringPreferencesKey("log_draft")
         private val ACCOUNT_LINK_NUDGE_SHOWN = booleanPreferencesKey("account_link_nudge_shown_at")
         private val USER_SCOPED_KEYS: List<Preferences.Key<*>> =
-            listOf(LAST_VISIBILITY_MODE, LOG_DRAFT, ACCOUNT_LINK_NUDGE_SHOWN)
+            listOf(LAST_VISIBILITY_MODE, LOG_DRAFT, ACCOUNT_LINK_NUDGE_SHOWN, PUSH_DEVICE_ID)
 
         /**
          * Creates the store at [path] (an absolute file path from the platform module). Create once per process.
