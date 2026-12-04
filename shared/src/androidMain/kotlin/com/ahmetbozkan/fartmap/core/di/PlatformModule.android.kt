@@ -15,6 +15,7 @@ import com.ahmetbozkan.fartmap.core.platform.MapHost
 import com.ahmetbozkan.fartmap.core.platform.MediaPlayerClipPlayer
 import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
 import com.ahmetbozkan.fartmap.core.platform.NotificationPermissionProvider
+import com.ahmetbozkan.fartmap.core.platform.ReactionsNotificationChannel
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -35,6 +36,8 @@ internal actual val platformModule = module {
     single<NotificationPermissionProvider> {
         AndroidNotificationPermissionProvider(context = androidContext(), activities = get(), logger = get())
     }
+    // Eager: the channel must exist before a push token reaches the server.
+    single(createdAtStart = true) { ReactionsNotificationChannel(androidContext(), get()).also { it.ensure() } }
     single<NetworkStatus> { AndroidNetworkStatus(context = androidContext(), logger = get()) }
     single<AudioClipPlayer> { MediaPlayerClipPlayer(logger = get()) }
 }

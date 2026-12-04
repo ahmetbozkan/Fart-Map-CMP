@@ -40,7 +40,7 @@
 |---|---|
 | `first_open_done` | Device-scoped; gives `is_first_open` on `app_open` (Observability.md §11) |
 | `last_visibility_mode` | Unset → the Phase 1 default **PUBLIC** for the 18+ age band (ADR-0023); the 13–17 band and an unknown band get FOLLOWERS and are never offered PUBLIC (enforced by rules, ADR-0023 amendment). Once the user picks a value, the last-used value wins if it is still allowed |
-| `log_draft` | Serialized Log Fart draft (JSON); survives process death; cleared on successful hand-off (CREATE-03 `DRAFT`). User-scoped. Holds the owner uid, the cosmetic picks, flavor, intensity, caption and visibility, and the time only if the user picked it. **Never coordinates.** The caption can reach the user's own device backup (STORY-01-04-04) |
+| `log_draft` | Serialized Log Fart draft (JSON); survives process death; cleared on successful hand-off (CREATE-03 `DRAFT`). User-scoped. Holds the owner uid, the cosmetic picks, flavor, intensity, caption and visibility, and the time only if the user picked it. **Never coordinates.** On iOS the caption can reach the user's own device backup; Android excludes the file (STORY-01-08-06) |
 | `play_marker_sounds_enabled` | true ("Play sounds on tap", set on the Log Fart sound card or in Settings; a storage error reads as true). Device-scoped: kept by sign-out |
 | `map_filter_last_selected` | EVERYONE (MINE / FOLLOWERS / EVERYONE; unknown → EVERYONE). Device-scoped: kept by sign-out |
 | `telemetry_consent` | Unset → UNDECIDED (`granted` / `denied`; unknown → UNDECIDED; a read error → UNAVAILABLE, never stored). Crash and analytics collection is on only for GRANTED (PRIV-03, Observability §3). Device-scoped: kept by sign-out |
@@ -50,8 +50,11 @@
 | `notification_permission_prompted` | false. Device-scoped (kept by sign-out). Spent when the soft-ask shows after a log; not spent when the permission is already granted or blocked. The link nudge and the consent prompt go first (STORY-01-08-01) |
 | `account_link_nudge_shown_at` | ADR-0018 nudge throttle. A boolean flag, user-scoped (wiped by sign-out), set when the dialog is shown; the nudge appears once per user, after an online log of a guest |
 | `push_device_id` | Unset. A random UUID made on the first device registration; the doc id of `users/{uid}/devices/{deviceId}`. User-scoped (wiped by sign-out), so the next user on the install gets a new one (STORY-01-08-02) |
+| `push_token_rotation_pending` | Unset. Device-scoped. Set when a session ends without a confirmed push-token delete; the token is deleted at the next sync and no device doc is written until then (STORY-01-08-06) |
 | `ads_consent_status` | UMP outcome mirror (ADR-0017) |
 | `starter_pack_offer_shown` | false; the offer is shown once after the first successful log (ADR-0024) |
+
+Android excludes `fartmap.preferences_pb` from cloud backup and device transfer (`backup_rules.xml`, `data_extraction_rules.xml`; STORY-01-08-06). iOS keeps the default until STORY-01-08-05.
 
 Never store secrets, auth tokens or precise coordinates of other users in DataStore.
 

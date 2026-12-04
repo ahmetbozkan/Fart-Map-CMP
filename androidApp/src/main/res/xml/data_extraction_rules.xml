@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 31+. The preferences file holds the push device id and user-scoped keys: it never leaves the phone
+     (planning/architecture/LocalData.md §5). -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="fartmap.preferences_pb" />
+        <exclude domain="file" path="fartmap.preferences_pb.tmp" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="fartmap.preferences_pb" />
+        <exclude domain="file" path="fartmap.preferences_pb.tmp" />
+    </device-transfer>
+</data-extraction-rules>

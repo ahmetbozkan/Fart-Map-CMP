@@ -32,9 +32,15 @@ class FakePushTokenSource : PushTokenSource {
         return token
     }
 
+    var deleteResult = true
+
+    /** Set to hold `deleteToken` until the test completes it. */
+    var deleteGate: CompletableDeferred<Unit>? = null
+
     override suspend fun deleteToken(): Boolean {
         deleteCalls++
-        return true
+        deleteGate?.await()
+        return deleteResult
     }
 }
 
@@ -78,6 +84,19 @@ class FakePushDeviceIdStore : PushDeviceIdStore {
     override suspend fun getOrCreate(): String? {
         if (failCreate) return null
         return id ?: "device-${++created}".also { id = it }
+    }
+
+    var rotationPending = false
+    var failRotationWrite = false
+    val rotationWrites = mutableListOf<Boolean>()
+
+    override suspend fun isRotationPending() = rotationPending
+
+    override suspend fun setRotationPending(pending: Boolean): AppResult<Unit> {
+        rotationWrites += pending
+        if (failRotationWrite) return AppResult.Failure(AppError.Unknown)
+        rotationPending = pending
+        return AppResult.Success(Unit)
     }
 }
 

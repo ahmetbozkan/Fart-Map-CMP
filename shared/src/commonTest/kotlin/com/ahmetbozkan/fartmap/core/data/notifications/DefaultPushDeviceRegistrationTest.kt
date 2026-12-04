@@ -256,6 +256,119 @@ class DefaultPushDeviceRegistrationTest {
     }
 
     @Test
+    fun aSessionEndingWithoutUnregisterRotatesTheToken() = runTest {
+        start()
+
+        sessions.set(SessionState.SignedOut)
+
+        assertEquals(1, tokens.deleteCalls)
+        assertEquals(listOf(true, false), ids.rotationWrites)
+        assertFalse(ids.rotationPending)
+    }
+
+    @Test
+    fun aConfirmedUnregisterNeedsNoRotation() = runTest {
+        start()
+
+        registration.unregister()
+        sessions.set(SessionState.SignedOut)
+
+        assertEquals(1, tokens.deleteCalls)
+        assertTrue(ids.rotationWrites.isEmpty())
+    }
+
+    @Test
+    fun aFailedUnregisterDeleteLeavesTheRotationPending() = runTest {
+        tokens.deleteResult = false
+        start()
+
+        registration.unregister()
+        sessions.set(SessionState.SignedOut)
+
+        assertEquals(2, tokens.deleteCalls)
+        assertTrue(ids.rotationPending)
+    }
+
+    @Test
+    fun aTimedOutUnregisterDeleteIsRotatedAtSessionEnd() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        tokens.deleteGate = gate
+        start()
+
+        registration.unregister()
+        sessions.set(SessionState.SignedOut)
+        assertTrue(ids.rotationPending)
+        gate.complete(Unit)
+        testScheduler.runCurrent()
+
+        assertEquals(2, tokens.deleteCalls)
+        assertFalse(ids.rotationPending)
+    }
+
+    @Test
+    fun aStoredMarkIsRotatedEvenSignedOut() = runTest {
+        ids.rotationPending = true
+        sessions.set(SessionState.SignedOut)
+        start()
+
+        registration.sync()
+
+        assertEquals(1, tokens.deleteCalls)
+        assertFalse(ids.rotationPending)
+    }
+
+    @Test
+    fun nothingIsRegisteredWhileTheRotationFails() = runTest {
+        ids.rotationPending = true
+        tokens.deleteResult = false
+        start()
+
+        assertTrue(devices.registered.isEmpty())
+        assertTrue(logged("push_token_rotation_failed"))
+
+        tokens.deleteResult = true
+        registration.sync()
+
+        assertFalse(ids.rotationPending)
+        assertEquals(listOf(written()), devices.registered)
+    }
+
+    @Test
+    fun aFailedMarkWriteStillRotates() = runTest {
+        ids.failRotationWrite = true
+        tokens.deleteResult = false
+        start()
+        sessions.set(SessionState.SignedOut)
+
+        tokens.deleteResult = true
+        registration.sync()
+
+        assertEquals(2, tokens.deleteCalls)
+    }
+
+    @Test
+    fun anUnsupportedSourceNeverRotates() = runTest {
+        tokens.isSupported = false
+        start()
+
+        sessions.set(SessionState.SignedOut)
+
+        assertEquals(0, tokens.deleteCalls)
+        assertTrue(ids.rotationWrites.isEmpty())
+    }
+
+    @Test
+    fun rotationLogsNeverCarryTheTokenUidOrDeviceId() = runTest {
+        start()
+        tokens.deleteResult = false
+        sessions.set(SessionState.SignedOut)
+
+        assertTrue(logged("push_token_rotation_failed"))
+        val text = logs.joinToString { "${it.attributes} ${it.eventName} ${it.operation}" }
+        listOf("token-1", "alice-uid", "device-1").forEach { assertFalse(it in text, it) }
+    }
+
+    @Test
     fun logsNeverCarryTheTokenUidOrDeviceId() = runTest {
         devices.result = AppResult.Failure(AppError.Unknown)
         start()

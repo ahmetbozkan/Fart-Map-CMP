@@ -13,8 +13,9 @@ import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
 /**
- * `push_device_id` in the app's DataStore file. The key is declared with the user-scoped keys in
- * [DataStorePreferencesRepository], so `clearUserScoped()` wipes it and the next user gets a new id.
+ * `push_device_id` and `push_token_rotation_pending` in the app's DataStore file, both declared in
+ * [DataStorePreferencesRepository]. The id is user-scoped, so `clearUserScoped()` wipes it and the next user gets a new
+ * one; the rotation mark is device-scoped and survives it.
  */
 class DataStorePushDeviceIdStore(
     private val store: DataStore<Preferences>,
@@ -34,7 +35,20 @@ class DataStorePushDeviceIdStore(
         return (result as? AppResult.Success)?.value
     }
 
-    private suspend fun guarded(operation: String, block: suspend () -> String?): AppResult<String?> = try {
+    override suspend fun isRotationPending(): Boolean {
+        val result = guarded("read_push_rotation") {
+            store.data.first()[DataStorePreferencesRepository.PUSH_TOKEN_ROTATION_PENDING] == true
+        }
+        // Failing closed would delete the token on every sync, and each new token starts another sync.
+        return (result as? AppResult.Success)?.value == true
+    }
+
+    override suspend fun setRotationPending(pending: Boolean): AppResult<Unit> = guarded("write_push_rotation") {
+        val key = DataStorePreferencesRepository.PUSH_TOKEN_ROTATION_PENDING
+        store.edit { prefs -> if (pending) prefs[key] = true else prefs.remove(key) }
+    }
+
+    private suspend fun <T> guarded(operation: String, block: suspend () -> T): AppResult<T> = try {
         AppResult.Success(block())
     } catch (failure: IOException) {
         logger.error(

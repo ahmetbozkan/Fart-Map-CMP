@@ -153,6 +153,9 @@ class DataStorePreferencesRepository(
         /** Spent by `DataStoreNotificationPromptMarker`; device-scoped, as the OS permission belongs to the install. */
         internal val NOTIFICATION_PERMISSION_PROMPTED = booleanPreferencesKey("notification_permission_prompted")
 
+        /** Device-scoped: the token belongs to the install. Read and written by `DataStorePushDeviceIdStore`. */
+        internal val PUSH_TOKEN_ROTATION_PENDING = booleanPreferencesKey("push_token_rotation_pending")
+
         /** Created by `DataStorePushDeviceIdStore`; user-scoped, so two accounts never share a device id. */
         internal val PUSH_DEVICE_ID = stringPreferencesKey("push_device_id")
 
