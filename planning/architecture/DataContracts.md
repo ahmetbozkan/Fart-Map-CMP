@@ -375,6 +375,8 @@ Owner read/write only; removed on sign-out.
 
 `deviceId`: a random UUID per user per install (`push_device_id`, user-scoped, LocalData §5). The client overwrites all three fields when a session becomes active, on app resume and on a token change, only while the OS permission is granted. It deletes the doc when the permission is gone and, best effort and bounded, before sign-out (STORY-01-08-02). `deleteUserData` removes the rest. On Android the FCM token only exists after sign-in with the permission granted (auto-init off). When a session ends without a confirmed token delete, the token is rotated, retried at the next start, and no doc is written while that is pending (STORY-01-08-06).
 
+Server hygiene (STORY-01-08-03): on every device write, `onDeviceWritten` keeps one doc per token: the newest `updated_at` (ties to the greater path) wins across all uids and device ids, and the others are deleted (collection-group index on `fcm_token`). It also keeps at most 10 docs per user (newest `updated_at`). `onReactionCreated` sends to at most those 10 and deletes a doc whose token FCM reports as unregistered or invalid, unless it changed meanwhile.
+
 ## 3.17 `account_deletions/{userId}` (server-only, STORY-01-07-03)
 
 | Field | Type | Required | Notes |
