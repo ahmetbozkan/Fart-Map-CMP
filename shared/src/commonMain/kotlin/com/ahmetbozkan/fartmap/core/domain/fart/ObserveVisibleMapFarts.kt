@@ -41,10 +41,15 @@ class ObserveVisibleMapFarts(
     /**
      * Whether the linked fart [fartId] can be shown to [uid] (STORY-01-08-04), with the map's eligibility: the caller's
      * own fart unless removed; someone else's only when PUBLIC, not hidden, not removed and not by a blocked author.
-     * An unknown block list fails closed. Gives up with [AppError.Timeout] after [LOOKUP_TIMEOUT].
+     * A block list that ends without a value fails closed; its first snapshot (possibly cached) counts. Gives up with
+     * [AppError.Timeout] after [LOOKUP_TIMEOUT].
      */
     suspend fun lookUp(fartId: String, uid: String): FartLookup =
         withTimeoutOrNull(LOOKUP_TIMEOUT) { resolve(fartId, uid) } ?: FartLookup.Failed(AppError.Timeout)
+
+    /** Whether the last block list this instance saw for [uid] has [authorUid]; never true for the caller. */
+    fun isKnownBlocked(authorUid: String, uid: String): Boolean =
+        authorUid != uid && lastKnown?.takeIf { it.first == uid }?.second?.contains(authorUid) == true
 
     private suspend fun resolve(fartId: String, uid: String): FartLookup =
         when (val fetched = farts.fetchFart(fartId)) {

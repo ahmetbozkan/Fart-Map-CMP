@@ -152,8 +152,9 @@ class MapViewModel(
      */
     private fun onOpenFart(link: FartLink) {
         (link.origin as? DeepLinkOrigin.Push)?.let { analytics.track(AnalyticsEvent.NotificationOpened(it.type)) }
-        setState { copy(openNotice = null) }
-        openJob?.cancel()
+        // A new link replaces whatever is open, so an "unavailable" notice never sits behind an older sheet.
+        dropOpen()
+        setState { copy(openNotice = null, selectedMarkerId = null, selectedFart = null, pendingDeleteId = null) }
         openJob = viewModelScope.launch {
             val signedIn = withTimeoutOrNull(ObserveVisibleMapFarts.LOOKUP_TIMEOUT) { uid.filterNotNull().first() }
             if (signedIn == null) {
@@ -161,6 +162,8 @@ class MapViewModel(
                 return@launch
             }
             val result = visibleFarts.lookUp(link.fartId, signedIn)
+            // The saved filter first: an open decides whether to leave it, and its restore must not be skipped.
+            restoredFilter.filterNotNull().first()
             // The account changed during the lookup: its answer was for someone else.
             if (uid.first() != signedIn) return@launch
             when (result) {
@@ -173,8 +176,10 @@ class MapViewModel(
 
     /** A user action that replaces a linked fart: its pin goes, and an open still looking it up is abandoned. */
     private fun dropOpen() {
-        pinned = null
         openJob?.cancel()
+        if (pinned == null) return
+        pinned = null
+        setState { copy(farts = visible(loaded, viewport)) }
     }
 
     /**
@@ -217,15 +222,17 @@ class MapViewModel(
     }
 
     /**
-     * Releases the pin once the data takes over: the fart is in [update], or an authoritative result (server, not
-     * truncated) for an area covering its point doesn't have it, in which case its sheet closes like any fart that
-     * leaves the data.
+     * Releases the pin once the data takes over: the fart is in [update], its author is blocked (MOD-01), or an
+     * authoritative result (server, not truncated) for an area covering its point doesn't have it, in which case its
+     * sheet closes like any fart that leaves the data.
      */
     private fun releasePin(subscription: Subscription, update: MapFartsUpdate.Loaded) {
         val pin = pinned ?: return
-        val arrived = update.farts.any { it.id == pin.fart.id }
+        // In the data now, or by an author who is now blocked: either way the loaded data decides.
+        val settled = update.farts.any { it.id == pin.fart.id } ||
+            visibleFarts.isKnownBlocked(pin.fart.authorUid, pin.uid)
         val authoritative = !update.isFromCache && !update.isTruncated && subscription.uid == pin.uid
-        if (arrived || (authoritative && subscription.area.covers(pin.fart))) pinned = null
+        if (settled || (authoritative && subscription.area.covers(pin.fart))) pinned = null
     }
 
     private fun MapArea?.covers(fart: MapFart): Boolean = when (this) {
@@ -290,6 +297,7 @@ class MapViewModel(
      * runs no query until SOCIAL-03), switches to Mine for this session without saving the preference.
      */
     private fun onFocusLogged(logged: LoggedFart) {
+        openJob?.cancel()
         userMovedCamera = true
         val filter = restoredFilter.value ?: state.value.filter
         val hidden = filter == MapFilter.FOLLOWERS ||
@@ -306,6 +314,7 @@ class MapViewModel(
      * filter that shows all of them, so Mine/Followers switch to it for this session without saving.
      */
     private fun onFocusFart(camera: MapCamera) {
+        openJob?.cancel()
         userMovedCamera = true
         if ((restoredFilter.value ?: state.value.filter) != MapFilter.EVERYONE) {
             setState { copy(filter = MapFilter.EVERYONE) }
@@ -326,6 +335,7 @@ class MapViewModel(
 
     private fun onLocateMe() {
         if (state.value.isLocating) return
+        openJob?.cancel()
         setState { copy(isLocating = true, locationNotice = null) }
         viewModelScope.launch {
             try {

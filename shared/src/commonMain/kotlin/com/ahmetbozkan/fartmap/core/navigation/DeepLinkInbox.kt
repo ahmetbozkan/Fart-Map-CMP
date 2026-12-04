@@ -24,19 +24,26 @@ class DeepLinkInbox(private val logger: Logger) {
         _pending.compareAndSet(link, null)
     }
 
+    /** The platform couldn't read its input at all. Only the exception's class name is logged. */
+    fun rejectUnreadable(cause: Throwable) = reject("extras", cause::class.simpleName.orEmpty())
+
     // Never logs the raw input or the id: only a reason category.
     private fun offer(parsed: FartLink?, raw: String?) {
         if (parsed != null) {
             _pending.value = parsed
         } else {
-            logger.warn(
-                feature = FEATURE,
-                operation = "offer",
-                event = "deep_link_rejected",
-                error = AppError.ValidationFailed(FEATURE),
-                attributes = mapOf("reason" to DeepLinkParser.rejectReason(raw)),
-            )
+            reject(DeepLinkParser.rejectReason(raw))
         }
+    }
+
+    private fun reject(reason: String, exception: String? = null) {
+        logger.warn(
+            feature = FEATURE,
+            operation = "offer",
+            event = "deep_link_rejected",
+            error = AppError.ValidationFailed(FEATURE),
+            attributes = listOfNotNull("reason" to reason, exception?.let { "exception" to it }).toMap(),
+        )
     }
 
     private companion object {

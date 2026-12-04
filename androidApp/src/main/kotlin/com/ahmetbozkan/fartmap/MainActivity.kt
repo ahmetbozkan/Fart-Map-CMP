@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap
 
 import android.content.Intent
+import android.os.BadParcelableException
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -32,10 +33,15 @@ class MainActivity : ComponentActivity() {
      */
     private fun offerDeepLink(intent: Intent?) {
         if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        val pushLink = intent.getStringExtra(EXTRA_LINK)
-        when {
-            pushLink != null -> deepLinks.offerPush(pushLink, intent.getStringExtra(EXTRA_NOTIFICATION_TYPE))
-            intent.action == Intent.ACTION_VIEW && intent.data != null -> deepLinks.offerUrl(intent.dataString)
+        try {
+            val pushLink = intent.getStringExtra(EXTRA_LINK)
+            when {
+                pushLink != null -> deepLinks.offerPush(pushLink, intent.getStringExtra(EXTRA_NOTIFICATION_TYPE))
+                intent.action == Intent.ACTION_VIEW && intent.data != null -> deepLinks.offerUrl(intent.dataString)
+            }
+        } catch (e: BadParcelableException) {
+            // Below API 33 reading one extra unparcels them all, and another app can send a class we don't have.
+            deepLinks.rejectUnreadable(e)
         }
     }
 

@@ -73,6 +73,7 @@ import com.ahmetbozkan.fartmap.resources.tab_rank
 import com.ahmetbozkan.fartmap.resources.tab_social
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
@@ -112,7 +113,8 @@ private val tabItems = listOf(
  *
  * A deep link (STORY-01-08-04, a tapped push or a `fartmap://` URL) waits in [DeepLinkInbox] until this shell is
  * composed, which needs an Active session past the age gate. The shell then switches to the Map tab, hands the link
- * over once and consumes it; the map re-checks whether this user may see the fart.
+ * over once and consumes it; the map re-checks whether this user may see the fart. While Log Fart is open the link
+ * stays in the inbox, so the draft is never thrown away.
  */
 @Composable
 fun MainShell(
@@ -188,6 +190,9 @@ private fun rememberDeepLinkHandOff(
     val open = remember { mutableStateOf<FartLink?>(null) }
     LaunchedEffect(deepLinks, navController) {
         deepLinks.pending.filterNotNull().collect { link ->
+            // Waits for the NavHost to set its graph (a cold start has the link before the first layout) and for Log
+            // Fart to close: switching tabs over it would restore it straight away.
+            navController.currentBackStackEntryFlow.first { !it.destination.hasRoute(LogFartRoute::class) }
             open.value = link
             navController.switchTab(TabRoute.Map)
             deepLinks.consume(link)
