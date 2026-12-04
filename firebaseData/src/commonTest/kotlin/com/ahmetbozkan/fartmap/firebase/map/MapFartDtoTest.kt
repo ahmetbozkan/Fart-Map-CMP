@@ -118,6 +118,19 @@ class MapFartDtoTest {
     }
 
     @Test
+    fun fartFlagsDecodeAndMissingOnesFailClosed() {
+        val flags = json.decodeFromString(
+            FartFlagsDto.serializer(),
+            """{"is_hidden": false, "is_removed": false, "author_user_id": "u1"}""",
+        )
+        assertEquals(FartFlagsDto(isHidden = false, isRemoved = false), flags)
+
+        // A doc without the flags reads as hidden and removed (STORY-01-08-04): a deep link never opens it for others.
+        val missing = json.decodeFromString(FartFlagsDto.serializer(), "{}")
+        assertEquals(FartFlagsDto(isHidden = true, isRemoved = true), missing)
+    }
+
+    @Test
     fun absentOrNegativeReactionCountsReadAsZero() {
         assertEquals(0, decode("{}").toDomain("f1").reactionCount)
         assertEquals(emptyMap(), decode("{}").toDomain("f1").reactionBreakdown)

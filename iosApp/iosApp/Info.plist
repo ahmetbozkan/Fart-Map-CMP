@@ -6,6 +6,17 @@
 	<string>$(APP_ENV)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.ahmetbozkan.fartmap.deeplink</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>fartmap</string>
+			</array>
+		</dict>
+	</array>
 	<key>FIREBASE_ANALYTICS_COLLECTION_ENABLED</key>
 	<false/>
 	<key>FirebaseCrashlyticsCollectionEnabled</key>

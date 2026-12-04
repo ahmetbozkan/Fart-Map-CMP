@@ -39,13 +39,28 @@
             android:name="com.google.android.geo.API_KEY"
             android:value="${mapsApiKey}" />
 
+        <!-- singleTask: a push tap or a fartmap:// link while the app runs reuses the one activity and reaches
+             onNewIntent instead of stacking a second one or dropping the extras (STORY-01-08-04). -->
         <activity
             android:exported="true"
+            android:launchMode="singleTask"
             android:name=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- fartmap://fart/{id} deep links (STORY-01-08-04). Any app can send one; shared validates the id and
+                 the map re-checks whether the user may see the fart. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="fart"
+                    android:scheme="fartmap" />
             </intent-filter>
         </activity>
 

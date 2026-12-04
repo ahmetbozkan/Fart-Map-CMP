@@ -5,6 +5,7 @@ import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
+import com.ahmetbozkan.fartmap.core.navigation.FartLink
 import com.ahmetbozkan.fartmap.core.observability.AppError
 
 /**
@@ -32,6 +33,8 @@ data class MapState(
     val isLocating: Boolean = false,
     val locationNotice: LocationNotice? = null,
     val pendingDeleteId: String? = null,
+    /** Why a fart opened from a push or link couldn't be shown (STORY-01-08-04); a dismissible card. */
+    val openNotice: OpenNotice? = null,
 ) {
     companion object {
         /** The start camera until the user taps "center on me" (no prompt at launch, owner, issue #25). */
@@ -55,6 +58,15 @@ enum class LocationNotice {
 
     /** No fix in time. */
     UNAVAILABLE,
+}
+
+/** Why a fart opened from a push or a link isn't shown (STORY-01-08-04). No retry: the link can be opened again. */
+enum class OpenNotice {
+    /** Gone, removed, hidden, not visible to this user, or by a blocked author: one message for all of them. */
+    UNAVAILABLE,
+
+    /** The read failed or timed out. */
+    FAILED,
 }
 
 /** The marker layer's data state (`MapScreen.md` UI states); the base map is always visible. */
@@ -114,6 +126,15 @@ sealed interface MapAction {
 
     /** "View on Map" from the Social tab, handed through the shell: center on [camera] (STORY-01-07-07). */
     data class FocusFart(val camera: MapCamera) : MapAction
+
+    /** Opening a fart from a push or a `fartmap://` link, and its notice (STORY-01-08-04). */
+    sealed interface OpenAction : MapAction
+
+    /** A push or link handed through the shell: center on the fart and open its sheet, or show [MapState.openNotice]. */
+    data class OpenFart(val link: FartLink) : OpenAction
+
+    /** "Got it" on the open notice. */
+    data object DismissOpenNotice : OpenAction
 }
 
 /** One-time effects. `MapRoute` is the events' only consumer and maps them exhaustively. */

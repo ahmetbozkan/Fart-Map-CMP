@@ -4,6 +4,7 @@ import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeSafetyRepository
 import com.ahmetbozkan.fartmap.core.observability.AppError
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -11,6 +12,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObserveVisibleMapFartsTest {
@@ -146,5 +148,101 @@ class ObserveVisibleMapFartsTest {
         farts.emitNearby(MapFartsUpdate.Failed(AppError.NetworkUnavailable))
 
         assertEquals(MapFartsUpdate.Failed(AppError.NetworkUnavailable), seen.last())
+    }
+
+    // lookUp (STORY-01-08-04)
+
+    private fun found(
+        fart: MapFart,
+        visibility: VisibilityMode = VisibilityMode.PUBLIC,
+        hidden: Boolean = false,
+        removed: Boolean = false,
+    ) = FartFetch.Found(fart.copy(visibility = visibility), isHidden = hidden, isRemoved = removed)
+
+    @Test
+    fun lookUpShowsTheCallersOwnFartAndItsHiddenFlag() = runTest {
+        farts.fetchResults["m"] = found(mine, VisibilityMode.PRIVATE)
+        val privateMine = mine.copy(visibility = VisibilityMode.PRIVATE)
+        assertEquals(FartLookup.Visible(privateMine, isHidden = false), useCase.lookUp("m", "me"))
+
+        farts.fetchResults["m"] = found(mine, hidden = true)
+        assertEquals(FartLookup.Visible(mine, isHidden = true), useCase.lookUp("m", "me"))
+    }
+
+    @Test
+    fun lookUpHidesARemovedFartEvenTheCallersOwn() = runTest {
+        farts.fetchResults["m"] = found(mine, removed = true)
+
+        assertEquals(FartLookup.Unavailable, useCase.lookUp("m", "me"))
+    }
+
+    @Test
+    fun lookUpShowsSomeoneElsesPublicFart() = runTest {
+        safety.emitBlocked("carol")
+        farts.fetchResults["b"] = found(bobs)
+
+        assertEquals(FartLookup.Visible(bobs, isHidden = false), useCase.lookUp("b", "me"))
+    }
+
+    @Test
+    fun lookUpHidesSomeoneElsesHiddenPrivateOrFollowersFart() = runTest {
+        safety.emitBlocked()
+        farts.fetchResults["b"] = found(bobs, hidden = true)
+        assertEquals(FartLookup.Unavailable, useCase.lookUp("b", "me"))
+
+        farts.fetchResults["b"] = found(bobs, VisibilityMode.PRIVATE)
+        assertEquals(FartLookup.Unavailable, useCase.lookUp("b", "me"))
+
+        farts.fetchResults["b"] = found(bobs, VisibilityMode.FOLLOWERS)
+        assertEquals(FartLookup.Unavailable, useCase.lookUp("b", "me"))
+    }
+
+    @Test
+    fun lookUpOfAMissingOrDeniedFartIsUnavailable() = runTest {
+        assertEquals(FartLookup.Unavailable, useCase.lookUp("nope", "me"))
+    }
+
+    @Test
+    fun lookUpHidesABlockedAuthor() = runTest {
+        safety.emitBlocked("bob")
+        farts.fetchResults["b"] = found(bobs)
+
+        assertEquals(FartLookup.Unavailable, useCase.lookUp("b", "me"))
+    }
+
+    @Test
+    fun lookUpFailsClosedWhenTheBlockListEndsWithoutAValue() = runTest {
+        safety.failBlocked()
+        farts.fetchResults["b"] = found(bobs)
+
+        assertEquals(FartLookup.Unavailable, useCase.lookUp("b", "me"))
+    }
+
+    @Test
+    fun lookUpUsesTheLastKnownBlockSetOfTheSameUser() = runTest(UnconfinedTestDispatcher()) {
+        val first = backgroundScope.launch { useCase(query, "me").collect {} }
+        safety.emitBlocked("bob")
+        first.cancel()
+        safety.resetReplay()
+        farts.fetchResults["b"] = found(bobs)
+
+        // No new block emission: the remembered set answers at once.
+        assertEquals(FartLookup.Unavailable, useCase.lookUp("b", "me"))
+    }
+
+    @Test
+    fun lookUpPassesAFailedReadThrough() = runTest {
+        farts.fetchResults["b"] = FartFetch.Failed(AppError.NetworkUnavailable)
+
+        assertEquals(FartLookup.Failed(AppError.NetworkUnavailable), useCase.lookUp("b", "me"))
+    }
+
+    @Test
+    fun lookUpTimesOutWhenTheReadNeverReturns() = runTest {
+        farts.fetchGate = CompletableDeferred()
+        farts.fetchResults["m"] = found(mine)
+
+        assertEquals(FartLookup.Failed(AppError.Timeout), useCase.lookUp("m", "me"))
+        assertEquals(ObserveVisibleMapFarts.LOOKUP_TIMEOUT, testScheduler.currentTime.milliseconds)
     }
 }

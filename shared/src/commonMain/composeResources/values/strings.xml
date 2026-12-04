@@ -154,6 +154,12 @@
     <string name="map_location_unavailable_body">Your location is playing hide and seek. Try again in a moment.</string>
     <string name="map_location_open_settings">Open settings</string>
     <string name="map_location_dismiss">Got it</string>
+    <!-- Opening a fart from a push or a fartmap:// link (STORY-01-08-04). One message for every "can't show" case. -->
+    <string name="map_open_unavailable_title">This one's gone with the wind 💨</string>
+    <string name="map_open_unavailable_body">That fart drifted off, got hidden, or isn't yours to sniff.</string>
+    <string name="map_open_failed_title">Couldn't catch that whiff</string>
+    <string name="map_open_failed_body">We couldn't load that fart. Check your connection and try the link again.</string>
+    <string name="map_open_dismiss">Got it</string>
     <string name="map_marker_label">A level-%1$d fart, %2$s</string>
     <string name="map_marker_label_own">Your level-%1$d fart, %2$s</string>
     <string name="map_marker_posting">posting</string>

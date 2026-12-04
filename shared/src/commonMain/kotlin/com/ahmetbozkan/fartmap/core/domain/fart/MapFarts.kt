@@ -75,9 +75,27 @@ sealed interface MapFartsUpdate {
     data class Failed(val error: AppError) : MapFartsUpdate
 }
 
+/**
+ * One fart read by id for a deep link (STORY-01-08-04). [Missing]: no such doc, or the rules deny the read.
+ * [Found.isHidden] and [Found.isRemoved] default to true when the doc lacks them (fail closed).
+ */
+sealed interface FartFetch {
+    data class Found(val fart: MapFart, val isHidden: Boolean, val isRemoved: Boolean) : FartFetch
+
+    data object Missing : FartFetch
+
+    data class Failed(val error: AppError) : FartFetch
+}
+
 /** Live map data (Firestore in `firebaseData`). Never throws: failures arrive as [MapFartsUpdate.Failed]. */
 interface MapFartRepository {
     fun observeMapFarts(query: MapQuery): Flow<MapFartsUpdate>
+
+    /**
+     * The public doc `farts/[fartId]`, server first and the cache when offline; never throws. The caller passes an
+     * already validated id (`DeepLinkParser.isValidFartId`).
+     */
+    suspend fun fetchFart(fartId: String): FartFetch
 
     /**
      * The Social tab's live list, newest first. [MapFartsUpdate.Loaded.isTruncated] means the listener returned

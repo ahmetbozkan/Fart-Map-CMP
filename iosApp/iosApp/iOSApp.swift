@@ -1,5 +1,6 @@
 import SwiftUI
 import GoogleSignIn
+import Shared
 
 @main
 struct iOSApp: App {
@@ -8,8 +9,15 @@ struct iOSApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                // The GoogleSignIn redirect (reversed client id scheme) returns here.
-                .onOpenURL { url in _ = GIDSignIn.sharedInstance.handle(url) }
+                .onOpenURL { url in
+                    // fartmap:// deep links (STORY-01-08-04) go to shared; everything else is the GoogleSignIn
+                    // redirect (reversed client id scheme).
+                    if url.scheme?.lowercased() == "fartmap" {
+                        DeepLinksKt.openDeepLink(url: url.absoluteString)
+                    } else {
+                        _ = GIDSignIn.sharedInstance.handle(url)
+                    }
+                }
         }
     }
 }
