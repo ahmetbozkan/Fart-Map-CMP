@@ -43,6 +43,7 @@ import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.navigation.FartLink
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.platform.MapHost
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
@@ -80,6 +81,11 @@ import com.ahmetbozkan.fartmap.resources.map_location_unavailable_title
 import com.ahmetbozkan.fartmap.resources.map_log_fart
 import com.ahmetbozkan.fartmap.resources.map_marker_posting
 import com.ahmetbozkan.fartmap.resources.map_offline
+import com.ahmetbozkan.fartmap.resources.map_open_dismiss
+import com.ahmetbozkan.fartmap.resources.map_open_failed_body
+import com.ahmetbozkan.fartmap.resources.map_open_failed_title
+import com.ahmetbozkan.fartmap.resources.map_open_unavailable_body
+import com.ahmetbozkan.fartmap.resources.map_open_unavailable_title
 import com.ahmetbozkan.fartmap.resources.map_truncated_body
 import com.ahmetbozkan.fartmap.resources.map_truncated_title
 import com.ahmetbozkan.fartmap.resources.state_loading
@@ -98,7 +104,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * The Map tab, the launch screen (MAP-01): the native map via [MapHost], the filter row and the data states.
  * [onOpenLogFart] navigates to Log Fart; [logged] is a fart Log Fart just handed off (the shell passes it back once),
  * and [onLoggedConsume] tells the shell it was taken. [focus] is a camera "View on Map" handed over from the Social tab
- * (same hand-off, [onFocusConsume]).
+ * (same hand-off, [onFocusConsume]). [openFart] is a push or `fartmap://` link to open (STORY-01-08-04; same
+ * hand-off, [onOpenFartConsume]).
  */
 @Composable
 fun MapRoute(
@@ -108,6 +115,8 @@ fun MapRoute(
     onLoggedConsume: () -> Unit = {},
     focus: MapCamera? = null,
     onFocusConsume: () -> Unit = {},
+    openFart: FartLink? = null,
+    onOpenFartConsume: () -> Unit = {},
     viewModel: MapViewModel = koinViewModel(),
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
@@ -122,6 +131,7 @@ fun MapRoute(
     val currentOnOpenLogFart by rememberUpdatedState(onOpenLogFart)
     val currentOnLoggedConsume by rememberUpdatedState(onLoggedConsume)
     val currentOnFocusConsume by rememberUpdatedState(onFocusConsume)
+    val currentOnOpenFartConsume by rememberUpdatedState(onOpenFartConsume)
     // NavHost composes only the current tab, so this runs each time the Map tab is shown (map_viewed).
     LaunchedEffect(Unit) { viewModel.onAction(MapAction.Shown) }
     // Buffered: a move that arrives before the host collects (the map has no size yet) is applied when it does.
@@ -157,6 +167,11 @@ fun MapRoute(
             viewModel.onAction(MapAction.FocusFart(it))
             currentOnFocusConsume()
         },
+        openFart = openFart,
+        onOpenFart = {
+            viewModel.onAction(MapAction.OpenFart(it))
+            currentOnOpenFartConsume()
+        },
     )
     MapScreen(
         state = state,
@@ -170,8 +185,9 @@ fun MapRoute(
 }
 
 /**
- * What the shell hands the map: a fart Log Fart just logged, a camera "View on Map" asks for (each taken once), and
- * the map's camera, kept in [lastCamera] for the Social tab (which starts where the map was left).
+ * What the shell hands the map: a fart Log Fart just logged, a camera "View on Map" asks for, a fart a push or link
+ * opens (each taken once), and the map's camera, kept in [lastCamera] for the Social tab (which starts where the map
+ * was left).
  */
 @Composable
 private fun MapHandOffs(
@@ -181,13 +197,17 @@ private fun MapHandOffs(
     onFocusNewFart: (LoggedFart) -> Unit,
     focus: MapCamera?,
     onFocusFart: (MapCamera) -> Unit,
+    openFart: FartLink?,
+    onOpenFart: (FartLink) -> Unit,
 ) {
     val currentOnFocusNewFart by rememberUpdatedState(onFocusNewFart)
     val currentOnFocusFart by rememberUpdatedState(onFocusFart)
+    val currentOnOpenFart by rememberUpdatedState(onOpenFart)
     // `camera` only changes on a camera idle, so this is the map's last resting place.
     LaunchedEffect(camera) { lastCamera.update(camera) }
     LaunchedEffect(logged) { if (logged != null) currentOnFocusNewFart(logged) }
     LaunchedEffect(focus) { if (focus != null) currentOnFocusFart(focus) }
+    LaunchedEffect(openFart) { if (openFart != null) currentOnOpenFart(openFart) }
 }
 
 /**
@@ -239,6 +259,9 @@ fun MapScreen(
                     onDismiss = { onAction(MapAction.DismissLocationNotice) },
                     onOpenSettings = { onAction(MapAction.OpenLocationSettings) },
                 )
+            }
+            state.openNotice?.let { notice ->
+                OpenNoticeCard(notice = notice, onDismiss = { onAction(MapAction.DismissOpenNotice) })
             }
             DataCard(state = state, onRetry = { onAction(MapAction.Retry) })
         }
@@ -323,6 +346,29 @@ private fun LocationNoticeCard(notice: LocationNotice, onDismiss: () -> Unit, on
                         Text(stringResource(Res.string.map_location_open_settings))
                     }
                 }
+            }
+        },
+    )
+}
+
+private val openNoticeTexts: Map<OpenNotice, Pair<StringResource, StringResource>> = mapOf(
+    OpenNotice.UNAVAILABLE to (Res.string.map_open_unavailable_title to Res.string.map_open_unavailable_body),
+    OpenNotice.FAILED to (Res.string.map_open_failed_title to Res.string.map_open_failed_body),
+)
+
+/** A fart opened from a push or link that can't be shown (STORY-01-08-04); dismissible, no retry. */
+@Composable
+private fun OpenNoticeCard(notice: OpenNotice, onDismiss: () -> Unit) {
+    val (title, body) = openNoticeTexts.getValue(notice)
+    MessageCard(
+        title = stringResource(title),
+        body = stringResource(body),
+        action = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.padding(top = Spacing.md).heightIn(min = Spacing.minTouchTarget),
+            ) {
+                Text(stringResource(Res.string.map_open_dismiss))
             }
         },
     )
@@ -518,6 +564,18 @@ private fun MapScreenLocationOffPreview() = Preview(
 @Composable
 private fun MapScreenLocationUnavailablePreview() = Preview(
     MapState(farts = previewFarts, status = MapDataStatus.Ready(false), locationNotice = LocationNotice.UNAVAILABLE),
+)
+
+@Preview
+@Composable
+private fun MapScreenOpenUnavailablePreview() = Preview(
+    MapState(farts = previewFarts, status = MapDataStatus.Ready(false), openNotice = OpenNotice.UNAVAILABLE),
+)
+
+@Preview
+@Composable
+private fun MapScreenOpenFailedPreview() = Preview(
+    MapState(farts = previewFarts, status = MapDataStatus.Ready(false), openNotice = OpenNotice.FAILED),
 )
 
 @Preview

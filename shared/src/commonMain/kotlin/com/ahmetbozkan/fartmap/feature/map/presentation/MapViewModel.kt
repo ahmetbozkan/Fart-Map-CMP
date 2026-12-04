@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.feature.map.presentation
 
 import androidx.lifecycle.viewModelScope
+import com.ahmetbozkan.fartmap.core.domain.fart.FartLookup
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapArea
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
@@ -9,6 +10,7 @@ import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
 import com.ahmetbozkan.fartmap.core.domain.fart.MapSource
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
+import com.ahmetbozkan.fartmap.core.domain.location.Geohash
 import com.ahmetbozkan.fartmap.core.domain.location.GeohashCover
 import com.ahmetbozkan.fartmap.core.domain.location.LocationLookup
 import com.ahmetbozkan.fartmap.core.domain.location.LocationPermission
@@ -19,18 +21,24 @@ import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.navigation.DeepLinkOrigin
+import com.ahmetbozkan.fartmap.core.navigation.FartLink
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.MarkerSource
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
+import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
 import com.ahmetbozkan.fartmap.core.platform.hasBundledSound
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -85,6 +93,10 @@ class MapViewModel(
      */
     private var playOnTap = false
 
+    /** The fart a push or link opened, while the area data doesn't have it yet (STORY-01-08-04). */
+    private var pinned: Pinned? = null
+    private var openJob: Job? = null
+
     init {
         viewModelScope.launch { preferences.playMarkerSounds.collect { playOnTap = it } }
         viewModelScope.launch { moveToStartLocation() }
@@ -100,8 +112,9 @@ class MapViewModel(
                 Subscription(filter, uid, area, attempt)
             }
                 .distinctUntilChanged()
-                .flatMapLatest(::subscribe)
-                .collect(::reduce)
+                // Tagged with its subscription, so a result knows which area and user it answers (pin release).
+                .flatMapLatest { subscription -> subscribe(subscription).map { subscription to it } }
+                .collect { (subscription, update) -> reduce(subscription, update) }
         }
     }
 
@@ -122,7 +135,96 @@ class MapViewModel(
             is MapAction.FocusLogged -> onFocusLogged(action.logged)
             is MapAction.FocusFart -> onFocusFart(action.camera)
             is MapAction.SheetAction -> onSheetAction(action)
+            is MapAction.OpenAction -> onOpenAction(action)
         }
+    }
+
+    private fun onOpenAction(action: MapAction.OpenAction) {
+        when (action) {
+            is MapAction.OpenFart -> onOpenFart(action.link)
+            MapAction.DismissOpenNotice -> setState { copy(openNotice = null) }
+        }
+    }
+
+    /**
+     * A push or `fartmap://` link (STORY-01-08-04): looks the fart up with the map's eligibility, then centres on it
+     * with its sheet open, or shows one notice for anything it can't show. A push counts as opened whatever the
+     * outcome. No sound plays: a link opening at a cold start shouldn't surprise anyone.
+     */
+    private fun onOpenFart(link: FartLink) {
+        userMovedCamera = true
+        (link.origin as? DeepLinkOrigin.Push)?.let { analytics.track(AnalyticsEvent.NotificationOpened(it.type)) }
+        setState { copy(openNotice = null) }
+        openJob?.cancel()
+        openJob = viewModelScope.launch {
+            val signedIn = withTimeoutOrNull(ObserveVisibleMapFarts.LOOKUP_TIMEOUT) { uid.filterNotNull().first() }
+            val result = if (signedIn == null) {
+                FartLookup.Failed(AppError.Timeout)
+            } else {
+                visibleFarts.lookUp(link.fartId, signedIn)
+            }
+            when (result) {
+                is FartLookup.Visible -> showOpened(result, checkNotNull(signedIn), link.origin)
+                FartLookup.Unavailable -> setState { copy(openNotice = OpenNotice.UNAVAILABLE) }
+                is FartLookup.Failed -> setState { copy(openNotice = OpenNotice.FAILED) }
+            }
+        }
+    }
+
+    /**
+     * Pins and selects the fart before switching the filter: the switch re-subscribes at once, and the pin is what
+     * keeps the sheet through it. The filter change applies for this session only, like [onFocusLogged].
+     */
+    private fun showOpened(opened: FartLookup.Visible, uid: String, origin: DeepLinkOrigin) {
+        val fart = opened.fart
+        pinned = Pinned(fart, uid)
+        setState {
+            copy(
+                selectedMarkerId = fart.id,
+                selectedFart = fart,
+                pendingDeleteId = null,
+                farts = visible(withPinned(loaded), viewport),
+            )
+        }
+        val isOwn = fart.authorUid == uid
+        val current = restoredFilter.value ?: state.value.filter
+        val everyoneShowsIt = fart.visibility == VisibilityMode.PUBLIC && !opened.isHidden
+        val target = when {
+            !isOwn -> MapFilter.EVERYONE
+            current == MapFilter.MINE || (current == MapFilter.EVERYONE && everyoneShowsIt) -> current
+            else -> MapFilter.MINE
+        }
+        if (restoredFilter.value != target) {
+            setState { copy(filter = target) }
+            restoredFilter.value = target
+        }
+        sendEvent(MapEvent.MoveCamera(MapCamera(fart.lat, fart.lng, MapState.CENTER_ZOOM)))
+        val source = if (origin is DeepLinkOrigin.Push) MarkerSource.PUSH else MarkerSource.LINK
+        analytics.track(AnalyticsEvent.MarkerOpened(isOwn = isOwn, source = source))
+    }
+
+    /** [list] plus the pinned fart while the loaded data doesn't have it yet. */
+    private fun withPinned(list: List<MapFart>): List<MapFart> {
+        val pin = pinned?.fart ?: return list
+        return if (list.any { it.id == pin.id }) list else list + pin
+    }
+
+    /**
+     * Releases the pin once the data takes over: the fart is in [update], or an authoritative result (server, not
+     * truncated) for an area covering its point doesn't have it, in which case its sheet closes like any fart that
+     * leaves the data.
+     */
+    private fun releasePin(subscription: Subscription, update: MapFartsUpdate.Loaded) {
+        val pin = pinned ?: return
+        val arrived = update.farts.any { it.id == pin.fart.id }
+        val authoritative = !update.isFromCache && !update.isTruncated && subscription.uid == pin.uid
+        if (arrived || (authoritative && subscription.area.covers(pin.fart))) pinned = null
+    }
+
+    private fun MapArea?.covers(fart: MapFart): Boolean = when (this) {
+        null -> false
+        MapArea.World -> true
+        is MapArea.Cells -> Geohash.encode(fart.lat, fart.lng).let { hash -> prefixes.any { hash.startsWith(it) } }
     }
 
     private fun onSheetAction(action: MapAction.SheetAction) {
@@ -147,6 +249,7 @@ class MapViewModel(
      */
     private fun onConfirmDelete() {
         val id = state.value.pendingDeleteId ?: return
+        pinned = null
         // A confirmed delete also closes the sheet: the fart it showed is leaving the map (STORY-01-05-01).
         setState { copy(pendingDeleteId = null, selectedMarkerId = null, selectedFart = null) }
         sendEvent(MapEvent.DeleteFart(id))
@@ -156,11 +259,14 @@ class MapViewModel(
      * Closing the delete dialog keeps the sheet under it; closing the sheet also drops a dialog over it, so no
      * confirmation outlives the fart's sheet.
      */
-    private fun onDismissed(action: MapAction) = setState {
-        if (action == MapAction.DetailDismissed) {
-            copy(selectedMarkerId = null, selectedFart = null, pendingDeleteId = null)
-        } else {
-            copy(pendingDeleteId = null)
+    private fun onDismissed(action: MapAction) {
+        if (action == MapAction.DetailDismissed) pinned = null
+        setState {
+            if (action == MapAction.DetailDismissed) {
+                copy(selectedMarkerId = null, selectedFart = null, pendingDeleteId = null)
+            } else {
+                copy(pendingDeleteId = null)
+            }
         }
     }
 
@@ -269,11 +375,14 @@ class MapViewModel(
         if (source != lastSource) {
             lastSource = source
             loaded = emptyList()
+            // A fart opened from a link (STORY-01-08-04) keeps its sheet through the filter switch it caused.
+            val pin = pinned?.takeIf { it.uid == subscription.uid && it.fart.id == state.value.selectedMarkerId }
+            pinned = pin
             setState {
                 copy(
-                    farts = emptyList(),
-                    selectedMarkerId = null,
-                    selectedFart = null,
+                    farts = visible(withPinned(emptyList()), viewport),
+                    selectedMarkerId = pin?.fart?.id,
+                    selectedFart = pin?.fart,
                     pendingDeleteId = null,
                     status = MapDataStatus.Loading,
                     uid = subscription.uid
@@ -298,18 +407,20 @@ class MapViewModel(
         }
     }
 
-    private fun reduce(update: MapFartsUpdate) {
+    private fun reduce(subscription: Subscription, update: MapFartsUpdate) {
         when (update) {
             is MapFartsUpdate.Loaded -> {
+                releasePin(subscription, update)
                 loaded = update.farts
+                val data = withPinned(loaded)
                 setState {
                     copy(
-                        farts = visible(loaded, viewport),
+                        farts = visible(data, viewport),
                         // A fart that left the data (deleted elsewhere, filtered out) takes its sheet and dialog with it.
                         // Panning doesn't touch this: the sheet reads `loaded`, not the viewport slice.
-                        selectedFart = selectedMarkerId?.let { id -> loaded.firstOrNull { it.id == id } },
-                        selectedMarkerId = selectedMarkerId?.takeIf { id -> loaded.any { it.id == id } },
-                        pendingDeleteId = pendingDeleteId?.takeIf { id -> loaded.any { it.id == id } },
+                        selectedFart = selectedMarkerId?.let { id -> data.firstOrNull { it.id == id } },
+                        selectedMarkerId = selectedMarkerId?.takeIf { id -> data.any { it.id == id } },
+                        pendingDeleteId = pendingDeleteId?.takeIf { id -> data.any { it.id == id } },
                         status = MapDataStatus.Ready(update.isFromCache, update.isTruncated),
                         nowEpochMs = clock.now().toEpochMilliseconds(),
                     )
@@ -341,7 +452,9 @@ class MapViewModel(
             userMovedCamera = true
         }
         if (idle.viewport == current.viewport && idle.camera == current.camera) return
-        setState { copy(viewport = idle.viewport, camera = idle.camera, farts = visible(loaded, idle.viewport)) }
+        setState {
+            copy(viewport = idle.viewport, camera = idle.camera, farts = visible(withPinned(loaded), idle.viewport))
+        }
         area.value = GeohashCover.cover(idle.viewport)?.let(MapArea::Cells) ?: MapArea.World
     }
 
@@ -350,8 +463,11 @@ class MapViewModel(
         val current = state.value
         val fart = current.farts.firstOrNull { it.id == markerId } ?: return
         val isOwn = fart.authorUid == current.uid
+        // Another marker replaces a fart opened from a link: its pin and any pending open go (STORY-01-08-04).
+        if (pinned?.fart?.id != markerId) pinned = null
+        openJob?.cancel()
         // The tap opens the detail sheet (STORY-01-05-01); delete is an action inside it, not a direct dialog.
-        setState { copy(selectedMarkerId = markerId, selectedFart = fart) }
+        setState { copy(selectedMarkerId = markerId, selectedFart = fart, openNotice = null) }
         // The fart's chosen sound plays with the tap (CREATE-03.1 step 7) unless "Play sounds on tap" is off.
         val soundId = fart.soundId
         if (playOnTap && soundId != null && hasBundledSound(soundId)) sendEvent(MapEvent.PlaySound(soundId))
@@ -365,6 +481,8 @@ class MapViewModel(
 
     private fun onFilterSelected(filter: MapFilter) {
         if (filter == restoredFilter.value) return
+        // The user's own choice wins over a linked fart's pin: the sheet closes with the old filter's data.
+        pinned = null
         setState { copy(filter = filter) }
         restoredFilter.value = filter
         // A failed write is logged by the repository; the choice still applies for this session.
@@ -375,6 +493,9 @@ class MapViewModel(
         if (viewport == null) farts else farts.filter { viewport.contains(it.lat, it.lng) }
 
     private data class Subscription(val filter: MapFilter, val uid: String?, val area: MapArea?, val attempt: Int)
+
+    /** A fart opened from a link for [uid], drawn and selected until the area data takes over (STORY-01-08-04). */
+    private data class Pinned(val fart: MapFart, val uid: String)
 
     private companion object {
         /** How long the start move waits for a fresh fix when there is no cached one. */

@@ -71,12 +71,14 @@ import com.ahmetbozkan.fartmap.resources.tab_profile
 import com.ahmetbozkan.fartmap.resources.tab_rank
 import com.ahmetbozkan.fartmap.resources.tab_social
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 private data class TabItem(val route: TabRoute, val label: StringResource, val icon: DrawableResource)
@@ -106,9 +108,17 @@ private val tabItems = listOf(
  *
  * The Social tab (STORY-01-07-07) hands the map a camera the same way ("View on Map": the shell switches to the Map tab
  * and passes the camera once), and its empty state opens Log Fart over the Map tab, where Log Fart lives.
+ *
+ * A deep link (STORY-01-08-04, a tapped push or a `fartmap://` URL) waits in [DeepLinkInbox] until this shell is
+ * composed, which needs an Active session past the age gate. The shell then switches to the Map tab, hands the link
+ * over once and consumes it; the map re-checks whether this user may see the fart.
  */
 @Composable
-fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koinViewModel()) {
+fun MainShell(
+    modifier: Modifier = Modifier,
+    viewModel: MainShellViewModel = koinViewModel(),
+    deepLinks: DeepLinkInbox = koinInject(),
+) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
@@ -116,6 +126,14 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
     val scope = rememberCoroutineScope()
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
     var mapFocus by remember { mutableStateOf<MapCamera?>(null) }
+    var mapOpen by remember { mutableStateOf<FartLink?>(null) }
+    LaunchedEffect(deepLinks) {
+        deepLinks.pending.filterNotNull().collect { link ->
+            mapOpen = link
+            navController.switchTab(TabRoute.Map)
+            deepLinks.consume(link)
+        }
+    }
     // Pushed full screens hide the bar (the tabs are flat destinations; a pushed screen would un-highlight its tab).
     val showTabBar = pushedRoutes.none { destination?.hasRoute(it) == true }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -138,6 +156,8 @@ fun MainShell(modifier: Modifier = Modifier, viewModel: MainShellViewModel = koi
                     onLoggedConsume = { lastLogged = null },
                     focus = mapFocus,
                     onFocusConsume = { mapFocus = null },
+                    openFart = mapOpen,
+                    onOpenFartConsume = { mapOpen = null },
                 )
             }
             socialTab(navController, onFocusMap = { mapFocus = it })
