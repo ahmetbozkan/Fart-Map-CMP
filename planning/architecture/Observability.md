@@ -170,7 +170,7 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `log_abandoned` | Log Fart dismissed without a hand-off (a clean close, Keep draft, Discard) | `step_reached` (`location`: no point yet / `details`: a point is resolved / `failed`: the last submit failed) | L1 leak rate |
 | `log_submitted` | submit tapped | `visibility`, `has_description`, `has_sound`, `avatar_is_free`, `offline` | Activation, L1 |
 | `marker_appeared` | own marker rendered after submit | `time_to_marker_bucket` | Time-to-first-log |
-| `marker_opened` | marker tapped / detail sheet opened (the same tap once the sheet exists, EPIC-01-05; tracked once) | `is_own`, `source` (map/social_tab/push) | L2/L3 |
+| `marker_opened` | marker tapped / detail sheet opened (the same tap once the sheet exists, EPIC-01-05; tracked once) | `is_own`, `source` (map/social_tab/push/link; `link` = a `fartmap://` URL that isn't a push) | L2/L3 |
 | `reaction_given` / `reaction_removed` | reaction tapped | `type`, `is_own_fart` | First social touch, L2 |
 | `reaction_received` | server-side, on fan-out: a structured Cloud Logging entry (`type`, `devices`, `delivered`; no user id, so no Analytics consent bypass) | `type` | L2 reciprocity |
 | `fart_deleted` | delete confirmed by the user (intent: the write isn't awaited, so a rare server rejection is still counted) | `age_bucket` (`13_17` / `18_plus`) | Trust |
@@ -178,7 +178,7 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `account_link_prompted` / `account_linked` | nudge shown / link success (Phase 1: from the post-first-log nudge only; the Profile card joins in EPIC-01-11) | `provider` (`google`) | Identity, retention |
 | `notification_permission_prompted` / `notification_permission_result` | in-context prompt | `granted` (false also for "Not now") | Notification trust |
 | `location_permission_result` | a foreground location request ("center on me") ended with a decision; not sent when already granted, already blocked, or undecided | `result` (granted/denied/blocked) | Location trust, map activation |
-| `notification_opened` | deep link resolved | `type` | Retention via social trigger |
+| `notification_opened` | a tapped push opened into the app (any outcome; plain links don't count) | `type` (`reaction`/`unknown`) | Retention via social trigger |
 | `cosmetic_sheet_shown` | the unlock sheet shown for a locked item or pack (once per open; not sent when the target is already usable) | `item_type` (avatar/sound/pack), `options` (`none` while no unlock path works, STORY-01-06-02; `buy` from -03; `buy_ad` from -04) | Monetization funnel |
 | `purchase_started` / `purchase_completed` / `purchase_failed` | store flow | `item_type`, `result_category` | Conversion |
 | `rewarded_ad_requested` / `rewarded_ad_completed` / `rewarded_unlock_consumed` | ad flow | `item_type` | Ad funnel, cap monitoring |
