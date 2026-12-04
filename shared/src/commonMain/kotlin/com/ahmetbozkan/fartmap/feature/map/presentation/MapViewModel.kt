@@ -26,7 +26,6 @@ import com.ahmetbozkan.fartmap.core.navigation.FartLink
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.MarkerSource
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
-import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
 import com.ahmetbozkan.fartmap.core.platform.hasBundledSound
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
@@ -152,23 +151,30 @@ class MapViewModel(
      * outcome. No sound plays: a link opening at a cold start shouldn't surprise anyone.
      */
     private fun onOpenFart(link: FartLink) {
-        userMovedCamera = true
         (link.origin as? DeepLinkOrigin.Push)?.let { analytics.track(AnalyticsEvent.NotificationOpened(it.type)) }
         setState { copy(openNotice = null) }
         openJob?.cancel()
         openJob = viewModelScope.launch {
             val signedIn = withTimeoutOrNull(ObserveVisibleMapFarts.LOOKUP_TIMEOUT) { uid.filterNotNull().first() }
-            val result = if (signedIn == null) {
-                FartLookup.Failed(AppError.Timeout)
-            } else {
-                visibleFarts.lookUp(link.fartId, signedIn)
+            if (signedIn == null) {
+                setState { copy(openNotice = OpenNotice.FAILED) }
+                return@launch
             }
+            val result = visibleFarts.lookUp(link.fartId, signedIn)
+            // The account changed during the lookup: its answer was for someone else.
+            if (uid.first() != signedIn) return@launch
             when (result) {
-                is FartLookup.Visible -> showOpened(result, checkNotNull(signedIn), link.origin)
+                is FartLookup.Visible -> showOpened(result, signedIn, link.origin)
                 FartLookup.Unavailable -> setState { copy(openNotice = OpenNotice.UNAVAILABLE) }
                 is FartLookup.Failed -> setState { copy(openNotice = OpenNotice.FAILED) }
             }
         }
+    }
+
+    /** A user action that replaces a linked fart: its pin goes, and an open still looking it up is abandoned. */
+    private fun dropOpen() {
+        pinned = null
+        openJob?.cancel()
     }
 
     /**
@@ -177,6 +183,7 @@ class MapViewModel(
      */
     private fun showOpened(opened: FartLookup.Visible, uid: String, origin: DeepLinkOrigin) {
         val fart = opened.fart
+        userMovedCamera = true
         pinned = Pinned(fart, uid)
         setState {
             copy(
@@ -249,7 +256,7 @@ class MapViewModel(
      */
     private fun onConfirmDelete() {
         val id = state.value.pendingDeleteId ?: return
-        pinned = null
+        dropOpen()
         // A confirmed delete also closes the sheet: the fart it showed is leaving the map (STORY-01-05-01).
         setState { copy(pendingDeleteId = null, selectedMarkerId = null, selectedFart = null) }
         sendEvent(MapEvent.DeleteFart(id))
@@ -260,7 +267,7 @@ class MapViewModel(
      * confirmation outlives the fart's sheet.
      */
     private fun onDismissed(action: MapAction) {
-        if (action == MapAction.DetailDismissed) pinned = null
+        if (action == MapAction.DetailDismissed) dropOpen()
         setState {
             if (action == MapAction.DetailDismissed) {
                 copy(selectedMarkerId = null, selectedFart = null, pendingDeleteId = null)
@@ -311,6 +318,9 @@ class MapViewModel(
         if (location.permission() != LocationPermission.GRANTED) return
         val found = location.lastKnownLocation()
             ?: withTimeoutOrNull(START_FIX_TIMEOUT) { (location.currentLocation() as? LocationLookup.Found)?.location }
+        // A pushed or linked fart still being looked up decides first: it moves the map if it opens, and a notice
+        // leaves the start move to happen as usual (STORY-01-08-04).
+        while (openJob?.isActive == true) openJob?.join()
         if (found != null && !userMovedCamera) moveTo(found)
     }
 
@@ -482,7 +492,7 @@ class MapViewModel(
     private fun onFilterSelected(filter: MapFilter) {
         if (filter == restoredFilter.value) return
         // The user's own choice wins over a linked fart's pin: the sheet closes with the old filter's data.
-        pinned = null
+        dropOpen()
         setState { copy(filter = filter) }
         restoredFilter.value = filter
         // A failed write is logged by the repository; the choice still applies for this session.
