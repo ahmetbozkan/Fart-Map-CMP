@@ -118,7 +118,7 @@ core/observability            Result/AppError, logger, analytics event contracts
 - **Root tabs:** Map (default) / Social / Rank / Profile (ADR-0020). Log Fart is a modal launched from the map FAB. Account linking happens inside the Active session and leaves the session, uid and back stack unchanged.
 - **Navigation calls:** ViewModels emit navigation Events and the UI calls the navigator. Never navigate from repositories or domain code.
 - **Back stack:** auth completion clears the auth graph; sign-out clears protected graphs.
-- **Deep links:** they map to typed routes and check eligibility. Phase 1: `fartmap://fart/{fartId}` opens the Map tab with the marker sheet. Pushes and `fartmap://` URLs go through `DeepLinkInbox` (validated id `^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`) to the Map tab, which re-checks eligibility like the map query and shows one notice for anything it can't show (STORY-01-08-04).
+- **Deep links:** they map to typed routes and check eligibility. Phase 1: `fartmap://fart/{fartId}` opens the Map tab with the marker sheet. Pushes and `fartmap://` URLs go through `DeepLinkInbox` (validated id `^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`) to the Map tab, which re-checks eligibility like the map query and shows one notice for anything it can't show (STORY-01-08-04). A push received in the foreground on Android is posted by the app as FCM would (same channel, tag and tap extras; STORY-01-08-07).
 - **Bad input:** invalid route arguments lead to a safe fallback, never a crash.
 - **Required tests:** session → start mapping (including anonymous); anonymous → linked keeps the back stack; auth and sign-out back-stack clearing; route serialization.
 
