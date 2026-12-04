@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.core.navigation
 
 import androidx.lifecycle.viewModelScope
 import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
+import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
@@ -12,19 +13,24 @@ import kotlinx.coroutines.launch
 
 data class RootState(val session: SessionState = SessionState.Loading)
 
-sealed interface RootAction
+sealed interface RootAction {
+    /** The app came to the foreground: the notification permission may have changed. */
+    data object AppResumed : RootAction
+}
 
 sealed interface RootEvent
 
 /**
  * Owns the session-driven root: exposes the session for the start destination and logs `app_open` once per app root
- * (this ViewModel survives configuration changes) when a session becomes active (Observability.md §11).
+ * (this ViewModel survives configuration changes) when a session becomes active (Observability.md §11). Each resume
+ * re-syncs the push device registration.
  */
 class RootViewModel(
     private val sessions: SessionRepository,
     private val analytics: AnalyticsTracker,
     private val preferences: PreferencesRepository,
     private val lastCamera: LastMapCamera,
+    private val pushDevices: PushDeviceRegistration,
 ) : StateViewModel<RootState, RootAction, RootEvent>(RootState()) {
 
     private var appOpenLogged = false
@@ -44,7 +50,11 @@ class RootViewModel(
         }
     }
 
-    override fun onAction(action: RootAction) = Unit
+    override fun onAction(action: RootAction) {
+        when (action) {
+            RootAction.AppResumed -> viewModelScope.launch { pushDevices.sync() }
+        }
+    }
 }
 
 private fun SessionState.Kind.toAnalytics() = when (this) {

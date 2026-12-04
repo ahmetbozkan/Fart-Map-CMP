@@ -5,6 +5,7 @@ import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakePushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.SessionKind.ANONYMOUS
@@ -33,7 +34,17 @@ class RootViewModelTest {
 
     private val lastCamera = LastMapCamera()
 
-    private fun viewModel() = RootViewModel(sessions, AnalyticsTracker { tracked += it }, prefs, lastCamera)
+    private val pushDevices = FakePushDeviceRegistration()
+
+    private fun viewModel() =
+        RootViewModel(sessions, AnalyticsTracker { tracked += it }, prefs, lastCamera, pushDevices)
+
+    @Test
+    fun resumingTheAppSyncsThePushRegistration() = runTest {
+        viewModel().onAction(RootAction.AppResumed)
+
+        assertEquals(1, pushDevices.syncs)
+    }
 
     @Test
     fun signOutForgetsWhereTheMapLooked() = runTest {
