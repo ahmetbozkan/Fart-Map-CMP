@@ -29,6 +29,7 @@
 - Account deletion, decided by the agent in STORY-01-07-03 (owner may reverse): no re-authentication before deleting, and hidden/reported farts are hard-deleted with the account (the reports others filed stay).
 - Push ask vs the link nudge (STORY-01-08-01, decided by the agent): a guest's online first log shows the link nudge, and the notification soft-ask comes on the next log. The owner may swap the order.
 - The Social cards and the fart detail sheet show no author name or avatar yet (needs the public profile read; STORY-01-05-01 and STORY-01-07-07 Decisions). Owner to confirm it can wait for a later story.
+- Android backup (STORY-01-08-06, decided by the agent): the whole preferences file is excluded, so the under-13 block (`age_gate_blocked`) no longer follows to a new phone (a reinstall already resets it). Owner may ask for it to stay backed up.
 
 ## Owner actions (external consoles)
 The full checklist, with instructions, is `planning/OwnerTodo.md`: A now (CI minutes, dev catalog seed), B the Mac/iOS manual check, C prod parity, D the Maps key, E the paid Apple account (Apple sign-in, App Check), F monetization and launch consoles.

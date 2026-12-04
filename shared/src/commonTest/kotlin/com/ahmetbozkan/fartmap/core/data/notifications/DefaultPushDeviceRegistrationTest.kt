@@ -347,6 +347,44 @@ class DefaultPushDeviceRegistrationTest {
     }
 
     @Test
+    fun aFailedMarkClearDoesNotRotateAgain() = runTest {
+        ids.rotationPending = true
+        ids.failRotationClear = true
+        start()
+
+        registration.sync()
+        registration.sync()
+
+        assertEquals(1, tokens.deleteCalls)
+        assertEquals(listOf(written()), devices.registered)
+    }
+
+    @Test
+    fun aFetchFinishingAfterUnregisterRotatesTheNewToken() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        tokens.tokenGate = gate
+        start()
+
+        registration.unregister()
+        gate.complete(Unit)
+        testScheduler.runCurrent()
+
+        assertTrue(devices.registered.isEmpty())
+        assertEquals(2, tokens.deleteCalls)
+        assertEquals(listOf(true, false), ids.rotationWrites)
+    }
+
+    @Test
+    fun losingTheAgeBandRotatesTheToken() = runTest {
+        start()
+
+        sessions.set(SessionState.NeedsAgeBand(SessionState.Kind.LINKED))
+
+        assertEquals(1, tokens.deleteCalls)
+        assertFalse(ids.rotationPending)
+    }
+
+    @Test
     fun anUnsupportedSourceNeverRotates() = runTest {
         tokens.isSupported = false
         start()

@@ -88,13 +88,14 @@ class FakePushDeviceIdStore : PushDeviceIdStore {
 
     var rotationPending = false
     var failRotationWrite = false
+    var failRotationClear = false
     val rotationWrites = mutableListOf<Boolean>()
 
     override suspend fun isRotationPending() = rotationPending
 
     override suspend fun setRotationPending(pending: Boolean): AppResult<Unit> {
         rotationWrites += pending
-        if (failRotationWrite) return AppResult.Failure(AppError.Unknown)
+        if (failRotationWrite || (failRotationClear && !pending)) return AppResult.Failure(AppError.Unknown)
         rotationPending = pending
         return AppResult.Success(Unit)
     }

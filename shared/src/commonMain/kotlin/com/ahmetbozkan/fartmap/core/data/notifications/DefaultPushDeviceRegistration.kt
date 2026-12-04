@@ -65,6 +65,9 @@ class DefaultPushDeviceRegistration(
     /** The in-memory copy of the stored rotation mark; it covers a failed disk write. */
     private var rotationRequested = false
 
+    /** The token was rotated but the stored mark couldn't be cleared; it is ignored until another rotation is owed. */
+    private var storedMarkStale = false
+
     fun start(scope: CoroutineScope) {
         scope.launch {
             session.session
@@ -92,7 +95,10 @@ class DefaultPushDeviceRegistration(
             activeSeen = uid
             tokenDeletedFor = null
         }
-        if (ended) rotationRequested = true
+        if (ended) {
+            rotationRequested = true
+            storedMarkStale = false
+        }
         if (uid != unregisteredUid) unregisteredUid = null
         if (uid == null) lastSynced = null
         ended
@@ -108,12 +114,13 @@ class DefaultPushDeviceRegistration(
 
     /** False while a token delete is still owed. */
     private suspend fun rotateIfPending(): Boolean {
-        val requested = state.withLock { rotationRequested }
-        if (!requested && !deviceIds.isRotationPending()) return true
+        val (requested, stale) = state.withLock { rotationRequested to storedMarkStale }
+        if (!requested && (stale || !deviceIds.isRotationPending())) return true
         val rotated = tokens.deleteToken()
         if (rotated) {
-            deviceIds.setRotationPending(false)
+            val cleared = deviceIds.setRotationPending(false)
             state.withLock {
+                storedMarkStale = cleared is AppResult.Failure
                 rotationRequested = false
                 // The last write carried the deleted token.
                 lastSynced = null
@@ -126,11 +133,24 @@ class DefaultPushDeviceRegistration(
 
     private suspend fun register(uid: String) {
         val token = tokens.token()
-        if (token == null) {
+        if (!isCurrent(uid)) {
+            // Signed out during the fetch, which may have created a token after unregister deleted the old one.
+            rotateNow()
+        } else if (token == null) {
             logger.warn(feature = FEATURE, operation = "sync", event = "push_token_unavailable")
-        } else if (lastSynced != Synced.Registered(uid, token) && isCurrent(uid)) {
+        } else if (lastSynced != Synced.Registered(uid, token)) {
             write(Synced.Registered(uid, token))
         }
+    }
+
+    private suspend fun rotateNow() {
+        state.withLock {
+            rotationRequested = true
+            storedMarkStale = false
+        }
+        // A failure is logged by the store; the in-memory flag still covers this process.
+        deviceIds.setRotationPending(true)
+        rotateIfPending()
     }
 
     private suspend fun write(next: Synced.Registered) {
