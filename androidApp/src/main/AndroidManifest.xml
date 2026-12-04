@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Connectivity state only: picks the "saved locally" copy after a Log Fart hand-off (STORY-01-04-02). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Reaction pings, asked once after the first log (STORY-01-08-01). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".FartMapApplication"

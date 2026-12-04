@@ -103,7 +103,7 @@ A free account can run the app on a simulator and on your own phone for 7 days. 
   - **debug tokens:** dev builds print one; add it under App Check → Manage debug tokens.
 
   Tell the autopilot when done so it picks up -05.
-- [ ] **Push (EPIC with notifications):** an APNs auth key (.p8) uploaded to Firebase Cloud Messaging, for dev and prod.
+- [ ] **Push (EPIC-01-08, unblocks STORY-01-08-05):** an APNs auth key (.p8) uploaded to Firebase Cloud Messaging, for dev and prod. Android push works without it; iOS can't receive pushes until it exists.
 - [ ] **App Store Connect app record + TestFlight** for testers.
 
 ## F. Monetization and launch (EPIC-01-06, EPIC-01-10)

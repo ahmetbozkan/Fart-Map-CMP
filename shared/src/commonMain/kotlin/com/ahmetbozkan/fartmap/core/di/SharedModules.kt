@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.core.di
 
 import com.ahmetbozkan.fartmap.core.data.consent.TelemetryConsentGate
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStoreLocalResetMarker
+import com.ahmetbozkan.fartmap.core.data.preferences.DataStoreNotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStorePreferencesRepository
 import com.ahmetbozkan.fartmap.core.data.profile.ProfileBootstrap
 import com.ahmetbozkan.fartmap.core.data.session.AccountProviderSync
@@ -12,6 +13,7 @@ import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
 import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
@@ -121,6 +123,7 @@ private val dataModule = module {
     }
     single<PreferencesRepository> { DataStorePreferencesRepository(store = get(), logger = get()) }
     single<LocalResetMarker> { DataStoreLocalResetMarker(store = get(), logger = get()) }
+    single<NotificationPromptMarker> { DataStoreNotificationPromptMarker(store = get(), logger = get()) }
     single { DataStoreLogDraftRepository(store = get(), logger = get()) } binds
         arrayOf(LogDraftRepository::class, DraftCache::class)
     single { DefaultAppWriteScope(logger = get(), errorMapper = get()) } binds

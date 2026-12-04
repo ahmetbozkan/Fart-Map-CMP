@@ -8,7 +8,9 @@ import com.ahmetbozkan.fartmap.core.platform.LocationProvider
 import com.ahmetbozkan.fartmap.core.platform.MapHost
 import com.ahmetbozkan.fartmap.core.platform.MapKitMapHost
 import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
+import com.ahmetbozkan.fartmap.core.platform.NotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.platform.NwPathNetworkStatus
+import com.ahmetbozkan.fartmap.core.platform.UserNotificationsPermissionProvider
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.dsl.module
 import platform.Foundation.NSApplicationSupportDirectory
@@ -22,6 +24,7 @@ internal actual val platformModule = module {
     single<MapHost> { MapKitMapHost(logger = get()) }
     single<LocationProvider> { CoreLocationProvider(logger = get()) }
     single<NetworkStatus> { NwPathNetworkStatus() }
+    single<NotificationPermissionProvider> { UserNotificationsPermissionProvider(logger = get()) }
     single<AudioClipPlayer> { AvAudioClipPlayer(logger = get()) }
 }
 

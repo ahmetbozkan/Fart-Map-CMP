@@ -47,7 +47,7 @@
 | `local_reset_pending` | false. Set by `SignOut` before the session ends, cleared after a confirmed cache wipe and user-key clear; while set, the auth entry wipes again before any sign-in (§7). A read error reads as true. Device-scoped: it outlives the sign-out it belongs to |
 | `onboarding_completed` | false |
 | `show_following_list_public` | Mirror of the profile flag for UX (ADR-0012) |
-| `notification_permission_prompted` | false; the prompt shows once, after the first successful log (ADR-0023) |
+| `notification_permission_prompted` | false. Device-scoped (kept by sign-out). Spent when the soft-ask shows after a log; not spent when the permission is already granted or blocked. The link nudge and the consent prompt go first (STORY-01-08-01) |
 | `account_link_nudge_shown_at` | ADR-0018 nudge throttle. A boolean flag, user-scoped (wiped by sign-out), set when the dialog is shown; the nudge appears once per user, after an online log of a guest |
 | `ads_consent_status` | UMP outcome mirror (ADR-0017) |
 | `starter_pack_offer_shown` | false; the offer is shown once after the first successful log (ADR-0024) |
