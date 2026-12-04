@@ -1,0 +1,66 @@
+import type { DocumentSnapshot, Timestamp } from "firebase-admin/firestore";
+
+/** Device docs one user may keep and one push may target (STORY-01-08-03). */
+export const MAX_DEVICES_PER_USER = 10;
+
+/** FCM error codes that mean the token is dead; anything else keeps the doc. */
+export const STALE_TOKEN_CODES: ReadonlySet<string> = new Set([
+  "messaging/registration-token-not-registered",
+  "messaging/invalid-registration-token",
+]);
+
+/** The Android channel created by the app (STORY-01-08-06). */
+export const REACTIONS_CHANNEL_ID = "reactions";
+
+/** How long a reaction push stays worth delivering (FCM TTL, APNs expiration, stale-event skip). */
+export const PUSH_TTL_MS = 24 * 60 * 60 * 1000;
+
+/** The subset of firebase-admin's MulticastMessage this app sends (kept structural so tests need no FCM). */
+export interface ReactionMessage {
+  tokens: string[];
+  notification: { title: string; body: string };
+  data: { notification_type: "reaction"; fart_id: string; link: string };
+  android: { collapseKey: string; ttl: number; notification: { channelId: string; tag: string } };
+  apns: { headers: { "apns-collapse-id": string; "apns-expiration": string }; payload: { aps: { sound: string } } };
+}
+
+/** One per token, in token order (firebase-admin `SendResponse`, reduced). */
+export interface PushSendResult { success: boolean; errorCode?: string }
+
+export type PushSender = (message: ReactionMessage) => Promise<PushSendResult[]>;
+
+// gRPC status codes carried by firebase-admin Firestore errors.
+const GRPC_NOT_FOUND = 5;
+const GRPC_FAILED_PRECONDITION = 9;
+
+/**
+ * Deletes [snap]'s doc only if it is unchanged since it was read (`{ lastUpdateTime: snap.updateTime }`).
+ * true = deleted; false = already gone (NOT_FOUND) or changed (FAILED_PRECONDITION); anything else rethrows.
+ */
+export async function deleteIfUnchanged(snap: DocumentSnapshot): Promise<boolean> {
+  if (snap.updateTime === undefined) return false; // read as missing: nothing to delete
+  try {
+    await snap.ref.delete({ lastUpdateTime: snap.updateTime });
+    return true;
+  } catch (error) {
+    const code = (error as { code?: unknown } | null)?.code;
+    if (code === GRPC_NOT_FOUND || code === GRPC_FAILED_PRECONDITION) return false;
+    throw error;
+  }
+}
+
+function updatedAtMillis(snap: DocumentSnapshot): number {
+  const value = snap.get("updated_at") as Timestamp | undefined;
+  return typeof value?.toMillis === "function" ? value.toMillis() : Number.NEGATIVE_INFINITY;
+}
+
+/**
+ * Total order for the one-doc-per-token election: newer `updated_at` wins, ties to the lexically greater path;
+ * a missing `updated_at` is oldest.
+ */
+export function newerDevice(a: DocumentSnapshot, b: DocumentSnapshot): DocumentSnapshot {
+  const ta = updatedAtMillis(a);
+  const tb = updatedAtMillis(b);
+  if (ta !== tb) return ta > tb ? a : b;
+  return a.ref.path >= b.ref.path ? a : b;
+}
