@@ -17,13 +17,19 @@ interface DeviceTokenRepository {
     suspend fun removeAndWait(uid: String, deviceId: String): AppResult<Unit>
 }
 
-/** The install's push device id for the current user (`push_device_id`, user-scoped). */
+/** Install-local push state: the current user's device id (user-scoped), the token-rotation mark (device-scoped). */
 interface PushDeviceIdStore {
     /** The stored id (null if there is none), or a failure if the store couldn't be read (logged). */
     suspend fun current(): AppResult<String?>
 
     /** The stored id, creating a random one first if needed; null if the store failed (logged). */
     suspend fun getOrCreate(): String?
+
+    /** True when the push token must be deleted before any registration. A read failure is false (logged). */
+    suspend fun isRotationPending(): Boolean
+
+    /** Sets or clears the mark; a failure is logged and returned. */
+    suspend fun setRotationPending(pending: Boolean): AppResult<Unit>
 }
 
 /** Keeps this install's device doc in step with the session, permission and token (STORY-01-08-02). */

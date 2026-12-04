@@ -6,7 +6,7 @@
 ## Now
 - Phase 1. Done: EPIC-01-01 to -05 (`ROADMAP.md`; owner test plans in `planning/testing/`). EPIC-01-06 shipped except -03 to -05, deferred until `OwnerTodo.md` F (issue #45 "B"); STORY-01-02-05 (App Check) deferred until `OwnerTodo.md` E.
 - EPIC-01-07 (Settings, Social, Rank, Profile): done; all seven stories Done; test plan `testing/EPIC-01-07.md`.
-- EPIC-01-08 (reaction push): split into -01 to -06 (`ROADMAP.md`); STORY-01-08-01 (notification permission ask) Done; STORY-01-08-02 (device token registration, shared core + rules tests) Done; next -06 (Android FCM token), then -03, -04; -05 (iOS APNs) deferred until `OwnerTodo.md` E.
+- EPIC-01-08 (reaction push): split into -01 to -06 (`ROADMAP.md`); STORY-01-08-01 (notification permission ask) Done; STORY-01-08-02 (device token registration, shared core + rules tests) Done; STORY-01-08-06 (Android FCM token, token rotation, `reactions` channel, prefs file out of Android backup) Done; next -03, then -04; -05 (iOS APNs) deferred until `OwnerTodo.md` E.
 - Backend deploys to `fart-map-dev` from CI on every merge to `main`; prod waits behind the `prod` environment approval. The repository is public, so CI minutes are free.
 - Autopilot: hook-checked squash merge, Sonnet sessions with an Opus advisor, account and console work deferred instead of stopping (`.claude/README.md` "Autopilot").
 
@@ -29,6 +29,7 @@
 - Account deletion, decided by the agent in STORY-01-07-03 (owner may reverse): no re-authentication before deleting, and hidden/reported farts are hard-deleted with the account (the reports others filed stay).
 - Push ask vs the link nudge (STORY-01-08-01, decided by the agent): a guest's online first log shows the link nudge, and the notification soft-ask comes on the next log. The owner may swap the order.
 - The Social cards and the fart detail sheet show no author name or avatar yet (needs the public profile read; STORY-01-05-01 and STORY-01-07-07 Decisions). Owner to confirm it can wait for a later story.
+- Android backup (STORY-01-08-06, decided by the agent): the whole preferences file is excluded, so the under-13 block (`age_gate_blocked`) no longer follows to a new phone (a reinstall already resets it). Owner may ask for it to stay backed up.
 
 ## Owner actions (external consoles)
 The full checklist, with instructions, is `planning/OwnerTodo.md`: A now (CI minutes, dev catalog seed), B the Mac/iOS manual check, C prod parity, D the Maps key, E the paid Apple account (Apple sign-in, App Check), F monetization and launch consoles.

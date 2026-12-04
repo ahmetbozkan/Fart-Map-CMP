@@ -40,6 +40,8 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(project.dependencies.platform(libs.android.firebase.bom))
+            // FartMapMessagingService and the auto-init flag use the native API directly (STORY-01-08-06).
+            implementation(libs.android.firebase.messaging)
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

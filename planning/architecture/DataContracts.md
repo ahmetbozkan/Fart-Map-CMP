@@ -373,7 +373,7 @@ Readable by the owner; never client-written. The daily cap (3) is enforced in th
 
 Owner read/write only; removed on sign-out.
 
-`deviceId`: a random UUID per user per install (`push_device_id`, user-scoped, LocalData §5). The client overwrites all three fields when a session becomes active, on app resume and on a token change, only while the OS permission is granted. It deletes the doc when the permission is gone and, best effort and bounded, before sign-out (STORY-01-08-02). `deleteUserData` removes the rest.
+`deviceId`: a random UUID per user per install (`push_device_id`, user-scoped, LocalData §5). The client overwrites all three fields when a session becomes active, on app resume and on a token change, only while the OS permission is granted. It deletes the doc when the permission is gone and, best effort and bounded, before sign-out (STORY-01-08-02). `deleteUserData` removes the rest. On Android the FCM token only exists after sign-in with the permission granted (auto-init off). When a session ends without a confirmed token delete, the token is rotated, retried at the next start, and no doc is written while that is pending (STORY-01-08-06).
 
 ## 3.17 `account_deletions/{userId}` (server-only, STORY-01-07-03)
 
