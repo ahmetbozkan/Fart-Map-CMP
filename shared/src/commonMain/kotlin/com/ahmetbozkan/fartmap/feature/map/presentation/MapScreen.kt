@@ -246,25 +246,11 @@ fun MapScreen(
             FilterRow(selected = state.filter, onSelect = { onAction(MapAction.FilterSelected(it)) })
             StatusIndicator(state.status)
         }
-        Column(
+        BottomControls(
+            state = state,
+            onAction = onAction,
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(Spacing.screenEdge),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            LocateButton(isLocating = state.isLocating, onClick = { onAction(MapAction.LocateMe) })
-            LogFartButton(onClick = { onAction(MapAction.LogFartTapped) })
-            state.locationNotice?.let { notice ->
-                LocationNoticeCard(
-                    notice = notice,
-                    onDismiss = { onAction(MapAction.DismissLocationNotice) },
-                    onOpenSettings = { onAction(MapAction.OpenLocationSettings) },
-                )
-            }
-            state.openNotice?.let { notice ->
-                OpenNoticeCard(notice = notice, onDismiss = { onAction(MapAction.DismissOpenNotice) })
-            }
-            DataCard(state = state, onRetry = { onAction(MapAction.Retry) })
-        }
+        )
         state.selectedFart?.let { fart ->
             FartDetailHost(
                 fart = fart,
@@ -283,6 +269,30 @@ fun MapScreen(
                 onDismiss = { onAction(MapAction.DismissDelete) },
             )
         }
+    }
+}
+
+/** The bottom column: "center on me", the Log Fart CTA, the location and open notices, and the data card. */
+@Composable
+private fun BottomControls(state: MapState, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.End,
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        LocateButton(isLocating = state.isLocating, onClick = { onAction(MapAction.LocateMe) })
+        LogFartButton(onClick = { onAction(MapAction.LogFartTapped) })
+        state.locationNotice?.let { notice ->
+            LocationNoticeCard(
+                notice = notice,
+                onDismiss = { onAction(MapAction.DismissLocationNotice) },
+                onOpenSettings = { onAction(MapAction.OpenLocationSettings) },
+            )
+        }
+        state.openNotice?.let { notice ->
+            OpenNoticeCard(notice = notice, onDismiss = { onAction(MapAction.DismissOpenNotice) })
+        }
+        DataCard(state = state, onRetry = { onAction(MapAction.Retry) })
     }
 }
 

@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -126,14 +127,7 @@ fun MainShell(
     val scope = rememberCoroutineScope()
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
     var mapFocus by remember { mutableStateOf<MapCamera?>(null) }
-    var mapOpen by remember { mutableStateOf<FartLink?>(null) }
-    LaunchedEffect(deepLinks) {
-        deepLinks.pending.filterNotNull().collect { link ->
-            mapOpen = link
-            navController.switchTab(TabRoute.Map)
-            deepLinks.consume(link)
-        }
-    }
+    var mapOpen by rememberDeepLinkHandOff(deepLinks, navController)
     // Pushed full screens hide the bar (the tabs are flat destinations; a pushed screen would un-highlight its tab).
     val showTabBar = pushedRoutes.none { destination?.hasRoute(it) == true }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -169,23 +163,37 @@ fun MainShell(
                 )
             }
             profileScreens(navController)
-            composable<LogFartRoute> { entry ->
-                LogFartEntry(
-                    startCamera = entry.toRoute<LogFartRoute>().startCamera(),
-                    onFinish = { logged ->
-                        lastLogged = logged
-                        navController.popBackStack()
-                        viewModel.onAction(MainShellAction.LogHandedOff(logged.queuedOffline))
-                        scope.launch {
-                            val message = if (logged.queuedOffline) Res.string.log_offline else Res.string.log_success
-                            snackbar.showSnackbar(getString(message))
-                        }
-                    },
-                    onClose = { navController.popBackStack() },
-                )
+            logFartScreen(navController) { logged ->
+                lastLogged = logged
+                navController.popBackStack()
+                viewModel.onAction(MainShellAction.LogHandedOff(logged.queuedOffline))
+                scope.launch {
+                    val message = if (logged.queuedOffline) Res.string.log_offline else Res.string.log_success
+                    snackbar.showSnackbar(getString(message))
+                }
             }
         }
     }
+}
+
+/**
+ * Takes each pending deep link while the shell is shown: switches to the Map tab, holds the link in the returned state
+ * until the map takes it (it sets the state back to null) and consumes it from the inbox (STORY-01-08-04).
+ */
+@Composable
+private fun rememberDeepLinkHandOff(
+    deepLinks: DeepLinkInbox,
+    navController: NavHostController,
+): MutableState<FartLink?> {
+    val open = remember { mutableStateOf<FartLink?>(null) }
+    LaunchedEffect(deepLinks, navController) {
+        deepLinks.pending.filterNotNull().collect { link ->
+            open.value = link
+            navController.switchTab(TabRoute.Map)
+            deepLinks.consume(link)
+        }
+    }
+    return open
 }
 
 /**
@@ -203,6 +211,17 @@ private fun NavGraphBuilder.socialTab(navController: NavHostController, onFocusM
                 navController.switchTab(TabRoute.Map)
                 navController.navigate(LogFartRoute.from(camera))
             },
+        )
+    }
+}
+
+/** Log Fart over the Map tab; [onFinish] gets the logged fart (the shell pops it and hands it to the map). */
+private fun NavGraphBuilder.logFartScreen(navController: NavHostController, onFinish: (LoggedFart) -> Unit) {
+    composable<LogFartRoute> { entry ->
+        LogFartEntry(
+            startCamera = entry.toRoute<LogFartRoute>().startCamera(),
+            onFinish = onFinish,
+            onClose = { navController.popBackStack() },
         )
     }
 }

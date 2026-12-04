@@ -21,7 +21,9 @@ object DeepLinkParser {
     const val SCHEME = "fartmap"
     const val FART_HOST = "fart"
     const val MAX_ID_LENGTH = 128
-    private const val SEPARATOR = "://"
+
+    /** Scheme and host matched ignoring case; group 1 is everything after `fart/`, validated separately. */
+    private val LINK_SHAPE = Regex("^$SCHEME://$FART_HOST/(.*)$", RegexOption.IGNORE_CASE)
     private val FART_ID = Regex("^[A-Za-z0-9][A-Za-z0-9_-]{0,${MAX_ID_LENGTH - 1}}$")
 
     fun isValidFartId(id: String): Boolean = FART_ID.matches(id)
@@ -42,15 +44,8 @@ object DeepLinkParser {
     }
 
     /** The unvalidated id part of a `fartmap://fart/…` link (one trailing `/` removed), or null for anything else. */
-    private fun fartIdPart(raw: String?): String? {
-        val trimmed = raw?.trim().orEmpty()
-        val split = trimmed.indexOf(SEPARATOR)
-        if (split < 0 || !trimmed.substring(0, split).equals(SCHEME, ignoreCase = true)) return null
-        val rest = trimmed.substring(split + SEPARATOR.length)
-        val slash = rest.indexOf('/')
-        if (slash < 0 || !rest.substring(0, slash).equals(FART_HOST, ignoreCase = true)) return null
-        return rest.substring(slash + 1).removeSuffix("/")
-    }
+    private fun fartIdPart(raw: String?): String? =
+        raw?.trim()?.let(LINK_SHAPE::matchEntire)?.groupValues?.get(1)?.removeSuffix("/")
 
     private const val REASON_SCHEME = "scheme"
     private const val REASON_ID = "id"
