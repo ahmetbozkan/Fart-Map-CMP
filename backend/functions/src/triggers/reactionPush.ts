@@ -76,6 +76,12 @@ export type PushOutcome =
   | "skipped_blocked"
   | "skipped_no_devices";
 
+/** The error's `code` (FCM string or gRPC number) if it has one: safe to log, unlike the message. */
+function errorCode(error: unknown): unknown {
+  const code = (error as { code?: unknown } | null)?.code;
+  return typeof code === "string" || typeof code === "number" ? code : "unknown";
+}
+
 function knownType(value: unknown): ReactionType | null {
   return (REACTION_TYPES as readonly unknown[]).includes(value) ? (value as ReactionType) : null;
 }
@@ -145,8 +151,16 @@ async function deliver(
   if (docs.length === 0) return "skipped_no_devices";
   const tokens = docs.map((doc) => doc.get("fcm_token") as string);
 
-  // A throw here propagates: runOnce releases the claim and the event is redelivered.
-  const results = await send(buildReactionMessage(fartId, type, tokens, nowMs));
+  // A throw here propagates: runOnce releases the claim and the event is redelivered. It is rethrown sanitized,
+  // so no SDK message (which might echo a token) reaches the runtime's unredacted error log.
+  let results: PushSendResult[];
+  try {
+    results = await send(buildReactionMessage(fartId, type, tokens, nowMs));
+  } catch (error) {
+    const code = errorCode(error);
+    logError("push_send_failed", { code });
+    throw new Error(`push_send_failed: ${String(code)}`);
+  }
 
   // From here nothing may throw: a throw would release the claim and re-send to every device.
   await cleanupStaleTokens(docs, results);
@@ -164,16 +178,18 @@ async function cleanupStaleTokens(docs: QueryDocumentSnapshot[], results: PushSe
   }
   let removed = 0;
   let failed = 0;
+  let firstCode: unknown;
   for (const [index, result] of results.entries()) {
     if (result.success || result.errorCode === undefined || !STALE_TOKEN_CODES.has(result.errorCode)) continue;
     try {
       if (await deleteIfUnchanged(docs[index])) removed++;
       else logInfo("push_stale_token_kept", {});
-    } catch {
-      // Counted and logged once below; rethrowing would re-send the push.
+    } catch (error) {
+      // Counted and logged once below (code only: messages can carry doc paths); rethrowing would re-send the push.
       failed++;
+      firstCode ??= errorCode(error);
     }
   }
-  if (failed > 0) logError("push_stale_delete_failed", { count: failed });
+  if (failed > 0) logError("push_stale_delete_failed", { count: failed, code: firstCode });
   if (removed > 0) logInfo("push_stale_tokens_removed", { count: removed });
 }

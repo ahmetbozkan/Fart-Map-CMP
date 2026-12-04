@@ -160,9 +160,12 @@ describe("onReactionCreated: push the author (STORY-01-08-03)", () => {
   it("rethrows a send failure and releases the claim; the next delivery sends", async () => {
     await seedAliceWithTwoDevices();
     const failing: PushSender = async () => {
-      throw new Error("fcm down");
+      throw Object.assign(new Error(`fcm down for ${TOKEN_A}`), { code: "messaging/internal-error" });
     };
-    await expect(handleReactionCreated(db, failing, "f1", "bob", { type: "DEAD" }, NOW, NOW)).rejects.toThrow("fcm down");
+    const rejection = handleReactionCreated(db, failing, "f1", "bob", { type: "DEAD" }, NOW, NOW);
+    await expect(rejection).rejects.toThrow("push_send_failed: messaging/internal-error");
+    await expect(rejection).rejects.not.toThrow(TOKEN_A); // sanitized: the SDK message never escapes
+    expect(logged("push_send_failed")?.[2]).toEqual({ code: "messaging/internal-error" });
     const sender = fakeSender();
     expect(await react(sender)).toBe("sent");
     expect(sender.messages).toHaveLength(1);
@@ -237,7 +240,7 @@ describe("onReactionCreated: stale token cleanup (STORY-01-08-03)", () => {
     vi.spyOn(DocumentReference.prototype, "delete").mockRejectedValue(Object.assign(new Error("internal"), { code: 13 }));
     const sender = fakeSender([{ success: false, errorCode: NOT_REGISTERED }, { success: true }]);
     expect(await react(sender)).toBe("sent");
-    expect(logged("push_stale_delete_failed")?.[2]).toEqual({ count: 1 });
+    expect(logged("push_stale_delete_failed")?.[2]).toEqual({ count: 1, code: 13 });
     expect(await react(sender)).toBe("skipped_duplicate");
     expect(sender.messages).toHaveLength(1);
   });

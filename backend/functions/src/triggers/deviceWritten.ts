@@ -10,8 +10,10 @@ export type DeviceOutcome = "skipped_deleted" | "skipped_duplicate" | "skipped_m
 
 /** True for `users/{uid}/devices/{id}`: the only shape this cleanup may delete. */
 function isUserDevice(snap: DocumentSnapshot): boolean {
-  return snap.ref.parent.id === "devices" && snap.ref.parent.parent?.parent.id === "users";
+  return USER_DEVICE_PATH.test(snap.ref.path);
 }
+
+const USER_DEVICE_PATH = /^users\/[^/]+\/devices\/[^/]+$/;
 
 /**
  * Handler behind `onDeviceWritten` (STORY-01-08-03, DataContracts §3.16): keeps one device doc per FCM token and at
@@ -91,7 +93,11 @@ async function removeDuplicates(
 }
 
 async function trimToCap(db: Firestore, uid: string): Promise<number> {
-  const devices = await db.collection(`users/${uid}/devices`).orderBy("updated_at", "desc").get();
+  // Bounded like the duplicate pass: a later write trims whatever is left beyond this read.
+  const devices = await db.collection(`users/${uid}/devices`)
+    .orderBy("updated_at", "desc")
+    .limit(MAX_DEVICES_PER_USER + DUPLICATE_CLEANUP_LIMIT)
+    .get();
   let trimmed = 0;
   for (const doc of devices.docs.slice(MAX_DEVICES_PER_USER)) {
     if (await deleteIfUnchanged(doc)) trimmed++;
