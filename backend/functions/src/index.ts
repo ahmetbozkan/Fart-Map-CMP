@@ -91,8 +91,9 @@ const sendReactionPush: PushSender = async (message) =>
  * Pushes a new reaction to the fart author's devices (NOTIF-01 minimal, triggers/reactionPush.ts). `retry: true` with
  * `runOnce` per fart and reactor; a delivery older than a day is dropped.
  */
+// maxInstances caps spend until App Check enforcement lands (STORY-01-02-05, Security.md §6).
 export const onReactionCreated = onDocumentCreated(
-  { document: "farts/{fartId}/reactions/{userId}", region: REGION, retry: true },
+  { document: "farts/{fartId}/reactions/{userId}", region: REGION, retry: true, maxInstances: 10 },
   async (event) => {
     const eventTimeMs = Date.parse(event.time);
     const now = Date.now();
@@ -112,8 +113,9 @@ export const onReactionCreated = onDocumentCreated(
  * One device doc per FCM token (newest wins, any uid) and at most 10 per user (triggers/deviceWritten.ts).
  * `retry: true` with `runOnce` keyed on the event.
  */
+// maxInstances caps spend until App Check enforcement lands (STORY-01-02-05, Security.md §6).
 export const onDeviceWritten = onDocumentWritten(
-  { document: "users/{userId}/devices/{deviceId}", region: REGION, retry: true },
+  { document: "users/{userId}/devices/{deviceId}", region: REGION, retry: true, maxInstances: 10 },
   async (event) => {
     await handleDeviceWritten(
       getFirestore(),

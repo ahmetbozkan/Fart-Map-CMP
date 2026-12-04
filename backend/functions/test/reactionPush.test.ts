@@ -42,13 +42,18 @@ describe("buildReactionMessage (STORY-01-08-03)", () => {
 });
 
 describe("reactionPushKey (STORY-01-08-03)", () => {
-  it("names the fart, hashes the reactor and is stable", () => {
-    const key = reactionPushKey("f1", "bob");
-    expect(key).toContain("f1");
+  it("hashes both ids, is stable and differs per fart and reactor", () => {
+    const key = reactionPushKey("fart-one", "bob");
+    expect(key).not.toContain("fart-one");
     expect(key).not.toContain("bob");
-    expect(reactionPushKey("f1", "bob")).toBe(key);
-    expect(reactionPushKey("f1", "carol")).not.toBe(key);
+    expect(reactionPushKey("fart-one", "bob")).toBe(key);
+    expect(reactionPushKey("fart-one", "carol")).not.toBe(key);
+    expect(reactionPushKey("fart-two", "bob")).not.toBe(key);
     expect(key).not.toContain("/");
+  });
+
+  it("stays within the doc id limit for a very long fart id", () => {
+    expect(Buffer.byteLength(reactionPushKey("x".repeat(2000), "bob"))).toBeLessThan(100);
   });
 });
 

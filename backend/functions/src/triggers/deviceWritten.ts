@@ -1,6 +1,6 @@
 import type { DocumentSnapshot, Firestore } from "firebase-admin/firestore";
 import { runOnce, triggerKey } from "../lib/idempotency";
-import { logInfo } from "../lib/log";
+import { logError, logInfo } from "../lib/log";
 import { deleteIfUnchanged, MAX_DEVICES_PER_USER, newerDevice } from "../lib/push";
 
 /** Most duplicate-token deletes one event may do; residual duplicates are settled by later writes. */
@@ -39,7 +39,15 @@ export async function handleDeviceWritten(
   }
   let outcome: DeviceOutcome = "skipped_duplicate";
   await runOnce(db, triggerKey("onDeviceWritten", eventId), async () => {
-    outcome = await cleanDevices(db, uid, deviceId);
+    try {
+      outcome = await cleanDevices(db, uid, deviceId);
+    } catch (error) {
+      // Firestore messages can carry `users/{uid}/devices/{id}`, so only the code leaves this function.
+      const code = (error as { code?: unknown } | null)?.code;
+      const safeCode = typeof code === "string" || typeof code === "number" ? code : "unknown";
+      logError("push_device_cleanup_failed", { code: safeCode });
+      throw new Error(`push_device_cleanup_failed: ${String(safeCode)}`);
+    }
   });
   logInfo("onDeviceWritten_done", { outcome });
   return outcome;

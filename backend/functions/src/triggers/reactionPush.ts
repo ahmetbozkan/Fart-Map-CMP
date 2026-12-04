@@ -58,10 +58,14 @@ export function buildReactionMessage(
   };
 }
 
-/** `runOnce` key per fart and reactor; the reactor id is hashed so no uid sits in `function_runs` or logs. */
+const shortHash = (value: string): string => createHash("sha256").update(value).digest("hex").slice(0, 32);
+
+/**
+ * `runOnce` key per fart and reactor. Both ids are hashed: no uid sits in `function_runs` or logs, and a very long
+ * client-chosen fart id can't exceed the 1,500-byte doc id limit (which would fail and retry every delivery).
+ */
 export function reactionPushKey(fartId: string, reactorId: string): string {
-  const reactorHash = createHash("sha256").update(reactorId).digest("hex").slice(0, 32);
-  return `onReactionCreated:${fartId}:${reactorHash}`;
+  return `onReactionCreated:${shortHash(fartId)}:${shortHash(reactorId)}`;
 }
 
 export type PushOutcome =
@@ -164,10 +168,18 @@ async function deliver(
 
   // From here nothing may throw: a throw would release the claim and re-send to every device.
   await cleanupStaleTokens(docs, results);
-  const delivered = results.filter((result) => result.success).length;
-  logInfo("reaction_received", { type, devices: tokens.length, delivered });
-  if (delivered === 0) logError("reaction_push_undelivered", { devices: tokens.length });
+  logSendResults(type, tokens.length, results);
   return "sent";
+}
+
+/** Counts and FCM error codes only: a per-token failure (API off, IAM, bad payload) never throws. */
+function logSendResults(type: ReactionType, devices: number, results: PushSendResult[]): void {
+  const failures = results.filter((result) => !result.success);
+  const delivered = results.length - failures.length;
+  const codes = [...new Set(failures.map((result) => result.errorCode ?? "unknown"))];
+  logInfo("reaction_received", { type, devices, delivered });
+  if (delivered === 0) logError("reaction_push_undelivered", { devices, codes });
+  else if (failures.length > 0) logInfo("reaction_push_partial", { failed: failures.length, codes });
 }
 
 /** Deletes the device docs whose token FCM reported dead, unless they changed meanwhile. Never throws. */

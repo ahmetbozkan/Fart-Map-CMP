@@ -34,8 +34,8 @@ beforeEach(async () => {
 
 const NOW = 1_800_000_000_000;
 const NOT_REGISTERED = "messaging/registration-token-not-registered";
-const TOKEN_A = "token-alice-phone-0123456789";
-const TOKEN_B = "token-alice-tablet-0123456789";
+const TOKEN_A = "token-phone-0123456789";
+const TOKEN_B = "token-tablet-0123456789";
 
 async function seedFart(fartId: string, overrides: Record<string, unknown> = {}) {
   await db.doc(`farts/${fartId}`).set({
@@ -201,7 +201,16 @@ describe("onReactionCreated: stale token cleanup (STORY-01-08-03)", () => {
     expect(await exists("users/alice/devices/d2")).toBe(false);
     expect(await exists("users/alice/devices/d1")).toBe(true);
     expect(logged("push_stale_tokens_removed")?.[2]).toEqual({ count: 1 });
-    expect(logged("reaction_push_undelivered")?.[2]).toEqual({ devices: 2 });
+    expect(logged("reaction_push_undelivered")?.[2]).toEqual({
+      devices: 2,
+      codes: [NOT_REGISTERED, "messaging/invalid-argument"],
+    });
+  });
+
+  it("logs the error code of a partial failure", async () => {
+    await seedAliceWithTwoDevices();
+    await react(fakeSender([{ success: true }, { success: false, errorCode: "messaging/internal-error" }]));
+    expect(logged("reaction_push_partial")?.[2]).toEqual({ failed: 1, codes: ["messaging/internal-error"] });
   });
 
   it("keeps a doc rewritten with a new token during the send", async () => {

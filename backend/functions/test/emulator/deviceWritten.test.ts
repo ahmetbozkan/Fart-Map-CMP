@@ -1,5 +1,5 @@
 import { deleteApp, initializeApp, type App } from "firebase-admin/app";
-import { getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
+import { DocumentReference, getFirestore, Timestamp, type Firestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { handleDeviceWritten } from "../../src/triggers/deviceWritten";
@@ -19,7 +19,7 @@ afterAll(async () => {
 
 let logCalls: unknown[][];
 beforeEach(async () => {
-  for (const collection of ["function_runs", "users"]) {
+  for (const collection of ["function_runs", "users", "farts"]) {
     await db.recursiveDelete(db.collection(collection));
   }
   vi.restoreAllMocks();
@@ -108,6 +108,49 @@ describe("onDeviceWritten: one doc per token (STORY-01-08-03)", () => {
 
   it("skips a doc that is already gone", async () => {
     expect(await written("alice", "missing")).toBe("skipped_missing");
+  });
+});
+
+describe("onDeviceWritten: delete guards (STORY-01-08-03)", () => {
+  it("leaves a same-token doc outside users/{uid}/devices alone", async () => {
+    await db.doc("farts/x/devices/y").set({ fcm_token: T, updated_at: Timestamp.fromMillis(500) });
+    await seedDevice("alice", "a1", T, 1000);
+    expect(await written("alice", "a1")).toBe("noop");
+    expect(await exists("farts/x/devices/y")).toBe(true);
+  });
+
+  it("deletes at most 20 duplicates per event", async () => {
+    for (let i = 0; i < 23; i++) await seedDevice(`user${i}`, "d", T, 1000 + i);
+    await written("user0", "d");
+    expect(logged("push_token_duplicates_removed")?.[2]).toEqual({ count: 20 });
+    let left = 0;
+    for (let i = 0; i < 23; i++) if (await exists(`users/user${i}/devices/d`)) left++;
+    expect(left).toBe(3);
+  });
+
+  it("keeps a duplicate that changed before its delete", async () => {
+    await seedDevice("alice", "a1", T, 1000);
+    await seedDevice("bob", "b1", T, 2000);
+    const original = DocumentReference.prototype.delete;
+    vi.spyOn(DocumentReference.prototype, "delete").mockImplementation(async function (
+      this: DocumentReference,
+      ...args: Parameters<DocumentReference["delete"]>
+    ) {
+      if (this.path === "users/alice/devices/a1") await seedDevice("alice", "a1", "rotated-token-0123456789", 3000);
+      return original.apply(this, args);
+    });
+    expect(await written("bob", "b1")).toBe("noop");
+    expect(await exists("users/alice/devices/a1")).toBe(true);
+    expect(logged("push_duplicate_kept")).toBeDefined();
+  });
+
+  it("does not trim when the written doc lost the election", async () => {
+    for (let i = 0; i < 11; i++) await seedDevice("alice", `d${i}`, `token-${i}-0123456789`, 1000 + i);
+    await seedDevice("alice", "a1", T, 500);
+    await seedDevice("bob", "b1", T, 2000);
+    expect(await written("alice", "a1")).toBe("cleaned");
+    expect((await db.collection("users/alice/devices").get()).size).toBe(11);
+    expect(logged("push_devices_trimmed")).toBeUndefined();
   });
 });
 
