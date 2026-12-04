@@ -144,6 +144,7 @@ describe("users: devices", () => {
     const db = user(env, ALICE);
     await assertSucceeds(db.doc(`users/${ALICE}/devices/d1`).set(device()));
     await assertSucceeds(db.doc(`users/${ALICE}/devices/d1`).get());
+    await assertSucceeds(db.collection(`users/${ALICE}/devices`).get());
     await assertSucceeds(db.doc(`users/${ALICE}/devices/d1`).delete());
   });
 
@@ -178,6 +179,7 @@ describe("users: devices", () => {
     await assertFails(db.doc(`users/${ALICE}/devices/d1`).get());
     await assertFails(db.doc(`users/${ALICE}/devices/d2`).set(device()));
     await assertFails(db.doc(`users/${ALICE}/devices/d1`).delete());
+    await assertFails(db.collection(`users/${ALICE}/devices`).get());
   });
 
   it("denies another user's update, delete and list", async () => {

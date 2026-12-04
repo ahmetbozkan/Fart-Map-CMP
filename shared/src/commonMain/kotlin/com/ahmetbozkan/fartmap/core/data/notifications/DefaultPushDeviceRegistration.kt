@@ -21,8 +21,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Keeps `users/{uid}/devices/{deviceId}` in step with the session, the notification permission and the push token
- * (STORY-01-08-02). Every trigger runs the same [sync] under one lock; the last result stops repeat writes within a
- * process. The token, uid and device id are never logged.
+ * (STORY-01-08-02). Every trigger runs the same [sync], one at a time; the last result stops repeat writes within a
+ * process. [unregister] never waits for a running sync, so a slow token fetch can't stall a sign-out. The token, uid
+ * and device id are never logged.
  */
 class DefaultPushDeviceRegistration(
     private val session: SessionRepository,
@@ -38,10 +39,14 @@ class DefaultPushDeviceRegistration(
         data class Removed(val uid: String) : Synced
     }
 
-    private val mutex = Mutex()
+    /** Runs one [sync] at a time. */
+    private val syncs = Mutex()
+
+    /** Guards the two fields below and the write that follows a check of them. Never held while waiting on I/O. */
+    private val state = Mutex()
     private var lastSynced: Synced? = null
 
-    /** Set by [unregister]: nothing is written for this uid until a different one becomes Active. */
+    /** Set by [unregister]: nothing is written for this uid until its session ends or another one becomes Active. */
     private var unregisteredUid: String? = null
 
     fun start(scope: CoroutineScope) {
@@ -49,21 +54,25 @@ class DefaultPushDeviceRegistration(
             session.session
                 .map { (it as? SessionState.Active)?.uid }
                 .distinctUntilChanged()
-                .collect { uid -> if (uid != null) onActiveUid(uid) }
+                .collect { uid ->
+                    onSessionUid(uid)
+                    // Launched so a slow sync can't hide a following sign-out from this collector.
+                    if (uid != null) launch { sync() }
+                }
         }
         scope.launch { tokens.tokenChanges.collect { sync() } }
     }
 
-    override suspend fun sync() = mutex.withLock { syncLocked() }
+    override suspend fun sync() = syncs.withLock { syncLocked() }
 
-    private suspend fun onActiveUid(uid: String) = mutex.withLock {
+    private suspend fun onSessionUid(uid: String?) = state.withLock {
         if (uid != unregisteredUid) unregisteredUid = null
-        syncLocked()
+        if (uid == null) lastSynced = null
     }
 
     private suspend fun syncLocked() {
         val uid = activeUid()
-        if (!tokens.isSupported || uid == null || uid == unregisteredUid) return
+        if (!tokens.isSupported || uid == null || !isCurrent(uid)) return
         if (permission.status() == NotificationPermission.GRANTED) register(uid) else remove(uid)
     }
 
@@ -71,47 +80,59 @@ class DefaultPushDeviceRegistration(
         val token = tokens.token()
         if (token == null) {
             logger.warn(feature = FEATURE, operation = "sync", event = "push_token_unavailable")
-        } else if (lastSynced != Synced.Registered(uid, token)) {
+        } else if (lastSynced != Synced.Registered(uid, token) && isCurrent(uid)) {
             write(Synced.Registered(uid, token))
         }
     }
 
     private suspend fun write(next: Synced.Registered) {
         val id = deviceIds.getOrCreate() ?: return
-        when (val result = devices.register(next.uid, id, next.token, tokens.platform)) {
-            is AppResult.Success -> lastSynced = next
-            is AppResult.Failure ->
-                logger.warn(feature = FEATURE, operation = "sync", event = "push_register_failed", error = result.error)
+        state.withLock {
+            // The user may have signed out while the token or the id was being read.
+            if (isCurrent(next.uid)) {
+                when (val result = devices.register(next.uid, id, next.token, tokens.platform)) {
+                    is AppResult.Success -> lastSynced = next
+                    is AppResult.Failure -> logger.warn(
+                        feature = FEATURE,
+                        operation = "sync",
+                        event = "push_register_failed",
+                        error = result.error,
+                    )
+                }
+            }
         }
     }
 
     private suspend fun remove(uid: String) {
         if (lastSynced == Synced.Removed(uid)) return
-        deviceIds.current()?.let { id ->
-            val result = devices.remove(uid, id)
-            if (result is AppResult.Failure) logRemoveFailure("sync", result)
+        // A failed id read (logged by the store) leaves the state as it was, so the next trigger retries.
+        val read = deviceIds.current() as? AppResult.Success ?: return
+        state.withLock {
+            if (isCurrent(uid)) {
+                val result = read.value?.let { devices.remove(uid, it) }
+                if (result is AppResult.Failure) {
+                    logRemoveFailure("sync", result)
+                } else {
+                    lastSynced = Synced.Removed(uid)
+                }
+            }
         }
-        lastSynced = Synced.Removed(uid)
     }
 
-    override suspend fun unregister() = mutex.withLock {
-        val uid = activeUid() ?: return@withLock
-        unregisteredUid = uid
-        lastSynced = null
+    override suspend fun unregister() {
+        val uid = activeUid() ?: return
+        state.withLock {
+            unregisteredUid = uid
+            lastSynced = null
+        }
         if (tokens.isSupported) removeBounded(uid)
     }
 
     /** The doc delete and the token delete run in parallel; both are given up after [UNREGISTER_TIMEOUT_MS]. */
     private suspend fun removeBounded(uid: String) {
-        val id = deviceIds.current()
         val finished = withTimeoutOrNull(UNREGISTER_TIMEOUT_MS) {
             coroutineScope {
-                if (id != null) {
-                    launch {
-                        val result = devices.removeAndWait(uid, id)
-                        if (result is AppResult.Failure) logRemoveFailure("unregister", result)
-                    }
-                }
+                launch { removeDoc(uid) }
                 launch { tokens.deleteToken() }
             }
         }
@@ -119,6 +140,14 @@ class DefaultPushDeviceRegistration(
             logger.warn(feature = FEATURE, operation = "unregister", event = "push_unregister_timeout")
         }
     }
+
+    private suspend fun removeDoc(uid: String) {
+        val id = (deviceIds.current() as? AppResult.Success)?.value ?: return
+        val result = devices.removeAndWait(uid, id)
+        if (result is AppResult.Failure) logRemoveFailure("unregister", result)
+    }
+
+    private fun isCurrent(uid: String) = uid == activeUid() && uid != unregisteredUid
 
     private fun activeUid(): String? = (session.session.value as? SessionState.Active)?.uid
 

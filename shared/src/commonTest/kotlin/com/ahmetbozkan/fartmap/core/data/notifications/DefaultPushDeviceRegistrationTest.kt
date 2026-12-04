@@ -151,6 +151,48 @@ class DefaultPushDeviceRegistrationTest {
     }
 
     @Test
+    fun theSameUserSigningBackInRegistersAgain() = runTest {
+        start()
+        registration.unregister()
+
+        sessions.set(SessionState.SignedOut)
+        ids.id = null
+        sessions.set(active)
+
+        assertEquals(listOf(written(), written(id = "device-2")), devices.registered)
+    }
+
+    @Test
+    fun aStalledTokenFetchNeitherDelaysUnregisterNorWritesAfterIt() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        tokens.tokenGate = gate
+        ids.id = "stored"
+        start()
+        val before = currentTime
+
+        registration.unregister()
+        gate.complete(Unit)
+
+        assertEquals(0, currentTime - before)
+        assertEquals(listOf("alice-uid" to "stored"), devices.removedAndWaited)
+        assertTrue(devices.registered.isEmpty())
+    }
+
+    @Test
+    fun aFailedIdReadKeepsTheRemovalForTheNextTrigger() = runTest {
+        ids.id = "stored"
+        ids.failCurrent = true
+        permission.status = NotificationPermission.BLOCKED
+        start()
+        assertTrue(devices.removed.isEmpty())
+
+        ids.failCurrent = false
+        registration.sync()
+
+        assertEquals(listOf("alice-uid" to "stored"), devices.removed)
+    }
+
+    @Test
     fun anUnsupportedSourceTouchesNothing() = runTest {
         tokens.isSupported = false
         ids.id = "stored"

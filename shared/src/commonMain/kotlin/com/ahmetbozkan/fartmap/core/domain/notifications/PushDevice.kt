@@ -19,8 +19,8 @@ interface DeviceTokenRepository {
 
 /** The install's push device id for the current user (`push_device_id`, user-scoped). */
 interface PushDeviceIdStore {
-    /** The stored id, or null if none (or the store failed; logged). */
-    suspend fun current(): String?
+    /** The stored id (null if there is none), or a failure if the store couldn't be read (logged). */
+    suspend fun current(): AppResult<String?>
 
     /** The stored id, creating a random one first if needed; null if the store failed (logged). */
     suspend fun getOrCreate(): String?

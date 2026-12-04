@@ -4,6 +4,7 @@ import com.ahmetbozkan.fartmap.core.domain.notifications.DevicePlatform
 import com.ahmetbozkan.fartmap.core.domain.notifications.DeviceTokenRepository
 import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceIdStore
 import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceRegistration
+import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.platform.PushTokenSource
 import kotlinx.coroutines.CompletableDeferred
@@ -23,7 +24,13 @@ class FakePushTokenSource : PushTokenSource {
         changes.tryEmit(Unit)
     }
 
-    override suspend fun token(): String? = token
+    /** Set to hold `token` until the test completes it. */
+    var tokenGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun token(): String? {
+        tokenGate?.await()
+        return token
+    }
 
     override suspend fun deleteToken(): Boolean {
         deleteCalls++
@@ -63,8 +70,10 @@ class FakePushDeviceIdStore : PushDeviceIdStore {
     var id: String? = null
     var failCreate = false
     var created = 0
+    var failCurrent = false
 
-    override suspend fun current(): String? = id
+    override suspend fun current(): AppResult<String?> =
+        if (failCurrent) AppResult.Failure(AppError.Unknown) else AppResult.Success(id)
 
     override suspend fun getOrCreate(): String? {
         if (failCreate) return null

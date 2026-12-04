@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceIdStore
+import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.observability.toAppError
 import kotlinx.coroutines.flow.first
@@ -20,18 +21,21 @@ class DataStorePushDeviceIdStore(
     private val logger: Logger,
 ) : PushDeviceIdStore {
 
-    override suspend fun current(): String? = guarded("read_push_device_id") {
+    override suspend fun current(): AppResult<String?> = guarded("read_push_device_id") {
         store.data.first()[DataStorePreferencesRepository.PUSH_DEVICE_ID]
     }
 
     @OptIn(ExperimentalUuidApi::class)
-    override suspend fun getOrCreate(): String? = guarded("create_push_device_id") {
-        val key = DataStorePreferencesRepository.PUSH_DEVICE_ID
-        store.edit { prefs -> if (prefs[key] == null) prefs[key] = Uuid.random().toString() }[key]
+    override suspend fun getOrCreate(): String? {
+        val result = guarded("create_push_device_id") {
+            val key = DataStorePreferencesRepository.PUSH_DEVICE_ID
+            store.edit { prefs -> if (prefs[key] == null) prefs[key] = Uuid.random().toString() }[key]
+        }
+        return (result as? AppResult.Success)?.value
     }
 
-    private suspend fun guarded(operation: String, block: suspend () -> String?): String? = try {
-        block()
+    private suspend fun guarded(operation: String, block: suspend () -> String?): AppResult<String?> = try {
+        AppResult.Success(block())
     } catch (failure: IOException) {
         logger.error(
             feature = "preferences",
@@ -40,6 +44,6 @@ class DataStorePushDeviceIdStore(
             error = failure.toAppError(),
             throwable = failure,
         )
-        null
+        AppResult.Failure(failure.toAppError())
     }
 }
