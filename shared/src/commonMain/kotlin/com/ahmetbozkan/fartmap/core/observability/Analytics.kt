@@ -41,7 +41,27 @@ sealed interface AnalyticsEvent {
             get() = mapOf("is_own" to isOwn, "source" to source.wireName)
     }
 
-    enum class MarkerSource(val wireName: String) { MAP("map"), SOCIAL_TAB("social_tab") }
+    /** [PUSH]: opened from a tapped push; [LINK]: from a `fartmap://` URL that isn't a push (STORY-01-08-04). */
+    enum class MarkerSource(val wireName: String) { MAP("map"), SOCIAL_TAB("social_tab"), PUSH("push"), LINK("link") }
+
+    /** A tapped push was opened into the app, whatever the outcome (Observability §11 "deep link resolved"). */
+    data class NotificationOpened(val type: NotificationType) : AnalyticsEvent {
+        override val name = "notification_opened"
+        override val params: Map<String, Any>
+            get() = mapOf("type" to type.wireName)
+    }
+
+    /** A push payload's `notification_type`, as a category; anything unrecognised is [UNKNOWN]. */
+    enum class NotificationType(val wireName: String) {
+        REACTION("reaction"),
+        UNKNOWN("unknown"),
+        ;
+
+        companion object {
+            fun fromWire(raw: String?): NotificationType =
+                entries.firstOrNull { it != UNKNOWN && it.wireName == raw } ?: UNKNOWN
+        }
+    }
 
     /** A foreground location permission request ended with a decision ("center on me", STORY-01-03-04). */
     data class LocationPermissionResult(val result: Result) : AnalyticsEvent {

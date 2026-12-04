@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.firebase.map
 
+import com.ahmetbozkan.fartmap.core.domain.fart.FartFetch
 import com.ahmetbozkan.fartmap.core.domain.fart.MapArea
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
@@ -46,6 +47,16 @@ internal data class MapFartDto(
     @SerialName("reaction_breakdown") val reactionBreakdown: Map<String, Int> = emptyMap(),
     @SerialName("sound_id") val soundId: String? = null,
     @SerialName("avatar_id") val avatarId: String? = null,
+)
+
+/**
+ * The moderation flags of `farts/{id}`, read only for a deep link's eligibility (STORY-01-08-04). The defaults fail
+ * closed: a doc without them counts as hidden and removed (the rules require both on create).
+ */
+@Serializable
+internal data class FartFlagsDto(
+    @SerialName("is_hidden") val isHidden: Boolean = true,
+    @SerialName("is_removed") val isRemoved: Boolean = true,
 )
 
 /** One cell listener's latest snapshot; [isTruncated] when it returned as many docs as its limit. */
@@ -124,6 +135,51 @@ class FirestoreMapFartRepository(
             .failAsUpdate(operation = "observe_nearby", event = "nearby_listen_failed")
     }
 
+    /**
+     * One read of the public doc for a deep link (STORY-01-08-04): server first, the cache when offline. Only the public
+     * doc is read, so only fuzzed coordinates are seen (ADR-0019). A denied read is [FartFetch.Missing], so it looks
+     * the same as a fart that doesn't exist. The caller passes a validated id; the id is never logged.
+     */
+    override suspend fun fetchFart(fartId: String): FartFetch = try {
+        val snapshot = firestore.get().document("farts/$fartId").get()
+        if (!snapshot.exists) FartFetch.Missing else snapshot.toFartFetch()
+    } catch (failure: CancellationException) {
+        throw failure
+    } catch (
+        @Suppress("TooGenericExceptionCaught") // platform SDK exceptions; mapped to a typed result below
+        failure: Throwable,
+    ) {
+        val error = FirestoreWriteErrorMapper.map(failure)
+        if (error == AppError.PermissionDenied) FartFetch.Missing else fetchFailed(error, failure)
+    }
+
+    private fun DocumentSnapshot.toFartFetch(): FartFetch = try {
+        val flags = data(FartFlagsDto.serializer())
+        FartFetch.Found(
+            fart = data(MapFartDto.serializer()).toDomain(id, isPending = metadata.hasPendingWrites),
+            isHidden = flags.isHidden,
+            isRemoved = flags.isRemoved,
+        )
+    } catch (failure: SerializationException) {
+        skipped(failure, FETCH_OPERATION)
+        FartFetch.Failed(AppError.ValidationFailed("fart"))
+    } catch (failure: IllegalArgumentException) {
+        skipped(failure, FETCH_OPERATION)
+        FartFetch.Failed(AppError.ValidationFailed("fart"))
+    }
+
+    // The throwable isn't forwarded: SDK messages can name the document path, and the fart id must never be logged.
+    private fun fetchFailed(error: AppError, failure: Throwable): FartFetch {
+        logger.error(
+            feature = FEATURE,
+            operation = FETCH_OPERATION,
+            event = "fart_fetch_failed",
+            error = error,
+            attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),
+        )
+        return FartFetch.Failed(error)
+    }
+
     private fun Flow<MapFartsUpdate>.failAsUpdate(operation: String, event: String): Flow<MapFartsUpdate> =
         catch { failure ->
             if (failure is CancellationException) throw failure
@@ -196,5 +252,6 @@ class FirestoreMapFartRepository(
         /** Sorts after every geohash character, so `[prefix, prefix + "~")` is exactly the prefix's cells. */
         const val RANGE_END = "~"
         private const val FEATURE = "map"
+        private const val FETCH_OPERATION = "fetch_fart"
     }
 }

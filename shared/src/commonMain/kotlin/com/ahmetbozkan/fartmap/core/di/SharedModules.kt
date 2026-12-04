@@ -27,6 +27,7 @@ import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SignOut
 import com.ahmetbozkan.fartmap.core.domain.write.AppWriteScope
 import com.ahmetbozkan.fartmap.core.domain.write.PendingWriteMonitor
+import com.ahmetbozkan.fartmap.core.navigation.DeepLinkInbox
 import com.ahmetbozkan.fartmap.core.navigation.MainShellViewModel
 import com.ahmetbozkan.fartmap.core.navigation.RootViewModel
 import com.ahmetbozkan.fartmap.core.observability.ConsoleLogSink
@@ -91,6 +92,7 @@ private fun coreModule(environment: AppEnvironment) = module {
     single { Logger(sinks = getAll<LogSink>()) }
     single<RemoteConfig> { DefaultsRemoteConfig() }
     single { LastMapCamera() }
+    single { DeepLinkInbox(logger = get()) }
     // Main scope: the native clip player and the clip cache are touched on the main thread only.
     single<SoundPlayer> {
         BundledSoundPlayer(clips = get(), scope = CoroutineScope(SupervisorJob() + Dispatchers.Main), logger = get())

@@ -1,9 +1,11 @@
 package com.ahmetbozkan.fartmap.core.fakes
 
+import com.ahmetbozkan.fartmap.core.domain.fart.FartFetch
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
 import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
 import com.ahmetbozkan.fartmap.core.domain.fart.NearbyQuery
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.transformWhile
@@ -45,5 +47,18 @@ class FakeMapFartRepository : MapFartRepository {
 
     suspend fun emitNearby(update: MapFartsUpdate) {
         checkNotNull(latestNearby) { "no nearby subscription yet" }.emit(update)
+    }
+
+    /** What [fetchFart] answers per id; an id not in the map is [FartFetch.Missing]. */
+    val fetchResults = mutableMapOf<String, FartFetch>()
+
+    /** When set, [fetchFart] suspends until it completes (a slow or hanging read). */
+    var fetchGate: CompletableDeferred<Unit>? = null
+    val fetchCalls = mutableListOf<String>()
+
+    override suspend fun fetchFart(fartId: String): FartFetch {
+        fetchCalls += fartId
+        fetchGate?.await()
+        return fetchResults[fartId] ?: FartFetch.Missing
     }
 }
