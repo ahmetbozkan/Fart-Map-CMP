@@ -144,6 +144,23 @@ describe("onDeviceWritten: delete guards (STORY-01-08-03)", () => {
     expect(logged("push_duplicate_kept")).toBeDefined();
   });
 
+  it("rethrows a delete failure as its code only and releases the claim", async () => {
+    await seedDevice("alice", "a1", T, 1000);
+    await seedDevice("bob", "b1", T, 2000);
+    const original = DocumentReference.prototype.delete;
+    const spy = vi.spyOn(DocumentReference.prototype, "delete").mockImplementation(async function (
+      this: DocumentReference,
+      ...args: Parameters<DocumentReference["delete"]>
+    ) {
+      if (this.path === "users/alice/devices/a1") throw Object.assign(new Error(`internal ${this.path}`), { code: 13 });
+      return original.apply(this, args);
+    });
+    await expect(written("bob", "b1", "evt-fail")).rejects.toThrow(/^push_device_cleanup_failed: 13$/);
+    expect(logged("push_device_cleanup_failed")?.[2]).toEqual({ code: 13 });
+    spy.mockRestore();
+    expect(await written("bob", "b1", "evt-fail")).toBe("cleaned");
+  });
+
   it("does not trim when the written doc lost the election", async () => {
     for (let i = 0; i < 11; i++) await seedDevice("alice", `d${i}`, `token-${i}-0123456789`, 1000 + i);
     await seedDevice("alice", "a1", T, 500);
