@@ -42,7 +42,10 @@ class DefaultPushDeviceRegistration(
     /** Runs one [sync] at a time. */
     private val syncs = Mutex()
 
-    /** Guards the two fields below and the write that follows a check of them. Never held while waiting on I/O. */
+    /**
+     * Held to change the two fields below, and across the last check plus the write it allows. Earlier reads are only
+     * shortcuts and skip it. Never held while waiting on I/O.
+     */
     private val state = Mutex()
     private var lastSynced: Synced? = null
 

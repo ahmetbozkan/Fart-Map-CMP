@@ -163,6 +163,17 @@ class DefaultPushDeviceRegistrationTest {
     }
 
     @Test
+    fun aSessionEndingWithoutUnregisterForgetsTheLastWrite() = runTest {
+        start()
+
+        sessions.set(SessionState.SignedOut)
+        ids.id = null
+        sessions.set(active)
+
+        assertEquals(listOf(written(), written(id = "device-2")), devices.registered)
+    }
+
+    @Test
     fun aStalledTokenFetchNeitherDelaysUnregisterNorWritesAfterIt() = runTest {
         val gate = CompletableDeferred<Unit>()
         tokens.tokenGate = gate
