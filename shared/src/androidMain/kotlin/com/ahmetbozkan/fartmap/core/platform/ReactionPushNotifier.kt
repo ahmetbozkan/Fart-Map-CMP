@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -42,6 +43,8 @@ class ReactionPushNotifier internal constructor(private val context: Context, pr
             return
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Extras don't tell PendingIntents apart; the data keeps two farts' taps separate if their hash codes collide.
+        launch.data = Uri.parse(show.extras.getValue(ForegroundPushPayload.KEY_LINK))
         show.extras.forEach { (key, value) -> launch.putExtra(key, value) }
         val tap = PendingIntent.getActivity(
             context,
@@ -50,7 +53,7 @@ class ReactionPushNotifier internal constructor(private val context: Context, pr
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val notification = NotificationCompat.Builder(context, ReactionsNotificationChannel.ID)
-            .setSmallIcon(context.applicationInfo.icon)
+            .setSmallIcon(smallIcon())
             .setContentTitle(show.title)
             .setContentText(show.body)
             .setAutoCancel(true)
@@ -63,6 +66,13 @@ class ReactionPushNotifier internal constructor(private val context: Context, pr
         } catch (_: SecurityException) {
             failed("security", AppError.PermissionDenied)
         }
+    }
+
+    // Android 8.0 can crash System UI on an adaptive small icon; FCM falls back to the system icon there too.
+    private fun smallIcon(): Int = if (Build.VERSION.SDK_INT == Build.VERSION_CODES.O) {
+        android.R.drawable.sym_def_app_icon
+    } else {
+        context.applicationInfo.icon
     }
 
     // No prompt from here: asking happens in context (STORY-01-08-01). A muted channel is left to the system.
