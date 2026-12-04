@@ -57,3 +57,11 @@ describe("firestore.indexes.json: account deletion (STORY-01-07-03)", () => {
     expect(override("account_deletions", "expire_at")?.ttl).toBe(true);
   });
 });
+
+describe("firestore.indexes.json: push tokens (STORY-01-08-03)", () => {
+  // onDeviceWritten finds every device doc holding a token across users; nothing queries devices by token per user.
+  it("indexes devices.fcm_token for the collection-group query only", () => {
+    const scopes = override("devices", "fcm_token")?.indexes.map((i) => `${i.queryScope}:${i.order ?? i.arrayConfig}`);
+    expect(scopes).toEqual(["COLLECTION_GROUP:ASCENDING"]);
+  });
+});

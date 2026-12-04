@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { PUSH_TTL_MS, STALE_TOKEN_CODES } from "../src/lib/push";
+import { buildReactionMessage, REACTION_COPY, reactionPushKey } from "../src/triggers/reactionPush";
+import { REACTION_TYPES } from "../src/triggers/reactionWritten";
+
+const NOW = 1_800_000_000_000;
+
+describe("buildReactionMessage (STORY-01-08-03)", () => {
+  it.each(REACTION_TYPES)("builds the %s push with fixed copy and only the fart id and link", (type) => {
+    const message = buildReactionMessage("f1", type, ["t1", "t2"], NOW);
+    expect(message.tokens).toEqual(["t1", "t2"]);
+    expect(message.notification).toEqual(REACTION_COPY[type]);
+    expect(message.notification.title).not.toBe("");
+    expect(message.notification.body).not.toBe("");
+    expect(message.notification.title).not.toContain("f1");
+    expect(message.notification.body).not.toContain("f1");
+    expect(message.data).toEqual({ notification_type: "reaction", fart_id: "f1", link: "fartmap://fart/f1" });
+    expect(message.android).toEqual({
+      collapseKey: "f1",
+      ttl: 86_400_000,
+      notification: { channelId: "reactions", tag: "f1" },
+    });
+    expect(message.apns.headers["apns-collapse-id"]).toBe("f1");
+    expect(message.apns.headers["apns-expiration"]).toBe(String(NOW / 1000 + 86_400));
+    expect(message.apns.payload.aps.sound).toBe("default");
+  });
+
+  it("uses the DEAD copy of the story", () => {
+    expect(REACTION_COPY.DEAD).toEqual({ title: "Someone's dead 💀", body: "Your fart took them out. Go see the damage." });
+  });
+
+  it("cuts the APNs collapse id to 64 characters", () => {
+    const longId = "x".repeat(100);
+    const message = buildReactionMessage(longId, "RIP", ["t"], NOW);
+    expect(message.apns.headers["apns-collapse-id"]).toHaveLength(64);
+    expect(message.android.collapseKey).toBe(longId);
+  });
+
+  it("keeps the TTL at one day", () => {
+    expect(PUSH_TTL_MS).toBe(86_400_000);
+  });
+});
+
+describe("reactionPushKey (STORY-01-08-03)", () => {
+  it("names the fart, hashes the reactor and is stable", () => {
+    const key = reactionPushKey("f1", "bob");
+    expect(key).toContain("f1");
+    expect(key).not.toContain("bob");
+    expect(reactionPushKey("f1", "bob")).toBe(key);
+    expect(reactionPushKey("f1", "carol")).not.toBe(key);
+    expect(key).not.toContain("/");
+  });
+});
+
+describe("STALE_TOKEN_CODES (STORY-01-08-03)", () => {
+  it("holds exactly the two dead-token codes", () => {
+    expect([...STALE_TOKEN_CODES].sort()).toEqual([
+      "messaging/invalid-registration-token",
+      "messaging/registration-token-not-registered",
+    ]);
+  });
+});
