@@ -49,6 +49,7 @@
 | `show_following_list_public` | Mirror of the profile flag for UX (ADR-0012) |
 | `notification_permission_prompted` | false. Device-scoped (kept by sign-out). Spent when the soft-ask shows after a log; not spent when the permission is already granted or blocked. The link nudge and the consent prompt go first (STORY-01-08-01) |
 | `account_link_nudge_shown_at` | ADR-0018 nudge throttle. A boolean flag, user-scoped (wiped by sign-out), set when the dialog is shown; the nudge appears once per user, after an online log of a guest |
+| `push_device_id` | Unset. A random UUID made on the first device registration; the doc id of `users/{uid}/devices/{deviceId}`. User-scoped (wiped by sign-out), so the next user on the install gets a new one (STORY-01-08-02) |
 | `ads_consent_status` | UMP outcome mirror (ADR-0017) |
 | `starter_pack_offer_shown` | false; the offer is shown once after the first successful log (ADR-0024) |
 
@@ -64,6 +65,9 @@ Never store secrets, auth tokens or precise coordinates of other users in DataSt
 
 - **Precise coordinates:** the user's own come from `private/location`, which only the owner can read (rules). Other users' farts carry fuzzed coordinates only.
 - **Sign-out and account switch:** the `SignOut` use case (started from Settings, STORY-01-07-01) runs non-cancellably, since the session ending tears down the screen that started it:
+
+  Settings first runs `PushDeviceRegistration.unregister()` (deletes the device doc and the push token, at most 3 s, never blocks the sign-out). `DeleteAccount` skips it: the server deletes devices.
+
   0. sets `local_reset_pending`; if that can't be stored, it stops and nothing has changed;
   1. `SessionRepository.signOut()`; if it fails, nothing is wiped (the user is still signed in) and Settings shows the error;
   2. `AppWriteScope.cancelPending()`, so the old account's writes neither race the wipe nor surface as the next user's rejections;
