@@ -6,7 +6,7 @@
 ## Now
 - Phase 1. Done: EPIC-01-01 to -05 (`ROADMAP.md`; owner test plans in `planning/testing/`). EPIC-01-06 shipped except -03 to -05, deferred until `OwnerTodo.md` F (issue #45 "B"); STORY-01-02-05 (App Check) deferred until `OwnerTodo.md` E.
 - EPIC-01-07 (Settings, Social, Rank, Profile): done; all seven stories Done; test plan `testing/EPIC-01-07.md`.
-- EPIC-01-08 (reaction push): split into -01 to -06 (`ROADMAP.md`); STORY-01-08-01 (notification permission ask) Done; STORY-01-08-02 (device token registration, shared core + rules tests) Done; next -06 (Android FCM token), then -03, -04; -05 (iOS APNs) deferred until `OwnerTodo.md` E.
+- EPIC-01-08 (reaction push): split into -01 to -06 (`ROADMAP.md`); STORY-01-08-01 (notification permission ask) Done; STORY-01-08-02 (device token registration, shared core + rules tests) Done; STORY-01-08-06 (Android FCM token, token rotation, `reactions` channel, prefs file out of Android backup) In progress; then -03, -04; -05 (iOS APNs) deferred until `OwnerTodo.md` E.
 - Backend deploys to `fart-map-dev` from CI on every merge to `main`; prod waits behind the `prod` environment approval. The repository is public, so CI minutes are free.
 - Autopilot: hook-checked squash merge, Sonnet sessions with an Opus advisor, account and console work deferred instead of stopping (`.claude/README.md` "Autopilot").
 
