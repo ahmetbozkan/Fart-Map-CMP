@@ -36,6 +36,8 @@
      - **Fine:** set the reports to `DISMISSED`. If the fart was hidden, set `is_hidden: false` **and** `report_count: 0`, or the next single report hides it again.
   4. Set `updated_at` on each report you change.
 
+- [ ] **Only if reaction pushes don't arrive on dev (STORY-01-08-03).** Google Cloud console → project `fart-map-dev` → APIs & Services → enable "Firebase Cloud Messaging API" (V1), if the `onReactionCreated` logs show `reaction_push_undelivered` or `push_send_failed` with a permission-type error code. It is normally on already.
+
 ## B. On the Mac: iOS has only been checked by CI
 
 Windows can't build iOS, so nobody has run the iOS app by hand since the shell. CI proves it compiles, not that it works.
@@ -55,7 +57,7 @@ The prod Firebase project exists but has only the basics. Repeat what dev has.
 
 - [ ] **Backend deploy setup on `prod`** (same as dev, `backend/README.md`):
   - Blaze plan;
-  - APIs including Cloud Run, Eventarc and Cloud Billing;
+  - APIs including Cloud Run, Eventarc, Cloud Billing and Firebase Cloud Messaging API (V1);
   - a deploy service account with the deploy roles, including Service Account User;
   - the three service-agent roles.
 
@@ -64,6 +66,7 @@ The prod Firebase project exists but has only the basics. Repeat what dev has.
   - create it with a **required reviewer** (Settings → Environments), so prod deploys wait for your approval;
   - add its `FIREBASE_SERVICE_ACCOUNT` secret;
   - then run Actions → Deploy backend → Run workflow → `prod` once.
+- [ ] **Decide the reaction push throttle** (issue #62: many accounts can ping-bomb one author) before the first prod release.
 - [ ] **Authentication on `prod`:** enable Anonymous and Google.
 - [ ] **Android release signing:**
   - create an upload keystore once (Android Studio → Build → Generate Signed Bundle) and keep it, plus its passwords, outside git with a backup (losing it is painful);

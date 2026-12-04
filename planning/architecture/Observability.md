@@ -172,7 +172,7 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `marker_appeared` | own marker rendered after submit | `time_to_marker_bucket` | Time-to-first-log |
 | `marker_opened` | marker tapped / detail sheet opened (the same tap once the sheet exists, EPIC-01-05; tracked once) | `is_own`, `source` (map/social_tab/push) | L2/L3 |
 | `reaction_given` / `reaction_removed` | reaction tapped | `type`, `is_own_fart` | First social touch, L2 |
-| `reaction_received` | server-side, on fan-out | `type` | L2 reciprocity |
+| `reaction_received` | server-side, on fan-out: a structured Cloud Logging entry (`type`, `devices`, `delivered`; no user id, so no Analytics consent bypass) | `type` | L2 reciprocity |
 | `fart_deleted` | delete confirmed by the user (intent: the write isn't awaited, so a rare server rejection is still counted) | `age_bucket` (`13_17` / `18_plus`) | Trust |
 | `report_submitted` / `block_applied` | report submitted (intent: the write isn't awaited) / block confirmed | `target_type` (`fart`/`user`); `report_submitted` also `reason_code` (the lowercase DataContracts §3.12 code). Never the reporter, the target id or who blocked whom | Counter-metrics (§8) |
 | `account_link_prompted` / `account_linked` | nudge shown / link success (Phase 1: from the post-first-log nudge only; the Profile card joins in EPIC-01-11) | `provider` (`google`) | Identity, retention |

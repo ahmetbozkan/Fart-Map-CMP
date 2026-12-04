@@ -6,7 +6,7 @@
 ## Now
 - Phase 1. Done: EPIC-01-01 to -05 (`ROADMAP.md`; owner test plans in `planning/testing/`). EPIC-01-06 shipped except -03 to -05, deferred until `OwnerTodo.md` F (issue #45 "B"); STORY-01-02-05 (App Check) deferred until `OwnerTodo.md` E.
 - EPIC-01-07 (Settings, Social, Rank, Profile): done; all seven stories Done; test plan `testing/EPIC-01-07.md`.
-- EPIC-01-08 (reaction push): split into -01 to -06 (`ROADMAP.md`); STORY-01-08-01 (notification permission ask) Done; STORY-01-08-02 (device token registration, shared core + rules tests) Done; STORY-01-08-06 (Android FCM token, token rotation, `reactions` channel, prefs file out of Android backup) Done; next -03, then -04; -05 (iOS APNs) deferred until `OwnerTodo.md` E.
+- EPIC-01-08 (reaction push): split into -01 to -06 (`ROADMAP.md`); -01 (permission ask), -02 (device tokens), -06 (Android FCM token) and -03 (`onReactionCreated` push, `onDeviceWritten` token hygiene) Done; next -04 (opening a push, deep link); -05 (iOS APNs) deferred until `OwnerTodo.md` E.
 - Backend deploys to `fart-map-dev` from CI on every merge to `main`; prod waits behind the `prod` environment approval. The repository is public, so CI minutes are free.
 - Autopilot: hook-checked squash merge, Sonnet sessions with an Opus advisor, account and console work deferred instead of stopping (`.claude/README.md` "Autopilot").
 
@@ -16,6 +16,7 @@
 3. Owner: run the EPIC-01-05, -04, -03 and -02 test plans (`planning/testing/`) if not done yet; seed the dev catalog and dev test farts first (`OwnerTodo.md` A, D).
 4. EPIC-01-06 -03/-04/-05 are deferred until the `OwnerTodo.md` F account work (owner, issue #45 "B"); account and console work never stops the autopilot (`autopilot-plan` §1). Owner: review `launch-catalog.json` ids before creating store products; decide launch prices and ADR-0026 (location precision); the `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence.
 5. On the Mac: commit the `Package.resolved` Xcode updates (GoogleSignIn + FirebaseFunctions pins).
+6. Autopilot: STORY-01-08-04 (opening a push and the `fartmap://fart/{id}` deep link).
 
 ## Pending owner decisions
 - ADR-0027 (Proposed): activity counters in an owner-only `user_stats/{uid}` doc instead of public fields on `users/{uid}` (the screen spec's wording). Recommended as shipped in STORY-01-07-04; alternatives are reads for any signed-in user now, or fields on the profile. The Profile header's fart count (STORY-01-07-05) reads the same doc.

@@ -94,8 +94,8 @@ Firebase Remote Config holds the ADR-0024 levers (offering selection, rewarded-a
 
 ## 6b) Messaging Rules
 
-1. Device tokens are registered under `users/{userId}/devices/{deviceId}` by the platform layer and removed on sign-out.
-2. Notification payloads are built server-side and contain no precise location, no private text and no secrets; they carry a deep link (`fartmap://fart/{fartId}`).
+1. Device tokens are registered under `users/{userId}/devices/{deviceId}` by the platform layer and removed on sign-out; the server removes dead and duplicate tokens and caps devices per user (DataContracts §3.16).
+2. Notification payloads are built server-side and contain no precise location, no private text and no secrets; they carry a deep link (`fartmap://fart/{fartId}`). The reaction push carries a fixed per-type title and body and `data` `{ notification_type, fart_id, link }` only (STORY-01-08-03).
 3. Notification permission is requested in context (once, after the first successful log, ADR-0023), never at launch.
 
 ## 6c) App Check and Crashlytics

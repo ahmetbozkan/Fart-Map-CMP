@@ -1,14 +1,18 @@
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
+import { getMessaging } from "firebase-admin/messaging";
 import { onCall, onRequest } from "firebase-functions/v2/https";
 import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { deleteUserData, handleDeleteAccount, scheduleSweep } from "./callables/deleteAccount";
 import { handleSyncAccountProviders, syncAccountProviders as writeAccountProviders } from "./callables/syncAccountProviders";
+import type { PushSender } from "./lib/push";
 import { REGION } from "./region";
 import { handleAccountDeletionExpired } from "./triggers/accountDeletionExpired";
+import { handleDeviceWritten } from "./triggers/deviceWritten";
 import { handleFartCreated } from "./triggers/fartCreated";
 import { handleFartRemoved } from "./triggers/fartRemoved";
+import { handleReactionCreated } from "./triggers/reactionPush";
 import { handleReactionWritten } from "./triggers/reactionWritten";
 import { handleReportCreated } from "./triggers/reportCreated";
 
@@ -75,6 +79,51 @@ export const onReportCreated = onDocumentCreated(
   { document: "moderation_reports/{reportId}", region: REGION, retry: true },
   async (event) => {
     await handleReportCreated(getFirestore(), event.id, event.data?.data());
+  },
+);
+
+/** FCM adapter for the reaction push: one result per token, in token order. */
+const sendReactionPush: PushSender = async (message) =>
+  (await getMessaging().sendEachForMulticast(message)).responses
+    .map((response) => ({ success: response.success, errorCode: response.error?.code }));
+
+/**
+ * Pushes a new reaction to the fart author's devices (NOTIF-01 minimal, triggers/reactionPush.ts). `retry: true` with
+ * `runOnce` per fart and reactor; a delivery older than a day is dropped.
+ */
+// maxInstances caps spend until App Check enforcement lands (STORY-01-02-05, Security.md §6).
+export const onReactionCreated = onDocumentCreated(
+  { document: "farts/{fartId}/reactions/{userId}", region: REGION, retry: true, maxInstances: 10 },
+  async (event) => {
+    const eventTimeMs = Date.parse(event.time);
+    const now = Date.now();
+    await handleReactionCreated(
+      getFirestore(),
+      sendReactionPush,
+      event.params.fartId,
+      event.params.userId,
+      event.data?.data(),
+      Number.isNaN(eventTimeMs) ? now : eventTimeMs,
+      now,
+    );
+  },
+);
+
+/**
+ * One device doc per FCM token (newest wins, any uid) and at most 10 per user (triggers/deviceWritten.ts).
+ * `retry: true` with `runOnce` keyed on the event.
+ */
+// maxInstances caps spend until App Check enforcement lands (STORY-01-02-05, Security.md §6).
+export const onDeviceWritten = onDocumentWritten(
+  { document: "users/{userId}/devices/{deviceId}", region: REGION, retry: true, maxInstances: 10 },
+  async (event) => {
+    await handleDeviceWritten(
+      getFirestore(),
+      event.id,
+      event.params.userId,
+      event.params.deviceId,
+      event.data?.after.data(),
+    );
   },
 );
 
