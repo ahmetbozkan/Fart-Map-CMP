@@ -38,6 +38,7 @@ describe("users: public profile (ADR-0025)", () => {
     await assertFails(user(env, ALICE).doc(`users/${ALICE}`).set(profile(ALICE, { follower_count: 100 })));
     await assertFails(user(env, ALICE).doc(`users/${ALICE}`).set(profile(ALICE, { avatar_id: PAID_AVATAR })));
     await assertFails(user(env, ALICE).doc(`users/${ALICE}`).set(profile(ALICE, { display_name: "" })));
+    await assertFails(user(env, ALICE).doc(`users/${ALICE}`).set(profile(ALICE, { is_following_list_public: true })));
     await assertFails(signedOut(env).doc(`users/${ALICE}`).set(profile(ALICE)));
   });
 

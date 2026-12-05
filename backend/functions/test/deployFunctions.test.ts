@@ -21,6 +21,13 @@ describe("prod deploy list (.github/workflows/deploy-backend.yml)", () => {
     expect(prodLine, "PROD_FUNCTIONS line not found in deploy-backend.yml").not.toBeNull();
   });
 
+  it("has no export form the guard can't read", () => {
+    const unread = read("../src/index.ts")
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("export") && !/^export const \w+\s*=/.test(line));
+    expect(unread, "use `export const <name> =` in src/index.ts, or teach this test the new form").toEqual([]);
+  });
+
   it("prefixes every PROD_FUNCTIONS entry with functions:", () => {
     const unprefixed = prodEntries.filter((entry) => !entry.startsWith(PREFIX));
     expect(unprefixed, `PROD_FUNCTIONS entries without "${PREFIX}"`).toEqual([]);

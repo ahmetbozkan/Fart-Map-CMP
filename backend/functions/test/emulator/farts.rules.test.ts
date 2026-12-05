@@ -216,6 +216,17 @@ describe("farts: private location (ADR-0019)", () => {
     await assertFails(anonymous(env).doc("farts/f1/private/location").get());
     await assertFails(signedOut(env).doc("farts/f1/private/location").get());
   });
+
+  it("can't be listed or reached through a collection group by others, nor deleted by anyone", async () => {
+    await seed(env, { "farts/f1": storedFart("f1", ALICE), "farts/f1/private/location": { lat: 1, lng: 2 } });
+    for (const db of [user(env, BOB), anonymous(env), signedOut(env)]) {
+      await assertFails(db.collection("farts/f1/private").get());
+      await assertFails(db.collectionGroup("private").get());
+      await assertFails(db.collectionGroup("reactions").get());
+      await assertFails(db.doc("farts/f1/private/location").delete());
+    }
+    await assertFails(user(env, ALICE).doc("farts/f1/private/location").delete());
+  });
 });
 
 describe("farts: single reads (DataContracts §5.2)", () => {
