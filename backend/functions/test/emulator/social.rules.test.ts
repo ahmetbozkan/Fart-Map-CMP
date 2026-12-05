@@ -1,6 +1,6 @@
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
-import { ALICE, BOB, anonymous, catalog, createEnv, seed, serverNow, signedOut, storedFart, user } from "./helpers";
+import { ALICE, BOB, CAROL, anonymous, catalog, createEnv, seed, serverNow, signedOut, storedFart, user } from "./helpers";
 
 let env: RulesTestEnvironment;
 
@@ -72,6 +72,64 @@ describe("reactions", () => {
     await assertFails(user(env, BOB).collection("farts/pub/reactions").get());
     await assertFails(user(env, ALICE).collection("farts/pub/reactions").get());
     await assertFails(user(env, ALICE).collection("farts/priv/reactions").get());
+  });
+});
+
+describe("reactions on unreadable farts (DataContracts §9.3)", () => {
+  beforeEach(async () => {
+    await seed(env, {
+      "farts/hid": storedFart("hid", ALICE, { is_hidden: true }),
+      "farts/rem": storedFart("rem", ALICE, { is_removed: true, removed_reason: "USER_DELETED" }),
+      "farts/fol": storedFart("fol", ALICE, { visibility_mode: "FOLLOWERS" }),
+    });
+  });
+
+  const react = (uid: string, fartId: string, type?: string) =>
+    user(env, uid).doc(`farts/${fartId}/reactions/${uid}`).set(reaction(fartId, uid, type));
+
+  const follow = (from: string, status: string) => ({
+    [`follow_relationships/${from}_${ALICE}`]: { from_user_id: from, to_user_id: ALICE, status },
+  });
+
+  const block = (blocker: string, blocked: string) => ({
+    [`blocks/${blocker}_${blocked}`]: { blocker_id: blocker, blocked_id: blocked },
+  });
+
+  it("denies a new reaction on a hidden fart", async () => {
+    await assertFails(react(BOB, "hid"));
+  });
+
+  it("denies a new reaction on a removed fart", async () => {
+    await assertFails(react(BOB, "rem"));
+  });
+
+  it("freezes an existing reaction on a hidden fart but still lets its owner delete it", async () => {
+    await seed(env, { [`farts/hid/reactions/${BOB}`]: reaction("hid", BOB) });
+    const doc = user(env, BOB).doc(`farts/hid/reactions/${BOB}`);
+    await assertFails(react(BOB, "hid", "RIP"));
+    await assertFails(doc.get());
+    await assertSucceeds(doc.delete());
+  });
+
+  it("denies reacting to a FOLLOWERS fart without a follow", async () => {
+    await assertFails(react(BOB, "fol"));
+  });
+
+  it("denies reacting to a FOLLOWERS fart with a PENDING follow", async () => {
+    await seed(env, follow(BOB, "PENDING"));
+    await assertFails(react(BOB, "fol"));
+  });
+
+  it("allows reacting to a FOLLOWERS fart with an APPROVED follow", async () => {
+    await seed(env, follow(BOB, "APPROVED"));
+    await assertSucceeds(react(BOB, "fol"));
+  });
+
+  it("lets a block in either direction override an approved follow", async () => {
+    await seed(env, { ...follow(BOB, "APPROVED"), ...block(ALICE, BOB) });
+    await seed(env, { ...follow(CAROL, "APPROVED"), ...block(CAROL, ALICE) });
+    await assertFails(react(BOB, "fol"));
+    await assertFails(react(CAROL, "fol"));
   });
 });
 

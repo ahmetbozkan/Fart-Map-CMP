@@ -3,9 +3,11 @@ import { resolve } from "node:path";
 import { initializeTestEnvironment, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import firebase from "firebase/compat/app";
 import "firebase/compat/firestore";
+import "firebase/compat/storage";
 
 export type Db = firebase.firestore.Firestore;
 export type Data = Record<string, unknown>;
+export type Storage = firebase.storage.Storage;
 
 export const ALICE = "alice";
 export const BOB = "bob";
@@ -19,6 +21,18 @@ export function createEnv(): Promise<RulesTestEnvironment> {
       rules: readFileSync(resolve(__dirname, "../../../firestore.rules"), "utf8"),
       host: "127.0.0.1",
       port: 8080,
+    },
+  });
+}
+
+/** Storage rules environment (Storage emulator, port 9199 in firebase.json). Separate from createEnv on purpose. */
+export function createStorageEnv(): Promise<RulesTestEnvironment> {
+  return initializeTestEnvironment({
+    projectId: "demo-fartmap",
+    storage: {
+      rules: readFileSync(resolve(__dirname, "../../../storage.rules"), "utf8"),
+      host: "127.0.0.1",
+      port: 9199,
     },
   });
 }
