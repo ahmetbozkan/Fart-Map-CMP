@@ -17,7 +17,7 @@
 4. Owner: run the EPIC-01-05, -04, -03 and -02 test plans (`planning/testing/`) if not done yet; seed the dev catalog and dev test farts first (`OwnerTodo.md` A, D).
 5. EPIC-01-06 -03/-04/-05 are deferred until the `OwnerTodo.md` F account work (owner, issue #45 "B"); account and console work never stops the autopilot (`autopilot-plan` §1). Owner: review `launch-catalog.json` ids before creating store products; decide launch prices and ADR-0026 (location precision); the `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence.
 6. On the Mac: commit the `Package.resolved` Xcode updates (GoogleSignIn + FirebaseFunctions pins).
-7. Autopilot: next per `ROADMAP.md`, EPIC-01-09 (backend, cross-cutting) / EPIC-01-10 (growth kernel).
+7. Autopilot: EPIC-01-09 (backend, cross-cutting) and open `bug` issues, then it stops (`roadmap-done`). EPIC-01-10 and -11 are deferred until after the owner's project breakdown (owner, 2026-12-05).
 
 ## Pending owner decisions
 - ADR-0027 (Proposed): activity counters in an owner-only `user_stats/{uid}` doc instead of public fields on `users/{uid}` (the screen spec's wording). Recommended as shipped in STORY-01-07-04; alternatives are reads for any signed-in user now, or fields on the profile. The Profile header's fart count (STORY-01-07-05) reads the same doc.
