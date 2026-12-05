@@ -34,7 +34,7 @@ Both projects must be on the Blaze plan before `functions` can be deployed. Serv
 
 ## Test coverage (DataContracts.md §9, Backend.md §11)
 
-Emulator test files are in `functions/test/emulator/`, unit test files in `functions/test/`. Quoted names are `describe` blocks or, where marked, single tests.
+Emulator test files are in `functions/test/emulator/`, unit test files in `functions/test/`. Quoted names are the start of `describe` titles or, where marked, of single tests.
 
 | Contract item | Where it's proven |
 |---|---|

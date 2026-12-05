@@ -6,18 +6,18 @@
 ## Now
 - Phase 1. Done: EPIC-01-01 to -05 (`ROADMAP.md`; owner test plans in `planning/testing/`). EPIC-01-06 shipped except -03 to -05, deferred until `OwnerTodo.md` F (issue #45 "B"); STORY-01-02-05 (App Check) deferred until `OwnerTodo.md` E.
 - EPIC-01-07 (Settings, Social, Rank, Profile): done; all seven stories Done; test plan `testing/EPIC-01-07.md`.
-- EPIC-01-08 (reaction push): done except -05 (iOS APNs), deferred until `OwnerTodo.md` E; test plan `testing/EPIC-01-08.md`.
+- EPIC-01-08 (reaction push): done except -05 (iOS APNs), deferred until `OwnerTodo.md` E; test plan `testing/EPIC-01-08.md`. EPIC-01-09 (backend contract coverage): done; check `testing/EPIC-01-09.md`.
 - Backend deploys to `fart-map-dev` from CI on every merge to `main`; prod waits behind the `prod` environment approval. The repository is public, so CI minutes are free.
 - Autopilot: hook-checked squash merge, Sonnet sessions with an Opus advisor, account and console work deferred instead of stopping (`.claude/README.md` "Autopilot").
 
 ## Next
-1. Owner: run the EPIC-01-08 test plan (`planning/testing/EPIC-01-08.md`; Android end to end) and file failures as `bug` issues.
+1. Owner: run the EPIC-01-09 check (`planning/testing/EPIC-01-09.md`; CI, dev deploy, console) and the EPIC-01-08 test plan (`planning/testing/EPIC-01-08.md`; Android end to end) and file failures as `bug` issues.
 2. Owner: run the EPIC-01-07 test plan (`planning/testing/EPIC-01-07.md`; backfill the dev stats and seed the dev catalog first, `OwnerTodo.md` A) and file failures as `bug` issues.
 3. Owner: run the EPIC-01-06 test plan (`planning/testing/EPIC-01-06.md`; re-seed the dev catalog first, `OwnerTodo.md` A) and file failures as `bug` issues. The consent switch it expects on Profile now lives in Settings.
 4. Owner: run the EPIC-01-05, -04, -03 and -02 test plans (`planning/testing/`) if not done yet; seed the dev catalog and dev test farts first (`OwnerTodo.md` A, D).
 5. EPIC-01-06 -03/-04/-05 are deferred until the `OwnerTodo.md` F account work (owner, issue #45 "B"); account and console work never stops the autopilot (`autopilot-plan` §1). Owner: review `launch-catalog.json` ids before creating store products; decide launch prices and ADR-0026 (location precision); the `.claude/rules/ios-shell.md` wording update suggested in `stories/STORY-01-03-02.md` Evidence.
 6. On the Mac: commit the `Package.resolved` Xcode updates (GoogleSignIn + FirebaseFunctions pins).
-7. Autopilot: EPIC-01-09 (backend, cross-cutting) and open `bug` issues, then it stops (`roadmap-done`). EPIC-01-10 and -11 are deferred until after the owner's project breakdown (owner, 2026-12-05).
+7. Autopilot: only open `bug` issues remain, then it stops (`roadmap-done`). EPIC-01-10 and -11 are deferred until after the owner's project breakdown (owner, 2026-12-05).
 
 ## Pending owner decisions
 - ADR-0027 (Proposed): activity counters in an owner-only `user_stats/{uid}` doc instead of public fields on `users/{uid}` (the screen spec's wording). Recommended as shipped in STORY-01-07-04; alternatives are reads for any signed-in user now, or fields on the profile. The Profile header's fart count (STORY-01-07-05) reads the same doc.
