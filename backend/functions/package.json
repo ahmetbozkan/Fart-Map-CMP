@@ -15,7 +15,7 @@
     "backfill:stats": "npm run build && node lib/admin/backfillStats.js",
     "test:unit": "vitest run --exclude \"test/emulator/**\"",
     "test": "npm run test:unit && npm run test:emulator",
-    "test:emulator": "firebase emulators:exec --only firestore --project demo-fartmap \"vitest run test/emulator --no-file-parallelism\""
+    "test:emulator": "firebase emulators:exec --only firestore,storage --project demo-fartmap \"vitest run test/emulator --no-file-parallelism\""
   },
   "dependencies": {
     "firebase-admin": "^13.0.0",
