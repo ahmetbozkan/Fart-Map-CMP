@@ -1,0 +1,203 @@
+{
+  "project": {
+    "name": "Fart Map",
+    "summary": "From the 0.0.1 build to a launch-ready freemium social map on Android and iOS."
+  },
+  "areas": [
+    { "id": "foundation", "name": "Foundation" },
+    { "id": "journey", "name": "Journey" },
+    { "id": "assets", "name": "Assets" },
+    { "id": "owner", "name": "Owner" }
+  ],
+  "chunks": [
+    {
+      "id": "design-system",
+      "title": "Design system",
+      "area": "foundation",
+      "size": "M",
+      "summary": "2-3 visual directions as HTML mockups, owner picks one, then tokens, type, components, motion and the phone-frame mockup kit in Compose and HTML. Includes the voice guide and a localizable string catalog for Android and iOS.",
+      "doneWhen": "Every journey can build screens from the Compose components, mock up with the HTML kit, and add strings that are ready for translation.",
+      "dependsOn": []
+    },
+    {
+      "id": "art-bible",
+      "title": "Art bible",
+      "area": "foundation",
+      "size": "S",
+      "summary": "Style references matched to the design direction, a prompt template per asset type (avatar/pin, sound, icon, illustration), sizes, formats and naming.",
+      "doneWhen": "The owner can generate any asset batch from a prompt template and drop the files in with the right names and formats.",
+      "dependsOn": ["design-system"]
+    },
+    {
+      "id": "follow-graph",
+      "title": "Follow graph",
+      "area": "foundation",
+      "size": "M",
+      "summary": "Backend for following: collection, rules, follower/following counters, new-follower push, and the queries behind the Friends map tab and the followed part of the Feed. Shared repository contract in shared.",
+      "doneWhen": "Follow/unfollow, counts, lists and followed-farts queries work against the emulator with rules tests, and the new-follower push is sent.",
+      "dependsOn": []
+    },
+    {
+      "id": "owner-apple",
+      "title": "Apple account setup",
+      "area": "owner",
+      "size": "S",
+      "summary": "Owner console work: Sign in with Apple capability and service config in Firebase, APNs key uploaded to Firebase, bundle ids and capabilities for dev and prod.",
+      "doneWhen": "Sign in with Apple and APNs are configured for dev and prod and the instructions in OwnerTodo are ticked.",
+      "dependsOn": []
+    },
+    {
+      "id": "owner-store-setup",
+      "title": "Store, RevenueCat and AdMob setup",
+      "area": "owner",
+      "size": "S",
+      "summary": "Owner console work: launch cosmetic products and the monthly subscription in App Store Connect and Play Console, RevenueCat project with offerings and webhook, AdMob app and rewarded ad units with SSV, paid-apps agreements.",
+      "doneWhen": "Products, subscription, offerings, ad units and keys exist in dev/sandbox and the ids are recorded for the code.",
+      "dependsOn": []
+    },
+    {
+      "id": "explore-map",
+      "title": "Explore the map",
+      "area": "journey",
+      "size": "M",
+      "summary": "The launch screen rebuilt: app shell with the Map / Feed / Profile tab bar, the map with My / Friends / Global tabs, clustering, you-are-here with the location primer on first 'center on me', and the fart preview sheet.",
+      "doneWhen": "The owner opens the app on Android and iOS, lands on the map, switches tabs, sees clustered fuzzed farts and opens a preview sheet.",
+      "dependsOn": ["design-system"]
+    },
+    {
+      "id": "first-run",
+      "title": "First run",
+      "area": "journey",
+      "size": "M",
+      "summary": "Welcome and sign-in (Google, Apple, guest), age gate with the 13+ band, terms acceptance for UGC, landing on the map. Adds Sign in with Apple on both platforms.",
+      "doneWhen": "A brand-new install on Android and iOS gets from launch to the map through each sign-in path, and under-13 is blocked.",
+      "dependsOn": ["explore-map", "owner-apple"]
+    },
+    {
+      "id": "log-fart",
+      "title": "Log a fart",
+      "area": "journey",
+      "size": "M",
+      "summary": "The log flow rebuilt from the map CTA: quick log and the detailed form (time, avatar/type, story, flavor, intensity, visibility), the avatar/sound picker sheet with locked items, the logged confirmation and the notification primer after the first log.",
+      "doneWhen": "The owner logs a fart on Android and iOS from the map, sees it on the map with the chosen avatar, and gets the notification primer once.",
+      "dependsOn": ["explore-map"]
+    },
+    {
+      "id": "fart-detail",
+      "title": "View and react",
+      "area": "journey",
+      "size": "M",
+      "summary": "Full fart detail screen opened from the preview sheet: author, avatar, flavor, intensity, story, sound playback, reactions with counts, supporter badge slot, report sheet, delete own.",
+      "doneWhen": "The owner opens a fart from the map on Android and iOS, reacts, plays its sound and reports it, and the author gets the reaction push on Android.",
+      "dependsOn": ["explore-map"]
+    },
+    {
+      "id": "push-ios",
+      "title": "Push on iOS and push routing",
+      "area": "foundation",
+      "size": "S",
+      "summary": "APNs token source on iOS, permission handling parity, and tap routing from any push (reaction, new follower) to the right screen on both platforms.",
+      "doneWhen": "A reaction push arrives on iOS and Android, and tapping it opens that fart's detail screen.",
+      "dependsOn": ["owner-apple", "fart-detail"]
+    },
+    {
+      "id": "share-fart",
+      "title": "Share a fart",
+      "area": "journey",
+      "size": "M",
+      "summary": "Branded share card rendered from a fart (avatar, flavor, intensity, the user's streak, app link) as an image on both platforms, handed to the system share sheet for Stories/TikTok.",
+      "doneWhen": "The owner shares a fart from its detail screen to Instagram Stories and TikTok on Android and iOS, and the card links back to the store.",
+      "dependsOn": ["fart-detail"]
+    },
+    {
+      "id": "my-profile",
+      "title": "My profile and progress",
+      "area": "journey",
+      "size": "M",
+      "summary": "Profile tab rebuilt: identity, daily streak, totals, countries marked, my farts history, edit profile. Backend extends user_stats with streak and countries, server-kept.",
+      "doneWhen": "The owner sees their streak, totals, countries and history update after logging, on Android and iOS, and edits their profile.",
+      "dependsOn": ["fart-detail"]
+    },
+    {
+      "id": "feed",
+      "title": "Feed",
+      "area": "journey",
+      "size": "S",
+      "summary": "Feed tab rebuilt: nearby public farts plus farts from people you follow, each with 'View on Map' and opening the detail screen.",
+      "doneWhen": "The owner scrolls nearby and followed farts on Android and iOS, opens one, and jumps to it on the map.",
+      "dependsOn": ["fart-detail", "follow-graph"]
+    },
+    {
+      "id": "other-profiles",
+      "title": "Other people",
+      "area": "journey",
+      "size": "M",
+      "summary": "Someone else's profile (reached from detail and feed authors) with follow/unfollow, their visible farts and stats, followers/following lists, block and report from the profile. Extends the profile screen from my-profile.",
+      "doneWhen": "The owner opens another user's profile on Android and iOS, follows them, sees them on the Friends map tab, and the other user gets the follow push.",
+      "dependsOn": ["my-profile", "follow-graph"]
+    },
+    {
+      "id": "monetization-plumbing",
+      "title": "Monetization plumbing",
+      "area": "foundation",
+      "size": "M",
+      "summary": "RevenueCat and AdMob SDKs behind shared contracts on both platforms, RevenueCat webhook mirroring entitlements and the subscription, AdMob SSV callback issuing single-use unlock tokens with the 3/day cap, ads consent (UMP/ATT).",
+      "doneWhen": "A sandbox purchase, a sandbox subscription and a test rewarded ad each produce the right server-side entitlement or token on Android and iOS.",
+      "dependsOn": ["owner-store-setup"]
+    },
+    {
+      "id": "store",
+      "title": "Store and cosmetics",
+      "area": "journey",
+      "size": "L",
+      "summary": "Store/wardrobe (1 free + a few paid avatars and sounds), unlock sheet (buy or watch an ad), monthly all-access subscription paywall, equip, starter pack after first log, supporter badge on profile and detail. L because store, unlock sheet and paywall share one purchase state and must be tested together.",
+      "doneWhen": "The owner buys an item, unlocks one with a rewarded ad, subscribes and sees the badge, in sandbox on Android and iOS.",
+      "dependsOn": ["monetization-plumbing", "my-profile", "log-fart"]
+    },
+    {
+      "id": "settings-safety",
+      "title": "Settings and safety",
+      "area": "journey",
+      "size": "M",
+      "summary": "Settings rebuilt: account and sign-out, blocked people, account deletion (+ web URL), restore purchases, consent toggles, notification settings, legal links and contact.",
+      "doneWhen": "The owner manages blocks, restores purchases, changes consent and deletes a test account on Android and iOS.",
+      "dependsOn": ["my-profile", "monetization-plumbing"]
+    },
+    {
+      "id": "assets-avatars",
+      "title": "Assets: fart avatars and pins",
+      "area": "assets",
+      "size": "S",
+      "summary": "Owner generates the free and paid fart avatars/pin icons from the art bible; Claude integrates them into the catalog and replaces placeholders.",
+      "doneWhen": "The launch avatar set is in the repo and the catalog, with no placeholders left.",
+      "dependsOn": ["art-bible"]
+    },
+    {
+      "id": "assets-sounds",
+      "title": "Assets: fart sounds",
+      "area": "assets",
+      "size": "S",
+      "summary": "Owner generates the free and paid fart sounds from the art bible's sound spec; Claude integrates them into the catalog.",
+      "doneWhen": "The launch sound set is in the repo and the catalog, normalized and within size limits.",
+      "dependsOn": ["art-bible"]
+    },
+    {
+      "id": "assets-brand",
+      "title": "Assets: icon and illustrations",
+      "area": "assets",
+      "size": "S",
+      "summary": "App icon, splash, empty-state and onboarding illustrations, share-card art, from the art bible.",
+      "doneWhen": "Icon, splash and every illustration slot used by the journeys are in the repo.",
+      "dependsOn": ["art-bible"]
+    },
+    {
+      "id": "launch-readiness",
+      "title": "Launch readiness",
+      "area": "foundation",
+      "size": "M",
+      "summary": "Translation pass into the launch languages, store listings and screenshots, privacy labels and data safety, App Check enforcement, crash and performance check, release builds and submission.",
+      "doneWhen": "Every launch-bar item is checked, and release builds are submitted to both stores.",
+      "dependsOn": ["first-run", "push-ios", "share-fart", "feed", "other-profiles", "store", "settings-safety", "assets-avatars", "assets-sounds", "assets-brand"]
+    }
+  ]
+}
