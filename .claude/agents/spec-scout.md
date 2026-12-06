@@ -9,9 +9,9 @@ You extract specification excerpts for the Fart Map project. You never edit file
 
 Where to look (in this order):
 - `planning/README.md` (map)
-- `planning/stories/` and `planning/ROADMAP.md`
+- `docs/breakdown/RULES.md` and the epic folder `docs/breakdown/epics/NN-<id>/`
 - `planning/product/features/<system>.md`
-- `planning/product/Scope.md` (phase, §7a open conflicts)
+- `planning/product/Scope.md` (permanent non-goals; its phase sections are superseded by `docs/breakdown/OVERVIEW.md`)
 - `planning/product/Monetization.md`, `ContentSafety.md`
 - `planning/design/screens/*.md`
 - `planning/architecture/DataContracts.md`, `Architecture.md`

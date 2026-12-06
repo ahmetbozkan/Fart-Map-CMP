@@ -8,7 +8,7 @@
 # Usage: scripts/ci-ios-affected.sh [<base-ref>]   (default base: $BASE_SHA, else origin/main)
 set -uo pipefail
 
-SKIPPABLE='^(backend/|planning/|\.claude/|androidApp/|config/detekt/|scripts/(autopilot|check-|verify|doc-links|ci-ios-affected)|\.github/workflows/deploy-backend\.yml$|\.gitignore$|\.gitleaks\.toml$|LICENSE)|\.md$'
+SKIPPABLE='^(backend/|docs/|planning/|\.claude/|androidApp/|config/detekt/|scripts/(autopilot|check-|verify|doc-links|ci-ios-affected)|\.github/workflows/deploy-backend\.yml$|\.gitignore$|\.gitleaks\.toml$|LICENSE)|\.md$'
 
 emit() {
   echo "ios=$1"

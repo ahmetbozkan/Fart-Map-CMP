@@ -23,5 +23,5 @@ Unchanged at the time (both later amended by ADR-0023/0024): visibility default 
 - Retaining the PoC tab structure gives Phase 2/3 features a stable home and avoids a navigation redesign later.
 
 ## Consequences
-- `Scope.md` §4/§5, `features/` (CREATE-03.1/03.2, MAP-03, CREATE-09, NOTIF-01, onboarding), `Monetization.md`, `DesignSpecification.md` §9.4/§10/§11, `Architecture.md` and `planning/ROADMAP.md` are updated.
+- `Scope.md` §4/§5, `features/` (CREATE-03.1/03.2, MAP-03, CREATE-09, NOTIF-01, onboarding), `Monetization.md`, `DesignSpecification.md` §9.4/§10/§11, `Architecture.md` and the archived ROADMAP are updated.
 - Gate 1 (`Scope.md` §6) gains a monetization-integrity criterion: no entitlement bypass in rules tests.

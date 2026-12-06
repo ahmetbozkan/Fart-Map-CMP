@@ -48,5 +48,5 @@ The owner's initial preference was "Room as the source of truth, with the Firest
   - references updated in `Backend.md`, `Security.md`, `Observability.md` and `DataContracts.md`;
   - `.claude/rules/kotlin-shared.md` and the `new-feature` templates updated;
   - `TechStack.md` and the version catalog updated (Room/KSP/SQLite removed);
-  - STORY-01-01-03 rewritten in `planning/ROADMAP.md`;
+  - STORY-01-01-03 rewritten in the archived ROADMAP;
   - ADR-0001/0007/0016/0021 notes added.

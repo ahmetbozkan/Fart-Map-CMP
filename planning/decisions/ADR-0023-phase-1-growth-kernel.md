@@ -36,7 +36,7 @@ Gate 1 needs map density (first social touch ≥ 40% within 24 h), and density n
 - Fake activity (bots): rejected, it breaks trust and the product principles.
 
 ## Consequences
-- **Cost:** about one epic of work (card rendering per platform, link handling, landing page). It is added to `ROADMAP.md` as EPIC-01-10.
+- **Cost:** about one epic of work (card rendering per platform, link handling, landing page). It is added to the archived ROADMAP as EPIC-01-10.
 - **Privacy:** option A is a privacy-default change, explicitly accepted by the owner. Privacy disclosures and onboarding copy must state that the exact spot stays private.
 - **New analytics:** share created, link opened, install attributed.
 - **Applied (2026-11-22):**
@@ -44,5 +44,5 @@ Gate 1 needs map density (first social touch ≥ 40% within 24 h), and density n
   - design: `HANDOFF-UXF-01-04-MVP.md`, `UXFlowCatalog.md`, `screens/LogFartScreen.md`;
   - architecture: `Backend.md` §6b, `Security.md`, `LocalData.md` §5;
   - `CLAUDE.md`, `.claude/rules/kotlin-shared.md`;
-  - ADR-0010/0020 notes; `ROADMAP.md`.
+  - ADR-0010/0020 notes; the archived ROADMAP.
 - **Amendment (owner, 2026-11-23, STORY-01-01-04):** PUBLIC is **enforced** as adults-only, not just a default. Users in the 13–17 band (and anyone whose `users/{uid}/private/account` is missing) can post only FOLLOWERS or PRIVATE. Firestore rules reject PUBLIC creates and switches for them; the client offers only the allowed options (`allowedVisibilities`). Applied to `firestore.rules`, `DataContracts.md` §4/§5.2, `LocalData.md` §5, `Scope.md`, `CLAUDE.md` and `.claude/rules/kotlin-shared.md`.

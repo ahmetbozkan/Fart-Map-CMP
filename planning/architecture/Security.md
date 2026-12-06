@@ -202,7 +202,7 @@ If client and backend disagree, backend state wins for canonical data and access
 - Every collection/document type must have explicit read/write conditions.
 - Default-deny posture for unknown/unmatched paths.
 - User-scoped documents use authenticated uid ownership checks.
-- Callable functions use `request.auth.uid` only (never a uid from the payload) and carry a `maxInstances` cap. App Check enforcement (`enforceAppCheck`) is mandatory per ADR-0015 and lands for every callable with STORY-01-02-05, which is deferred and release-blocking (`STATE.md`). That includes `deleteAccount`, whose failure path can otherwise be retried without a per-uid throttle (capped only by `maxInstances: 10`).
+- Callable functions use `request.auth.uid` only (never a uid from the payload) and carry a `maxInstances` cap. App Check enforcement (`enforceAppCheck`) is mandatory per ADR-0015 and lands for every callable with STORY-01-02-05, which is deferred and release-blocking (the archived STATE). That includes `deleteAccount`, whose failure path can otherwise be retried without a per-uid throttle (capped only by `maxInstances: 10`).
 - **Accepted risk: account deletion asks for no re-authentication** (STORY-01-07-03 Decisions, pending owner review). Whoever holds a valid ID token (an unlocked signed-in phone, or a stolen token for up to an hour) can delete the account irreversibly. Accepted because guests can't re-authenticate, neither store requires it, and the same holder can already sign a guest out (losing everything). Revisit with an `auth_time` check in the callable if that changes.
 
 ### Visibility isolation

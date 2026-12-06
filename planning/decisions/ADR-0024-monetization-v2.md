@@ -33,7 +33,7 @@ All decisions below stay inside the hard rules (`Monetization.md` §2): cosmetic
 - Interstitial or banner ads: rejected by the hard rules.
 
 ## Consequences
-- **More Phase 1 work:** shop UI, Remote Config adapter, offer logic. Added to EPIC-01-06 in `ROADMAP.md`.
+- **More Phase 1 work:** shop UI, Remote Config adapter, offer logic. Added to EPIC-01-06 in the archived ROADMAP.
 - **Phase 2:** the subscription work moves here.
 - **Pricing** becomes an ongoing owner task through dashboards, not code.
 - **Applied (2026-11-22):**
@@ -41,4 +41,4 @@ All decisions below stay inside the hard rules (`Monetization.md` §2): cosmetic
   - architecture: `Architecture.md` §5 (Remote Config), `LocalData.md` §5;
   - design: `screens/CosmeticUnlockSheet.md`;
   - `.claude/skills/monetization` and `growth-experiment`;
-  - ADR-0016/0017/0020 notes; `ROADMAP.md`.
+  - ADR-0016/0017/0020 notes; the archived ROADMAP.

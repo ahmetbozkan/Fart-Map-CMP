@@ -1,6 +1,6 @@
 # Decisions (ADRs)
 
-**Accepted** ADRs are settled. Don't relitigate them. If new information changes a trade-off, write a new ADR with status **Proposed** (use the `adr` skill) and flag it in `planning/STATE.md`. A Proposed ADR is not authority until the owner accepts it.
+**Accepted** ADRs are settled. Don't relitigate them. If new information changes a trade-off, write a new ADR with status **Proposed** (use the `adr` skill) and list it under "Global open questions" in `docs/breakdown/OVERVIEW.md`. A Proposed ADR is not authority until the owner accepts it.
 
 **Format:** `ADR-NNNN-kebab-title.md` containing Status, Date, Context, Decision, Alternatives, Consequences. Keep it under about 40 lines. A superseded ADR keeps its file and gets `Status: Superseded by ADR-XXXX`.
 
@@ -33,3 +33,5 @@
 | [0025](ADR-0025-split-user-profile-and-private-account.md) | User doc split: public profile + owner-only `private/account` (age band, providers, suspension) | Accepted 2026-11-22 |
 | [0026](ADR-0026-log-fart-location-precision.md) | Log Fart: Android stays coarse; an approximate fix shows a "move the pin" hint | Proposed |
 | [0027](ADR-0027-user-stats-owner-only-doc.md) | Activity counters in an owner-only `user_stats/{uid}` doc (not on the public profile) | Proposed |
+| [0028](ADR-0028-subscription-at-launch.md) | Monthly all-access subscription + supporter badge at launch (amends 0024 item 6) | Proposed |
+| [0029](ADR-0029-visibility-default-at-launch.md) | Visibility default at launch: adults PUBLIC, 13–17 FOLLOWERS; no switch when the follow graph ships (amends 0023) | Proposed |

@@ -1,6 +1,6 @@
 ---
 name: adr
-description: Write an Architecture/Product Decision Record in planning/decisions with status Proposed, update the ADR index and STATE pending decisions. Use when a change would alter a settled decision, introduce a new pattern or dependency, or change a product/privacy/monetization default.
+description: Write an Architecture/Product Decision Record in planning/decisions with status Proposed, update the ADR index and the breakdown open questions. Use when a change would alter a settled decision, introduce a new pattern or dependency, or change a product/privacy/monetization default.
 ---
 
 # ADR
@@ -18,7 +18,7 @@ description: Write an Architecture/Product Decision Record in planning/decisions
    ## Consequences   docs/code that change, risks, triggers to revisit
    ## Owner choice   only if options remain for the owner; list them with a recommended default
    ```
-3. Add a row to `planning/decisions/README.md` with status **Proposed**. Add a line under "Pending owner decisions" in `planning/STATE.md`.
+3. Add a row to `planning/decisions/README.md` with status **Proposed**. Add a line under "Global open questions" in `docs/breakdown/OVERVIEW.md`.
 4. Don't implement against an accepted ADR until the owner accepts the new one. Work that doesn't depend on it may continue.
 5. **When the owner accepts:**
    - set `Status: Accepted (YYYY-MM-DD, owner)`;
