@@ -1,6 +1,6 @@
 # Fart Map
 
-A location-based social entertainment app: users log fart moments on a shared map, react to each other, and build a funny identity. Kotlin/Compose Multiplatform for Android and iOS, with Firebase as the backend. **The app exists to make money:** cosmetic purchases, opt-in rewarded ads, and a cheap monthly all-access subscription from launch (Proposed ADR-0028). Growth and store presence matter as much as code. This repo is the product; the PoC repo is frozen reference only.
+A location-based social entertainment app: users log fart moments on a shared map, react to each other, and build a funny identity. Kotlin/Compose Multiplatform for Android and iOS, with Firebase as the backend. **The app exists to make money:** cosmetic purchases, opt-in rewarded ads, and a cheap monthly all-access subscription from launch (ADR-0028). Growth and store presence matter as much as code. This repo is the product; the PoC repo is frozen reference only.
 
 ## Start here
 1. `docs/breakdown/OVERVIEW.md` (launch bar, scope, epic graph; the SessionStart hook lists the epics ready to start) → `/epic <id>` → only the spec the chunk needs (`planning/README.md` is the map, `docs/breakdown/RULES.md` holds the launch-wide rules).
@@ -50,7 +50,7 @@ scripts/check-no-secrets.sh
 - **Layering.** Presentation → Domain ← Data. Domain imports nothing from data, Firebase or platform code. Features never import each other. Firebase lives only in `firebaseData`.
 - **One pattern per concern:** StateViewModel, typed routes, Koin, `AppResult<T>`. A new pattern needs an ADR first.
 - **Privacy defaults:**
-  - visibility default at launch: PUBLIC for the 18+ age band, FOLLOWERS for 13–17, last-used thereafter (ADR-0023 as amended by Proposed ADR-0029: no switch to FOLLOWERS for everyone when the follow graph ships). PUBLIC is adults-only, enforced by rules (13–17 can never post PUBLIC);
+  - visibility default at launch: PUBLIC for the 18+ age band, FOLLOWERS for 13–17, last-used thereafter (ADR-0023 as amended by ADR-0029: no switch to FOLLOWERS for everyone when the follow graph ships). PUBLIC is adults-only, enforced by rules (13–17 can never post PUBLIC);
   - unknown values map to PRIVATE;
   - precise coordinates are owner-only (`farts/{id}/private/location`) and public docs carry fuzzed geohash-6 coordinates;
   - minimum age 13 (an age band, never a date of birth).

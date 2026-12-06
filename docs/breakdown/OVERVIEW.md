@@ -95,7 +95,6 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 | 21 | [Launch readiness](epics/21-launch-readiness/epic.md) | Foundation | M | 6 | 10 epics (see graph) | — | Not started |
 
 ## Global open questions
-- **Proposed ADRs for the owner to accept:** ADR-0028 subscription at launch (amends ADR-0024, decision 8); ADR-0029 visibility default at launch (amends ADR-0023, decision 15).
 - Empty-map problem at launch: seeded official markers, one-city soft launch or worldwide at once? (growth scan; settle in `explore-map`, confirm in `launch-readiness`).
 - Creator/short-video plan for launch week (growth scan): owner's marketing call, outside the app.
 - Block both ways vs blocker-only (first of `follow-graph` / `other-profiles` / `settings-safety` to reach it).
