@@ -1,134 +1,120 @@
 ---
 name: project-breakdown
-description: Plan a software application from a vision into an ordered dependency graph of session-sized work chunks (domain, foundations, contract, fine-grained per-platform features), with waves showing what can be built in parallel. Use when starting to plan an app from scratch or a large new build where the vision exists but components, stack and order are unclear. Interviews rigorously at the architecture level only, writes per-chunk files plus an overview, and generates an interactive graph viewer. Not for designing a single component in detail.
+description: Break Fart Map down from today's 0.0.1 build to "launch ready" - vision, written launch bar, MVP scope, the global rules worth keeping from planning/, foundations (design system, art bible, shared backend) and user-journey epics in a dependency graph with waves. Use for the one-time breakdown session, or to revise its graph later. Interviews at the scope and architecture level only; feature details are settled per epic by the `epic` skill. Not for designing a single screen or feature.
+disable-model-invocation: true
 ---
 
-# Project Breakdown
+# Project Breakdown (Fart Map)
 
-Turn a product vision into an **ordered dependency graph of high-level work chunks**, so the team knows what to build in which order and which chunks can run in parallel sessions.
+Turn the product vision into an **ordered dependency graph of epics**, from the codebase as it is today to a launch-ready app. This is level 1 of a two-level workflow:
 
-This skill stays at the architecture level. It does **not** design components (no API endpoints, no class layouts, no protocol details). Each chunk is later explored in depth in its own session; the files this skill writes are the starting context for those sessions, not a living spec.
+| Level | Skill | Settles |
+|---|---|---|
+| 1, once | `project-breakdown` (this) | Vision, launch bar, MVP scope, global rules, foundations, epics, order |
+| 2, per epic | `epic` | Journey flow, each screen's behavior and design, backend, build, test |
 
-## What a chunk is
+Stay at level 1. Which journeys and screens exist is a level-1 question; what a screen shows, how it behaves and what it looks like is not. Write those as open questions into the epic's file for its `epic` session.
 
-A chunk is one piece of work a single agent session can finish while staying focused: the agent holds the whole task in view and doesn't drift into unrelated parts of the system. Judge this by scope (outcomes, units, new concepts), never by estimated token counts. Examples: "Domain rules and models", "WebSocket client infrastructure incl. connection lifecycle", "Design system and theme for the Android app", "API contract", "Backend authentication".
+## What an epic is
 
-Every chunk must pass all four checks:
+A node in the graph is an **epic**, of one of these kinds:
 
-1. **One outcome.** It can be described in one sentence without "and also".
-2. **Verifiable.** There is a clear done state (tests pass, screen renders and reacts with stub data, pipeline deploys to staging).
-3. **Mergeable.** It leaves the codebase in a working state on its own.
-4. **One codebase.** It touches exactly one deployable or platform layer (backend, one client app, a shared client module, infrastructure). A feature like auth becomes separate chunks per platform, never one chunk spanning backend and client.
+- **Journey:** one thing a user does end to end, with every screen it needs ("log a fart", "explore the map", "view and react to a fart", "my profile and progress", "buy and equip a cosmetic"). A screen used by two journeys is built in whichever comes first; the later one only extends it.
+- **Foundation:** a building block several journeys depend on and that no single journey owns: the design system, the art bible, a shared backend system (e.g. progression counters), navigation shell, audio playback.
+- **Assets:** a batch of art or sound the owner generates with AI tools from the art bible (avatars, cosmetics, sounds, illustrations). UI uses placeholders until the batch lands.
+- **Owner:** console, store or account work only the owner can do, when other epics wait on it (store products, AdMob, App Store Connect). Taken from `planning/OwnerTodo.md`; only items that block an epic become nodes.
 
-Sizes, judged by scope:
-- **S:** one narrow outcome with little new structure (one simple screen, a single endpoint, a config-level foundation).
-- **M:** one outcome with several internal parts (a screen with multiple states and its logic, the base components of a design system).
-- **L:** one outcome that the split rule can't divide but that is clearly bigger than M. The maximum.
+Every epic must pass these checks:
 
-Aim for S and M. L is the exception: an L chunk must state in its file why it can't be split. Anything bigger than L must be split.
+1. **One outcome** a user or the team can see, in one sentence.
+2. **Testable:** a journey is done when the owner has run it on an Android and an iOS device; a foundation when the epics that need it can start; assets when the files are in the repo.
+3. **Mergeable as it goes:** its chunks land as separate draft PRs, each leaving `main` working.
 
-**Split rule.** If parts of a chunk can be built and verified independently of each other, they are separate chunks. Apply this to every candidate, including features: a feature is usually several chunks per platform, not one. The checks above say what a chunk must be; this rule says when one candidate is really several.
+**Chunks** are the session-sized pieces inside an epic. The breakdown names them roughly in `epic.md` (journey: framing → backend → one chunk per screen → close), and the `epic` skill refines them. Each chunk passes the original four checks: one outcome, verifiable, mergeable, one codebase (`backend/`, `shared`, a platform shell).
 
-Merge S chunks into a related chunk when they would otherwise be trivial standalone work (a single CI config file belongs in the scaffolding chunk; a dedicated CI/CD chunk only exists when the pipeline work is substantial). Stack choices change sizes: two native apps means two sets of client chunks, a shared KMP or cross-platform module means one shared set plus thinner platform chunks.
+Epic sizes, by number of chunks: **S** 1–2, **M** 3–5, **L** 6–8. An L epic states in its file why it can't be split; a journey bigger than L becomes two journeys.
 
 ## The interview rule
 
-Ask a question only if its answer could **add or remove a chunk, change a dependency edge, or change a chunk's size enough to split or merge it.** Everything else is an implementation detail: do not ask it now, write it into the relevant chunk file under "Open questions" for the deep-dive session.
+Ask a question only if its answer could **add or remove an epic, add or remove a screen from a journey, change a dependency edge, or move a feature in or out of the MVP.** Everything else goes into the right epic's "Open questions".
 
-Which units exist is graph-relevant; what is inside a unit is not. "Which screens does the app have?" can add chunks and must be asked. "What does the settings screen show?" is an open question for that chunk's session.
+**How to ask:** `AskUserQuestion`, **one decision per call**. The owner wants to challenge each one. Recommended option first with "(Recommended)" in the label, a one-line consequence per option, `multiSelect` only for scope picks. If the owner answers with a challenge instead of an option, take it seriously, propose a middle ground if there is one, and ask again. Plain text only for truly open questions (the vision).
 
-Never fill gaps with assumptions. If something graph-relevant is unknown and not answerable from the repo or what the user said, ask. Do not re-ask what is already in the conversation, in existing breakdown files, or in the repo.
+Never fill a gap with an assumption. Never ask what the repo, the conversation, `INTERVIEW.md` or the owner's saved decisions already answer. Look facts up yourself (an `Explore` or `spec-scout` agent for anything beyond a quick read), and never ask the owner a fact.
 
-**How to ask:** use the `AskUserQuestion` tool whenever the answer has natural options (up to 4 questions per call, 2–4 options each, recommended option first with "(Recommended)" in the label, `multiSelect` for scope selection). The user can always type a custom answer. Use plain text only for truly open questions (the initial vision). Batch related questions per area; don't fire one question per turn when four fit in one call.
+## Files
 
-## Files this skill writes
-
-All output goes to `docs/breakdown/` relative to the repo root (or the current directory in a plain session):
+All output goes to `docs/breakdown/`, kept separate from `planning/` until the owner decides what to merge back:
 
 ```
 docs/breakdown/
-  INTERVIEW.md     decisions log, appended after every phase (lets an interrupted run resume)
-  OVERVIEW.md      the map: vision, stack, areas, waves, chunk index, session prompt template
-  graph.json       single source of truth for chunks and edges
-  graph.html       generated interactive viewer (never edit by hand)
-  chunks/NN-<id>.md   one file per chunk, NN = order printed by the build script
+  INTERVIEW.md            decisions log, appended the moment a decision is made (lets a run resume)
+  OVERVIEW.md             the map: vision, launch bar, scope, foundations, waves, epic index
+  RULES.md                the global rules kept from planning/, each with its source
+  graph.json              single source of truth for epics and edges
+  graph.html              generated viewer (never edit by hand)
+  epics/NN-<id>/epic.md   one folder per epic; the `epic` skill adds screens/, mockups/ and progress.md
 ```
 
-Templates: `references/overview-template.md`, `references/chunk-template.md`. Area and foundation checklists: `references/interview-checklists.md`. Graph schema and script usage: `references/graph-format.md`.
-
-Write to `INTERVIEW.md` at the end of every phase. Write a decision there the moment it is made, not at the end.
+Templates: `references/overview-template.md`, `references/epic-template.md`. Checklists: `references/interview-checklists.md`. Graph schema and script: `references/graph-format.md`.
 
 ## Workflow
 
-Create a task list with the phases below so progress is visible.
+Make a task list with the phases below.
 
-### Phase 0 — Read existing context
+### Phase 0: read the current state
 
-1. If `docs/breakdown/` already exists, read `INTERVIEW.md` and `graph.json` and ask whether to **resume**, **revise**, or **start over**. Never silently overwrite.
-2. If the working directory is a repository with code, explore it before asking anything (use an Explore subagent for larger repos): languages and frameworks, modules and deployables, existing features, design system, networking, auth, CI, infrastructure files. Record findings in `INTERVIEW.md` under "Existing foundations".
-3. Existing parts are **not** graph nodes. They are listed in OVERVIEW.md as existing foundations, and chunks reference them in their "Builds on" section. Only work still to be done becomes a chunk. If something exists but is clearly incomplete, ask whether finishing it is a chunk.
+1. If `docs/breakdown/` exists, read `INTERVIEW.md` and `graph.json`, and ask whether to **resume**, **revise** or **start over**. Never overwrite silently.
+2. Have an `Explore` agent summarize the codebase in under a page: modules, existing features by screen, backend collections, rules and functions, auth, push, monetization plumbing, CI. Don't read `planning/` yet.
+3. Record it in `INTERVIEW.md` under "Existing foundations". Settled for this project: **existing UI gets rebuilt fresh** on the new design system; backend, rules, functions, auth and architecture are kept and extended. Existing parts aren't nodes; epics list them under "Builds on".
 
-### Phase 1 — Vision and high-level areas
+### Phase 1: vision, launch bar, scope
 
-1. If the user hasn't described the vision, ask for it in plain text: what the product does, who uses it, which platforms, what the first shippable version must include.
-2. Derive the **areas**: one per deployable or platform (backend, each client, shared client module, admin panel, …) plus cross-cutting areas (domain, infrastructure, API contract). Use the area discovery list in `references/interview-checklists.md` to find areas the user didn't mention (real-time, push, payments, media, background jobs, admin tooling, third-party integrations). Ask about each candidate the vision leaves open.
-3. Establish **scope**: which user-facing features are in the first version. Use a multiSelect question with the features you inferred; anything excluded is recorded as out of scope.
-4. Build the **surface inventory**: the concrete units that users or other systems interact with directly, per area. What a unit is depends on the product. Examples: screens of a mobile app, pages of a web app, commands of a CLI, resources of a public API, scheduled jobs, webhooks, reports. Propose the inventory you can infer from the in-scope features and ask the user to confirm, add and remove units. Each unit is a candidate chunk (or a few, after the split rule); none may end up without a chunk that builds it. Don't ask what is inside a unit.
-5. **Approval gate 1:** present the areas, the in-scope feature list and the surface inventory in a short message and get explicit confirmation before continuing.
+1. **Vision.** Ask for it in plain text if it isn't in the conversation. The owner's old mockups are inspiration for a "full" app, not a spec.
+2. **Launch bar.** Before any feature list, agree a short written checklist of what "launch ready" means (start from the candidates in `references/interview-checklists.md`). Every feature in scope must serve a bar item.
+3. **MVP scope.** Propose the candidate features (from the vision, the mockups and the existing app) and ask, area by area, which are in. Excluded features go to "Post-launch" with one line on why. Progression (XP/levels, rank, streaks, challenges, achievements) is a deliberate decision here, not a default.
+4. **Journey inventory.** Turn the in-scope features into journeys, each with its list of screens (names only) and sheets/dialogs that are big enough to matter. Every in-scope feature belongs to a journey or a foundation; every screen to exactly one building journey.
+5. **Approval gate 1:** show launch bar, scope (in and post-launch) and the journey inventory in one short message; get an explicit yes.
 
-### Phase 2 — Tech stack and trade-offs
+### Phase 2: mine `planning/` for global rules
 
-For every area whose stack is not already fixed by the repo or the user:
+`planning/` is reference, not authority. Go through it with `spec-scout` (never load the big docs into the main session), looking only for **rules that hold across many epics**: privacy and location precision, age bands and under-18 limits, visibility defaults, moderation and safety tools, store-policy risks (4.3 "fart app" framing), monetization hard rules, what the server must enforce, voice and tone, analytics and PII limits.
 
-1. Present 2–3 realistic options with a compact trade-off: what each means for **number and size of chunks** (code sharing, per-platform duplication), team familiarity, ecosystem fit for the required capabilities, and operational cost. Recommend one and say why.
-2. Ask with `AskUserQuestion`. Record the decision and the main reason in `INTERVIEW.md`.
+For each rule: state it in one line with its source, then ask **keep / change / drop** (one call per rule, or a `multiSelect` "keep all of these as they are" for the uncontroversial ones). Write the kept rules to `RULES.md`. Feature-level details from `planning/` are not mined here; each `epic` session pulls what it needs for its own journey.
 
-Only decide what affects the graph (e.g. "KMP shared module vs. two native apps", "managed backend vs. custom server", "REST vs. GraphQL" only if it changes chunks). Library-level choices are open questions for chunk sessions.
+If a rule conflicts with the new scope (e.g. "progression ships only after retention"), raise the conflict explicitly; the scope decision from phase 1 wins unless the owner says otherwise.
 
-### Phase 3 — Area deep-dive
+### Phase 3: foundations and capabilities
 
-Go area by area. For each, ask only the graph-relevant questions from `references/interview-checklists.md`, and proactively walk the **foundation checklist**. Foundations are the most important output of the early graph: independent, project-internal building blocks (domain rules and models, scaffolding/architecture, design system, real-time client, persistence, infrastructure, CI/CD, auth per platform) that can be built in parallel at the start and later combined into features. Push to identify all of them; for each candidate, confirm it is needed and whether it is big enough to stand alone or folds into another chunk.
+Walk the foundation checklist in `references/interview-checklists.md`. Always present:
 
-Stop drilling once you can draw every chunk and edge with confidence. If you find yourself asking about payloads, schemas, screen layouts or library APIs, you have gone too deep: write it down as an open question instead.
+- **Design system** (wave 1): 2–3 visual directions as HTML mockups → owner picks → tokens, type, components and phone-frame mockup kit in Compose and HTML. Every UI chunk depends on it.
+- **Art bible** (wave 1, after the design direction): style references, a prompt template per asset type, sizes and formats, naming. Every assets epic depends on it.
+- **Shared backend systems** that more than one journey uses.
 
-### Phase 4 — Draft the graph
+Then ask about new capabilities the scope implies and the stack doesn't have yet (audio recording/playback, leaderboards, comments, follow graph, sharing cards). The stack is fixed (KMP + Compose, Firebase, RevenueCat, AdMob); ask only where a capability adds or splits an epic.
 
-Apply the structural rules below, then write `graph.json` (format in `references/graph-format.md`) and run:
+Stop once every epic and edge can be drawn. Payloads, layouts, copy or library choices mean you went too deep: park them.
 
-```
-python3 <skill-dir>/scripts/build_graph.py docs/breakdown/graph.json --check
-```
+### Phase 4: draft the graph
 
-Fix every error (unknown ids, cycles, oversized chunks) and review the warnings (redundant transitive edges, isolated chunks). Then show the user the draft in chat: a wave table (wave → chunks with area and size), the critical path, and any judgment calls you made. Ask specifically about anything you are unsure of.
+Rules:
+- **Edges are hard dependencies only:** B needs A's output to start. No transitive edges.
+- **Design system before every journey.** Art bible before every assets epic.
+- **A journey depends on** the design system, the foundations it uses, and any journey whose screens it extends. It does **not** depend on its assets epic: screens ship with placeholders and the assets swap in later.
+- **Owner epics** appear only where something truly waits on them.
+- **Coverage:** every launch-bar item is served by at least one epic; every screen in the inventory is built by exactly one journey.
 
-**Approval gate 2:** iterate until the user explicitly approves the graph. Log each change in `INTERVIEW.md`.
+Write `graph.json` and run `python3 <skill-dir>/scripts/build_graph.py docs/breakdown/graph.json --check`. Fix every error, review the warnings. Show a wave table (wave → epics with kind and size), the critical path and your judgment calls.
 
-#### Structural rules
+**Approval gate 2:** iterate until the owner approves. Log each change in `INTERVIEW.md`.
 
-- **Edges are hard dependencies only.** B depends on A only if B cannot start without A's output. "Would be nicer after" is not an edge. Avoid transitive edges (if C needs B and B needs A, C does not also list A unless it uses A's output directly).
-- **Domain first.** Whenever the plan builds product code with business logic, a cross-cutting **domain** chunk in wave 1 settles the domain rules and models before anything builds on them. Its format is up to its session. Every chunk that uses domain concepts depends on it; scaffolding, infrastructure and other chunks that don't need the domain can run beside it in wave 1. Skip it only when there is no real domain (e.g. pure infrastructure or tooling) and record why in `INTERVIEW.md`.
-- **Scaffolding first per codebase.** Each codebase gets a scaffolding/architecture chunk (build system, module structure, base architecture, CI config when small). Most other chunks of that codebase depend on it.
-- **Contract after domain.** When clients talk to a backend built in this plan, an **API contract** chunk depends on the domain chunk and is an early root for everything that crosses the client–backend boundary. It is one chunk; split by domain only for very large applications.
-- **Client–backend sequencing is a user decision.** Client work such as UI and client-side domain logic can usually start before the backend exists, using stubs or empty implementations. Ask how client and backend work should meet (e.g. client chunks depend directly on the backend chunks they call, or a final integration chunk per client) and draw the edges accordingly.
-- **Per-platform features.** A user-facing feature becomes separate chunks per platform, each depending on that platform's foundations, and the split rule usually divides it further along the surface inventory.
-- **Inventory coverage.** Every unit in the surface inventory maps to a chunk that builds it.
-- **Infrastructure is its own chunk** (provisioning, environments, deployment). CI/CD is its own chunk only if substantial; otherwise it folds into scaffolding.
-- **Size check.** Every chunk passes the four checks and the split rule above, and is S or M unless its file justifies L.
+### Phase 5: write the files
 
-### Phase 5 — Write the files
+1. Run the script without `--check`; it prints each epic's `NN-<id>` folder and writes `graph.html`.
+2. Write `epics/NN-<id>/epic.md` per epic from `references/epic-template.md`. Short: it seeds the epic's `frame` session. Every parked detail goes into its "Open questions".
+3. Write `OVERVIEW.md` and `RULES.md`.
 
-1. Run the script without `--check` to get the final order and file names:
-   `python3 <skill-dir>/scripts/build_graph.py docs/breakdown/graph.json`
-   It prints the `NN-<id>.md` name for every chunk and writes `graph.html`.
-2. Write one chunk file per chunk from `references/chunk-template.md`. Keep each one short: it is initial context for the chunk's deep-dive session. Every deferred detail from the interview goes into the right chunk's "Open questions".
-3. Write `OVERVIEW.md` from `references/overview-template.md`, including the chunk session prompt template.
+### Phase 6: finish
 
-### Phase 6 — Visual
-
-`graph.html` was generated in Phase 5. It is self-contained (no network needed): waves as columns left to right, nodes colored by area, arrows for dependencies; clicking a node highlights what it depends on and what it unlocks and shows the chunk summary in a side panel.
-
-Tell the user the path and offer to open it. If the user later changes `graph.json`, re-run the script; never edit `graph.html` by hand.
-
-## Finish
-
-End with a brief summary: number of chunks, number of waves, how many chunks can start in parallel in wave 1, the critical path, and the path to `OVERVIEW.md` and `graph.html`.
+Report: number of epics per kind, number of waves, what can start in wave 1, the critical path, owner and assets epics that gate others, and the paths to `OVERVIEW.md` and `graph.html`. Offer to open the graph. Then propose what in today's `planning/` and autopilot setup can be retired, as a list for the owner to decide; change nothing yourself.

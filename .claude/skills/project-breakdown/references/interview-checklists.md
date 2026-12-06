@@ -1,65 +1,73 @@
 # Interview checklists
 
-Use these to find what the user didn't mention. Every question here exists because its answer changes the graph. Skip anything already answered by the vision, the repo, or `INTERVIEW.md`.
+Use these to find what the owner didn't mention. Each item is here because its answer changes the graph or the scope. Skip anything the vision, the repo or `INTERVIEW.md` already answers.
 
-## Area discovery
+## Launch bar candidates (phase 1)
 
-Ask about each one the vision leaves open:
+Propose these as a starting point; the owner keeps, edits or drops each one.
 
-| Capability | Why it matters for the graph |
+- No placeholder, empty or "coming soon" screen anywhere a user can reach.
+- Each core loop works end to end on Android and iOS: log → appears on the map → others react → notification → the author comes back.
+- A first-run experience that gets a new user to their first log quickly.
+- At least one built-in share or invite loop that brings new users.
+- Profiles have real content from day one (stats, history, identity).
+- Monetization live in its launch form (cosmetic store, rewarded unlocks) and tested end to end.
+- Safety: report, block, moderation and age-band rules work.
+- Store-safe: listing, privacy labels, data safety form, review-guideline risks handled.
+- Stable: crash-free rate and performance targets met on the test devices.
+- The voice: every string in the product's humor voice.
+
+## Scope candidates (phase 1)
+
+Ask area by area which are in the MVP. Candidates from the vision, the old mockups and the 0.0.1 app:
+
+| Area | Candidates |
 |---|---|
-| Which client platforms (Android, iOS, web, desktop) | One set of client chunks per codebase |
-| Code sharing across clients (KMP, Flutter, RN, shared web) | Adds a shared-module area, shrinks per-platform chunks |
-| Backend: custom server, managed backend (BaaS), or none | Custom server adds a full backend area; BaaS mostly adds integration and rules chunks |
-| Real-time features (chat, live updates, presence) | Real-time client and server foundations |
-| Offline support | Local persistence and sync foundation per client |
-| Authentication method (email/password, social, SSO, magic link) | Size of auth chunks; third-party provider integration |
-| Payments or subscriptions | Payment integration chunks per platform plus backend webhooks |
-| Push notifications | Push foundation per client and a backend sender |
-| Media upload/processing (images, video, files) | Storage infrastructure, processing jobs, upload clients |
-| Background jobs / scheduled work | Job-runner foundation on the backend |
-| Search | Search infrastructure chunk |
-| Admin panel / back-office | A separate client area |
-| Third-party integrations (maps, AI APIs, CRM, email) | One integration chunk each, if non-trivial |
-| Analytics / observability | Usually folds into scaffolding; standalone if a full pipeline |
-| Localization | Usually folds into design system or scaffolding |
-| Hosting target and environments (staging, prod) | Shape of the infrastructure chunk |
+| Logging | location, time, avatar/type, story text, "flavor" rating, intensity, voice recording, hashtags |
+| Map | My / Friends / Global filters, clustering, "you are here", map layers, heat or regional counts |
+| Detail and social | full detail screen, reactions, comments, follow, user profiles of others, verified badges |
+| Identity and progression | profile avatar, stats, streaks, achievements/badges, XP and levels, global/regional rank, challenges, countries marked |
+| Growth | share card, invite link, deep links, landing page |
+| Monetization | cosmetic store, premium sounds, avatar frames, rewarded unlocks, subscription |
+| Notifications | reactions, comments, follows, streak reminders |
+| Safety | report, block, privacy zones, visibility per post |
 
-## Foundation checklist (ask proactively, per codebase)
+## Journey inventory prompts (phase 1)
 
-For each, confirm it's needed and whether it stands alone or folds into another chunk.
+For each in-scope feature: which journey does a user do it in? Typical journeys: first run and onboarding · explore the map · log a fart · view and react to a fart · someone else's profile · my profile and progress · social graph · store and cosmetics · settings, privacy and safety · notifications and return.
 
-**Every codebase**
-- Scaffolding and base architecture (build system, module structure, conventions)
-- CI (usually folds into scaffolding) and CD (stand-alone only if substantial)
-- Logging, error reporting, observability
+## Global rules to mine from `planning/` (phase 2)
 
-**Clients**
-- Design system and theme (tokens, base components)
-- Navigation shell (often folds into scaffolding)
-- Networking/HTTP client and error model
-- Real-time connection client (if real-time is in scope)
-- Local persistence / offline sync (if offline is in scope)
-- Auth client (session handling, token storage, login flows)
-- Push notification handling (if in scope)
+Look for these with `spec-scout`; ask keep / change / drop for each.
 
-**Backend**
-- Database setup and migration tooling
-- Auth mechanism
-- Real-time server infrastructure (if in scope)
-- Background job runner (if in scope)
-- File/media storage integration (if in scope)
+- Privacy: location precision, fuzzing, owner-only precise coordinates, privacy zones.
+- Age: minimum age, age bands, what under-18s can and can't do.
+- Visibility defaults and how unknown values map.
+- Safety and moderation: report, block, content rules.
+- Store policy risks: guideline 4.3 framing, user-generated content rules, data safety.
+- Monetization hard rules: cosmetics only, what stays free, rewarded-ad rules, no dark patterns.
+- What the server must enforce (counters, entitlements, unlocks, caps).
+- Voice and tone; map-first launch.
+- Analytics and logging: no PII or coordinates.
+- Parity: done means Android and iOS.
 
-**Cross-cutting**
-- Domain rules and models (required for product code with business logic)
-- API contract
-- Infrastructure and deployment (environments, provisioning, secrets)
+## Foundation checklist (phase 3)
+
+Confirm each is needed and whether it stands alone or folds into another epic.
+
+- **Design system** (always): visual direction, tokens, type, components, motion, the HTML mockup kit.
+- **Art bible** (always, if assets are in scope): style references, prompt templates per asset type, formats and sizes, naming.
+- **Navigation shell** rebuilt on the new design (tabs, deep links), if journeys share it.
+- **Shared backend systems** used by several journeys: progression counters and leaderboards, follow graph, comments, notification fan-out, sharing.
+- **Platform capabilities** new to the app: audio recording and playback, share sheet and share images, haptics.
+- **Content and copy**: the voice guide and string catalog, if not part of the design system.
+- **Analytics** for the launch-bar metrics, if not covered per epic.
 
 ## Signs you've gone too deep
 
 Stop and park it as an open question when you're asking about:
-- request/response payloads, endpoint lists, schema fields
-- what is inside a unit: screen layouts, exact UX flows, copy (which units exist is not too deep, see the surface inventory)
-- library choices within an already-chosen stack
-- error-handling edge cases, retry policies, timeouts
-- performance numbers that don't change which chunks exist
+- what a screen shows, its layout, states or copy;
+- payloads, schema fields, rules details;
+- library choices inside the fixed stack;
+- edge cases, error handling, limits and caps;
+- prices and exact reward values (unless they add or remove an epic).

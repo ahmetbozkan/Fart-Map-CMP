@@ -29,6 +29,8 @@ Subagents are not a "team of roles" handing work to each other. Each one starts 
 |---|---|
 | `/implement-story [id\|next]` | Full loop: spec → plan → branch → code → verify → review agents → STATE → commit → draft PR |
 | `/autopilot-story [next\|id]` | Unattended loop for one story, ending in a hook-checked squash merge or a `needs-owner` issue. Run it through `scripts/autopilot.sh` (see "Autopilot") |
+| `/project-breakdown` | One-time breakdown from 0.0.1 to launch: launch bar, MVP scope, global rules from `planning/`, foundations and journey epics in `docs/breakdown/` |
+| `/epic <id> [frame\|next\|<chunk #>\|close]` | One epic to final: frame the journey, then per chunk brainstorm → HTML mockup → build → draft PR, then close with a device test plan |
 | `/verify [--quick\|--full]` | Path- and OS-aware checks (`scripts/verify.sh`) |
 | `new-feature` | Screen + ViewModel + repository + fake + firebaseData impl + DI + route + tests from `templates/` |
 | `platform-capability` | Native capability behind a shared contract on both platforms |
