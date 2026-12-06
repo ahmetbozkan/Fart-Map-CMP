@@ -1,0 +1,48 @@
+# Assets: icon and illustrations
+
+| | |
+|---|---|
+| ID | `assets-brand` |
+| Kind | Assets |
+| Size | S |
+| Wave | 3 |
+| Depends on | `art-bible` |
+| Unlocks | `launch-readiness` |
+| Launch bar | Store-safe, stable, voiced |
+| Status | Not started |
+
+## Goal
+App icon, splash, empty-state and onboarding illustrations, share-card art, from the art bible.
+
+Done when: Icon, splash and every illustration slot used by the journeys are in the repo.
+
+## Journey
+n/a
+
+## Screens
+- App icon (both platforms, dev/prod variants)
+- Splash
+- Empty-state and onboarding illustrations
+- Share-card art
+
+## Chunks (rough, refined in `frame`)
+| # | Chunk | Kind | Status |
+|---|---|---|---|
+| 1 | Prompts + owner generation + integration | assets | Not started |
+
+## Builds on
+- `art-bible`
+
+## Out of scope
+- Store screenshots (`launch-readiness`)
+
+## Rules that apply
+- Avoid 'fart app' framing in the icon
+
+## Decisions from the breakdown
+- Assets never block journeys; placeholders until this lands (gate 2, call 6)
+
+(Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
+
+## Open questions for the epic session
+- Mascot or abstract icon?
