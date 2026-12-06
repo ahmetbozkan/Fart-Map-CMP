@@ -1,6 +1,6 @@
 # Decisions (ADRs)
 
-**Accepted** ADRs are settled. Don't relitigate them. If new information changes a trade-off, write a new ADR with status **Proposed** (use the `adr` skill) and flag it in `planning/STATE.md`. A Proposed ADR is not authority until the owner accepts it.
+**Accepted** ADRs are settled. Don't relitigate them. If new information changes a trade-off, write a new ADR with status **Proposed** (use the `adr` skill) and list it under "Global open questions" in `docs/breakdown/OVERVIEW.md`. A Proposed ADR is not authority until the owner accepts it.
 
 **Format:** `ADR-NNNN-kebab-title.md` containing Status, Date, Context, Decision, Alternatives, Consequences. Keep it under about 40 lines. A superseded ADR keeps its file and gets `Status: Superseded by ADR-XXXX`.
 
@@ -28,8 +28,10 @@
 | [0020](ADR-0020-phase-1-scope-additions-2026-10-14.md) | Phase 1 adds purchases, rewarded ads, reaction push, delete, all filters, four tabs | Accepted; amended by 0023/0024 |
 | [0021](ADR-0021-shared-module-layout-for-firebase-isolation.md) | Modules `shared` / `firebaseData` / `umbrella` for Firebase isolation | Accepted |
 | [0022](ADR-0022-firestore-offline-persistence.md) | Firestore offline persistence replaces Room + SyncEngine (Phases 1–2) | Accepted 2026-11-22 |
-| [0023](ADR-0023-phase-1-growth-kernel.md) | Phase 1 growth kernel: share card + deep links, cold start, PUBLIC default in Phase 1 (18+) | Accepted 2026-11-22 (option A) |
-| [0024](ADR-0024-monetization-v2.md) | Monetization v2: shop, catalog, starter pack, Remote Config, subscription in Phase 2 | Accepted 2026-11-22 (single-use ads, no trims) |
+| [0023](ADR-0023-phase-1-growth-kernel.md) | Phase 1 growth kernel: share card + deep links, cold start, PUBLIC default in Phase 1 (18+) | Accepted 2026-11-22 (option A); default amended by 0029 |
+| [0024](ADR-0024-monetization-v2.md) | Monetization v2: shop, catalog, starter pack, Remote Config, subscription in Phase 2 | Accepted 2026-11-22 (single-use ads, no trims); item 6 superseded by 0028 |
 | [0025](ADR-0025-split-user-profile-and-private-account.md) | User doc split: public profile + owner-only `private/account` (age band, providers, suspension) | Accepted 2026-11-22 |
 | [0026](ADR-0026-log-fart-location-precision.md) | Log Fart: Android stays coarse; an approximate fix shows a "move the pin" hint | Proposed |
 | [0027](ADR-0027-user-stats-owner-only-doc.md) | Activity counters in an owner-only `user_stats/{uid}` doc (not on the public profile) | Proposed |
+| [0028](ADR-0028-subscription-at-launch.md) | Monthly all-access subscription + supporter badge at launch (supersedes 0024 item 6) | Accepted 2026-12-07 |
+| [0029](ADR-0029-visibility-default-at-launch.md) | Visibility default at launch: adults PUBLIC, 13–17 FOLLOWERS; no switch when the follow graph ships (amends 0023) | Accepted 2026-12-07 |

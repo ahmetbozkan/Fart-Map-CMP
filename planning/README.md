@@ -1,17 +1,18 @@
 # Planning map
 
-> Read only what the task needs. Start at the root `CLAUDE.md` and `planning/STATE.md`; this page says where everything else lives. The authority order is in `WorkingAgreement.md` §1.
+> Read only what the task needs. Start at the root `CLAUDE.md` and `docs/breakdown/OVERVIEW.md`; this page says where everything else lives. The authority order is in `WorkingAgreement.md` §1.
 
 | Need | File |
 |---|---|
-| What to do now / next | `STATE.md`, `ROADMAP.md`, `stories/` |
+| What to do now / next: launch bar, scope, epic graph | `docs/breakdown/OVERVIEW.md`, `docs/breakdown/epics/` |
+| Global rules kept for launch | `docs/breakdown/RULES.md` |
 | Owner's console/account checklist with instructions | `OwnerTodo.md` |
 | Owner's manual test plan per finished epic | `testing/` |
 | How work flows, Definition of Done, escalation | `WorkingAgreement.md` |
 | Settled and proposed decisions | `decisions/README.md` |
 | **Product** | |
 | What the product is, principles, non-goals, personas, loops | `product/Product.md` |
-| Phases, MVP list, gates, permanent non-goals, open conflicts | `product/Scope.md` |
+| Phases, gates, permanent non-goals (phase sections superseded by the launch scope) | `product/Scope.md` |
 | Feature specs (one file per system) | `product/features/` |
 | Monetization rules | `product/Monetization.md` |
 | Growth, ASO, store risk, launch | `product/Growth.md` |

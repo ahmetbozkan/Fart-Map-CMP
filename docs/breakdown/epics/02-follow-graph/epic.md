@@ -54,8 +54,7 @@ n/a
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the epic session
-- One-way follow or mutual friends?
-- Follow requests/approval, or open follow?
+- ADR-0009 (accepted) says follow-only with approval: does approval still fit the viral goal, or does it need a Proposed ADR for open follow?
 - How followers-only farts are queried at scale (fan-out on read vs write)
 - Minors in discovery: can adults find/follow 13–17 users?
 - Block both ways vs blocker-only (parked)

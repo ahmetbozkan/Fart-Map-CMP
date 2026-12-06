@@ -1,6 +1,6 @@
 # ADR-0023: Phase 1 Growth Kernel (Share Card, Deep Links, Cold-Start Fixes, Public Default)
 
-- Status: Accepted (2026-11-22, owner), with **option A** for the default visibility
+- Status: Accepted (2026-11-22, owner), with **option A** for the default visibility; decision 4 amended by ADR-0029
 - Date: 2026-11-21
 - Amends: ADR-0010 (default tier), ADR-0020 (notification-permission timing); `Scope.md` §4/§5/§8 rule 8; `features/share.md` SHARE-01/02
 
@@ -27,7 +27,7 @@ Gate 1 needs map density (first social touch ≥ 40% within 24 h), and density n
 4. **Phase 1 default visibility: option A.**
    - New farts default to **PUBLIC** in Phase 1. The public projection is already fuzzed (ADR-0019) and the precise location stays owner-only. After the first log, the user's last-used choice wins.
    - **Minors:** the 13–17 age band never defaults to PUBLIC. It defaults to FOLLOWERS until the owner defines minor-safe defaults (`Scope.md` §7a), because `ContentSafety.md` requires the most restrictive defaults for minors.
-   - When SOCIAL-03 ships (Phase 2), the default for users without a last-used choice reverts to **FOLLOWERS**.
+   - ~~When SOCIAL-03 ships (Phase 2), the default for users without a last-used choice reverts to **FOLLOWERS**.~~ Removed by ADR-0029 (2026-12-07): the follow graph ships at launch and adults keep the PUBLIC default.
    - The Log Fart visibility selector always shows the current choice explicitly. Onboarding and the selector copy say "your exact spot stays private".
    - Rejected alternative: B (keep Followers, plus a one-time choice card on the first log).
 
@@ -36,7 +36,7 @@ Gate 1 needs map density (first social touch ≥ 40% within 24 h), and density n
 - Fake activity (bots): rejected, it breaks trust and the product principles.
 
 ## Consequences
-- **Cost:** about one epic of work (card rendering per platform, link handling, landing page). It is added to `ROADMAP.md` as EPIC-01-10.
+- **Cost:** about one epic of work (card rendering per platform, link handling, landing page). It is added to the archived ROADMAP as EPIC-01-10.
 - **Privacy:** option A is a privacy-default change, explicitly accepted by the owner. Privacy disclosures and onboarding copy must state that the exact spot stays private.
 - **New analytics:** share created, link opened, install attributed.
 - **Applied (2026-11-22):**
@@ -44,5 +44,5 @@ Gate 1 needs map density (first social touch ≥ 40% within 24 h), and density n
   - design: `HANDOFF-UXF-01-04-MVP.md`, `UXFlowCatalog.md`, `screens/LogFartScreen.md`;
   - architecture: `Backend.md` §6b, `Security.md`, `LocalData.md` §5;
   - `CLAUDE.md`, `.claude/rules/kotlin-shared.md`;
-  - ADR-0010/0020 notes; `ROADMAP.md`.
+  - ADR-0010/0020 notes; the archived ROADMAP.
 - **Amendment (owner, 2026-11-23, STORY-01-01-04):** PUBLIC is **enforced** as adults-only, not just a default. Users in the 13–17 band (and anyone whose `users/{uid}/private/account` is missing) can post only FOLLOWERS or PRIVATE. Firestore rules reject PUBLIC creates and switches for them; the client offers only the allowed options (`allowedVisibilities`). Applied to `firestore.rules`, `DataContracts.md` §4/§5.2, `LocalData.md` §5, `Scope.md`, `CLAUDE.md` and `.claude/rules/kotlin-shared.md`.

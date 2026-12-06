@@ -1,7 +1,7 @@
 # Scope and Release Strategy: Fart Map
 
 > **Planning spine position:** release sequencing authority; downstream of product definition, upstream of roadmap execution.
-> Formerly `Scope.md`. Upstream: `Product.md`, `features/`, `Metrics.md`. Downstream: `planning/ROADMAP.md`, stories.
+> Formerly `Scope.md`. Upstream: `Product.md`, `features/`, `Metrics.md`. Downstream: `docs/breakdown/OVERVIEW.md` (the phase sections below are superseded by the launch scope there).
 > Phase placement authority: when this file and a feature file disagree on a phase, this file wins and the feature file is corrected.
 > **This document is not a roadmap.** It defines release philosophy, phase boundaries, MVP scope, and the measurable gates that authorize moving between phases. Specific epics, stories, and sprint assignments live in `roadmap/`.
 

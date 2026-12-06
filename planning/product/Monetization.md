@@ -132,7 +132,7 @@ These rules apply to every locked cosmetic item across every surface. They are n
 
 ### Phase assignment
 
-Phase 2 (ADR-0024), once the catalog has 20 or more items. **Do not ship this before the cosmetic economy (MON-01) is established and meaningful.** Voice recording (CREATE-08) joins the subscription when it ships (Phase 4). The subscription has nothing to sell if there is no catalog depth.
+**At launch (ADR-0028, superseding ADR-0024 item 6):** one cheap monthly all-access subscription covering every cosmetic now and every future drop, plus the premium profile badge. Its "ongoing value" rests on regular drops. The benefits below beyond avatars, sounds and the badge arrive as those features ship; voice recording (CREATE-08) joins when it ships.
 
 ### What premium includes
 
@@ -218,7 +218,7 @@ Unacceptable:
 
 To prevent rewarded ads from becoming a de facto free premium path:
 - Maximum 3 rewarded ad views per user per day (across all item types). The value is a Remote Config key (ADR-0024) read by the enforcing Cloud Function; the client value is display-only.
-- After the daily limit is reached, the "Watch Ad" option is hidden. The "Buy" option remains (Phase 1); "Go Premium" is added once MON-02 ships (Phase 2, ADR-0024).
+- After the daily limit is reached, the "Watch Ad" option is hidden. The "Buy" option remains (Phase 1); "Go Premium" is offered too, since MON-02 ships at launch (ADR-0028).
 - Exact limit may be adjusted later based on ad revenue data, but must never be set high enough that the ad path meaningfully competes with premium conversion.
 
 ### Ad SDK and provider

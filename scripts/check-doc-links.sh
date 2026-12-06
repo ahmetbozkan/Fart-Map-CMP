@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails if a markdown file references a repo path that does not exist.
-# Scans root *.md, planning/ (except archive), .claude/, backend/, scripts/, .github/.
+# Scans root *.md, docs/, planning/ (except archive), .claude/, backend/, scripts/, .github/.
 # Checks `backticked` paths and [links](paths). Skips gitignored paths (real configs), placeholders
 # (NNNN, PP-EE) and entries listed in scripts/doc-links-allow.txt (planned files).
 set -euo pipefail
@@ -8,7 +8,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 node - <<'EOF'
 const fs = require('fs'), path = require('path'), { execSync } = require('child_process');
 const NL = String.fromCharCode(10), CR = String.fromCharCode(13);
-const roots = ['planning', '.claude', 'backend', 'scripts', '.github'];
+const roots = ['docs', 'planning', '.claude', 'backend', 'scripts', '.github'];
 const files = fs.readdirSync('.').filter(f => f.endsWith('.md'));
 const walk = d => { if (!fs.existsSync(d)) return; for (const e of fs.readdirSync(d, { withFileTypes: true })) {
   const p = path.join(d, e.name);
