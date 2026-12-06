@@ -93,13 +93,13 @@ aside p { margin: 0; }
 <div class="toolbar">
   <div class="legend" id="legend"></div>
   <label><input type="checkbox" id="crit"> Critical path</label>
-  <span class="hint">Click a chunk · Esc to clear</span>
+  <span class="hint">Click an epic · Esc to clear</span>
 </div>
 <main>
   <div class="scroller" id="scroller">
     <div class="canvas" id="canvas"><svg class="edges" id="edges"></svg></div>
   </div>
-  <aside id="panel"><p class="empty">Select a chunk to see what it depends on, what it unlocks, and its summary.</p></aside>
+  <aside id="panel"><p class="empty">Select an epic to see what it depends on, what it unlocks, and its summary.</p></aside>
 </main>
 <script>
 const DATA = /*__GRAPH_DATA__*/null;
@@ -121,7 +121,7 @@ $("summary").textContent = DATA.project.summary || "";
 const cols = [];
 for (let w = 1; w <= waves; w++) cols.push(DATA.chunks.filter((c) => c.wave === w));
 const maxPar = Math.max(...cols.map((c) => c.length));
-$("stats").innerHTML = [[DATA.chunks.length, "Chunks"], [waves, "Waves"], [cols[0].length, "Start in parallel"], [maxPar, "Max parallel"]]
+$("stats").innerHTML = [[DATA.chunks.length, "Epics"], [waves, "Waves"], [cols[0].length, "Start in parallel"], [maxPar, "Max parallel"]]
   .map(([n, l]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join("");
 $("legend").innerHTML = DATA.areas.map((a) => `<span><i style="background:${areaColor[a.id]}"></i>${esc(a.name)}</span>`).join("");
 
@@ -189,7 +189,7 @@ function select(id) {
   canvas.classList.toggle("dim", !!id);
   Object.values(nodes).forEach((n) => n.classList.remove("sel", "dep", "dep2", "unl", "unl2"));
   paths.forEach((p) => { p.classList.remove("up", "down"); p.setAttribute("marker-end", markerFor(p)); });
-  if (!id) { $("panel").innerHTML = `<p class="empty">Select a chunk to see what it depends on, what it unlocks, and its summary.</p>`; return; }
+  if (!id) { $("panel").innerHTML = `<p class="empty">Select an epic to see what it depends on, what it unlocks, and its summary.</p>`; return; }
   const c = byId[id], up = closure(id, "dependsOn"), down = closure(id, "unlocks");
   nodes[id].classList.add("sel");
   up.forEach((n) => nodes[n].classList.add(c.dependsOn.includes(n) ? "dep" : "dep2"));

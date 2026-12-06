@@ -1,65 +1,53 @@
 # OVERVIEW.md template
 
-`docs/breakdown/OVERVIEW.md` is the map across the whole project. Fill every section; write "none" rather than dropping a section.
+`docs/breakdown/OVERVIEW.md` is the map of the whole path to launch. Fill every section; write "none" rather than dropping one.
 
 ```markdown
-# <Project name> — Project Breakdown
+# Fart Map: Breakdown to launch
 
-> Initial plan created with Project Breakdown on <date>. This is starting context for the chunk sessions, not a living spec. Each chunk session produces its own detailed documents.
+> Created with project-breakdown on <date>. Starting context for the epic sessions, not a living spec: each epic's folder holds its real decisions and mockups.
 
 ## Vision
-2–4 sentences: what the product is, who it's for, which platforms.
+2–4 sentences: what the product is, who it's for, what makes it spread.
 
-## Scope of the first version
-**In:** feature list.
-**Out:** explicitly excluded features.
+## Launch bar
+The checklist "launch ready" means. Each line names the epics that serve it.
+- [ ] <bar item> (`epic-id`, …)
 
-## Tech stack
-| Area | Choice | Why (main reason) | Alternatives considered |
-|---|---|---|---|
-
-## Areas
-| Area | What it covers | Chunks |
-|---|---|---|
-
-## Surface inventory
-| Area | Unit | Built by chunk |
-|---|---|---|
+## Scope
+**In the MVP:** features, grouped by journey or foundation.
+**Post-launch:** excluded features, one line each on why.
 
 ## Existing foundations
-What already exists in the repo and is built upon (or "none — greenfield").
+What the 0.0.1 codebase gives us and is kept (backend, rules, functions, auth, architecture, CI). Existing UI is rebuilt fresh on the new design system.
 
-## Structural approach
-- Domain rules and models are settled in wave 1 before chunks that use them.
-- How client and backend work meet, as decided in the interview.
-- Any other project-wide rule decided in the interview.
+## Global rules
+See `RULES.md` (kept from `planning/` in phase 2). Only the headline rules here.
+
+## Journeys and screens
+| Journey epic | Screens it builds | Screens it extends |
+|---|---|---|
 
 ## Waves
-| Wave | Chunks (parallelizable) |
+| Wave | Epics (parallelizable) |
 |---|---|
-| 1 | `id` (Area, size), … |
+| 1 | `id` (Kind, size), … |
 
-**Critical path:** `a` → `b` → `c` (the longest chain by size; delays here delay the project).
+**Critical path:** `a` → `b` → `c`.
+**Gated by the owner:** owner and assets epics other epics wait on.
 
-## Chunk index
-| # | Chunk | Area | Size | Wave | Depends on | Unlocks |
-|---|---|---|---|---|---|---|
-| 01 | [Title](chunks/01-id.md) | … | M | 1 | — | `x`, `y` |
+## Epic index
+| # | Epic | Kind | Size | Wave | Depends on | Unlocks | Status |
+|---|---|---|---|---|---|---|---|
+| 01 | [Title](epics/01-id/epic.md) | Foundation | M | 1 | — | `x`, `y` | Not started |
 
 ## Global open questions
-Questions that affect several chunks and must be settled by whichever chunk session reaches them first.
+Questions that affect several epics; the first epic session to reach one settles it and records it here.
 
 ## Viewing the graph
-Open `graph.html` in a browser. Regenerate after editing `graph.json`:
-`python3 <skill-dir>/scripts/build_graph.py docs/breakdown/graph.json`
+Open `graph.html` in a browser. After editing `graph.json`, regenerate:
+`python3 .claude/skills/project-breakdown/scripts/build_graph.py docs/breakdown/graph.json`
 
-## Starting a chunk session
-Use this prompt to begin work on a chunk in a fresh session:
-
-    We're starting chunk `<id>` from docs/breakdown/chunks/<NN-id>.md.
-    Read docs/breakdown/OVERVIEW.md for the project context and that chunk file
-    for scope, dependencies and open questions. Check that every chunk it depends
-    on is complete, and read what they provide. Then interview me about the open
-    questions and edge cases for this chunk before planning the implementation.
-    Stay within the chunk's scope; anything outside it belongs to another chunk.
+## Starting an epic
+Run the `epic` skill with the epic id: `/epic <id>` (it starts in `frame` mode for a new epic, then continues with the next open chunk).
 ```

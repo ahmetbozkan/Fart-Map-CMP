@@ -120,7 +120,7 @@ def compute(data):
 
     ordered = sorted(chunks, key=lambda c: (wave[c["id"]], area_order[c["area"]], c["id"]))
     width = max(2, len(str(len(ordered))))
-    files = {c["id"]: f"{str(i + 1).zfill(width)}-{c['id']}.md" for i, c in enumerate(ordered)}
+    files = {c["id"]: f"{str(i + 1).zfill(width)}-{c['id']}" for i, c in enumerate(ordered)}
 
     # warnings
     warnings = []
@@ -182,7 +182,7 @@ def main():
     area_name = {a["id"]: a["name"] for a in data["areas"]}
     max_wave = max(wave.values())
 
-    print(f"{data.get('project', {}).get('name', 'Project')}: {len(ordered)} chunks in {max_wave} waves\n")
+    print(f"{data.get('project', {}).get('name', 'Project')}: {len(ordered)} epics in {max_wave} waves\n")
     for n in range(1, max_wave + 1):
         row = [c for c in ordered if wave[c["id"]] == n]
         print(f"Wave {n} ({len(row)} parallel):")
@@ -203,7 +203,7 @@ def main():
         "criticalPath": path,
         "chunks": [
             {**c, "dependsOn": c.get("dependsOn", []), "wave": wave[c["id"]],
-             "unlocks": unlocks[c["id"]], "file": "chunks/" + files[c["id"]]}
+             "unlocks": unlocks[c["id"]], "file": "epics/" + files[c["id"]] + "/epic.md"}
             for c in ordered
         ],
     }
