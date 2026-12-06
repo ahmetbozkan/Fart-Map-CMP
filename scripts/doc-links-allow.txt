@@ -4,7 +4,7 @@ planning/product/growth/
 planning/stories/STORY-01-01-02.md
 shared/src/androidMain
 shared/src/iosMain
-# Files the agent-onboarding, careful-planning and project-breakdown skills read or write in a target repo.
+# Files the agent-onboarding, project-breakdown and epic skills read or write in a target repo.
 ./onboarding/
 ./onboarding/glossary.md
 onboarding/glossary.md
@@ -18,7 +18,10 @@ constitution.md
 openspec/project.md
 INTERVIEW.md
 OVERVIEW.md
-chunks/01-id.md
+epics/01-id/epic.md
+epic.md
+progress.md
+test-plan.md
 # Archived by ADR-0022 (now planning/archive/architecture/); historical mentions in ADRs are intended.
 DataModel.md
 SyncStrategy.md
