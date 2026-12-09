@@ -1,0 +1,74 @@
+package com.ahmetbozkan.fartmap.core.design.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ahmetbozkan.fartmap.core.design.Glow
+import com.ahmetbozkan.fartmap.core.design.NumericFamily
+import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.neonGlow
+import com.ahmetbozkan.fartmap.resources.Res
+import com.ahmetbozkan.fartmap.resources.component_reaction_description
+import com.ahmetbozkan.fartmap.resources.component_reaction_mine
+import org.jetbrains.compose.resources.stringResource
+
+private val ReactionShape = RoundedCornerShape(14.dp)
+private val ReactionHeight = 50.dp
+
+/**
+ * The reaction bar (`c-reacts`). The user's reaction is tinted, outlined and glows, and is announced "you reacted".
+ * Counts come from the server; this never computes them. The celebration burst belongs to the caller's screen.
+ */
+@Composable
+fun ReactionRow(
+    items: List<ReactionItem>,
+    onToggle: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val mineText = stringResource(Res.string.component_reaction_mine)
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        items.forEachIndexed { index, item ->
+            val description = stringResource(Res.string.component_reaction_description, item.label, item.count)
+                .let { if (item.mine) "$it, $mineText" else it }
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = ReactionHeight)
+                    .then(if (item.mine) Modifier.neonGlow(colors.primary, ReactionShape, Glow.sm) else Modifier)
+                    .background(if (item.mine) colors.primaryContainer else colors.surfaceContainerHigh, ReactionShape)
+                    .border(1.dp, if (item.mine) colors.primary else colors.outlineVariant, ReactionShape)
+                    .clip(ReactionShape)
+                    .toggleable(value = item.mine, role = Role.Switch, onValueChange = { onToggle(index) })
+                    .clearAndSetSemantics { contentDescription = description },
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(item.emoji, style = TextStyle(fontSize = 20.sp))
+                Text(
+                    text = item.count.toString(),
+                    style = TextStyle(fontFamily = NumericFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp),
+                    color = colors.onSurface,
+                )
+            }
+        }
+    }
+}

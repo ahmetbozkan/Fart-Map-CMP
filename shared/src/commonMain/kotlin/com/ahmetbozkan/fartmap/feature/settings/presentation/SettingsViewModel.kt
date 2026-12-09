@@ -10,6 +10,7 @@ import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.session.SignOut
 import com.ahmetbozkan.fartmap.core.observability.AppResult
+import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -24,6 +25,7 @@ import kotlinx.coroutines.withContext
  * success ends the session; the root then replaces the shell with the auth entry, so no navigation event is sent and
  * the screen stays in `signingOut` until it is gone. A failure keeps the user signed in and shows the error.
  */
+@Suppress("LongParameterList") // one dependency per collaborator, plus the build environment for dev tools
 class SettingsViewModel(
     private val sessions: SessionRepository,
     private val preferences: PreferencesRepository,
@@ -31,7 +33,10 @@ class SettingsViewModel(
     private val signOut: SignOut,
     private val deleteAccount: DeleteAccount,
     private val pushDevices: PushDeviceRegistration,
-) : StateViewModel<SettingsState, SettingsAction, SettingsEvent>(SettingsState()) {
+    environment: AppEnvironment = AppEnvironment.PROD,
+) : StateViewModel<SettingsState, SettingsAction, SettingsEvent>(
+    SettingsState(showComponentGallery = environment == AppEnvironment.DEV),
+) {
 
     init {
         viewModelScope.launch {
@@ -52,7 +57,7 @@ class SettingsViewModel(
                 preferences.setTelemetryConsent(action.enabled)
             }
             SettingsAction.ClearDraft -> clearDraft()
-            SettingsAction.OpenBlockedPeople -> sendEvent(SettingsEvent.OpenBlockedPeople)
+            SettingsAction.OpenBlockedPeople, SettingsAction.OpenComponentGallery -> open(action)
             SettingsAction.SignOutTapped -> askSignOut()
             SettingsAction.ConfirmSignOut -> confirmSignOut()
             SettingsAction.CancelSignOut -> setState { copy(signOutPrompt = null) }
@@ -61,6 +66,14 @@ class SettingsViewModel(
             SettingsAction.ConfirmDeleteAccount -> confirmDeleteAccount()
             SettingsAction.CancelDeleteAccount -> setState { copy(deletePrompt = false) }
             SettingsAction.Back -> sendEvent(SettingsEvent.Close)
+        }
+    }
+
+    /** Navigation out of Settings; the component gallery only opens in dev builds. */
+    private fun open(action: SettingsAction) {
+        when {
+            action == SettingsAction.OpenBlockedPeople -> sendEvent(SettingsEvent.OpenBlockedPeople)
+            state.value.showComponentGallery -> sendEvent(SettingsEvent.OpenComponentGallery)
         }
     }
 

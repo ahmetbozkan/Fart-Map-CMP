@@ -17,6 +17,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakePushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
+import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsAction
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsEvent
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsViewModel
@@ -60,7 +61,7 @@ class SettingsViewModelTest {
     private val deleter = FakeAccountDeleter()
     private val pushDevices = FakePushDeviceRegistration()
 
-    private fun newViewModel(): SettingsViewModel {
+    private fun newViewModel(environment: AppEnvironment = AppEnvironment.PROD): SettingsViewModel {
         val signOut = SignOut(sessions, writes, {
             resets++
             resetResult
@@ -72,6 +73,7 @@ class SettingsViewModelTest {
             signOut = signOut,
             deleteAccount = DeleteAccount(deleter, signOut),
             pushDevices = pushDevices,
+            environment = environment,
         )
     }
 
@@ -222,6 +224,21 @@ class SettingsViewModelTest {
         vm.onAction(SettingsAction.OpenBlockedPeople)
 
         assertEquals(listOf<SettingsEvent>(SettingsEvent.OpenBlockedPeople), events)
+    }
+
+    @Test
+    fun componentGalleryOpensOnlyInDevBuilds() = runTest {
+        val prod = newViewModel(AppEnvironment.PROD)
+        val prodEvents = recording(prod)
+        assertFalse(prod.state.value.showComponentGallery)
+        prod.onAction(SettingsAction.OpenComponentGallery)
+        assertTrue(prodEvents.isEmpty(), "Prod builds never open the gallery")
+
+        val dev = newViewModel(AppEnvironment.DEV)
+        val devEvents = recording(dev)
+        assertTrue(dev.state.value.showComponentGallery)
+        dev.onAction(SettingsAction.OpenComponentGallery)
+        assertEquals(listOf<SettingsEvent>(SettingsEvent.OpenComponentGallery), devEvents)
     }
 
     @Test

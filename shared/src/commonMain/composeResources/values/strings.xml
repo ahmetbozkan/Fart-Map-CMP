@@ -329,4 +329,31 @@
     <string name="wardrobe_open_unlock">See how to unlock it</string>
     <string name="wardrobe_no_packs">No packs on the rack yet. The tailors are on a bean break.</string>
     <string name="wardrobe_offline">You're offline. This is the rack as we last saw it.</string>
+    <!-- Design-system components (core/design/components) -->
+    <string name="component_log_fart_label">FART</string>
+    <string name="component_log_fart_description">Log a fart</string>
+    <string name="component_nudge_text">Pressure building? 💨</string>
+    <string name="component_nudge_dismiss">Dismiss</string>
+    <string name="component_locked">locked. Double tap to see how to unlock</string>
+    <string name="component_selected">selected</string>
+    <string name="component_position">%1$d of %2$d</string>
+    <string name="component_counter">%1$d of %2$d characters</string>
+    <string name="component_over_limit">Even legends need an editor. Trim it to %1$d.</string>
+    <string name="component_live">LIVE</string>
+    <string name="component_hud_description">Streak %1$s days, %2$s farts logged</string>
+    <string name="component_settings">Settings</string>
+    <string name="component_back">Back</string>
+    <string name="component_equipped">ON</string>
+    <string name="component_equipped_description">equipped</string>
+    <string name="component_play">Play sound</string>
+    <string name="component_pause">Pause sound</string>
+    <string name="component_reaction_description">%1$s, %2$d reactions</string>
+    <string name="component_reaction_mine">you reacted</string>
+    <string name="component_intensity_meter">Intensity %1$d of %2$d</string>
+    <string name="component_flavor_description">Flavor: %1$s, %2$d of %3$d</string>
+    <string name="component_offline">Offline. Your farts wait in line and go out when you're back.</string>
+    <string name="component_you_are_here">You are here</string>
+    <string name="component_cluster_description">%1$d farts here</string>
+    <string name="component_gallery_title">Component gallery</string>
+    <string name="component_gallery_entry">Component gallery (dev only)</string>
 </resources>
