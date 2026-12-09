@@ -21,7 +21,7 @@ Fart Map is a humor-first social map: people log fart moments on a shared map, r
 - Monetization: small cosmetic store (avatars/pins, sounds), rewarded unlocks, monthly all-access sub + supporter badge, starter pack.
 - Notifications: reaction and new-follower pushes on both platforms.
 - Safety and accounts: report, block, visibility, fuzzed location, Google / Apple / guest, age gate 13+, account deletion.
-- Tabs: Map / Feed / Profile.
+- Tabs: Map · Feed · (💨 log) · Store · Profile (ADR-0031).
 
 **Post-launch**
 - Voice recording: L-sized with storage and audio moderation.
@@ -99,8 +99,6 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 - Creator/short-video plan for launch week (growth scan): owner's marketing call, outside the app.
 - Block both ways vs blocker-only (first of `follow-graph` / `other-profiles` / `settings-safety` to reach it).
 - Daily log cap and streak qualifier (conflicts in `planning/`; `log-fart` / `my-profile`).
-- ADR-0030 (Proposed): Neon Gas dark-only visual identity (`design-system`).
-- ADR-0031 (Proposed): tab bar Map · Feed · (💨) · Store · Profile, amends ADR-0020 (`design-system`, `explore-map`).
 
 ## Viewing the graph
 Open `graph.html` in a browser. After editing `graph.json`, regenerate:

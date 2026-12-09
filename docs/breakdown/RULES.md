@@ -67,4 +67,4 @@ Kept from `planning/` in the breakdown (2026-12-06, decisions 13–16 in `INTERV
 
 ## Retired by the launch scope
 - The Phase 1–5 gating order (Scope.md §2, §8) is replaced by the launch bar and the epic graph.
-- The Rank tab and leaderboard teaser (ADR-0020) are gone; tabs are Map / Feed / Profile.
+- The Rank tab and leaderboard teaser (ADR-0020) are gone; the bar is Map · Feed · (💨 log) · Store · Profile (ADR-0031).

@@ -37,7 +37,7 @@ n/a
 Chunk 3 component list: buttons (primary with glow, secondary, text), docked 💨 center action, 5-slot bottom bar, HUD top bar, segmented control, chips, cards, stat card, bottom sheet (rich detail sheet), nearby carousel card, inputs/text field with counter, flavor stepper, intensity slider, reaction bar, sound player row, avatar + locked-item badge, collection row/tile, diary list item, map marker / cluster / "you are here", idle nudge bubble, loading / empty / error states.
 
 ## Design decisions (2026-12-09, owner)
-Proposed as ADR-0030 (identity) and ADR-0031 (tab bar); chunk 2+ builds on them.
+Recorded as ADR-0030 (identity) and ADR-0031 (tab bar), both accepted 2026-12-09.
 - **Dark only.** No light theme at launch.
 - **Neon Gas:** near-black base, neon green `#7CFF3A`, lime `#E9FF4A`, flavor scale Fresh→Lethal `#5BE4FF` `#7CFF3A` `#E9FF4A` `#FFA530` `#FF3B6B`.
 - **Type:** M3 typography roles; three family slots (display condensed, body, numeric mono), platform default until the owner picks families.

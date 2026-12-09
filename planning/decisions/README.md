@@ -25,7 +25,7 @@
 | [0017](ADR-0017-rewarded-ads-admob-with-server-side-verification.md) | AdMob rewarded ads with server-side verification; single-use tokens | Accepted; cap tunable per 0024 |
 | [0018](ADR-0018-anonymous-accounts-can-create-content.md) | Anonymous sessions are full sessions; Google / Apple / Anonymous only | Accepted |
 | [0019](ADR-0019-location-storage-split-and-public-fuzzing.md) | Precise location owner-only; public projection fuzzed (geohash-6) | Accepted |
-| [0020](ADR-0020-phase-1-scope-additions-2026-10-14.md) | Phase 1 adds purchases, rewarded ads, reaction push, delete, all filters, four tabs | Accepted; amended by 0023/0024; tabs amended by 0031 (Proposed) |
+| [0020](ADR-0020-phase-1-scope-additions-2026-10-14.md) | Phase 1 adds purchases, rewarded ads, reaction push, delete, all filters, four tabs | Accepted; amended by 0023/0024; tabs amended by 0031 |
 | [0021](ADR-0021-shared-module-layout-for-firebase-isolation.md) | Modules `shared` / `firebaseData` / `umbrella` for Firebase isolation | Accepted |
 | [0022](ADR-0022-firestore-offline-persistence.md) | Firestore offline persistence replaces Room + SyncEngine (Phases 1–2) | Accepted 2026-11-22 |
 | [0023](ADR-0023-phase-1-growth-kernel.md) | Phase 1 growth kernel: share card + deep links, cold start, PUBLIC default in Phase 1 (18+) | Accepted 2026-11-22 (option A); default amended by 0029 |
@@ -35,5 +35,5 @@
 | [0027](ADR-0027-user-stats-owner-only-doc.md) | Activity counters in an owner-only `user_stats/{uid}` doc (not on the public profile) | Proposed |
 | [0028](ADR-0028-subscription-at-launch.md) | Monthly all-access subscription + supporter badge at launch (supersedes 0024 item 6) | Accepted 2026-12-07 |
 | [0029](ADR-0029-visibility-default-at-launch.md) | Visibility default at launch: adults PUBLIC, 13–17 FOLLOWERS; no switch when the follow graph ships (amends 0023) | Accepted 2026-12-07 |
-| [0030](ADR-0030-neon-gas-dark-only-visual-identity.md) | Neon Gas dark-only identity: palette, type roles, caps, glow, motion, string catalogs | Proposed |
-| [0031](ADR-0031-launch-tab-bar-with-store-and-center-log.md) | Launch tab bar Map · Feed · (💨) · Store · Profile (amends 0020) | Proposed |
+| [0030](ADR-0030-neon-gas-dark-only-visual-identity.md) | Neon Gas dark-only identity: palette, type roles, caps, glow, motion, string catalogs | Accepted 2026-12-09 |
+| [0031](ADR-0031-launch-tab-bar-with-store-and-center-log.md) | Launch tab bar Map · Feed · (💨) · Store · Profile (amends 0020) | Accepted 2026-12-09 |

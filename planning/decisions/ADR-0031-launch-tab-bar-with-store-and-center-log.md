@@ -1,5 +1,5 @@
 # ADR-0031: Launch tab bar: Map · Feed · (💨) · Store · Profile
-- Status: Proposed
+- Status: Accepted (2026-12-09, owner)
 - Date: 2026-12-09
 - Supersedes / affects: amends ADR-0020 (four tabs Map | Social | Rank | Profile); `DesignSpecification.md` §9.4
 
@@ -18,6 +18,6 @@ ADR-0020 (Accepted) set four tabs: Map | Social | Rank | Profile. Breakdown deci
 - **Activity tab:** needs an in-app activity list that isn't in launch scope.
 
 ## Consequences
-- ADR-0020's tab list is amended. RULES.md "tabs are Map / Feed / Profile" becomes Map / Feed / Store / Profile plus the center log action. `DesignSpecification.md` §9.4 is updated on acceptance.
+- ADR-0020's tab list is amended. RULES.md "tabs are Map / Feed / Profile" becomes Map / Feed / Store / Profile plus the center log action. `DesignSpecification.md` §9.4, §10 and §16 are updated (2026-12-09).
 - `explore-map` (owns the app shell) builds this bar. `store` provides the Store tab screen.
 - The idle nudge must stay dismissible and once per session (no dark patterns, RULES.md).
