@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fart Map · Design reference (accepted)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #2b2b30; color: #eee; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 32px; }
+  h1 { font-size: 22px; margin-bottom: 4px; }
+  .lede { color: #aaa; margin-bottom: 28px; max-width: 1000px; }
+  .lede b { color: #ddd; }
+  .screen-row { margin-bottom: 44px; padding: 24px; border-radius: 16px; background: #222226; }
+  .screen-row h2 { font-size: 20px; margin-bottom: 16px; }
+  .phones { display: flex; gap: 28px; flex-wrap: wrap; }
+  .slot { width: 293px; }                      /* 390 * .75 */
+  .slot .label { color: #ddd; font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+  .slot .sub { color: #999; font-size: 12px; margin-bottom: 8px; min-height: 34px; }
+  .scaler { width: 293px; height: 633px; overflow: hidden; border-radius: 32px; box-shadow: 0 10px 40px #0008; }
+  .scaler > .phone { transform: scale(.75); transform-origin: 0 0; }
+
+  /* ---------- Neon Gas tokens ---------- */
+  :root {
+    --bg:#08090A; --surface:#141714; --surface2:#1C211C; --surface3:#252B25; --sheet:#111411ee; --line:#263026;
+    --text:#EAFBE7; --muted:#83977F; --accent:#7CFF3A; --accent-ink:#071300; --accent2:#E9FF4A; --danger:#FF3B6B;
+    --f1:#5BE4FF; --f2:#7CFF3A; --f3:#E9FF4A; --f4:#FFA530; --f5:#FF3B6B;
+    --glow: 0 0 22px rgba(124,255,58,.5); --glow-sm: 0 0 12px rgba(124,255,58,.45);
+    --head: Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --r-sm: 10px; --r-md: 16px; --r-lg: 22px;
+  }
+  .phone { width: 390px; height: 844px; position: relative; overflow: hidden; background: var(--bg); color: var(--text); font-family: system-ui, "Segoe UI", sans-serif; }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 47px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 28px 6px; font-size: 15px; font-weight: 600; z-index: 30; }
+  .home-ind { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: var(--text); opacity: .55; z-index: 40; }
+  .disp { font-family: var(--head); text-transform: uppercase; letter-spacing: .03em; font-weight: 400; }
+  .mono { font-family: var(--mono); }
+  .muted { color: var(--muted); }
+  .acc { color: var(--accent); }
+  .map { position: absolute; inset: 0; }
+  .map svg { width: 100%; height: 100%; display: block; }
+
+  /* generic pieces */
+  .pill { background: var(--sheet); border: 1px solid var(--line); border-radius: 999px; backdrop-filter: blur(6px); }
+  .glass { background: var(--sheet); border: 1px solid var(--line); backdrop-filter: blur(8px); }
+  .logo { width: 40px; height: 40px; border-radius: 50%; background: rgba(124,255,58,.16); display: grid; place-items: center; font-size: 20px; color: var(--accent); flex: none; }
+  .ibtn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--line); font-size: 18px; flex: none; }
+  .live { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--surface2); font: 700 11px var(--mono); letter-spacing: .12em; }
+  .live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: var(--glow-sm); }
+  .seg { display: flex; padding: 4px; border-radius: 999px; gap: 2px; }
+  .seg div { flex: 1; height: 40px; border-radius: 999px; display: grid; place-items: center; font-size: 14px; font-weight: 600; color: #cfd8cd; white-space: nowrap; padding: 0 10px; }
+  .seg .on { background: var(--accent); color: var(--accent-ink); box-shadow: var(--glow-sm); font-weight: 800; }
+  .ctrl { position: absolute; right: 16px; display: flex; flex-direction: column; gap: 12px; z-index: 12; }
+  .ctrl .ibtn { background: var(--sheet); }
+  .cta { height: 60px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 22px; box-shadow: var(--glow); }
+  .stat { flex: 1; display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
+  .bub { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; flex: none; }
+  .bub.fire { background: rgba(255,120,40,.18); } .bub.grn { background: rgba(124,255,58,.14); } .bub.lime { background: rgba(233,255,74,.14); }
+  .stat .k { font-size: 11px; color: var(--muted); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .stat .v { font: 700 20px var(--mono); white-space: nowrap; }
+  .stat .k { white-space: nowrap; }
+  .grab { width: 40px; height: 5px; border-radius: 3px; background: #4a564a; margin: 0 auto 14px; }
+  .marker { position: absolute; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 23px; background: var(--surface2); border: 3px solid var(--c, var(--accent)); z-index: 5; }
+  .marker .tag { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); padding: 2px 8px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); font-size: 11px; white-space: nowrap; color: var(--text); }
+  .cluster { position: absolute; width: 50px; height: 50px; border-radius: 50%; background: rgba(124,255,58,.18); border: 2px solid var(--accent); color: var(--accent); display: grid; place-items: center; font: 700 16px var(--mono); z-index: 5; }
+  .me { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: var(--accent); border: 3px solid #08090A; box-shadow: 0 0 0 8px rgba(124,255,58,.18), var(--glow); z-index: 6; }
+  .me-tag { position: absolute; padding: 5px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font: 700 12px var(--mono); color: var(--accent); z-index: 6; }
+
+  /* tab bar */
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; padding: 12px 20px 30px; display: flex; justify-content: space-around; align-items: flex-start; background: #0C0E0C; border-top: 1px solid var(--line); z-index: 20; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 4px; font: 600 11px var(--mono); color: var(--muted); min-width: 70px; }
+  .tab .ti { font-size: 22px; height: 30px; display: grid; place-items: center; filter: grayscale(1) brightness(1.3); opacity: .7; }
+  .tab.on { color: var(--accent); }
+  .tab.on .ti { filter: none; opacity: 1; }
+  .tab.center { margin-top: -30px; }
+  .tab.center .bigbtn { width: 68px; height: 68px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-size: 30px; box-shadow: var(--glow); border: 4px solid #0C0E0C; filter: none; opacity: 1; }
+
+  /* sheets / pages */
+  .sheet { position: absolute; left: 12px; right: 12px; border-radius: 28px; padding: 12px 18px 18px; z-index: 15; background: #121512f2; border: 1px solid var(--line); box-shadow: 0 -10px 40px #000a; }
+  .page { position: absolute; top: 47px; left: 0; right: 0; bottom: 0; padding: 6px 18px 110px; overflow: hidden; }
+  .appbar { display: flex; align-items: center; gap: 12px; height: 56px; margin-bottom: 8px; }
+  .appbar .t { flex: 1; font-size: 26px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px; }
+  .lab { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--surface2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .chip.on { border-color: var(--accent); color: var(--accent); }
+  .av { width: 54px; height: 54px; border-radius: 50%; background: var(--surface2); display: grid; place-items: center; font-size: 27px; position: relative; flex: none; border: 2px solid var(--line); }
+  .av.sel { border: 3px solid var(--accent); box-shadow: var(--glow-sm); }
+  .av.locked > span { opacity: .4; filter: grayscale(.7); }
+  .lock { position: absolute; right: -3px; bottom: -3px; width: 22px; height: 22px; border-radius: 50%; background: #08090A; color: var(--accent2); font-size: 11px; display: grid; place-items: center; border: 1px solid var(--accent2); }
+  .steps { display: flex; gap: 6px; }
+  .step { flex: 1; text-align: center; padding: 8px 0 7px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--line); font-size: 10.5px; font-weight: 700; color: var(--muted); }
+  .step .e { display: block; font-size: 20px; margin-bottom: 2px; }
+  .step.on { background: var(--c); color: #111; border-color: var(--c); }
+  .slider { position: relative; height: 30px; }
+  .slider .tr { position: absolute; left: 0; right: 0; top: 12px; height: 6px; border-radius: 3px; background: var(--surface3); }
+  .slider .fi { position: absolute; left: 0; width: 62%; top: 12px; height: 6px; border-radius: 3px; background: linear-gradient(90deg,var(--f1),var(--f3),var(--f5)); }
+  .slider .kn { position: absolute; left: calc(62% - 13px); top: 2px; width: 26px; height: 26px; border-radius: 50%; background: var(--text); }
+  .field { background: var(--surface2); border: 1px solid #2f4a2a; border-radius: 14px; padding: 12px 14px; font-size: 15px; color: var(--muted); position: relative; }
+  .field .cnt { position: absolute; right: 12px; bottom: 8px; font: 11px var(--mono); }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font: 800 11px var(--mono); letter-spacing: .05em; background: var(--c); color: #111; text-transform: uppercase; }
+  .badge.ghost { background: transparent; color: var(--c); border: 1px solid var(--c); }
+  .meter { display: flex; gap: 3px; }
+  .meter i { flex: 1; height: 8px; border-radius: 2px; background: var(--surface3); }
+  .meter i.on { background: var(--c, var(--accent)); }
+  .reacts { display: flex; gap: 8px; }
+  .react { flex: 1; height: 50px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 20px; }
+  .react b { font: 700 14px var(--mono); }
+  .react.mine { border-color: var(--accent); background: rgba(124,255,58,.1); box-shadow: var(--glow-sm); }
+  .player { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--line); }
+  .play { width: 40px; height: 40px; border-radius: 50%; background: var(--accent2); color: #111; display: grid; place-items: center; font-size: 16px; flex: none; }
+  .wave { flex: 1; display: flex; gap: 2px; align-items: center; height: 30px; }
+  .wave i { flex: 1; background: var(--accent2); border-radius: 2px; opacity: .8; }
+  .btn { height: 48px; border-radius: 999px; display: grid; place-items: center; font-weight: 800; font-size: 14px; border: 1px solid #3a5a33; padding: 0 18px; }
+  .btn.solid { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn.sm { height: 36px; font-size: 13px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+  .tile { aspect-ratio: 1; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); display: grid; place-items: center; font-size: 32px; position: relative; }
+  .tile.locked > span { opacity: .35; filter: grayscale(.7); }
+  .tile .lock { right: 6px; bottom: 6px; }
+  .tile .on { position: absolute; top: 6px; left: 6px; font: 800 9px var(--mono); padding: 1px 6px; border-radius: 999px; background: var(--accent); color: #111; }
+  .list-item { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; }
+  .progress { height: 6px; border-radius: 3px; background: var(--surface3); overflow: hidden; }
+  .progress i { display: block; height: 100%; background: var(--accent); box-shadow: var(--glow-sm); }
+  .note-ph { border: 1px dashed #4a5a46; color: #7f8f7b; font: 10px var(--mono); }
+  /* ---------- picks: 5-slot bar + CTA highlight options ---------- */
+  .tabbar5 { position: absolute; left: 0; right: 0; bottom: 0; height: 92px; padding: 12px 8px 30px; display: grid; grid-template-columns: repeat(5, 1fr); align-items: start; background: #0C0E0C; border-top: 1px solid var(--line); z-index: 20; }
+  .tabbar5 .tab { min-width: 0; }
+  .tabbar4 { grid-template-columns: repeat(4, 1fr); }
+  .fabwrap { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: -34px; }
+  .fab { width: 70px; height: 70px; border-radius: 50%; background: var(--accent); display: grid; place-items: center; font-size: 32px; border: 4px solid #0C0E0C; position: relative; z-index: 2; box-shadow: var(--glow); }
+  .fablabel { font: 800 11px var(--mono); color: var(--accent); margin-top: 3px; letter-spacing: .1em; }
+  @keyframes breathe { 0%,100% { box-shadow: 0 0 14px rgba(124,255,58,.45); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(124,255,58,.9); transform: scale(1.06); } }
+  .h-breathe .fab { animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes ripple { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.9); opacity: 0; } }
+  .ring { position: absolute; top: 0; left: 50%; margin-left: -35px; width: 70px; height: 70px; border-radius: 50%; border: 2px solid var(--accent); animation: ripple 2.2s ease-out infinite; z-index: 1; }
+  .ring.d2 { animation-delay: 1.1s; }
+  .pillfab { margin-top: -26px; grid-column: span 1; height: 58px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 19px; border: 4px solid #0C0E0C; box-shadow: var(--glow); white-space: nowrap; width: 112px; flex: none; }
+  @keyframes bob { 0%,100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -5px); } }
+  .nudge { position: absolute; bottom: 104px; left: 50%; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--accent); color: var(--text); border-radius: 14px; padding: 8px 12px; font-size: 13px; font-weight: 700; white-space: nowrap; z-index: 25; animation: bob 1.8s ease-in-out infinite; box-shadow: var(--glow-sm); }
+  .nudge::after { content: ""; position: absolute; bottom: -7px; left: 50%; margin-left: -6px; width: 12px; height: 12px; background: var(--surface); border-right: 1px solid var(--accent); border-bottom: 1px solid var(--accent); transform: rotate(45deg); }
+  .nudge .x { color: var(--muted); margin-left: 8px; font-weight: 400; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .swirl { position: absolute; top: -6px; left: 50%; margin-left: -41px; width: 82px; height: 82px; border-radius: 50%; background: conic-gradient(from 0deg, var(--accent), transparent 30%, var(--accent2) 50%, transparent 80%, var(--accent)); animation: spin 3s linear infinite; z-index: 1; filter: blur(1px); }
+  @keyframes puff { 0% { transform: translate(0,0) scale(.6); opacity: 0; } 20% { opacity: .9; } 100% { transform: translate(var(--dx), -70px) scale(1.4); opacity: 0; } }
+  .puff { position: absolute; top: 10px; left: 50%; font-size: 16px; animation: puff 2.6s ease-out infinite; z-index: 3; }
+  .fab .streak { position: absolute; top: -8px; right: -10px; background: #08090A; border: 1px solid var(--f4); color: var(--f4); font: 800 10px var(--mono); border-radius: 999px; padding: 2px 6px; }
+  .compare { display: flex; gap: 28px; flex-wrap: wrap; margin-bottom: 8px; }
+  .strip { width: 390px; height: 120px; position: relative; overflow: hidden; border-radius: 18px; background: #0E110E; box-shadow: 0 10px 30px #0008; }
+  .strip .tabbar5 { position: absolute; }
+  .strip-label { color: #ddd; font-weight: 700; font-size: 13px; margin-bottom: 2px; }
+  .strip-sub { color: #999; font-size: 12px; margin-bottom: 8px; max-width: 390px; }
+  @media (prefers-reduced-motion: reduce) { .fab, .ring, .nudge, .swirl, .puff { animation: none !important; } }
+
+  /* ---------- reference page layout ---------- */
+  body { padding: 0; background: #1d1d21; }
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+  .toc { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 24px 18px; background: #151518; border-right: 1px solid #2a2a30; display: flex; flex-direction: column; gap: 2px; }
+  .toc-title { font-weight: 800; color: #7CFF3A; margin-bottom: 12px; }
+  .toc a { color: #bbb; text-decoration: none; padding: 6px 8px; border-radius: 8px; font-size: 13px; }
+  .toc a:hover { background: #222228; color: #fff; }
+  main { padding: 32px 40px 80px; max-width: 1180px; }
+  .hero { margin-bottom: 28px; padding: 28px; border-radius: 20px; background: radial-gradient(circle at 80% 120%, rgba(124,255,58,.25), transparent 60%), #0C0F0C; border: 1px solid #263026; }
+  .hero h1 { font-size: 44px; color: #EAFBE7; margin: 4px 0 8px; }
+  .hero p { color: #b9c7b6; max-width: 760px; }
+  .eyebrow { font: 700 11px ui-monospace, Consolas, monospace; letter-spacing: .12em; color: #7CFF3A; text-transform: uppercase; }
+  main section { margin-bottom: 40px; padding: 24px; border-radius: 16px; background: #222226; scroll-margin-top: 16px; }
+  main h2 { font-size: 20px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  main h3 { font-size: 13px; color: #aaa; text-transform: uppercase; letter-spacing: .08em; margin: 18px 0 10px; }
+  .pick { font: 800 11px ui-monospace, Consolas, monospace; background: #7CFF3A; color: #071300; padding: 3px 8px; border-radius: 999px; }
+  .note { color: #9a9a9a; font-size: 13px; margin-bottom: 10px; max-width: 760px; }
+  .built { color: #b9c7b6; font-size: 13px; margin-top: 12px; }
+  code { font: 12px ui-monospace, Consolas, monospace; background: #2c2c33; padding: 1px 5px; border-radius: 5px; color: #d6e6d3; }
+  table.dec { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.dec th { text-align: left; color: #999; font-weight: 600; padding: 8px 10px; border-bottom: 1px solid #33333a; }
+  table.dec td { padding: 9px 10px; border-bottom: 1px solid #2c2c33; vertical-align: top; }
+  table.dec td:first-child { font-weight: 700; white-space: nowrap; }
+  table.dec.small { max-width: 620px; margin-top: 16px; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .sw2 { border-radius: 12px; overflow: hidden; border: 1px solid #33333a; background: #1a1a1e; }
+  .sw2 .chip-c { height: 56px; display: grid; place-items: center; font: 700 12px system-ui; }
+  .sw2 .meta { padding: 8px 10px; font-size: 12px; }
+  .sw2 .meta b { display: block; font-size: 12px; }
+  .sw2 .meta span { font: 11px ui-monospace, Consolas, monospace; color: #999; }
+  .type-roles { display: flex; flex-direction: column; gap: 6px; background: #08090A; border-radius: 14px; padding: 18px; color: #EAFBE7; }
+  .tr-row { display: grid; grid-template-columns: 170px 1fr; align-items: baseline; gap: 16px; border-bottom: 1px solid #1B201B; padding-bottom: 6px; }
+  .tr-row .k { font: 11px ui-monospace, Consolas, monospace; color: #83977F; }
+  .spacing { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+  .sp { display: flex; flex-direction: column; align-items: center; gap: 6px; font: 11px ui-monospace, Consolas, monospace; color: #aaa; }
+  .sp i { display: block; width: 14px; background: #7CFF3A; border-radius: 3px; }
+  .radii { display: flex; gap: 16px; flex-wrap: wrap; }
+  .rd { width: 92px; height: 70px; background: #1B201B; border: 1px solid #3A5A33; display: grid; place-items: center; font: 11px ui-monospace, Consolas, monospace; color: #c8dcc4; }
+  .facts { margin: 6px 0 0 18px; display: flex; flex-direction: column; gap: 6px; color: #d4d4d8; font-size: 13.5px; max-width: 520px; }
+  .glowdemo { display: flex; gap: 28px; flex-wrap: wrap; padding: 24px; background: #08090A; border-radius: 14px; }
+  .glowdemo > div { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 12px; color: #999; }
+  .gd { width: 150px; height: 52px; border-radius: 999px; display: grid; place-items: center; font: 800 13px system-ui; }
+  .gd.flat { background: #1B201B; color: #EAFBE7; border: 1px solid #263026; }
+  .gd.sm { background: #1E3A12; color: #C8FFA8; border: 1px solid #7CFF3A; box-shadow: 0 0 12px rgba(124,255,58,.5); }
+  .gd.md { background: #7CFF3A; color: #071300; box-shadow: 0 0 22px rgba(124,255,58,.5); }
+  .screen-wrap { display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
+  .frames { display: flex; gap: 24px; flex-wrap: wrap; }
+  .frame-label { color: #ddd; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+  .strip { width: 390px; height: 130px; position: relative; overflow: hidden; border-radius: 18px; background: #0E110E; box-shadow: 0 10px 30px #0008; }
+  .strip .tabbar5 { position: absolute; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <div class="toc-title">Fart Map · Design reference</div>
+  <a href="#overview">1. Overview</a>
+  <a href="#color">2. Color</a>
+  <a href="#type">3. Type</a>
+  <a href="#space">4. Spacing &amp; shape</a>
+  <a href="#glow-motion">5. Glow &amp; motion</a>
+  <a href="#nav">6. Tab bar &amp; 💨 button</a>
+  <a href="#map">7. Map</a>
+  <a href="#log">8. Log a fart</a>
+  <a href="#detail">9. Fart detail</a>
+  <a href="#profile">10. Profile</a>
+  <a href="#later">11. Not yet decided / later</a>
+  <a href="#sources">12. Sources</a>
+</nav>
+<main>
+  <header class="hero">
+    <div class="eyebrow">Accepted designs · as of 2026-12-09</div>
+    <h1 class="disp">Neon Gas, dark only</h1>
+    <p>Everything you've approved so far in the design-system epic, in one place. Screens are <b>reference layouts</b>: each screen epic (explore-map, log-fart, fart-detail, my-profile) refines its own screen from them. Fonts are system stand-ins, and avatars are emoji placeholders until the art bible.</p>
+  </header>
+
+  <section id="overview">
+    <h2>1. Overview</h2>
+    <table class="dec">
+      <tr><th>Decision</th><th>What</th><th>Where it's recorded</th></tr>
+      <tr><td>Theme</td><td>Dark only. No light theme at launch.</td><td>ADR-0030</td></tr>
+      <tr><td>Direction</td><td>Neon Gas: near-black, neon green and lime, cyan → hot-pink flavor scale</td><td>ADR-0030</td></tr>
+      <tr><td>Type</td><td>Material 3 roles on 3 font slots (display, body, numeric); families picked later</td><td>ADR-0030</td></tr>
+      <tr><td>Caps</td><td>Only short display text (titles, CTAs, badges, stats), locale-aware</td><td>ADR-0030</td></tr>
+      <tr><td>Glow</td><td>Key accents only: CTA / 💨, selected states, own marker, success</td><td>ADR-0030</td></tr>
+      <tr><td>Motion</td><td>Snappy 150–250 ms, springy taps, one celebration burst; reduced motion respected</td><td>ADR-0030</td></tr>
+      <tr><td>Strings</td><td>Compose Resources, plus native catalogs only for OS-owned text</td><td>ADR-0030</td></tr>
+      <tr><td>Tab bar</td><td>Map · Feed · (💨) · Store · Profile</td><td>ADR-0031</td></tr>
+      <tr><td>Screens</td><td>Map V3 · Log V1 · Detail V1 · Profile (V1 header + V3 collection + Diary)</td><td>design-system epic.md</td></tr>
+    </table>
+    <p class="built">Built: tokens in Compose (<code>core/design</code>) and the HTML kit (<code>docs/breakdown/design/kit.css</code>). Next: components (chunk 3).</p>
+  </section>
+
+  <section id="color">
+    <h2>2. Color</h2>
+    <h3>Scheme</h3>
+    <div id="sw-scheme" class="swatches"></div>
+    <h3>Flavor scale</h3>
+    <p class="note">Markers, flavor chips and badges. A flavor is never shown by color alone: the label and emoji always go with it.</p>
+    <div id="sw-flavor" class="swatches"></div>
+    <h3>Semantic</h3>
+    <div id="sw-sem" class="swatches"></div>
+  </section>
+
+  <section id="type">
+    <h2>3. Type</h2>
+    <p class="note">Display slot (condensed, for Display and Headline roles), body slot (Title, Body, Label), numeric slot (monospaced digits). Sizes in sp.</p>
+    <div id="type-roles" class="type-roles"></div>
+  </section>
+
+  <section id="space">
+    <h2>4. Spacing &amp; shape</h2>
+    <h3>Spacing (dp)</h3>
+    <div id="spacing" class="spacing"></div>
+    <h3>Corner radius</h3>
+    <div id="radii" class="radii"></div>
+    <h3>Component sizes</h3>
+    <ul class="facts"><li>💨 button 70 dp, rises 34 dp above the bar</li><li>Tab bar 64 dp plus the system inset</li><li>Segmented control 40 dp</li><li>Touch targets ≥ 48 dp</li></ul>
+  </section>
+
+  <section id="glow-motion">
+    <h2>5. Glow &amp; motion</h2>
+    <div class="glowdemo">
+      <div><div class="gd flat">Flat</div><span>Default: cards, chips, rows</span></div>
+      <div><div class="gd sm">Glow sm · 12</div><span>Selected states, own marker</span></div>
+      <div><div class="gd md">Glow md · 22</div><span>Primary CTA, 💨 button</span></div>
+    </div>
+    <table class="dec small">
+      <tr><th>Motion</th><th>Duration</th><th>Curve</th></tr>
+      <tr><td>Tap feedback</td><td>150 ms</td><td>Spring, slight overshoot</td></tr>
+      <tr><td>Enter / exit</td><td>200 ms</td><td>Standard</td></tr>
+      <tr><td>Screen transition, sheet</td><td>250 ms</td><td>Standard</td></tr>
+      <tr><td>💨 glow pulse</td><td>2.4 s loop</td><td>Ease in-out</td></tr>
+      <tr><td>💨 ripple</td><td>2.2 s loop</td><td>Ease out</td></tr>
+      <tr><td>Celebration burst</td><td>once</td><td>Puff + haptic on log and react</td></tr>
+    </table>
+    <p class="note">With the OS reduced-motion setting on, overshoot, bursts, pulses and ripples are off and transitions snap.</p>
+  </section>
+
+  <section id="nav">
+    <h2>6. Tab bar &amp; 💨 button</h2>
+    <div class="frames">
+      <div><div class="frame-label">Bar (live animation)</div><div class="strip" id="strip"></div></div>
+    </div>
+    <ul class="facts">
+      <li>Tabs: <b>Map</b> (default, launch screen) · <b>Feed</b> · <b>(💨)</b> · <b>Store</b> · <b>Profile</b></li>
+      <li>💨 is a docked center <b>action</b> that opens Log a fart. It's not a tab.</li>
+      <li>Always on: a breathing glow and a "FART" label, plus ripples spreading out.</li>
+      <li>After ~20 s idle on the map: a "Pressure building? 💨" bubble, <b>dismissible, at most once per session</b>.</li>
+      <li>Rank is post-launch. Challenges and achievements later become Profile tabs.</li>
+    </ul>
+  </section>
+
+  <section id="map">
+    <h2>7. Map <span class="pick">V3</span></h2>
+    <div class="screen-wrap">
+      <div class="frames">
+        <div class="slot"><div class="label">Resting</div><div class="scaler"><div class="phone" id="f-map"></div></div></div>
+        <div class="slot"><div class="label">After 20 s idle</div><div class="scaler"><div class="phone" id="f-map-idle"></div></div></div>
+      </div>
+      <ul class="facts">
+        <li><b>Top bar (HUD):</b> your avatar, 🔥 streak, 💨 total, LIVE indicator, settings</li>
+        <li><b>My Farts / Friends / Global</b> segmented control (filters the map; your own posts' visibility is a separate setting)</li>
+        <li>Markers show the flavor color, clusters show a count, plus "You are here"</li>
+        <li>Map controls: center on me, layers</li>
+        <li><b>Nearby carousel:</b> recent farts close by; tapping one opens the detail sheet</li>
+        <li>Owned by the <code>explore-map</code> epic, which also builds the app shell and tab bar</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="log">
+    <h2>8. Log a fart <span class="pick">V1</span></h2>
+    <div class="screen-wrap">
+      <div class="frames"><div class="slot"><div class="label">One dense page</div><div class="scaler"><div class="phone" id="f-log"></div></div></div></div>
+      <ul class="facts">
+        <li>Everything on one scroll in section cards. Every field has a default, so it's one tap to release.</li>
+        <li>Location thumbnail plus Adjust, and "Your exact spot stays private".</li>
+        <li><b>Who did it?</b> 2 free avatars, the rest locked (a tap opens the unlock sheet)</li>
+        <li><b>Flavor</b> stepper: Fresh · Hmm · Stinky (default) · Toxic · Lethal</li>
+        <li><b>Intensity</b> slider: Whisper → Thunderclap</li>
+        <li>Story field (280 counter), sound, record, visibility chip</li>
+        <li>"Release it" CTA (glow md)</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="detail">
+    <h2>9. Fart detail <span class="pick">V1</span></h2>
+    <div class="screen-wrap">
+      <div class="frames"><div class="slot"><div class="label">Rich bottom sheet</div><div class="scaler"><div class="phone" id="f-detail"></div></div></div></div>
+      <ul class="facts">
+        <li>A sheet over the dimmed map</li>
+        <li>Author row: avatar, name, time, coarse area only, <b>Follow</b>, ⋯ (report / block)</li>
+        <li>Flavor badge card and intensity meter card</li>
+        <li>Story, sound player, reaction bar with counts (your reaction glows)</li>
+        <li>Center map · Share</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="profile">
+    <h2>10. Profile <span class="pick">V1 + V3 mix</span></h2>
+    <div class="screen-wrap">
+      <div class="frames"><div class="slot"><div class="label">Launch layout</div><div class="scaler"><div class="phone" id="f-profile"></div></div></div></div>
+      <ul class="facts">
+        <li><b>Header</b> (V1): avatar, name, handle, followers / following, share and settings</li>
+        <li><b>Stat grid:</b> Total · Streak · Countries · Reactions</li>
+        <li><b>Collection row</b> (V3): owned items, locked items visible, "Store ›". This is a main monetization point.</li>
+        <li><b>Diary:</b> your recent farts</li>
+        <li>Later, when progression ships: <b>Challenges / Achievements / Diary</b> tabs, with Challenges as the default</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="later">
+    <h2>11. Not yet decided / later</h2>
+    <ul class="facts">
+      <li><b>Font families</b> for the three slots (your call, later; one change in code)</li>
+      <li><b>Components</b> (chunk 3): buttons, chips, cards, sheet, tab bar, segmented control, inputs, flavor stepper, slider, reaction bar, player, avatar + lock badge, collection tile, diary row, markers, nudge bubble, states. You'll approve <code>components.html</code> first.</li>
+      <li><b>Voice guide</b> and translation readiness (chunk 4)</li>
+      <li><b>Art</b>: avatars, markers, illustrations come from the art bible epic</li>
+      <li>Post-launch: Rank, challenges, achievements, light theme</li>
+    </ul>
+  </section>
+
+  <section id="sources">
+    <h2>12. Sources</h2>
+    <ul class="facts">
+      <li>Decisions: <code>planning/decisions/ADR-0030</code> (identity), <code>ADR-0031</code> (tab bar), <code>docs/breakdown/epics/01-design-system/epic.md</code></li>
+      <li>Spec: <code>planning/design/DesignSpecification.md</code> §2–§4, §7, §9.4, §12</li>
+      <li>Tokens: <code>shared/.../core/design/</code> (Compose) and <code>docs/breakdown/design/kit.css</code> (HTML)</li>
+      <li>Exploration history: <code>epics/01-design-system/mockups/directions.html</code>, <code>neon-layouts.html</code>, <code>neon-picks.html</code></li>
+    </ul>
+  </section>
+</main>
+</div>
+
+<script>
+/* ---------- map art ---------- */
+function mapSvg(h = 844, seed = 1) {
+  let s = seed; const rnd = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  let minor = "";
+  for (let i = 0; i < 22; i++) { const y = rnd() * h, y2 = y + (rnd() - .5) * 120; minor += `<path d="M-10 ${y} L400 ${y2}"/>`; }
+  for (let i = 0; i < 16; i++) { const x = rnd() * 390, x2 = x + (rnd() - .5) * 160; minor += `<path d="M${x} -10 L${x2} ${h + 10}"/>`; }
+  const labels = [["MIDTOWN",250,230,11],["West Village",210,370,12],["Hoboken",40,330,15],["Jersey City",20,450,17],["New York",150,500,30],["FINANCIAL DISTRICT",170,535,10],["Williamsburg",280,470,12]]
+    .map(([t,x,y,fs]) => `<text x="${x}" y="${y}" fill="#4b5a49" font-size="${fs}" font-family="system-ui" font-weight="${fs>20?700:500}" letter-spacing="${fs<12?2:0}">${t}</text>`).join("");
+  return `<svg viewBox="0 0 390 ${h}" preserveAspectRatio="xMidYMid slice">
+    <rect width="390" height="${h}" fill="#0E110E"/>
+    <path d="M120 -10 C 140 200, 90 380, 130 560 S 110 ${h}, 120 ${h} L 60 ${h} C 70 600, 40 380, 70 -10 Z" fill="#0A1418"/>
+    <path d="M300 -10 C 270 200, 320 400, 280 ${h} L 340 ${h} C 360 400, 330 200, 360 -10 Z" fill="#0A1418"/>
+    <rect x="200" y="180" width="40" height="140" rx="6" fill="#102010" transform="rotate(20 220 250)"/>
+    <g stroke="#182118" stroke-width="2" fill="none">${minor}</g>
+    <g stroke="#232E23" stroke-width="6" fill="none" stroke-linecap="round">
+      <path d="M-10 260 C 120 240, 260 300, 400 250"/><path d="M180 -10 C 170 220, 210 420, 160 ${h}"/><path d="M-10 610 C 120 580, 260 640, 400 590"/>
+    </g>
+    ${labels}
+  </svg>`;
+}
+const status = `<div class="status"><span>9:41</span><span>●●● ▮</span></div>`;
+const home = `<div class="home-ind"></div>`;
+const tabbar = (on, center = false) => {
+  const t = (i, l) => `<div class="tab ${l === on ? "on" : ""}"><div class="ti">${i}</div>${l}</div>`;
+  return `<div class="tabbar">${t("🗺️","Map")}${center ? `<div class="tab center"><div class="ti bigbtn">💨</div></div>` : ""}${t("📰","Feed")}${t("😎","Profile")}</div>`;
+};
+const mk = (x, y, e, f, tag = "") => `<div class="marker" style="left:${x}px;top:${y}px;--c:var(--f${f})">${e}${tag ? `<span class="tag">${tag}</span>` : ""}</div>`;
+const markers = `${mk(60,330,"🤠",3,"Hoboken")}${mk(250,190,"👽",5)}${mk(300,400,"🐸",2)}<div class="cluster" style="left:215px;top:300px">12</div>${mk(90,520,"🤖",4)}`;
+const meDot = (x = 220, y = 470) => `<div class="me" style="left:${x}px;top:${y}px"></div><div class="me-tag" style="left:${x - 30}px;top:${y - 40}px">You are here</div>`;
+const waves = n => Array.from({length:n},(_,i)=>`<i style="height:${20 + Math.abs(Math.sin(i*1.7))*80}%"></i>`).join("");
+const meter = (n, c = "var(--accent)") => `<div class="meter" style="--c:${c}">${Array.from({length:10},(_,i)=>`<i class="${i<n?"on":""}"></i>`).join("")}</div>`;
+
+/* ---------- MAP ---------- */
+const mapV1 = () => `
+  <div class="map">${mapSvg(844,3)}</div>${status}
+  <div class="pill" style="position:absolute;top:54px;left:16px;right:16px;height:60px;display:flex;align-items:center;gap:10px;padding:0 8px;z-index:12">
+    <div class="logo">☁︎</div><div class="disp" style="font-size:22px;flex:1">Fart Map</div><div class="live">GLOBAL LIVE</div><div class="ibtn" style="background:transparent;border:none">⚙︎</div></div>
+  <div class="pill seg" style="position:absolute;top:126px;left:30px;right:30px;z-index:12"><div>My Farts</div><div>Friends</div><div class="on">Global</div></div>
+  ${markers}${meDot()}
+  <div class="ctrl" style="top:420px"><div class="ibtn">◎</div><div class="ibtn">◇</div></div>
+  <div class="sheet" style="bottom:100px">
+    <div class="grab"></div>
+    <div class="row" style="margin-bottom:14px"><div style="flex:1"><div style="font-size:21px;font-weight:800">Pressure building?</div><div class="muted" style="font-size:14px">Ready to release into the wild.</div></div><div class="logo" style="width:50px;height:50px;border-radius:16px;font-size:22px">≋</div></div>
+    <div class="row" style="margin-bottom:14px">
+      <div class="stat"><div class="bub fire">🔥</div><div><div class="k">Streak</div><div class="v">3 days</div></div></div>
+      <div class="stat"><div class="bub grn">📍</div><div><div class="k">Nearby today</div><div class="v acc">24</div></div></div>
+    </div>
+    <div class="cta disp">⊕ Fart now!</div>
+  </div>
+  ${tabbar("Map")}${home}`;
+
+const mapV2 = () => `
+  <div class="map">${mapSvg(844,7)}</div>${status}
+  <div style="position:absolute;top:52px;left:16px;right:16px;display:flex;gap:8px;align-items:center;z-index:12">
+    <div class="pill seg" style="flex:1"><div>Mine</div><div>Friends</div><div class="on">Global</div></div><div class="ibtn" style="background:var(--sheet)">⚙︎</div></div>
+  <div class="pill" style="position:absolute;top:112px;left:16px;right:16px;height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;z-index:12;font-size:13px">
+    <span class="badge" style="--c:var(--f4)">☣ Toxic</span><span style="flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>@gassy_gatsby</b> just dropped one 300 m away</span><span class="acc">›</span></div>
+  ${markers}${meDot(230,560)}
+  <div class="ctrl" style="top:180px"><div class="ibtn">◎</div><div class="ibtn">◇</div></div>
+  <div class="sheet" style="bottom:100px;padding:10px 14px 14px">
+    <div class="grab" style="margin-bottom:10px"></div>
+    <div class="row" style="gap:12px">
+      <div style="flex:1">
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><span style="font-weight:800;font-size:16px">Pressure building?</span><span class="mono acc" style="font-size:12px">🔥 3-day streak</span></div>
+        <div class="muted" style="font-size:12px;margin-bottom:8px">24 released nearby today. Your turn?</div>
+      </div>
+    </div>
+    <div class="cta disp" style="height:56px;font-size:20px">💨 Fart now!</div>
+    <div class="row" style="margin-top:12px;gap:8px;overflow:hidden">
+      <div class="chip">🌸 Fresh · 2</div><div class="chip">🧀 Stinky · 9</div><div class="chip">☣ Toxic · 11</div><div class="chip">💀 · 2</div>
+    </div>
+  </div>
+  ${tabbar("Map")}${home}`;
+
+const mapV3 = () => `
+  <div class="map">${mapSvg(844,11)}</div>${status}
+  <div style="position:absolute;top:54px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;z-index:12">
+    <div class="pill" style="display:flex;align-items:center;gap:12px;height:48px;padding:0 14px 0 6px"><div class="logo" style="width:36px;height:36px">😎</div><span class="mono" style="font-weight:700">🔥 3</span><span class="mono acc" style="font-weight:700">💨 128</span></div>
+    <div class="row" style="gap:8px"><div class="live" style="height:36px;background:var(--sheet);border:1px solid var(--line)">LIVE</div><div class="ibtn" style="background:var(--sheet)">⚙︎</div></div></div>
+  <div class="pill seg" style="position:absolute;top:116px;left:16px;right:16px;z-index:12"><div>My Farts</div><div>Friends</div><div class="on">Global</div></div>
+  ${markers}${meDot(200,480)}
+  <div class="ctrl" style="top:420px"><div class="ibtn">◎</div><div class="ibtn">◇</div></div>
+  <div style="position:absolute;left:0;right:0;bottom:116px;display:flex;gap:10px;padding:0 16px;z-index:12">
+    ${[["👽","@gassy_gatsby","Toxic","4"],["🐸","@froggo","Hmm","2"],["🤠","@yeehaw","Stinky","3"]].map(([e,n,f,c])=>`
+    <div class="glass" style="min-width:210px;border-radius:18px;padding:12px;display:flex;gap:10px;align-items:center">
+      <div class="av" style="width:42px;height:42px;font-size:21px;border-color:var(--f${c})">${e}</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:13px">${n}</div><div class="muted" style="font-size:12px">${f} · 4 min · 300 m</div></div><span>😂</span></div>`).join("")}
+  </div>
+  ${tabbar("Map", true)}${home}`;
+
+/* ---------- LOG ---------- */
+const avatars = `<div class="row" style="gap:10px">
+  <div class="av sel"><span>😎</span></div><div class="av"><span>🤠</span></div>
+  <div class="av locked"><span>👽</span><div class="lock">🔒</div></div><div class="av locked"><span>🐸</span><div class="lock">🔒</div></div><div class="av locked"><span>🤖</span><div class="lock">🔒</div></div></div>`;
+const flavor = `<div class="steps">${[["🌸","Fresh",1],["🤔","Hmm",2],["🧀","Stinky",3],["☣️","Toxic",4],["💀","Lethal",5]].map(([e,l,f])=>`<div class="step ${f===3?"on":""}" style="--c:var(--f${f})"><span class="e">${e}</span>${l}</div>`).join("")}</div>`;
+const intensity = `<div class="slider"><div class="tr"></div><div class="fi"></div><div class="kn"></div></div><div class="row muted" style="justify-content:space-between;font-size:12px"><span>Whisper</span><span>Thunderclap</span></div>`;
+
+const logV1 = () => `${status}
+  <div class="page">
+    <div class="appbar"><div class="ibtn">✕</div><div class="t disp">Drop one</div><div class="chip on">🌍 Public</div></div>
+    <div class="card" style="padding:0;overflow:hidden;margin-bottom:12px">
+      <div style="height:84px;position:relative">${mapSvg(380,5)}<div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)" class="me"></div></div>
+      <div class="row" style="padding:10px 14px;justify-content:space-between;font-size:13px"><span>📍 Near Moda Pier · now</span><span class="acc" style="font-weight:700">Adjust</span></div></div>
+    <div class="card" style="margin-bottom:12px"><div class="lab"><span>Who did it?</span><span class="acc">All</span></div>${avatars}</div>
+    <div class="card" style="margin-bottom:12px"><div class="lab"><span>Flavor</span></div>${flavor}<div class="lab" style="margin-top:14px"><span>Intensity</span></div>${intensity}</div>
+    <div class="field" style="height:64px;margin-bottom:12px">Silent but deadly?<span class="cnt">0/280</span></div>
+    <div class="row"><div class="chip">🔊 Classic toot</div><div class="chip">🎙 Record</div></div>
+  </div>
+  <div style="position:absolute;left:18px;right:18px;bottom:30px"><div class="cta disp">💨 Release it</div><div class="muted" style="text-align:center;font-size:11px;margin-top:6px">🔒 Your exact spot stays private.</div></div>${home}`;
+
+const logV2 = () => `${status}
+  <div class="page">
+    <div class="appbar"><div class="ibtn">←</div><div style="flex:1"><div class="progress"><i style="width:60%"></i></div></div><span class="mono muted" style="font-size:12px">3/5</span><div class="ibtn">✕</div></div>
+    <div class="lab" style="margin-top:10px"><span>Step 3 · Flavor</span></div>
+    <div class="disp" style="font-size:44px;line-height:1;margin-bottom:6px">How bad<br>was it?</div>
+    <div class="muted" style="margin-bottom:24px">Be honest. The map remembers.</div>
+    <div style="text-align:center;font-size:110px;line-height:1.1;margin-bottom:8px;filter:drop-shadow(0 0 24px rgba(233,255,74,.4))">🧀</div>
+    <div class="disp" style="text-align:center;font-size:30px;color:var(--f3);margin-bottom:20px">Stinky</div>
+    ${flavor}
+    <div class="card" style="margin-top:20px;display:flex;gap:10px;align-items:center"><span>🔊</span><span style="flex:1;font-size:13px">Up next: intensity, story, sound</span><span class="acc" style="font-size:13px;font-weight:700">Skip all</span></div>
+  </div>
+  <div style="position:absolute;left:18px;right:18px;bottom:34px;display:flex;gap:10px"><div class="btn" style="height:60px;flex:none">Back</div><div class="cta disp" style="flex:1">Next ›</div></div>${home}`;
+
+const logV3 = () => `
+  <div class="map">${mapSvg(844,9)}</div>${status}
+  <div class="me" style="left:186px;top:150px"></div><div class="me-tag" style="left:140px;top:110px">Dropping here</div>
+  <div class="pill" style="position:absolute;top:54px;left:16px;height:44px;display:flex;align-items:center;gap:8px;padding:0 14px;z-index:12;font-size:13px">✕ <span style="font-weight:700">Cancel</span></div>
+  <div class="sheet" style="left:0;right:0;bottom:0;top:240px;border-radius:28px 28px 0 0;padding:12px 18px 0">
+    <div class="grab"></div>
+    <div class="row" style="margin-bottom:14px"><div class="disp" style="font-size:28px;flex:1">Drop one</div><div class="chip on">🌍 Public</div></div>
+    <div class="lab"><span>Who did it?</span><span class="acc">All</span></div>${avatars}
+    <div class="lab" style="margin-top:16px"><span>Flavor</span></div>${flavor}
+    <div class="lab" style="margin-top:16px"><span>Intensity</span></div>${intensity}
+    <div class="field" style="height:56px;margin-top:12px">Any casualties?<span class="cnt">0/280</span></div>
+    <div class="row" style="margin-top:10px"><div class="chip">🔊 Classic toot</div><div class="chip">🕐 Now</div><div class="chip">🎙</div></div>
+    <div class="cta disp" style="margin-top:14px">💨 Release it</div>
+  </div>${home}`;
+
+/* ---------- DETAIL ---------- */
+const author = (follow = true) => `<div class="row" style="margin-bottom:12px">
+  <div class="av" style="border-color:var(--f4);width:52px;height:52px">👽</div>
+  <div style="flex:1"><div class="row" style="gap:6px"><span style="font-weight:800;font-size:17px">@gassy_gatsby</span></div><div class="muted" style="font-size:12px">12 min ago · near Yoğurtçu Park</div></div>
+  ${follow ? `<div class="btn sm solid">Follow</div>` : ""}<div class="ibtn" style="width:36px;height:36px;margin-left:4px">⋯</div></div>`;
+const story = `<div style="font-size:15.5px;line-height:1.45;margin-bottom:14px">Cleared an entire queue at the ferry. Nobody suspected the guy holding the simit. 🥯</div>`;
+const reacts = `<div class="reacts"><div class="react mine">😂<b>42</b></div><div class="react">🤢<b>17</b></div><div class="react">💨<b>9</b></div><div class="react">🫡<b>3</b></div></div>`;
+const player = `<div class="player"><div class="play">▶</div><div class="wave">${waves(34)}</div><span class="mono muted" style="font-size:12px">0:03</span></div>`;
+
+const detailV1 = () => `
+  <div class="map">${mapSvg(844,4)}</div>${status}${mk(250,190,"👽",4)}${mk(90,300,"🤖",4)}
+  <div style="position:absolute;inset:0;background:#000;opacity:.4;z-index:10"></div>
+  <div class="sheet" style="left:0;right:0;bottom:0;border-radius:28px 28px 0 0;padding:12px 18px 38px">
+    <div class="grab"></div>${author()}
+    <div class="row" style="gap:10px;margin-bottom:14px">
+      <div class="card" style="flex:1;padding:10px 12px"><div class="lab" style="margin-bottom:4px">Flavor</div><span class="badge" style="--c:var(--f4)">☣ Toxic</span></div>
+      <div class="card" style="flex:1.4;padding:10px 12px"><div class="lab" style="margin-bottom:8px"><span>Intensity</span><span class="mono acc">8/10</span></div>${meter(8,"var(--f4)")}</div></div>
+    ${story}<div style="margin-bottom:14px">${player}</div>${reacts}
+    <div class="row" style="margin-top:12px;gap:10px"><div class="btn" style="flex:1">🗺 Center map</div><div class="btn" style="flex:1">↗ Share</div></div>
+  </div>${home}`;
+
+const detailV2 = () => `${status}
+  <div style="position:absolute;top:0;left:0;right:0;height:300px;overflow:hidden">${mapSvg(300*2.2,4)}<div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,#08090A)"></div>
+    <div class="marker" style="left:172px;top:130px;--c:var(--f4);width:56px;height:56px;font-size:28px;box-shadow:0 0 26px rgba(255,165,48,.6)">👽</div></div>
+  <div style="position:absolute;top:54px;left:16px;right:16px;display:flex;justify-content:space-between;z-index:12"><div class="ibtn" style="background:var(--sheet)">←</div><div class="ibtn" style="background:var(--sheet)">↗</div></div>
+  <div class="page" style="top:250px;padding-bottom:30px">
+    ${author()}
+    <div class="row" style="gap:8px;margin-bottom:14px"><span class="badge" style="--c:var(--f4)">☣ Toxic</span><span class="badge ghost" style="--c:var(--accent2)">⚡ 8/10 loud</span><span class="badge ghost" style="--c:var(--muted)">🌍 Public</span></div>
+    ${story}<div style="margin-bottom:16px">${player}</div>${reacts}
+    <div class="lab" style="margin-top:18px"><span>More nearby</span><span class="acc">View all</span></div>
+    <div class="row" style="gap:10px">${["🐸","🤠","🤖"].map((e,i)=>`<div class="card" style="flex:1;padding:10px;text-align:center"><div style="font-size:26px">${e}</div><div class="mono muted" style="font-size:11px">${[2,5,8][i]}00 m</div></div>`).join("")}</div>
+  </div>${home}`;
+
+const detailV3 = () => `
+  <div class="map">${mapSvg(844,4)}</div>${status}
+  <div style="position:absolute;inset:0;background:#000;opacity:.55;z-index:10"></div>
+  <div class="mono muted" style="position:absolute;top:70px;left:0;right:0;text-align:center;z-index:12;font-size:12px">2 of 12 near here · swipe ›</div>
+  <div style="position:absolute;top:110px;left:44px;right:44px;height:520px;border-radius:24px;background:var(--surface);transform:rotate(4deg);z-index:11;opacity:.5;border:1px solid var(--line)"></div>
+  <div style="position:absolute;top:100px;left:22px;right:22px;border-radius:26px;background:#121512;border:1px solid var(--line);z-index:12;padding:16px;box-shadow:0 20px 50px #000">
+    <div style="height:150px;border-radius:18px;overflow:hidden;position:relative;margin-bottom:14px;background:linear-gradient(135deg,rgba(255,165,48,.25),rgba(255,59,107,.25))">
+      <div style="position:absolute;inset:0;display:grid;place-items:center;font-size:72px">☣️</div>
+      <span class="badge" style="--c:var(--f4);position:absolute;left:12px;top:12px">Toxic</span><span class="badge ghost" style="--c:var(--accent2);position:absolute;right:12px;top:12px">8/10</span></div>
+    ${author(false)}${story}${player}
+  </div>
+  <div style="position:absolute;left:22px;right:22px;bottom:40px;z-index:12">${reacts}</div>${home}`;
+
+/* ---------- PROFILE ---------- */
+const statGrid = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+  <div class="stat"><div class="bub grn">💨</div><div><div class="k">Total</div><div class="v">128</div></div></div>
+  <div class="stat"><div class="bub fire">🔥</div><div><div class="k">Streak</div><div class="v">3 days</div></div></div>
+  <div class="stat"><div class="bub lime">🌍</div><div><div class="k">Countries</div><div class="v">3</div></div></div>
+  <div class="stat"><div class="bub grn">😂</div><div><div class="k">Reactions</div><div class="v">2.4k</div></div></div></div>`;
+const diary = [["☣️","Toxic","Ferry queue incident","12 min",4],["🧀","Stinky","Elevator, floor 9","Yesterday",3],["🌸","Fresh","Morning jog","Mon",1]]
+  .map(([e,f,t,w,c])=>`<div class="list-item"><div class="dot" style="--c:var(--f${c})"></div><div style="flex:1"><div style="font-weight:700;font-size:14px">${t}</div><div class="muted" style="font-size:12px">${f} · ${w}</div></div><span class="mono muted" style="font-size:12px">😂 ${[42,8,3][c%3]}</span></div>`).join("");
+
+const profV1 = () => `${status}
+  <div class="page">
+    <div class="appbar"><div class="t disp"></div><div class="ibtn">↗</div><div class="ibtn">⚙︎</div></div>
+    <div class="row" style="gap:16px;margin-bottom:16px">
+      <div class="av sel" style="width:84px;height:84px;font-size:44px">😎</div>
+      <div><div class="disp" style="font-size:28px">Captain Toot</div><div class="muted" style="font-size:13px">@captaintoot · since 2026</div>
+        <div class="row" style="gap:14px;margin-top:6px;font-size:13px"><span><b class="mono">214</b> <span class="muted">followers</span></span><span><b class="mono">87</b> <span class="muted">following</span></span></div></div></div>
+    ${statGrid}
+    <div class="lab"><span>My map</span><span class="acc">Open</span></div>
+    <div class="card" style="padding:0;height:110px;overflow:hidden;position:relative;margin-bottom:14px">${mapSvg(400,13)}${[[60,40,4],[150,60,3],[260,30,1],[300,70,5]].map(([x,y,c])=>`<div class="dot" style="position:absolute;left:${x}px;top:${y}px;--c:var(--f${c});width:12px;height:12px;box-shadow:0 0 10px var(--c)"></div>`).join("")}</div>
+    <div class="lab"><span>Diary</span><span class="acc">All 128</span></div>${diary}
+  </div>${tabbar("Profile")}${home}`;
+
+const profV2 = () => `${status}
+  <div style="position:absolute;top:0;left:0;right:0;height:200px;background:radial-gradient(circle at 50% 120%,rgba(124,255,58,.35),transparent 65%),#0C0F0C"></div>
+  <div class="page">
+    <div class="appbar"><div class="t"></div><div class="ibtn">⚙︎</div></div>
+    <div style="text-align:center;margin-bottom:14px">
+      <div class="av sel" style="width:100px;height:100px;font-size:52px;margin:0 auto 10px">😎</div>
+      <div class="disp" style="font-size:30px">Captain Toot</div><div class="muted" style="font-size:13px">@captaintoot · 214 followers · 87 following</div></div>
+    <div class="card" style="display:flex;justify-content:space-around;text-align:center;margin-bottom:14px">
+      ${[["128","Total"],["🔥 3","Streak"],["3","Countries"],["2.4k","Reactions"]].map(([v,k])=>`<div><div class="mono acc" style="font-size:20px;font-weight:700">${v}</div><div class="muted" style="font-size:11px">${k}</div></div>`).join("")}</div>
+    <div class="pill seg" style="margin-bottom:12px;background:var(--surface)"><div class="on">Diary</div><div>Map</div><div>Collection</div></div>
+    ${diary}
+    <div class="list-item"><div class="dot" style="--c:var(--f5)"></div><div style="flex:1"><div style="font-weight:700;font-size:14px">Wedding speech, regrettably</div><div class="muted" style="font-size:12px">Lethal · Sat</div></div><span class="mono muted" style="font-size:12px">😂 96</span></div>
+  </div>${tabbar("Profile")}${home}`;
+
+const profV3 = () => `${status}
+  <div class="page">
+    <div class="appbar"><div class="t disp">Profile</div><div class="ibtn">⚙︎</div></div>
+    <div style="border-radius:24px;padding:16px;margin-bottom:14px;background:linear-gradient(160deg,#16220f,#0f120f 60%);border:1px solid #3a5a33;box-shadow:var(--glow-sm)">
+      <div class="row" style="gap:14px">
+        <div class="av sel" style="width:76px;height:76px;font-size:40px;border-radius:18px">😎</div>
+        <div style="flex:1"><div class="disp" style="font-size:26px">Captain Toot</div><div class="muted" style="font-size:12px">@captaintoot</div><div class="row" style="gap:6px;margin-top:6px"><span class="badge" style="--c:var(--f4)">☣ Toxic main</span></div></div></div>
+      <div class="row" style="margin-top:14px;justify-content:space-between">
+        ${[["128","FARTS"],["3d","STREAK"],["3","COUNTRIES"],["2.4k","LAUGHS"]].map(([v,k])=>`<div style="text-align:center"><div class="mono" style="font-size:20px;font-weight:700;color:var(--accent2)">${v}</div><div class="mono muted" style="font-size:9px;letter-spacing:.1em">${k}</div></div>`).join("")}</div></div>
+    <div class="lab"><span>Collection · 2 of 24</span><span class="acc">Store ›</span></div>
+    <div class="grid3" style="margin-bottom:14px">
+      <div class="tile"><span>😎</span><div class="on">ON</div></div><div class="tile"><span>🤠</span></div><div class="tile locked"><span>👽</span><div class="lock">🔒</div></div></div>
+    <div class="lab"><span>Recent</span><span class="acc">Diary ›</span></div>${diary}
+  </div>${tabbar("Profile")}${home}`;
+
+/* ---------- picks ---------- */
+const T = (i, l, on) => `<div class="tab ${l === on ? "on" : ""}"><div class="ti">${i}</div>${l}</div>`;
+function bar(on, center, mode = "store") {
+  const left = T("🗺️","Map",on) + T("📰","Feed",on);
+  const right = mode === "store" ? T("🛍️","Store",on) + T("😎","Profile",on) : T("😎","Profile",on);
+  return `<div class="tabbar5 ${mode === "store" ? "" : "tabbar4"}">${left}${center}${right}</div>`;
+}
+const fabPlain = `<div class="fabwrap"><div class="fab">💨</div></div>`;
+const fabBreathe = `<div class="fabwrap h-breathe"><div class="fab">💨</div><div class="fablabel">FART</div></div>`;
+const fabRipple = `<div class="fabwrap"><div class="ring"></div><div class="ring d2"></div><div class="fab">💨</div></div>`;
+const fabPill = `<div class="fabwrap" style="margin-top:0"><div class="pillfab disp">💨 Fart</div></div>`;
+const fabSwirl = `<div class="fabwrap"><div class="swirl"></div><div class="fab">💨<span class="streak">🔥3</span></div>
+  <span class="puff" style="--dx:-18px">💨</span><span class="puff" style="--dx:16px;animation-delay:1.3s">☁️</span></div>`;
+
+const hud = `
+  <div style="position:absolute;top:54px;left:16px;right:16px;display:flex;justify-content:space-between;align-items:center;z-index:12">
+    <div class="pill" style="display:flex;align-items:center;gap:12px;height:48px;padding:0 14px 0 6px"><div class="logo" style="width:36px;height:36px">😎</div><span class="mono" style="font-weight:700">🔥 3</span><span class="mono acc" style="font-weight:700">💨 128</span></div>
+    <div class="row" style="gap:8px"><div class="live" style="height:36px;background:var(--sheet);border:1px solid var(--line)">LIVE</div><div class="ibtn" style="background:var(--sheet)">⚙︎</div></div></div>
+  <div class="pill seg" style="position:absolute;top:116px;left:16px;right:16px;z-index:12"><div>My Farts</div><div>Friends</div><div class="on">Global</div></div>`;
+const carousel = (bottom = 116) => `<div style="position:absolute;left:0;right:0;bottom:${bottom}px;display:flex;gap:10px;padding:0 16px;z-index:12">
+    ${[["👽","@gassy_gatsby","Toxic","4"],["🐸","@froggo","Hmm","2"],["🤠","@yeehaw","Stinky","3"]].map(([e,n,f,c])=>`
+    <div class="glass" style="min-width:210px;border-radius:18px;padding:12px;display:flex;gap:10px;align-items:center">
+      <div class="av" style="width:42px;height:42px;font-size:21px;border-color:var(--f${c})">${e}</div>
+      <div style="flex:1"><div style="font-weight:700;font-size:13px">${n}</div><div class="muted" style="font-size:12px">${f} · 4 min · 300 m</div></div><span>😂</span></div>`).join("")}
+  </div>`;
+const mapPick = (fab, extra = "", carBottom = 124) => `
+  <div class="map">${mapSvg(844,11)}</div>${status}${hud}
+  ${markers}${meDot(200,480)}
+  <div class="ctrl" style="top:400px"><div class="ibtn">◎</div><div class="ibtn">◇</div></div>
+  ${carousel(carBottom)}${extra}
+  ${bar("Map", fab)}${home}`;
+
+const H1 = () => mapPick(fabBreathe);
+const H2 = () => mapPick(fabRipple + "", `<div class="nudge">Pressure building? 💨<span class="x">✕</span></div>`, 140);
+const H3 = () => mapPick(fabPill);
+const H4 = () => mapPick(fabSwirl);
+
+const profPick = () => `${status}
+  <div class="page">
+    <div class="appbar" style="height:44px;margin-bottom:4px"><div class="t disp"></div><div class="ibtn">↗</div><div class="ibtn">⚙︎</div></div>
+    <div class="row" style="gap:16px;margin-bottom:14px">
+      <div class="av sel" style="width:80px;height:80px;font-size:42px">😎</div>
+      <div><div class="disp" style="font-size:28px">Captain Toot</div><div class="muted" style="font-size:13px">@captaintoot · since 2026</div>
+        <div class="row" style="gap:14px;margin-top:6px;font-size:13px"><span><b class="mono">214</b> <span class="muted">followers</span></span><span><b class="mono">87</b> <span class="muted">following</span></span></div></div></div>
+    ${statGrid}
+    <div class="lab"><span>Collection · 2 of 24</span><span class="acc">Store ›</span></div>
+    <div class="row" style="gap:10px;margin-bottom:14px">
+      ${[["😎","on"],["🤠",""],["👽","l"],["🐸","l"],["🎺","l"]].map(([e,s])=>`<div class="tile ${s==="l"?"locked":""}" style="width:62px;flex:none;font-size:28px"><span>${e}</span>${s==="on"?`<div class="on">ON</div>`:""}${s==="l"?`<div class="lock">🔒</div>`:""}</div>`).join("")}
+    </div>
+    <div class="lab"><span>Diary</span><span class="acc">All 128</span></div>${diary}
+  </div>${bar("Profile", fabPlain)}${home}`;
+
+
+/* ---------- reference page rendering ---------- */
+const fabAccepted = `<div class="fabwrap h-breathe"><div class="ring"></div><div class="ring d2"></div><div class="fab">💨</div><div class="fablabel">FART</div></div>`;
+const nudge = `<div class="nudge">Pressure building? 💨<span class="x">✕</span></div>`;
+const put = (id, html) => { document.getElementById(id).innerHTML = html; };
+
+put("f-map", mapPick(fabAccepted));
+put("f-map-idle", mapPick(fabAccepted, nudge, 140));
+put("f-log", logV1());
+put("f-detail", detailV1());
+put("f-profile", profPick().replace(bar("Profile", fabPlain), bar("Profile", fabAccepted)));
+put("strip", bar("Map", fabAccepted));
+
+const sw = (name, hex, ink, use) => `<div class="sw2"><div class="chip-c" style="background:${hex};color:${ink}">Aa</div><div class="meta"><b>${name}</b><span>${hex}</span><div style="color:#aaa;margin-top:2px">${use}</div></div></div>`;
+put("sw-scheme", [
+  ["Primary", "#7CFF3A", "#071300", "CTAs, selected, 💨"],
+  ["Primary container", "#1E3A12", "#C8FFA8", "Tinted selected bg"],
+  ["Secondary", "#E9FF4A", "#141600", "Lime: player, lock badge"],
+  ["Tertiary", "#5BE4FF", "#002A33", "Info accents"],
+  ["Background", "#08090A", "#EAFBE7", "App background"],
+  ["Surface", "#121512", "#EAFBE7", "Cards, sheets, bars"],
+  ["Surface high", "#1B201B", "#EAFBE7", "Inputs, chips"],
+  ["Surface highest", "#252B25", "#EAFBE7", "Tracks, pressed"],
+  ["On surface", "#EAFBE7", "#121512", "Primary text"],
+  ["On surface variant", "#83977F", "#08090A", "Secondary text"],
+  ["Outline", "#3A5A33", "#EAFBE7", "Input borders"],
+  ["Outline variant", "#263026", "#EAFBE7", "Dividers"],
+  ["Error", "#FF5C7A", "#2A0010", "Errors, destructive"],
+].map(a => sw(...a)).join(""));
+put("sw-flavor", [
+  ["1 · Fresh 🌸", "#5BE4FF"], ["2 · Hmm 🤔", "#7CFF3A"], ["3 · Stinky 🧀", "#E9FF4A"], ["4 · Toxic ☣️", "#FFA530"], ["5 · Lethal 💀", "#FF3B6B"],
+].map(([n, h]) => sw(n, h, "#111", "Marker, chip, badge")).join(""));
+put("sw-sem", [
+  ["Success", "#7CFF3A", "#071300", "Done states"], ["Warning", "#FFA530", "#1F1200", "Near-limits"],
+  ["Info", "#5BE4FF", "#002A33", "Info"], ["Neutral", "#5E6B5B", "#EAFBE7", "Disabled"],
+].map(a => sw(...a)).join(""));
+
+const DISP = 'Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif';
+const BODY = 'system-ui, "Segoe UI", sans-serif';
+put("type-roles", [
+  ["Display large · 57/64 · 900", DISP, 57, 900, "Logged."],
+  ["Display small · 36/44 · 800", DISP, 36, 800, "Drop one"],
+  ["Headline medium · 28/36 · 700", DISP, 28, 700, "Captain Toot"],
+  ["Headline small · 24/32 · 700", DISP, 24, 700, "Pressure building?"],
+  ["Title large · 22/28 · 700", BODY, 22, 700, "Who did it?"],
+  ["Title medium · 16/24 · 600", BODY, 16, 600, "@gassy_gatsby"],
+  ["Body large · 16/24 · 400", BODY, 16, 400, "Cleared an entire queue at the ferry."],
+  ["Body medium · 14/20 · 400", BODY, 14, 400, "12 min ago · near Yoğurtçu Park"],
+  ["Label large · 14/20 · 700", BODY, 14, 700, "Release it"],
+  ["Label small · 11/16 · 600", BODY, 11, 600, "NEARBY TODAY"],
+  ["Numeric · mono", "ui-monospace, Consolas, monospace", 22, 700, "128 · 2.4k · 3 days"],
+].map(([k, f, s, w, t]) => {
+  const caps = f === DISP ? "text-transform:uppercase;letter-spacing:.02em;" : "";
+  return `<div class="tr-row"><span class="k">${k}</span><span style="font-family:${f};font-size:${Math.min(s, 44)}px;font-weight:${w};line-height:1.15;${caps}">${t}</span></div>`;
+}).join(""));
+
+put("spacing", [["xxs",2],["xs",4],["sm",8],["md",12],["lg",16],["xl",20],["xxl",24],["xxxl",32],["huge",48],["max",64]]
+  .map(([n, v]) => `<div class="sp"><i style="height:${v}px"></i>${n}<br>${v}</div>`).join(""));
+put("radii", [["xs 6",6],["sm 10",10],["md 16",16],["lg 22",22],["xl 28",28],["pill",999]]
+  .map(([n, v]) => `<div class="rd" style="border-radius:${v === 999 ? "999px" : v + "px"}">${n}</div>`).join(""));
+
+</script>
+</body>
+</html>
