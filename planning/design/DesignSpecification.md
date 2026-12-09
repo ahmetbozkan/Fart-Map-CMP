@@ -74,7 +74,7 @@ Fart Map is a location-based social entertainment application. Users log fart mo
 
 The visual language draws from three sources:
 - **Modern Material 3** — foundation for layout, motion, and component behavior
-- **Playful cartography** — vintage map aesthetics (warm paper tones, contour lines, badge-like markers) inform color and shape choices
+- **Arcade / neon night** — the map at night: near-black canvas, radioactive neon-green accents with glow, condensed display type (ADR-0030)
 - **Internet-native humor culture** — sticker-like avatars, meme-friendly typographic moments, reaction GIF-like interaction patterns
 
 ### Visual personality
@@ -99,11 +99,11 @@ Social ────────────────────────�
 
 ### Mood board (textual)
 
-- Warm amber sunset tones contrasted against cool teal nights
-- Soft, pill-shaped everything — no sharp corners
-- Markers that feel like collectible enamel pins or stickers
-- Map as a living canvas, not a static utility
-- Light and dark themes that feel like day (warm paper) and night (deep indigo)
+- A near-black night map where neon markers glow like arcade lights
+- Toxic neon green as the signature, lime as its partner, a cyan → hot-pink flavor scale for escalation
+- Condensed all-caps display moments (titles, CTAs, badges, stats); everything else mixed case
+- Markers that feel like collectible pins on a living canvas
+- Dark only (ADR-0030); there is no light theme at launch
 
 ### Brand feeling
 
@@ -120,109 +120,93 @@ Social ────────────────────────�
 
 ## 3) Theme System
 
-### Light Theme
+**Dark only (ADR-0030).** One Material 3 `darkColorScheme`; there is no light theme and no system light/dark switch. Values below are the starting point; the tokens chunk of the `design-system` epic may tune them for contrast, and the code in `core/design` plus `docs/breakdown/design/kit.css` are then the source of truth.
 
-| Token | Color | Hex | Usage |
-|---|---|---|---|
-| **Primary** | Warm Amber | `#FF8C00` | Primary actions, active states, key accents |
-| **On Primary** | White | `#FFFFFF` | Text/icons on primary backgrounds |
-| **Primary Container** | Light Amber | `#FFE0B2` | Filled variant backgrounds for primary |
-| **On Primary Container** | Dark Amber | `#4E2600` | Text on primary container |
-| **Secondary** | Deep Teal | `#00796B` | Secondary actions, links, secondary buttons |
-| **On Secondary** | White | `#FFFFFF` | Text/icons on secondary backgrounds |
-| **Secondary Container** | Light Teal | `#B2DFDB` | Filled variant backgrounds for secondary |
-| **On Secondary Container** | Dark Teal | `#00332D` | Text on secondary container |
-| **Tertiary** | Soft Clay | `#D97777` | Contrast accent, special highlights |
-| **On Tertiary** | White | `#FFFFFF` | Text/icons on tertiary backgrounds |
-| **Background** | Warm Off-White | `#FFF8F0` | App background — warm paper tone |
-| **On Background** | Near Black | `#1A1A1A` | Primary body text |
-| **Surface** | White | `#FFFFFF` | Card and sheet backgrounds |
-| **On Surface** | Near Black | `#1A1A1A` | Text on surfaces |
-| **Surface Variant** | Warm Grey | `#F0EBE3` | Subtle surface differentiation |
-| **On Surface Variant** | Medium Grey | `#6B6258` | Secondary text, captions |
-| **Outline** | Warm Border | `#D4CDBF` | Borders and dividers |
-| **Outline Variant** | Lighter Border | `#E8E2D6` | Subtle borders |
-| **Error** | Red | `#D32F2F` | Error states, destructive actions |
-| **On Error** | White | `#FFFFFF` | Text on error backgrounds |
-| **Error Container** | Light Red | `#FFCDD2` | Error background surfaces |
-| **Inverse Surface** | Dark Grey | `#2C2C2C` | Snackbar, tooltip backgrounds |
-| **Inverse On Surface** | White | `#FFFFFF` | Text on inverse surfaces |
+### Neon Gas color scheme
 
-### Dark Theme
+| Token | Hex | Usage |
+|---|---|---|
+| **Primary** | `#7CFF3A` | Neon green: primary actions, selected states, the 💨 button |
+| **On Primary** | `#071300` | Text/icons on primary |
+| **Primary Container** | `#1E3A12` | Tinted selected backgrounds |
+| **On Primary Container** | `#C8FFA8` | Text on primary container |
+| **Secondary** | `#E9FF4A` | Lime: secondary accent, sound player, locked-item badge |
+| **On Secondary** | `#141600` | Text on secondary |
+| **Tertiary** | `#5BE4FF` | Cyan: info accents |
+| **On Tertiary** | `#002A33` | Text on tertiary |
+| **Background** | `#08090A` | App background |
+| **On Background / On Surface** | `#EAFBE7` | Primary text |
+| **Surface** | `#121512` | Cards, sheets, bars |
+| **Surface Container High** | `#1B201B` | Inputs, chips, raised rows |
+| **Surface Container Highest** | `#252B25` | Tracks, pressed rows |
+| **On Surface Variant** | `#83977F` | Secondary text, captions |
+| **Outline** | `#3A5A33` | Input and secondary-button borders |
+| **Outline Variant** | `#263026` | Dividers, card borders |
+| **Error** | `#FF5C7A` | Errors, destructive actions |
+| **On Error** | `#2A0010` | Text on error |
+| **Inverse Surface** | `#EAFBE7` | Snackbar background |
+| **Inverse On Surface** | `#121512` | Snackbar text |
 
-| Token | Color | Hex | Usage |
-|---|---|---|---|
-| **Primary** | Warm Amber | `#FFB74D` | Primary actions, active states (brighter for dark bg) |
-| **On Primary** | Near Black | `#1A1A1A` | Text/icons on primary backgrounds |
-| **Primary Container** | Dark Amber | `#5C3400` | Filled variant backgrounds |
-| **On Primary Container** | Light Amber | `#FFE0B2` | Text on primary container |
-| **Secondary** | Teal Accent | `#4DB6AC` | Secondary actions, links |
-| **On Secondary** | Near Black | `#1A1A1A` | Text on secondary backgrounds |
-| **Secondary Container** | Dark Teal | `#004D40` | Filled variant backgrounds |
-| **On Secondary Container** | Light Teal | `#B2DFDB` | Text on secondary container |
-| **Tertiary** | Soft Clay | `#EF9A9A` | Contrast accent |
-| **On Tertiary** | Near Black | `#1A1A1A` | Text on tertiary backgrounds |
-| **Background** | Deep Indigo | `#121218` | App background — night sky tone |
-| **On Background** | Off-White | `#F0EBE3` | Primary body text |
-| **Surface** | Dark Grey | `#1E1E26` | Card and sheet backgrounds |
-| **On Surface** | Off-White | `#F0EBE3` | Text on surfaces |
-| **Surface Variant** | Darker Grey | `#2A2A33` | Subtle surface differentiation |
-| **On Surface Variant** | Medium Grey | `#999489` | Secondary text, captions |
-| **Outline** | Border Grey | `#44424A` | Borders and dividers |
-| **Outline Variant** | Darker Border | `#33323A` | Subtle borders |
-| **Error** | Light Red | `#EF5350` | Error states |
-| **On Error** | Near Black | `#1A1A1A` | Text on error backgrounds |
-| **Error Container** | Dark Red | `#5C1010` | Error background surfaces |
+### Flavor scale
+
+Used for markers, flavor chips and badges. Color is never the only signal: each step also has its label and emoji.
+
+| Step | Hex |
+|---|---|
+| Fresh | `#5BE4FF` |
+| Hmm | `#7CFF3A` |
+| Stinky | `#E9FF4A` |
+| Toxic | `#FFA530` |
+| Lethal | `#FF3B6B` |
+
+### Glow
+
+A blurred primary-colored shadow (about 12–22dp blur, 45–55 % opacity), used **only** on key accents: the primary CTA and 💨 button, selected states, the user's own marker and success moments. Everything else is flat.
 
 ### Semantic Colors
 
-| Token | Light Theme | Dark Theme | Usage |
-|---|---|---|---|
-| **Success** | `#2E7D32` | `#66BB6A` | Successful operations, positive progression |
-| **On Success** | `#FFFFFF` | `#1A1A1A` | Text on success |
-| **Warning** | `#F57C00` | `#FFA726` | Warning states, near-limits |
-| **On Warning** | `#FFFFFF` | `#1A1A1A` | Text on warning |
-| **Error** | `#D32F2F` | `#EF5350` | Error states |
-| **On Error** | `#FFFFFF` | `#1A1A1A` | Text on error |
-| **Info** | `#1565C0` | `#42A5F5` | Informational states |
-| **On Info** | `#FFFFFF` | `#1A1A1A` | Text on info |
-| **Neutral** | `#9E9E9E` | `#757575` | Placeholder, disabled, inactive |
-| **On Neutral** | `#FFFFFF` | `#FFFFFF` | Text on neutral |
+| Token | Hex | Usage |
+|---|---|---|
+| **Success** | `#7CFF3A` | Successful operations |
+| **Warning** | `#FFA530` | Warnings, near-limits |
+| **Error** | `#FF5C7A` | Error states |
+| **Info** | `#5BE4FF` | Informational states |
+| **Neutral** | `#5E6B5B` | Placeholder, disabled, inactive |
 
 ---
 
 ## 4) Typography System
 
-Font family: **Inter** (primary), **JetBrains Mono** (mono/numeric data).
+Typography uses the Material 3 roles with **three font-family slots** (ADR-0030): **display** (condensed; Display and Headline roles), **body** (Title, Body and Label roles) and **numeric** (mono). Each slot uses the platform default until the owner picks families; swapping one is a single change in `core/design`.
 
-Inter is chosen for its tall x-height, excellent readability at all sizes, wide language support, and clean contemporary feel. It balances warmth (soft curves on `a`, `g`, `e`) with clarity.
+**Caps:** only short display text is uppercase (screen titles, CTAs, badges, stats). The component uppercases with the current locale (Turkish i → İ); strings stay mixed case in the catalog.
 
-| Token | Font | Weight | Size | Line Height | Letter Spacing | Usage |
+| Token | Slot | Weight | Size | Line Height | Letter Spacing | Usage |
 |---|---|---|---|---|---|---|
-| **Display Large** | Inter | Bold (700) | 57sp | 64sp | -0.25sp | Hero moments, empty states, milestone celebrations |
-| **Display Medium** | Inter | Bold (700) | 45sp | 52sp | 0sp | Large headers, profile name |
-| **Display Small** | Inter | SemiBold (600) | 36sp | 44sp | 0sp | Screen titles, section headers |
-| **Headline Large** | Inter | SemiBold (600) | 32sp | 40sp | 0sp | Feature headers, dialog titles |
-| **Headline Medium** | Inter | SemiBold (600) | 28sp | 36sp | 0sp | Card titles, screen section headers |
-| **Headline Small** | Inter | Medium (500) | 24sp | 32sp | 0sp | Subsection headers, list item titles |
-| **Title Large** | Inter | Medium (500) | 22sp | 28sp | 0sp | Bottom sheet headers, expanded state titles |
-| **Title Medium** | Inter | Medium (500) | 16sp | 24sp | 0.15sp | Standard card titles, list item titles |
-| **Title Small** | Inter | Medium (500) | 14sp | 20sp | 0.1sp | Chip labels, small card titles |
-| **Body Large** | Inter | Regular (400) | 16sp | 24sp | 0.5sp | Primary reading text, descriptions |
-| **Body Medium** | Inter | Regular (400) | 14sp | 20sp | 0.25sp | Secondary text, comments, feed content |
-| **Body Small** | Inter | Regular (400) | 12sp | 16sp | 0.4sp | Captions, timestamps, helper text |
-| **Label Large** | Inter | Medium (500) | 14sp | 20sp | 0.1sp | Button text, tab labels, bottom nav labels |
-| **Label Medium** | Inter | Medium (500) | 12sp | 16sp | 0.5sp | Small button text, chip text |
-| **Label Small** | Inter | Medium (500) | 11sp | 16sp | 0.5sp | Badge text, small metadata |
+| **Display Large** | display | Bold (700) | 57sp | 64sp | -0.25sp | Hero moments, empty states, milestone celebrations |
+| **Display Medium** | display | Bold (700) | 45sp | 52sp | 0sp | Large headers, profile name |
+| **Display Small** | display | SemiBold (600) | 36sp | 44sp | 0sp | Screen titles, section headers |
+| **Headline Large** | display | SemiBold (600) | 32sp | 40sp | 0sp | Feature headers, dialog titles |
+| **Headline Medium** | display | SemiBold (600) | 28sp | 36sp | 0sp | Card titles, screen section headers |
+| **Headline Small** | display | Medium (500) | 24sp | 32sp | 0sp | Subsection headers, list item titles |
+| **Title Large** | body | Medium (500) | 22sp | 28sp | 0sp | Bottom sheet headers, expanded state titles |
+| **Title Medium** | body | Medium (500) | 16sp | 24sp | 0.15sp | Standard card titles, list item titles |
+| **Title Small** | body | Medium (500) | 14sp | 20sp | 0.1sp | Chip labels, small card titles |
+| **Body Large** | body | Regular (400) | 16sp | 24sp | 0.5sp | Primary reading text, descriptions |
+| **Body Medium** | body | Regular (400) | 14sp | 20sp | 0.25sp | Secondary text, comments, feed content |
+| **Body Small** | body | Regular (400) | 12sp | 16sp | 0.4sp | Captions, timestamps, helper text |
+| **Label Large** | body | Medium (500) | 14sp | 20sp | 0.1sp | Button text, tab labels, bottom nav labels |
+| **Label Medium** | body | Medium (500) | 12sp | 16sp | 0.5sp | Small button text, chip text |
+| **Label Small** | body | Medium (500) | 11sp | 16sp | 0.5sp | Badge text, small metadata |
 
-### Numeric data (streaks, XP, stats)
+### Numeric data (streaks, counts, stats)
 
-When displaying numeric progression data (streak counts, XP totals, leaderboard ranks), use **JetBrains Mono** to ensure consistent digit widths. This prevents jarring layout shifts as numbers change and improves data readability.
+When displaying numeric data (streak counts, totals, reaction counts), use the **numeric slot** to ensure consistent digit widths. This prevents jarring layout shifts as numbers change and improves data readability.
 
 | Token | Font | Weight | Size | Usage |
 |---|---|---|---|---|
-| **Numeric Display** | JetBrains Mono | Bold | Match surrounding text | Streak counts, XP totals |
-| **Numeric Body** | JetBrains Mono | Regular | Match surrounding body | Stats, timestamps, coordinates |
+| **Numeric Display** | numeric | Bold | Match surrounding text | Streak counts, totals |
+| **Numeric Body** | numeric | Regular | Match surrounding body | Stats, timestamps |
 
 ---
 
@@ -289,15 +273,7 @@ When displaying numeric progression data (streak counts, XP totals, leaderboard 
 
 ### Shadow color
 
-Use a warm-toned shadow effectively tinting the shadow. In light theme: `#1A0A00` at varying opacity. In dark theme: `#000000` at higher opacity to create depth against dark backgrounds:
-
-| Level | Light Opacity | Dark Opacity |
-|---|---|---|
-| 1dp | 8% | 12% |
-| 2dp | 12% | 16% |
-| 4dp | 16% | 20% |
-| 8dp | 24% | 28% |
-| 12dp | 32% | 36% |
+Dark only: shadows are `#000000` (12 % at 1dp up to 36 % at 12dp). Neon glow is a separate token (§3 Glow), not an elevation level.
 
 ---
 
@@ -498,10 +474,10 @@ Use a warm-toned shadow effectively tinting the shadow. In light theme: `#1A0A00
 | **Elevation** | 5 |
 | **Items** | 4–5 items maximum |
 | **Active indicator** | Primary icon + label (Label Medium, Medium weight) |
-| **Inactive** | On Surface Variant icon only (38% opacity), no label |
+| **Inactive** | On Surface Variant icon and label |
 | **Badge** | Small red dot (8dp) for unread notifications |
 
-**Tab order (ADR-0020):** Map | Social | Rank | Profile. Log Fart is the map FAB, never a tab. The Phase 2 feed lives inside the Social tab; notifications are reached from the top-bar bell, not a tab.
+**Tab order (ADR-0031):** Map · Feed · (💨) · Store · Profile. 💨 is a docked center action that opens Log a fart, not a tab. It pulses its glow, carries a "FART" label and ripples; after ~20 s idle on the map it shows a dismissible "Pressure building?" bubble, at most once per session. Rank is post-launch; challenges and achievements later arrive as Profile tabs.
 
 #### Navigation Rail (tablet)
 
@@ -711,7 +687,7 @@ The app uses a **map-centered hub-and-spoke model.** The map is the permanent hu
 ```
                     [Settings]
                         │
-              [Profile] │
+        [Store] [Profile] │
                   │     │
     [Feed] ──── [MAP] ──── [Fart Detail]
                   │
@@ -727,7 +703,7 @@ The app uses a **map-centered hub-and-spoke model.** The map is the permanent hu
 |---|---|---|
 | **Hub** | Map | Always in back stack. Cannot be removed. |
 | **Modal spokes** | Log Fart, Fart Detail | Pushed on top of map. Dismissed via back or swipe down. |
-| **Tab spokes** | Social, Rank, Profile | Switched via bottom nav. Each has its own back stack within the tab. |
+| **Tab spokes** | Feed, Store, Profile | Switched via bottom nav. Each has its own back stack within the tab. |
 | **Full-screen** | Settings, Auth/Login | Covers entire screen, replaces tab context. |
 
 ### Back behavior
@@ -757,19 +733,21 @@ Screen-level specs live in `screens/*.md` (one per screen) and the Log Fart inte
 
 ### Principles
 
-- **Subtle by default** — animations are 200–300ms, easing curves are standard deceleration
+- **Snappy by default** (ADR-0030) — transitions are 150–250ms, taps get a springy overshoot, and one celebration burst (puff + haptic) marks logging and reacting. The OS reduced-motion setting turns off overshoot, bursts, glow pulses and ripples
 - **Purposeful** — every animation communicates a state change or spatial relationship
 - **Never blocking** — animations are non-blocking; user interaction is never queued behind an animation
-- **Consistent curves** — use Material 3 standard easing throughout
+- **Consistent curves** — Material 3 standard easing for transitions, springs for taps
 
 ### Timing
 
 | Type | Duration | Easing |
 |---|---|---|
 | Micro-interaction (hover, press) | 50–100ms | Fast-out linear-in |
-| Component enter/exit | 200ms | Standard deceleration |
-| Screen transition | 300ms | Standard deceleration |
-| Sheet expand/collapse | 300ms | Standard deceleration |
+| Component enter/exit | 150–200ms | Standard deceleration |
+| Screen transition | 250ms | Standard deceleration |
+| Sheet expand/collapse | 250ms | Standard deceleration |
+| Tap feedback | 150ms | Spring with slight overshoot |
+| 💨 button glow pulse | 2.4s cycle | Ease in-out (off under reduced motion) |
 | Loading shimmer | 1.5s cycle | Linear |
 | Marker drop animation | 400ms | Overshoot (spring-like) |
 
@@ -919,24 +897,18 @@ Define design tokens as a Kotlin object hierarchy for type-safe access:
 ```kotlin
 // Color.kt
 object FartMapColors {
-    // Core palette
-    val Primary = Color(0xFFFF8C00)
-    val OnPrimary = Color(0xFFFFFFFF)
-    val PrimaryContainer = Color(0xFFFFE0B2)
-    val OnPrimaryContainer = Color(0xFF4E2600)
-    // ... all theme colors
-    
-    // Semantic
-    val Success = Color(0xFF2E7D32)
-    val Warning = Color(0xFFF57C00)
-    val Error = Color(0xFFD32F2F)
-    val Info = Color(0xFF1565C0)
+    // Neon Gas core palette (dark only, ADR-0030)
+    val Primary = Color(0xFF7CFF3A)
+    val OnPrimary = Color(0xFF071300)
+    val Secondary = Color(0xFFE9FF4A)
+    val Background = Color(0xFF08090A)
+    // ... all scheme colors, plus the flavor scale and glow token
 }
 
 // Typography.kt
 val FartMapTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = FontFamily.Default, // Inter applied at theme level
+        fontFamily = DisplayFamily, // display slot; platform default until a family is picked
         fontWeight = FontWeight.Bold,
         fontSize = 57.sp,
         lineHeight = 64.sp,
@@ -952,12 +924,10 @@ val FartMapTypography = Typography(
 // Theme.kt
 @Composable
 fun FartMapTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) darkColorScheme(/* FartMapDarkColors */) 
-                      else lightColorScheme(/* FartMapLightColors */)
-    
+    val colorScheme = darkColorScheme(/* Neon Gas, dark only (ADR-0030) */)
+
     MaterialTheme(
         colorScheme = colorScheme,
         typography = FartMapTypography,
@@ -966,14 +936,7 @@ fun FartMapTheme(
 }
 ```
 
-Apply the Inter font family globally at the `MaterialTheme` level using `Typography.Default`:
-
-```kotlin
-val FartMapTypography = Typography(
-    displayLarge = TextStyle(fontFamily = InterFontFamily),
-    // ... where InterFontFamily is loaded at theme initialization
-)
-```
+The three family slots (`DisplayFamily`, `BodyFamily`, `NumericFamily`) are defined once in `core/design` and referenced by the typography roles, so picking a font later changes one place.
 
 ### Component architecture
 
@@ -1048,7 +1011,7 @@ These rules are mandatory. Every screen must pass all rules before it is conside
 - [ ] Button text uses Label Large (14sp)
 - [ ] Captions and timestamps use Body Small (12sp)
 - [ ] No text uses font sizes outside the defined typography scale
-- [ ] Numeric data (counts, XP, streaks) uses JetBrains Mono
+- [ ] Numeric data (counts, streaks) uses the numeric slot
 
 ### Icons
 
@@ -1063,12 +1026,12 @@ These rules are mandatory. Every screen must pass all rules before it is conside
 - [ ] Maximum one Primary Button per screen
 - [ ] Destructive actions use Error-colored Outline Button, never Primary Button
 - [ ] Primary = filled pill, Secondary = outlined small radius, Tertiary = text button
-- [ ] FAB used only on map screen for the Log Fart action
+- [ ] The docked 💨 center action is the only bar entry to Log a fart
 
 ### Navigation
 
-- [ ] Bottom nav bar visible on all main tab screens (Map, Social, Rank, Profile)
-- [ ] Log Fart is a modal sheet launched from map FAB — not a bottom nav tab
+- [ ] Bottom nav bar visible on all main tab screens (Map, Feed, Store, Profile)
+- [ ] Log a fart is launched from the 💨 center action, not a bottom nav tab
 - [ ] Back navigation preserves draft state
 - [ ] Map is always in the back stack, never removed
 - [ ] Settings and Auth are full-screen overlays, not tab destinations

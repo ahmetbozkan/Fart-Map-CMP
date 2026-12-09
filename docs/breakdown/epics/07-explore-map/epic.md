@@ -12,7 +12,7 @@
 | Status | Not started |
 
 ## Goal
-The launch screen rebuilt: app shell with the Map / Feed / Profile tab bar, the map with My / Friends / Global tabs, clustering, you-are-here with the location primer on first 'center on me', and the fart preview sheet.
+The launch screen rebuilt: app shell with the Map · Feed · (💨) · Store · Profile bar (ADR-0031), the map with My / Friends / Global tabs, clustering, you-are-here with the location primer on first 'center on me', and the fart preview sheet.
 
 Done when: The owner opens the app on Android and iOS, lands on the map, switches tabs, sees clustered fuzzed farts and opens a preview sheet.
 
@@ -20,7 +20,7 @@ Done when: The owner opens the app on Android and iOS, lands on the map, switche
 opens the app → lands on the map (Global tab) → pans/zooms, clusters split → taps 'center on me' (location primer the first time) → switches My / Friends / Global → taps a marker → preview sheet
 
 ## Screens
-- App shell + tab bar (Map / Feed / Profile), with placeholders for tabs not built yet hidden, never 'coming soon'
+- App shell + tab bar (Map · Feed · (💨) · Store · Profile, ADR-0031), with placeholders for tabs not built yet hidden, never 'coming soon'
 - Map screen: My / Friends / Global tabs, clustering, you-are-here, CTA to log
 - Fart preview sheet
 
@@ -50,7 +50,7 @@ opens the app → lands on the map (Global tab) → pans/zooms, clusters split �
 
 ## Decisions from the breakdown
 - Clustering and My / Friends / Global tabs in; heat counts and layers post-launch (decision 4)
-- Tabs at launch: Map / Feed / Profile (decision 11)
+- Tabs at launch: Map · Feed · (💨) · Store · Profile (decision 11 as amended by ADR-0031)
 - This journey owns the app shell (gate 2, call 2)
 
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)

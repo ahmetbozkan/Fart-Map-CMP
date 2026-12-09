@@ -1,6 +1,6 @@
 # ADR-0020: Phase 1 Scope Additions (Owner Decision, 2026-10-14)
 
-- Status: Accepted; amended by ADR-0023 and ADR-0024 (2026-11-22): the Phase 1 visibility default, the notification-permission timing and the subscription phase below are changed there; everything else stands.
+- Status: Accepted; amended by ADR-0023 and ADR-0024 (2026-11-22): the Phase 1 visibility default, the notification-permission timing and the subscription phase below are changed there; the four tabs are replaced by ADR-0031 (2026-12-09); everything else stands.
 - Date: 2026-10-14
 - Source: owner answers to the closeout questions C1–C4, K2 (recorded per `Product.md` "Phase reassignment")
 

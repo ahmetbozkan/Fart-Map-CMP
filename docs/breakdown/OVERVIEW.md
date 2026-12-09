@@ -21,7 +21,7 @@ Fart Map is a humor-first social map: people log fart moments on a shared map, r
 - Monetization: small cosmetic store (avatars/pins, sounds), rewarded unlocks, monthly all-access sub + supporter badge, starter pack.
 - Notifications: reaction and new-follower pushes on both platforms.
 - Safety and accounts: report, block, visibility, fuzzed location, Google / Apple / guest, age gate 13+, account deletion.
-- Tabs: Map / Feed / Profile.
+- Tabs: Map · Feed · (💨 log) · Store · Profile (ADR-0031).
 
 **Post-launch**
 - Voice recording: L-sized with storage and audio moderation.
@@ -72,7 +72,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 ## Epic index
 | # | Epic | Kind | Size | Wave | Depends on | Unlocks | Status |
 |---|---|---|---|---|---|---|---|
-| 01 | [Design system](epics/01-design-system/epic.md) | Foundation | M | 1 | — | `art-bible`, `explore-map` | Not started |
+| 01 | [Design system](epics/01-design-system/epic.md) | Foundation | M | 1 | — | `art-bible`, `explore-map` | Building |
 | 02 | [Follow graph](epics/02-follow-graph/epic.md) | Foundation | M | 1 | — | `feed`, `other-profiles` | Not started |
 | 03 | [Apple account setup](epics/03-owner-apple/epic.md) | Owner | S | 1 | — | `first-run`, `push-ios` | Not started |
 | 04 | [Store, RevenueCat and AdMob setup](epics/04-owner-store-setup/epic.md) | Owner | S | 1 | — | `monetization-plumbing` | Not started |
