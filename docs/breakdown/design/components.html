@@ -43,7 +43,7 @@
 </nav>
 <main>
 <h1>Components</h1>
-<p class="lede">Every core component, with its states, built only from <code>kit.css</code>. Once you approve, each one becomes a Compose component in <code>core/design/components</code> (the name in green). Screen epics build their screens from these. Copy is a proposal; final strings get settled when each screen is built.</p>
+<p class="lede">Every core component, with its states, built only from <code>kit.css</code>. Once you approve, each one becomes a Compose component in <code>core/design/components</code> (the name in green). Screen epics build their screens from these. Copy is a proposal; final strings get settled when each screen is built. Press and hold anything tappable to see its press feedback (neon ripple; buttons and 💨 also shrink).</p>
 
 <section id="buttons">
   <h2>Buttons <code>FartButton</code> <code>FartIconButton</code></h2>
@@ -67,6 +67,7 @@
   <h2>Chips &amp; segmented control <code>FartChip</code> <code>SegmentedControl</code></h2>
   <p class="why">Chips for options and filters (visibility, sound, flavor counts); selected glows small. The segmented control switches My Farts / Friends / Global on the map and, later, the Profile tabs.</p>
   <div class="stage">
+    <div class="cell"><span class="cap">pressed</span><span class="c-chip is-pressed-demo">🔊 Classic toot</span></div>
     <div class="cell"><span class="cap">default · selected · disabled</span><div style="display:flex;gap:8px"><span class="c-chip">🔊 Classic toot</span><span class="c-chip is-selected">🌍 Public</span><span class="c-chip is-disabled">🎙 Record</span></div></div>
     <div class="cell" style="width:340px"><span class="cap">segmented · 3 options</span><div class="c-seg" style="width:340px"><div>My Farts</div><div>Friends</div><div class="is-selected">Global</div></div></div>
     <div class="cell" style="width:340px"><span class="cap">segmented · later Profile tabs</span><div class="c-seg" style="width:340px;background:var(--surface)"><div class="is-selected">Challenges</div><div>Achievements</div><div>Diary</div></div></div>

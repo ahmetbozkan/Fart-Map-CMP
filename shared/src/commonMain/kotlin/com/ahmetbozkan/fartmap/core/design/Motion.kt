@@ -40,6 +40,16 @@ object Motion {
         tween(durationMillis = durationMs, easing = FastOutSlowInEasing)
 }
 
+/** Press feedback tokens: ripple strength (the ripple color comes from the theme) and the press shrink. */
+object Press {
+    /** Ripple opacity on press, focus and drag: about twice Material's default, so it reads on near-black. */
+    const val RIPPLE_ALPHA: Float = 0.24f
+    const val HOVER_ALPHA: Float = 0.12f
+
+    /** Buttons and the 💨 action shrink to this while pressed (not under reduced motion). */
+    const val SCALE: Float = 0.94f
+}
+
 /** True when the OS asks for reduced motion. Provided by [FartMapTheme]. */
 val LocalReducedMotion = staticCompositionLocalOf { false }
 

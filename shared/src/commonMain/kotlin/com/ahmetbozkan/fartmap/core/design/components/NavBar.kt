@@ -5,12 +5,15 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -55,7 +59,9 @@ import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.Glow
 import com.ahmetbozkan.fartmap.core.design.Motion
 import com.ahmetbozkan.fartmap.core.design.NumericFamily
+import com.ahmetbozkan.fartmap.core.design.Press
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.motionAware
 import com.ahmetbozkan.fartmap.core.design.neonGlow
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.component_log_fart_description
@@ -190,6 +196,9 @@ fun LogFartAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val reduced = FartMap.reducedMotion
     val description = stringResource(Res.string.component_log_fart_description)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press by animateFloatAsState(if (pressed && !reduced) Press.SCALE else 1f, motionAware(Motion.tapSpring()))
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(contentAlignment = Alignment.Center) {
             // Animated values are read only in graphicsLayer, so the pulse redraws without recomposing; under reduced
@@ -211,14 +220,19 @@ fun LogFartAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .size(ComponentSize.fab)
                     .graphicsLayer {
-                        val s = 1f + (BREATHE_SCALE - 1f) * breath.value
+                        val s = (1f + (BREATHE_SCALE - 1f) * breath.value) * press
                         scaleX = s
                         scaleY = s
                     }
                     .clip(CircleShape)
                     .background(colors.primary, CircleShape)
                     .border(FabBorder, colors.surfaceContainerLowest, CircleShape)
-                    .clickable(role = Role.Button, onClick = onClick)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = ripple(color = colors.onPrimary),
+                        role = Role.Button,
+                        onClick = onClick,
+                    )
                     .clearAndSetSemantics {
                         contentDescription = description
                         role = Role.Button

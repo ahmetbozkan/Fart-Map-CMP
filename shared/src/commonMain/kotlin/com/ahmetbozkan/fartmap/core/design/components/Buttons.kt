@@ -19,6 +19,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -36,9 +37,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.Glow
 import com.ahmetbozkan.fartmap.core.design.Motion
 import com.ahmetbozkan.fartmap.core.design.PillShape
+import com.ahmetbozkan.fartmap.core.design.Press
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.design.motionAware
@@ -51,7 +54,6 @@ enum class ButtonVariant { Primary, Secondary, Tonal, Text, Destructive }
 enum class ButtonSize { Regular, Small }
 
 private const val DISABLED_ALPHA = 0.38f
-private const val PRESSED_SCALE = 0.96f
 private val PrimaryHeight = 56.dp
 private val SmallHeight = 36.dp
 private val SpinnerSize = 18.dp
@@ -74,7 +76,10 @@ fun FartButton(
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) PRESSED_SCALE else 1f, motionAware(Motion.tapSpring()))
+    // Press feedback: a ripple in the content color (dark on the neon pill) plus a springy shrink; the shrink is off
+    // under reduced motion, the ripple stays.
+    val pressedScale = if (FartMap.reducedMotion) 1f else Press.SCALE
+    val scale by animateFloatAsState(if (pressed) pressedScale else 1f, motionAware(Motion.tapSpring()))
     val primary = variant == ButtonVariant.Primary
     val look = buttonLook(variant)
     val active = enabled && !loading
@@ -89,9 +94,10 @@ fun FartButton(
             .heightIn(min = buttonMinHeight(primary, size))
             .background(look.container, PillShape)
             .then(look.border?.let { Modifier.border(it, PillShape) } ?: Modifier)
+            .clip(PillShape)
             .clickable(
                 interactionSource = interaction,
-                indication = null,
+                indication = ripple(color = look.content),
                 enabled = active,
                 role = Role.Button,
                 onClick = onClick,

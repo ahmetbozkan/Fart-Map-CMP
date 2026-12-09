@@ -192,7 +192,7 @@ body { background: #2b2b30; color: #eee; font: var(--type-body-medium); padding:
   font: var(--type-label-large); border: 1px solid transparent; cursor: pointer;
   transition: transform var(--motion-tap) var(--ease-tap);
 }
-.c-btn:active, .c-btn.is-pressed { transform: scale(.96); }
+.c-btn:active, .c-btn.is-pressed { transform: scale(.94); }
 .c-btn--primary { background: var(--primary); color: var(--on-primary); box-shadow: var(--glow-md); font-family: var(--font-display); font-weight: 400; font-size: 18px; text-transform: uppercase; letter-spacing: .02em; min-height: 56px; }
 .c-btn--secondary { background: transparent; color: var(--on-surface); border-color: var(--outline); }
 .c-btn--tonal { background: var(--surface-container-high); color: var(--on-surface); border-color: var(--outline-variant); }
@@ -369,7 +369,20 @@ body { background: #2b2b30; color: #eee; font: var(--type-body-medium); padding:
 .c-state__body { font: var(--type-body-medium); color: var(--on-surface-variant); max-width: 260px; }
 .c-offline { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 165, 48, .14); border: 1px solid rgba(255, 165, 48, .5); color: var(--warning); font: var(--type-label-medium); }
 
+/* ---- Press feedback (Compose: theme ripple, primary at 24 %, plus a .94 shrink on buttons and 💨) ---- */
+.c-chip, .c-seg > *, .c-iconbtn, .c-react, .c-tile, .c-avatar, .c-tab, .c-stepper > *, .c-nearby, .c-row, .c-player__play { cursor: pointer; }
+.c-chip:active, .c-seg > :active, .c-iconbtn:active, .c-react:active, .c-tile:active, .c-avatar:active,
+.c-tab:active, .c-stepper > :active, .c-nearby:active, .c-row:active, .c-btn--secondary:active, .c-btn--tonal:active,
+.c-btn--text:active, .c-btn--destructive:active, .is-pressed-demo {
+  background-image: linear-gradient(rgba(124, 255, 58, .24), rgba(124, 255, 58, .24));
+}
+.c-btn--primary:active, .c-btn--primary.is-pressed, .c-logfart__btn:active, .c-player__play:active {
+  background-image: linear-gradient(rgba(7, 19, 0, .24), rgba(7, 19, 0, .24));
+}
+.c-logfart__btn:active { transform: scale(.94); animation-play-state: paused; }
+
 /* Reduced motion: the 💨 button stays still, rings and bob are off (also covered by the global rule above). */
 @media (prefers-reduced-motion: reduce) {
   .c-logfart__ring { display: none; }
+  .c-btn:active, .c-btn.is-pressed, .c-logfart__btn:active { transform: none; }
 }
