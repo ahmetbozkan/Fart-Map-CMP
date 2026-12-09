@@ -72,7 +72,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 ## Epic index
 | # | Epic | Kind | Size | Wave | Depends on | Unlocks | Status |
 |---|---|---|---|---|---|---|---|
-| 01 | [Design system](epics/01-design-system/epic.md) | Foundation | M | 1 | — | `art-bible`, `explore-map` | Not started |
+| 01 | [Design system](epics/01-design-system/epic.md) | Foundation | M | 1 | — | `art-bible`, `explore-map` | Building |
 | 02 | [Follow graph](epics/02-follow-graph/epic.md) | Foundation | M | 1 | — | `feed`, `other-profiles` | Not started |
 | 03 | [Apple account setup](epics/03-owner-apple/epic.md) | Owner | S | 1 | — | `first-run`, `push-ios` | Not started |
 | 04 | [Store, RevenueCat and AdMob setup](epics/04-owner-store-setup/epic.md) | Owner | S | 1 | — | `monetization-plumbing` | Not started |
@@ -99,6 +99,8 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 - Creator/short-video plan for launch week (growth scan): owner's marketing call, outside the app.
 - Block both ways vs blocker-only (first of `follow-graph` / `other-profiles` / `settings-safety` to reach it).
 - Daily log cap and streak qualifier (conflicts in `planning/`; `log-fart` / `my-profile`).
+- ADR-0030 (Proposed): Neon Gas dark-only visual identity (`design-system`).
+- ADR-0031 (Proposed): tab bar Map · Feed · (💨) · Store · Profile, amends ADR-0020 (`design-system`, `explore-map`).
 
 ## Viewing the graph
 Open `graph.html` in a browser. After editing `graph.json`, regenerate:

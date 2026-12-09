@@ -7,6 +7,8 @@
 
 ---
 
+> **Pending change (2026-12-09):** ADR-0030 (Proposed) replaces the light + dark amber/teal identity with dark-only Neon Gas, and ADR-0031 (Proposed) sets the tab bar to Map · Feed · (💨) · Store · Profile. §2–§4, motion and §9.4 get rewritten when they are accepted. Until then the decisions live in `docs/breakdown/epics/01-design-system/epic.md`.
+
 ## Contents
 
 1. [Product Overview](#1-product-overview)
