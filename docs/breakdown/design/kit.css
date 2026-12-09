@@ -179,3 +179,197 @@ body { background: #2b2b30; color: #eee; font: var(--type-body-medium); padding:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ======================================================================================
+   Components (design-system chunk 3). Prefix c-. Each maps to one Compose component in
+   core/design/components; the names in [brackets] are the planned Compose names.
+   ====================================================================================== */
+
+/* ---- Buttons [FartButton: Primary / Secondary / Text / Destructive] ---- */
+.c-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--min-touch); padding: 0 22px; border-radius: var(--radius-pill);
+  font: var(--type-label-large); border: 1px solid transparent; cursor: pointer;
+  transition: transform var(--motion-tap) var(--ease-tap);
+}
+.c-btn:active, .c-btn.is-pressed { transform: scale(.96); }
+.c-btn--primary { background: var(--primary); color: var(--on-primary); box-shadow: var(--glow-md); font-family: var(--font-display); font-weight: 400; font-size: 18px; text-transform: uppercase; letter-spacing: .02em; min-height: 56px; }
+.c-btn--secondary { background: transparent; color: var(--on-surface); border-color: var(--outline); }
+.c-btn--tonal { background: var(--surface-container-high); color: var(--on-surface); border-color: var(--outline-variant); }
+.c-btn--text { background: transparent; color: var(--primary); padding: 0 12px; }
+.c-btn--destructive { background: transparent; color: var(--error); border-color: var(--error); }
+.c-btn--block { display: flex; width: 100%; }
+.c-btn--sm { min-height: 36px; padding: 0 14px; font: var(--type-label-medium); }
+.c-btn[disabled], .c-btn.is-disabled { opacity: .38; box-shadow: none; transform: none; }
+.c-btn .c-spinner { width: 18px; height: 18px; border-width: 2px; border-color: currentColor; border-right-color: transparent; }
+
+/* ---- Icon button [FartIconButton] ---- */
+.c-iconbtn {
+  width: var(--min-touch); height: var(--min-touch); border-radius: 50%; display: grid; place-items: center;
+  background: var(--surface-container-high); border: 1px solid var(--outline-variant); color: var(--on-surface); font-size: 18px;
+}
+.c-iconbtn--glass { background: rgba(18, 21, 18, .88); backdrop-filter: blur(6px); }
+
+/* ---- Chips [FartChip: filter / choice / assist] ---- */
+.c-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: var(--radius-pill);
+  background: var(--surface-container-high); border: 1px solid var(--outline-variant); color: var(--on-surface);
+  font: var(--type-label-large); white-space: nowrap;
+}
+.c-chip.is-selected { background: var(--primary-container); border-color: var(--primary); color: var(--on-primary-container); box-shadow: var(--glow-sm); }
+.c-chip.is-disabled { opacity: .38; }
+
+/* ---- Segmented control [SegmentedControl] ---- */
+.c-seg { display: flex; gap: 2px; padding: 4px; border-radius: var(--radius-pill); background: rgba(18, 21, 18, .92); border: 1px solid var(--outline-variant); }
+.c-seg > * { flex: 1; min-height: var(--segmented-height); border-radius: var(--radius-pill); display: grid; place-items: center; padding: 0 12px; font: var(--type-label-large); color: #cfd8cd; white-space: nowrap; }
+.c-seg > .is-selected { background: var(--primary); color: var(--on-primary); box-shadow: var(--glow-sm); font-weight: 800; }
+
+/* ---- Cards [FartCard, StatCard] ---- */
+.c-card { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: var(--radius-md); padding: var(--space-lg); }
+.c-card--raised { background: var(--surface-container-high); }
+.c-stat { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--outline-variant); }
+.c-stat__bubble { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; flex: none; background: var(--primary-container); }
+.c-stat__bubble--warm { background: rgba(255, 165, 48, .18); }
+.c-stat__label { font: var(--type-label-small); letter-spacing: .08em; text-transform: uppercase; color: var(--on-surface-variant); }
+.c-stat__value { font: 700 20px/1.2 var(--font-numeric); white-space: nowrap; }
+.c-stat__value.is-accent { color: var(--primary); }
+
+/* ---- Section label [SectionHeader] ---- */
+.c-section { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font: var(--type-label-small); letter-spacing: .1em; text-transform: uppercase; color: var(--on-surface-variant); }
+.c-section a, .c-section .c-section__action { color: var(--primary); text-decoration: none; font-weight: 700; }
+
+/* ---- Top bars [MapHudBar, FartTopBar] ---- */
+.c-hud { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.c-hud__me { display: flex; align-items: center; gap: 12px; height: var(--min-touch); padding: 0 14px 0 6px; border-radius: var(--radius-pill); background: rgba(18, 21, 18, .92); border: 1px solid var(--outline-variant); font: 700 14px var(--font-numeric); }
+.c-live { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: var(--radius-pill); background: rgba(18, 21, 18, .92); border: 1px solid var(--outline-variant); font: 700 11px var(--font-numeric); letter-spacing: .12em; }
+.c-live::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); box-shadow: var(--glow-sm); }
+.c-topbar { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.c-topbar__title { flex: 1; font: var(--type-headline-small); text-transform: uppercase; letter-spacing: .02em; }
+
+/* ---- Avatar + lock badge [Avatar, LockBadge] ---- */
+.c-avatar { position: relative; flex: none; width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 27px; background: var(--surface-container-high); border: 2px solid var(--outline-variant); }
+.c-avatar--sm { width: 40px; height: 40px; font-size: 20px; }
+.c-avatar--lg { width: 84px; height: 84px; font-size: 44px; }
+.c-avatar.is-selected { border: 3px solid var(--primary); box-shadow: var(--glow-sm); }
+.c-avatar.is-locked > .c-avatar__art { opacity: .4; filter: grayscale(.7); }
+.c-lock { position: absolute; right: -3px; bottom: -3px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; background: var(--background); color: var(--secondary); border: 1px solid var(--secondary); }
+
+/* ---- Collection tile [CollectionTile] ---- */
+.c-tile { position: relative; width: 72px; aspect-ratio: 1; border-radius: 14px; display: grid; place-items: center; font-size: 32px; background: var(--surface); border: 1px solid var(--outline-variant); flex: none; }
+.c-tile.is-locked > .c-tile__art { opacity: .35; filter: grayscale(.7); }
+.c-tile .c-lock { right: 6px; bottom: 6px; }
+.c-tile__on { position: absolute; top: 6px; left: 6px; padding: 1px 6px; border-radius: var(--radius-pill); font: 800 9px var(--font-numeric); background: var(--primary); color: var(--on-primary); }
+
+/* ---- Flavor badge + stepper [FlavorBadge, FlavorStepper] ---- */
+.c-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: var(--radius-pill); font: 800 11px var(--font-numeric); letter-spacing: .05em; text-transform: uppercase; background: var(--c, var(--primary)); color: #111; }
+.c-badge--outline { background: transparent; color: var(--c, var(--primary)); border: 1px solid var(--c, var(--primary)); }
+.c-stepper { display: flex; gap: 6px; }
+.c-stepper > * { flex: 1; min-height: 56px; text-align: center; padding: 8px 0 7px; border-radius: 12px; background: var(--surface-container-high); border: 1px solid var(--outline-variant); font: 700 10.5px/1.2 var(--font-body); color: var(--on-surface-variant); }
+.c-stepper .e { display: block; font-size: 20px; margin-bottom: 2px; }
+.c-stepper > .is-selected { background: var(--c); border-color: var(--c); color: #111; }
+
+/* ---- Slider + meter [IntensitySlider, IntensityMeter] ---- */
+.c-slider { position: relative; height: 32px; }
+.c-slider__track { position: absolute; left: 0; right: 0; top: 13px; height: 6px; border-radius: 3px; background: var(--surface-container-highest); }
+.c-slider__fill { position: absolute; left: 0; top: 13px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--flavor-1), var(--flavor-3), var(--flavor-5)); }
+.c-slider__thumb { position: absolute; top: 2px; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; background: var(--on-surface); box-shadow: var(--elevation-3); }
+.c-slider__labels { display: flex; justify-content: space-between; font: var(--type-body-small); color: var(--on-surface-variant); }
+.c-meter { display: flex; gap: 3px; }
+.c-meter > i { flex: 1; height: 8px; border-radius: 2px; background: var(--surface-container-highest); }
+.c-meter > i.on { background: var(--c, var(--primary)); }
+
+/* ---- Text field [FartTextField] ---- */
+.c-field { position: relative; }
+.c-field__label { display: block; margin-bottom: 6px; font: var(--type-label-medium); color: var(--on-surface-variant); }
+.c-field__box { min-height: 52px; padding: 13px 14px 22px; border-radius: 14px; background: var(--surface-container-high); border: 1px solid var(--outline); font: var(--type-body-large); color: var(--on-surface); }
+.c-field__box.is-placeholder { color: var(--on-surface-variant); }
+.c-field.is-focused .c-field__box { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+.c-field.is-error .c-field__box { border-color: var(--error); }
+.c-field__count { position: absolute; right: 12px; bottom: 8px; font: 11px var(--font-numeric); color: var(--on-surface-variant); }
+.c-field__help { margin-top: 4px; font: var(--type-body-small); color: var(--on-surface-variant); }
+.c-field.is-error .c-field__help { color: var(--error); }
+
+/* ---- Reaction bar [ReactionBar] ---- */
+.c-reacts { display: flex; gap: 8px; }
+.c-react { flex: 1; min-height: 50px; border-radius: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 20px; background: var(--surface-container-high); border: 1px solid var(--outline-variant); }
+.c-react b { font: 700 14px var(--font-numeric); }
+.c-react.is-mine { background: var(--primary-container); border-color: var(--primary); box-shadow: var(--glow-sm); }
+
+/* ---- Sound player [SoundPlayerRow] ---- */
+.c-player { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--surface-container-high); border: 1px solid var(--outline-variant); }
+.c-player__play { width: var(--min-touch); height: var(--min-touch); border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--secondary); color: var(--on-secondary); font-size: 16px; }
+.c-player__wave { flex: 1; display: flex; gap: 2px; align-items: center; height: 30px; }
+.c-player__wave > i { flex: 1; border-radius: 2px; background: var(--secondary); opacity: .8; }
+.c-player__wave > i.played { opacity: 1; background: var(--primary); }
+.c-player__time { font: 12px var(--font-numeric); color: var(--on-surface-variant); }
+
+/* ---- List rows [DiaryRow, ListRow] ---- */
+.c-row { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--outline-variant); }
+.c-row__dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--c, var(--primary)); }
+.c-row__main { flex: 1; min-width: 0; }
+.c-row__title { font: var(--type-title-small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-row__sub { font: var(--type-body-small); color: var(--on-surface-variant); }
+.c-row__end { font: 12px var(--font-numeric); color: var(--on-surface-variant); }
+
+/* ---- Nearby card [NearbyFartCard] ---- */
+.c-nearby { display: flex; align-items: center; gap: 10px; min-width: 220px; padding: 12px; border-radius: 18px; background: rgba(18, 21, 18, .92); border: 1px solid var(--outline-variant); backdrop-filter: blur(8px); }
+
+/* ---- Map markers [FartMarker, ClusterMarker, YouAreHere] ---- */
+.c-marker { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 23px; background: var(--surface-container-high); border: 3px solid var(--c, var(--primary)); }
+.c-marker.is-mine { box-shadow: var(--glow-sm); }
+.c-marker.is-pending { opacity: .5; }
+.c-cluster { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; font: 700 16px var(--font-numeric); background: rgba(124, 255, 58, .18); border: 2px solid var(--primary); color: var(--primary); }
+.c-me { width: 18px; height: 18px; border-radius: 50%; background: var(--primary); border: 3px solid var(--background); box-shadow: 0 0 0 8px rgba(124, 255, 58, .18), var(--glow-md); }
+.c-me-tag { padding: 5px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--outline-variant); font: 700 12px var(--font-numeric); color: var(--primary); }
+
+/* ---- Bottom sheet [FartBottomSheet] ---- */
+.c-sheet { background: rgba(18, 21, 18, .97); border: 1px solid var(--outline-variant); border-bottom: 0; border-radius: var(--radius-sheet); padding: 12px 18px 24px; box-shadow: 0 -10px 40px rgba(0, 0, 0, .6); }
+.c-sheet__grab { width: 40px; height: 5px; border-radius: 3px; margin: 0 auto 14px; background: #4a564a; }
+.c-sheet--float { border-radius: var(--radius-xl); border-bottom: 1px solid var(--outline-variant); }
+
+/* ---- Dialog [FartDialog] ---- */
+.c-dialog { width: 312px; padding: 24px; border-radius: var(--radius-xl); background: var(--surface-container-high); border: 1px solid var(--outline-variant); box-shadow: var(--elevation-5); }
+.c-dialog__title { font: var(--type-headline-small); text-transform: uppercase; margin-bottom: 8px; }
+.c-dialog__body { font: var(--type-body-medium); color: var(--on-surface-variant); margin-bottom: 20px; }
+.c-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---- Snackbar [FartSnackbar] ---- */
+.c-snack { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--inverse-surface); color: var(--inverse-on-surface); font: var(--type-body-medium); }
+.c-snack .c-btn--text { color: #2E6B14; font-weight: 800; }
+
+/* ---- Bottom bar + 💨 [FartNavBar, LogFartAction] ---- */
+.c-navbar { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); align-items: start; height: calc(var(--tab-bar-height) + 28px); padding: 12px 8px 28px; background: #0C0E0C; border-top: 1px solid var(--outline-variant); }
+.c-tab { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: var(--min-touch); font: 600 11px var(--font-numeric); color: var(--on-surface-variant); }
+.c-tab__icon { height: 30px; display: grid; place-items: center; font-size: 22px; filter: grayscale(1) brightness(1.3); opacity: .7; }
+.c-tab.is-selected { color: var(--primary); }
+.c-tab.is-selected .c-tab__icon { filter: none; opacity: 1; }
+.c-tab__badge { position: absolute; margin-left: 18px; width: 8px; height: 8px; border-radius: 50%; background: var(--error); }
+.c-logfart { position: relative; display: flex; flex-direction: column; align-items: center; margin-top: calc(-1 * var(--fab-dock-offset)); }
+.c-logfart__btn { position: relative; z-index: 2; width: var(--fab-size); height: var(--fab-size); border-radius: 50%; display: grid; place-items: center; font-size: 32px; background: var(--primary); border: 4px solid #0C0E0C; box-shadow: var(--glow-md); animation: c-breathe var(--motion-glow-pulse) ease-in-out infinite; }
+.c-logfart__label { margin-top: 3px; font: 800 11px var(--font-numeric); letter-spacing: .1em; color: var(--primary); }
+.c-logfart__ring { position: absolute; top: 0; left: 50%; margin-left: calc(var(--fab-size) / -2); width: var(--fab-size); height: var(--fab-size); border-radius: 50%; border: 2px solid var(--primary); z-index: 1; animation: c-ripple var(--motion-ripple) ease-out infinite; }
+.c-logfart__ring.d2 { animation-delay: calc(var(--motion-ripple) / 2); }
+@keyframes c-breathe { 0%, 100% { box-shadow: 0 0 14px rgba(124, 255, 58, .45); transform: scale(1); } 50% { box-shadow: 0 0 34px rgba(124, 255, 58, .9); transform: scale(1.06); } }
+@keyframes c-ripple { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.9); opacity: 0; } }
+
+/* ---- Idle nudge [IdleNudgeBubble] ---- */
+.c-nudge { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 8px 8px 8px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--primary); box-shadow: var(--glow-sm); font: 700 13px var(--font-body); white-space: nowrap; animation: c-bob 1.8s ease-in-out infinite; }
+.c-nudge::after { content: ""; position: absolute; bottom: -7px; left: 50%; margin-left: -6px; width: 12px; height: 12px; background: var(--surface); border-right: 1px solid var(--primary); border-bottom: 1px solid var(--primary); transform: rotate(45deg); }
+.c-nudge__x { width: 28px; height: 28px; display: grid; place-items: center; color: var(--on-surface-variant); font-weight: 400; }
+@keyframes c-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+/* ---- States [LoadingState, EmptyState, ErrorState, OfflineBanner] ---- */
+.c-spinner { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--primary); border-right-color: transparent; animation: c-spin .9s linear infinite; }
+@keyframes c-spin { to { transform: rotate(360deg); } }
+.c-skeleton { border-radius: 10px; background: linear-gradient(90deg, var(--surface-container-high) 25%, var(--surface-container-highest) 50%, var(--surface-container-high) 75%); background-size: 200% 100%; animation: c-shimmer 1.5s linear infinite; }
+@keyframes c-shimmer { to { background-position: -200% 0; } }
+.c-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 28px 20px; }
+.c-state__art { width: 96px; height: 96px; border-radius: 24px; }
+.c-state__title { font: var(--type-headline-small); text-transform: uppercase; }
+.c-state__body { font: var(--type-body-medium); color: var(--on-surface-variant); max-width: 260px; }
+.c-offline { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: rgba(255, 165, 48, .14); border: 1px solid rgba(255, 165, 48, .5); color: var(--warning); font: var(--type-label-medium); }
+
+/* Reduced motion: the 💨 button stays still, rings and bob are off (also covered by the global rule above). */
+@media (prefers-reduced-motion: reduce) {
+  .c-logfart__ring { display: none; }
+}
