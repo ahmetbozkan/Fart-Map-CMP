@@ -12,13 +12,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The marker the host draws for [this] fart: same id and (public) point, the pending flag (`MapScreen.md` pending
- * style), and [label] with [postingSuffix] appended while pending, so the state isn't carried by opacity alone.
+ * style), and [pendingLabel] (the label with its "posting" state, from a translatable pattern) while pending, so the
+ * state isn't carried by opacity alone.
  */
-fun MapFart.toMarker(label: String, postingSuffix: String): MapMarker = MapMarker(
+fun MapFart.toMarker(label: String, pendingLabel: String): MapMarker = MapMarker(
     id = id,
     lat = lat,
     lng = lng,
-    contentDescription = if (isPending) "$label, $postingSuffix" else label,
+    contentDescription = if (isPending) pendingLabel else label,
     isPending = isPending,
 )
 

@@ -28,6 +28,7 @@ import com.ahmetbozkan.fartmap.core.design.neonGlow
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.component_reaction_description
 import com.ahmetbozkan.fartmap.resources.component_reaction_mine
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val ReactionShape = RoundedCornerShape(14.dp)
@@ -47,8 +48,13 @@ fun ReactionRow(
     val mineText = stringResource(Res.string.component_reaction_mine)
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         items.forEachIndexed { index, item ->
-            val description = stringResource(Res.string.component_reaction_description, item.label, item.count)
-                .let { if (item.mine) "$it, $mineText" else it }
+            val counted = pluralStringResource(
+                Res.plurals.component_reaction_description,
+                item.count,
+                item.label,
+                item.count
+            )
+            val description = withState(counted, if (item.mine) mineText else null)
             Row(
                 modifier = Modifier
                     .weight(1f)

@@ -106,6 +106,7 @@ fun SegmentedControl(
                 options.size,
             )
             val selectedText = stringResource(Res.string.component_selected)
+            val state = if (selected) withState(selectedText, position) else position
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -115,7 +116,7 @@ fun SegmentedControl(
                     .background(if (selected) colors.primary else colors.surface.copy(alpha = 0f), PillShape)
                     .clip(PillShape)
                     .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
-                    .semantics { stateDescription = if (selected) "$selectedText, $position" else position }
+                    .semantics { stateDescription = state }
                     .padding(horizontal = Spacing.md),
                 contentAlignment = Alignment.Center,
             ) {

@@ -37,6 +37,7 @@ import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
+import com.ahmetbozkan.fartmap.core.design.components.withState
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
@@ -226,7 +227,8 @@ fun MapScreen(
 ) {
     val posting = stringResource(Res.string.map_marker_posting)
     val markers = state.farts.map { fart ->
-        fart.toMarker(label = fart.markerLabel(state.uid, state.nowEpochMs), postingSuffix = posting)
+        val label = fart.markerLabel(state.uid, state.nowEpochMs)
+        fart.toMarker(label = label, pendingLabel = if (fart.isPending) withState(label, posting) else label)
     }
     Box(modifier = modifier.fillMaxSize()) {
         mapHost.Content(

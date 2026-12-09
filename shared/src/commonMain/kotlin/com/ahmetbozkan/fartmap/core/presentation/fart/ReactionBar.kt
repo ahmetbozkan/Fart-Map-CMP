@@ -27,6 +27,7 @@ import com.ahmetbozkan.fartmap.resources.reaction_selected
 import com.ahmetbozkan.fartmap.resources.reaction_smelled
 import com.ahmetbozkan.fartmap.resources.reaction_toxic
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -50,8 +51,9 @@ fun ReactionBar(
             val count = breakdown[type] ?: 0
             val selected = type == own
             val selectedRes = if (selected) Res.string.reaction_selected else Res.string.reaction_not_selected
-            val description = stringResource(
-                Res.string.reaction_chip_description,
+            val description = pluralStringResource(
+                Res.plurals.reaction_chip_description,
+                count,
                 label,
                 count,
                 stringResource(selectedRes),

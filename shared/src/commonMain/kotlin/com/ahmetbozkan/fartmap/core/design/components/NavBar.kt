@@ -61,6 +61,7 @@ import com.ahmetbozkan.fartmap.core.design.Motion
 import com.ahmetbozkan.fartmap.core.design.NumericFamily
 import com.ahmetbozkan.fartmap.core.design.Press
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.design.motionAware
 import com.ahmetbozkan.fartmap.core.design.neonGlow
 import com.ahmetbozkan.fartmap.resources.Res
@@ -149,12 +150,9 @@ private fun NavTab(
     val tint = if (selected) colors.primary else colors.onSurfaceVariant
     val positionText = stringResource(Res.string.component_position, position, TAB_COUNT)
     val selectedText = stringResource(Res.string.component_selected)
-    val state = listOfNotNull(
-        if (selected) selectedText else null,
-        positionText,
-        item.badgeDescription.takeIf { item.badge }
+    val state = localizedList(
+        listOfNotNull(if (selected) selectedText else null, positionText, item.badgeDescription.takeIf { item.badge }),
     )
-        .joinToString(", ")
     Column(
         modifier = modifier
             .heightIn(min = Spacing.minTouchTarget)
@@ -243,7 +241,7 @@ fun LogFartAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
         Text(
-            text = stringResource(Res.string.component_log_fart_label),
+            text = stringResource(Res.string.component_log_fart_label).displayCaps(),
             style = TextStyle(fontFamily = NumericFamily, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp),
             color = colors.primary,
             modifier = Modifier.padding(top = 3.dp).clearAndSetSemantics {},

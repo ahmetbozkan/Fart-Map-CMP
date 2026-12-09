@@ -48,7 +48,7 @@ Kept from `planning/` in the breakdown (2026-12-06, decisions 13–16 in `INTERV
 - Reports live in a restricted collection; reporter identity is never public. Default-deny, fail closed. (Security §2, §6)
 
 ## Voice and product
-- Humor in every label, empty state, error, notification and monetization string. (Product.md; Monetization.md §2)
+- Humor in every label, empty state, error, notification and monetization string. Edgier PG-13 with clear-first strings for safety, privacy, account and money. (Product.md; Monetization.md §2; `planning/design/VoiceGuide.md`)
 - The map is the launch screen; the feed is never the default; every feed item has "View on Map". (Product.md §3)
 - Onboarding and visibility copy say "your exact spot stays private". (ADR-0023)
 

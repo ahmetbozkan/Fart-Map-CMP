@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- translator: Android notification channel name shown in system settings. Plain words, no joke. -->
     <string name="notification_channel_reactions_name">Reactions</string>
+    <!-- translator: Channel description in system settings: notifications when someone reacts to the user's farts. -->
     <string name="notification_channel_reactions_description">Pings when someone reacts to your farts.</string>
 </resources>

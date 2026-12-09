@@ -66,6 +66,7 @@ if has '^backend/'; then
 fi
 
 if has '\.md$|^\.claude/|^planning/'; then run "doc-links" bash scripts/check-doc-links.sh; fi
+if has '\.kt$|strings\.xml$|^scripts/check-strings'; then run "strings" bash scripts/check-strings.sh; fi
 run "no-secrets" bash scripts/check-no-secrets.sh
 
 echo; echo "verify ($MODE) summary:"; printf '  %s\n' "${results[@]}"

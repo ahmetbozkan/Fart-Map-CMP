@@ -16,6 +16,7 @@ import com.ahmetbozkan.fartmap.core.design.NumericFamily
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.component_counter
 import com.ahmetbozkan.fartmap.resources.component_over_limit
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val FieldMinHeight = 52.dp
@@ -42,7 +43,14 @@ fun FartTextField(
         over && maxLength != null -> stringResource(Res.string.component_over_limit, maxLength)
         else -> error ?: helper
     }
-    val counterDescription = maxLength?.let { stringResource(Res.string.component_counter, value.length, it) }
+    val counterDescription = maxLength?.let {
+        pluralStringResource(
+            Res.plurals.component_counter,
+            it,
+            value.length,
+            it
+        )
+    }
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,

@@ -30,8 +30,8 @@ n/a
 |---|---|---|---|---|
 | 1 | Directions as HTML mockups → Neon Gas + layout picks | design | M | Done (2026-12-09) |
 | 2 | Tokens in Compose + `docs/breakdown/design/kit.css` tokens (color, type roles, spacing, shape, glow, motion) | shared | M | Done (2026-12-09, #71) |
-| 3 | Core components: `docs/breakdown/design/components.html` (owner approves), then Compose | shared | L | In review (sheet approved 2026-12-09; Compose in `core/design/components`) |
-| 4 | Voice guide + translation readiness (native catalogs, string audit) | shared | M | Not started |
+| 3 | Core components: `docs/breakdown/design/components.html` (owner approves), then Compose | shared | L | Done (2026-12-10, #73) |
+| 4 | Voice guide + translation readiness (native catalogs, string audit) | shared | M | In review (voice: edgier PG-13, `planning/design/VoiceGuide.md`; readiness: `planning/architecture/Localization.md`, `scripts/check-strings.sh`) |
 | 5 | Close | close | S | Not started |
 
 Chunk 3 component list: buttons (primary with glow, secondary, text), docked 💨 center action, 5-slot bottom bar, HUD top bar, segmented control, chips, cards, stat card, bottom sheet (rich detail sheet), nearby carousel card, inputs/text field with counter, flavor stepper, intensity slider, reaction bar, sound player row, avatar + locked-item badge, collection row/tile, diary list item, map marker / cluster / "you are here", idle nudge bubble, loading / empty / error states.

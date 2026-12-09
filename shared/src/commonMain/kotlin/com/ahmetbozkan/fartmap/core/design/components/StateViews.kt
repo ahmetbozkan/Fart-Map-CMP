@@ -48,6 +48,7 @@ import com.ahmetbozkan.fartmap.resources.error_permission
 import com.ahmetbozkan.fartmap.resources.error_timeout
 import com.ahmetbozkan.fartmap.resources.error_unknown
 import com.ahmetbozkan.fartmap.resources.error_validation
+import com.ahmetbozkan.fartmap.resources.social_empty_body
 import com.ahmetbozkan.fartmap.resources.state_loading
 import com.ahmetbozkan.fartmap.resources.state_retry
 import org.jetbrains.compose.resources.StringResource
@@ -210,6 +211,6 @@ private fun ErrorStatePreview() = FartMapTheme { ErrorState(AppError.NetworkUnav
 private fun EmptyStatePreview() = FartMapTheme {
     EmptyState(
         "Nothing here yet",
-        body = "Be the first to break the silence."
+        body = stringResource(Res.string.social_empty_body)
     )
 }

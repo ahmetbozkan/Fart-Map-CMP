@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.components.withState
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.ic_lock
 import com.ahmetbozkan.fartmap.resources.ic_waveform
@@ -37,12 +38,13 @@ import org.jetbrains.compose.resources.stringResource
 internal fun VoiceCard(onTap: () -> Unit) {
     val title = stringResource(Res.string.log_voice_title)
     val locked = stringResource(Res.string.log_voice_locked)
+    val description = withState(title, locked)
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget)
                 .clickable(role = Role.Button, onClick = onTap)
                 .padding(Spacing.cardPadding)
-                .semantics { contentDescription = "$title, $locked" },
+                .semantics { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {

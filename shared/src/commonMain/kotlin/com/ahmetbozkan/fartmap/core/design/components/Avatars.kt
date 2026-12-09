@@ -118,8 +118,8 @@ private fun avatarDescription(label: String?, selected: Boolean, locked: Boolean
     val selectedText = stringResource(Res.string.component_selected)
     val lockedText = stringResource(Res.string.component_locked)
     return when {
-        locked -> "$label, $lockedText"
-        selected -> "$label, $selectedText"
+        locked -> withState(label, lockedText)
+        selected -> withState(label, selectedText)
         else -> label
     }
 }
@@ -158,7 +158,7 @@ fun CollectionTile(
         CollectionState.Locked -> stringResource(Res.string.component_locked)
         CollectionState.Owned -> null
     }
-    val description = if (suffix != null) "$label, $suffix" else label
+    val description = withState(label, suffix)
     Box(
         modifier = modifier
             .width(TileSize)
