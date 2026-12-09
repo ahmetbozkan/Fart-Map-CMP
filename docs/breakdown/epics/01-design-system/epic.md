@@ -29,7 +29,7 @@ n/a
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Directions as HTML mockups → Neon Gas + layout picks | design | M | Done (2026-12-09) |
-| 2 | Tokens in Compose + `docs/breakdown/design/kit.css` tokens (color, type roles, spacing, shape, glow, motion) | shared | M | In review |
+| 2 | Tokens in Compose + `docs/breakdown/design/kit.css` tokens (color, type roles, spacing, shape, glow, motion) | shared | M | Done (2026-12-09, #71) |
 | 3 | Core components: `docs/breakdown/design/components.html` (owner approves), then Compose | shared | L | Not started |
 | 4 | Voice guide + translation readiness (native catalogs, string audit) | shared | M | Not started |
 | 5 | Close | close | S | Not started |
@@ -48,6 +48,7 @@ Recorded as ADR-0030 (identity) and ADR-0031 (tab bar), both accepted 2026-12-09
 - **Strings:** Compose Resources is the UI catalog; iOS `InfoPlist.xcstrings` and Android `res` only for OS-owned strings.
 - **Tab bar:** Map · Feed · (💨) · Store · Profile. 💨 is a docked center action with breathing glow, "FART" label and ripple; after ~20 s idle on the map a dismissible "Pressure building?" bubble, once per session.
 - **Reference layouts** (`mockups/neon-picks.html`; screen epics refine them): Map = HUD top bar (avatar, streak, total, LIVE, settings) + My / Friends / Global + nearby carousel; Log = one dense page; Detail = rich bottom sheet; Profile = header + stat grid, collection row, Diary (Challenges / Achievements / Diary tabs when progression ships).
+- **Accepted reference (start here):** `docs/breakdown/design/reference.html`, everything approved in one page.
 - Mockups: `mockups/directions.html` (3 directions), `mockups/neon-layouts.html` (layout variants), `mockups/neon-picks.html` (picks).
 
 ## Builds on
