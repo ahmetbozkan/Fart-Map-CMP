@@ -377,7 +377,7 @@ private fun SettingsScreenPreview() = FartMapTheme { SettingsScreen(SettingsStat
 
 @Preview
 @Composable
-private fun SettingsScreenSharingPreview() = FartMapTheme(darkTheme = true) {
+private fun SettingsScreenSharingPreview() = FartMapTheme {
     SettingsScreen(SettingsState(playMarkerSounds = false, shareTelemetry = true), {})
 }
 
@@ -405,6 +405,6 @@ private fun SettingsScreenDeletePromptPreview() = FartMapTheme {
 
 @Preview
 @Composable
-private fun SettingsScreenDeletingPreview() = FartMapTheme(darkTheme = true) {
+private fun SettingsScreenDeletingPreview() = FartMapTheme {
     SettingsScreen(SettingsState(deletingAccount = true), {})
 }

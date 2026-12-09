@@ -29,7 +29,7 @@ n/a
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Directions as HTML mockups → Neon Gas + layout picks | design | M | Done (2026-12-09) |
-| 2 | Tokens in Compose + `docs/breakdown/design/kit.css` tokens (color, type roles, spacing, shape, glow, motion) | shared | M | Not started |
+| 2 | Tokens in Compose + `docs/breakdown/design/kit.css` tokens (color, type roles, spacing, shape, glow, motion) | shared | M | In review |
 | 3 | Core components: `docs/breakdown/design/components.html` (owner approves), then Compose | shared | L | Not started |
 | 4 | Voice guide + translation readiness (native catalogs, string audit) | shared | M | Not started |
 | 5 | Close | close | S | Not started |

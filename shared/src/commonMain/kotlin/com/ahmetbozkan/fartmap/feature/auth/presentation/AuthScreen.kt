@@ -115,4 +115,4 @@ private fun AuthScreenGoogleInProgressPreview() =
 @Preview
 @Composable
 private fun AuthScreenGuestInProgressPreview() =
-    FartMapTheme(darkTheme = true) { AuthScreen(AuthState(inProgress = AuthMethod.GUEST), {}) }
+    FartMapTheme { AuthScreen(AuthState(inProgress = AuthMethod.GUEST), {}) }

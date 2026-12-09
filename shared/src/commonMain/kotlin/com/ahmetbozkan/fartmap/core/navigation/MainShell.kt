@@ -304,10 +304,6 @@ private fun ConsentDialog(onAccept: () -> Unit, onDecline: () -> Unit) {
 @Composable
 private fun ConsentDialogPreview() = FartMapTheme { ConsentDialog(onAccept = {}, onDecline = {}) }
 
-@Preview
-@Composable
-private fun ConsentDialogDarkPreview() = FartMapTheme(darkTheme = true) { ConsentDialog(onAccept = {}, onDecline = {}) }
-
 /** The one-time "link your account" offer (ADR-0018 §3). Dismissible; while linking, the buttons are disabled. */
 @Composable
 private fun LinkNudgeDialog(linking: Boolean, onAccept: () -> Unit, onDismiss: () -> Unit) {
@@ -331,7 +327,7 @@ private fun LinkNudgeDialogPreview() = FartMapTheme { LinkNudgeDialog(linking = 
 @Preview
 @Composable
 private fun LinkNudgeDialogLinkingPreview() =
-    FartMapTheme(darkTheme = true) { LinkNudgeDialog(linking = true, onAccept = {}, onDismiss = {}) }
+    FartMapTheme { LinkNudgeDialog(linking = true, onAccept = {}, onDismiss = {}) }
 
 /** The soft-ask before the OS notification prompt (ADR-0023). "Not now" and dismiss leave the OS prompt unused. */
 @Composable
@@ -353,11 +349,6 @@ private fun NotificationPromptDialog(onAccept: () -> Unit, onDismiss: () -> Unit
 @Composable
 private fun NotificationPromptDialogPreview() =
     FartMapTheme { NotificationPromptDialog(onAccept = {}, onDismiss = {}) }
-
-@Preview
-@Composable
-private fun NotificationPromptDialogDarkPreview() =
-    FartMapTheme(darkTheme = true) { NotificationPromptDialog(onAccept = {}, onDismiss = {}) }
 
 @Composable
 private fun TabBar(destination: NavDestination?, navController: NavHostController) {

@@ -196,6 +196,6 @@ private fun AvatarPickerPreview() = FartMapTheme {
 
 @Preview
 @Composable
-private fun AvatarPickerLoadingPreview() = FartMapTheme(darkTheme = true) {
+private fun AvatarPickerLoadingPreview() = FartMapTheme {
     AvatarPickerContent(loaded = false, options = emptyList(), currentId = null, onTap = {})
 }

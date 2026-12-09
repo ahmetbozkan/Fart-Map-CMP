@@ -27,7 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
-import com.ahmetbozkan.fartmap.core.design.NumericFontFamily
+import com.ahmetbozkan.fartmap.core.design.NumericFamily
 import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.LinkAccountCard
@@ -130,7 +130,7 @@ private fun StatCard(label: StringResource, value: Int?) {
             Text(
                 text = value?.toString() ?: PLACEHOLDER,
                 style = MaterialTheme.typography.headlineMedium,
-                fontFamily = NumericFontFamily,
+                fontFamily = NumericFamily,
                 modifier = if (value == null) Modifier.semantics { contentDescription = loading } else Modifier,
             )
         }
@@ -206,6 +206,6 @@ private fun RankErrorPreview() = FartMapTheme { RankScreen(RankState(phase = Ran
 
 @Preview
 @Composable
-private fun RankLoadedDarkPreview() = FartMapTheme(darkTheme = true) {
+private fun RankLoadedLinkingPreview() = FartMapTheme {
     RankScreen(RankState(phase = RankPhase.LOADED, stats = previewStats, canLink = true, linking = true), {})
 }
