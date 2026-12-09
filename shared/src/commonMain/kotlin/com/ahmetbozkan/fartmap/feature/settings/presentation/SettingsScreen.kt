@@ -45,6 +45,7 @@ import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.resources.Res
+import com.ahmetbozkan.fartmap.resources.component_gallery_entry
 import com.ahmetbozkan.fartmap.resources.ic_arrow_back
 import com.ahmetbozkan.fartmap.resources.log_sound_play_on_tap
 import com.ahmetbozkan.fartmap.resources.profile_telemetry_body
@@ -90,6 +91,7 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsHost(
     onClose: () -> Unit,
     onOpenBlockedPeople: () -> Unit,
+    onOpenComponentGallery: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = koinViewModel(),
 ) {
@@ -97,11 +99,13 @@ fun SettingsHost(
     val snackbar = remember { SnackbarHostState() }
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnOpenBlockedPeople by rememberUpdatedState(onOpenBlockedPeople)
+    val currentOnOpenComponentGallery by rememberUpdatedState(onOpenComponentGallery)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 SettingsEvent.Close -> currentOnClose()
                 SettingsEvent.OpenBlockedPeople -> currentOnOpenBlockedPeople()
+                SettingsEvent.OpenComponentGallery -> currentOnOpenComponentGallery()
                 SettingsEvent.DraftCleared -> snackbar.showSnackbar(getString(Res.string.settings_draft_cleared))
                 is SettingsEvent.ShowMessage -> snackbar.showSnackbar(getString(event.error.messageResource()))
             }
@@ -212,6 +216,15 @@ private fun SettingsList(state: SettingsState, onAction: (SettingsAction) -> Uni
             destructive = true,
             onClick = { onAction(SettingsAction.DeleteAccountTapped) },
         )
+        if (state.showComponentGallery) DevGalleryRow(onClick = { onAction(SettingsAction.OpenComponentGallery) })
+    }
+}
+
+/** Dev builds only: opens the design-system component gallery. */
+@Composable
+private fun DevGalleryRow(onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget)) {
+        Text(stringResource(Res.string.component_gallery_entry))
     }
 }
 

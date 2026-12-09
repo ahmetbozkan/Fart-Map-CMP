@@ -33,6 +33,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
+import com.ahmetbozkan.fartmap.core.design.components.gallery.ComponentGalleryScreen
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
@@ -91,6 +92,7 @@ private val pushedRoutes = listOf(
     WardrobeRoute::class,
     SettingsRoute::class,
     BlockedPeopleRoute::class,
+    ComponentGalleryRoute::class,
 )
 
 private val tabItems = listOf(
@@ -238,9 +240,11 @@ private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
         SettingsHost(
             onClose = { navController.popBackStack() },
             onOpenBlockedPeople = { navController.navigate(BlockedPeopleRoute) },
+            onOpenComponentGallery = { navController.navigate(ComponentGalleryRoute) },
         )
     }
     composable<BlockedPeopleRoute> { BlockedPeopleHost(onClose = { navController.popBackStack() }) }
+    composable<ComponentGalleryRoute> { ComponentGalleryScreen(onBack = { navController.popBackStack() }) }
 }
 
 /** The consent dialog, else the link nudge, else the notification soft-ask; and the snackbars for shell events. */

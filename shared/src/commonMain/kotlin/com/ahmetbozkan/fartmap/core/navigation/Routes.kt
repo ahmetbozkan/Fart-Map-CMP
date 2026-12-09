@@ -73,6 +73,10 @@ data object SettingsRoute
 @Serializable
 data object BlockedPeopleRoute
 
+/** The design-system component gallery (design-system chunk 3), pushed from Settings in dev builds only. */
+@Serializable
+data object ComponentGalleryRoute
+
 /** Session → root destination (Architecture.md §7). */
 fun SessionState.rootRoute(): Route = when (this) {
     SessionState.Loading -> SplashRoute

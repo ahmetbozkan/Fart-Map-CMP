@@ -18,6 +18,8 @@ data class SettingsState(
     val signingOut: Boolean = false,
     val deletePrompt: Boolean = false,
     val deletingAccount: Boolean = false,
+    /** Dev builds only: the Settings row that opens the design-system component gallery. */
+    val showComponentGallery: Boolean = false,
 ) {
     val busy: Boolean get() = signingOut || deletingAccount
 }
@@ -30,6 +32,8 @@ sealed interface SettingsAction {
     data object ClearDraft : SettingsAction
 
     data object OpenBlockedPeople : SettingsAction
+
+    data object OpenComponentGallery : SettingsAction
 
     data object SignOutTapped : SettingsAction
 
@@ -52,6 +56,8 @@ sealed interface SettingsEvent {
     data object DraftCleared : SettingsEvent
 
     data object OpenBlockedPeople : SettingsEvent
+
+    data object OpenComponentGallery : SettingsEvent
 
     data class ShowMessage(val error: AppError) : SettingsEvent
 }

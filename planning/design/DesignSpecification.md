@@ -312,6 +312,26 @@ Dark only: shadows are `#000000` (12 % at 1dp up to 36 % at 12dp). Neon glow is 
 
 ## 9) Component Library
 
+**Built (design-system chunk 3, 2026-12-09).** The approved sheet is `docs/breakdown/design/components.html`; the Compose components live in `core/design/components`, and dev builds show them all under Settings → Component gallery. Build screens from these instead of raw Material components.
+
+| Component | Compose | HTML kit class |
+|---|---|---|
+| Buttons | `FartButton` (Primary, Secondary, Tonal, Text, Destructive; Small), `FartIconButton` | `c-btn`, `c-iconbtn` |
+| Chips, segmented control | `FartChip`, `SegmentedControl` | `c-chip`, `c-seg` |
+| Cards, stats, section label | `FartCard`, `StatCard`, `SectionHeader` | `c-card`, `c-stat`, `c-section` |
+| Top bars | `MapHudBar`, `FartTopBar` | `c-hud`, `c-topbar` |
+| Tab bar, 💨, idle nudge (ADR-0031) | `FartNavBar`, `LogFartAction`, `IdleNudgeBubble` | `c-navbar`, `c-logfart`, `c-nudge` |
+| Avatar, lock, collection | `Avatar`, `LockBadge`, `CollectionTile` | `c-avatar`, `c-lock`, `c-tile` |
+| Flavor, intensity | `FlavorBadge`, `FlavorStepper`, `IntensitySlider`, `IntensityMeter` | `c-badge`, `c-stepper`, `c-slider`, `c-meter` |
+| Text field | `FartTextField` | `c-field` |
+| Reactions, sound | `ReactionRow`, `SoundPlayerRow` | `c-reacts`, `c-player` |
+| Rows | `DiaryRow`, `NearbyFartCard` | `c-row`, `c-nearby` |
+| Map markers | `FartMarker`, `ClusterMarker`, `YouAreHere` | `c-marker`, `c-cluster`, `c-me` |
+| Sheet, dialog, snackbar | `FartBottomSheet`, `FartDialog`, `FartSnackbar` | `c-sheet`, `c-dialog`, `c-snack` |
+| States | `LoadingState`, `Skeleton`, `EmptyState`, `ErrorState`, `OfflineBanner` | `c-spinner`, `c-skeleton`, `c-state`, `c-offline` |
+
+The subsections below are the original component descriptions; where they differ from the approved sheet, the sheet wins.
+
 ### 9.1 Buttons
 
 #### Primary Button
