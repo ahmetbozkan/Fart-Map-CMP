@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark only (ADR-0030): the window matches the Neon Gas background so launch never flashes white, whatever
+         the system light/dark setting. Colors inside the app come from core/design. -->
+    <color name="fartmap_background">#FF08090A</color>
+
+    <style name="Theme.FartMap" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fartmap_background</item>
+        <item name="android:colorBackground">@color/fartmap_background</item>
+    </style>
+</resources>

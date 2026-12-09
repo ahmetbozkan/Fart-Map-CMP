@@ -177,8 +177,8 @@ private fun ProfileScreenGuestPreview() =
 
 @Preview
 @Composable
-private fun ProfileScreenLinkedDarkPreview() =
-    FartMapTheme(darkTheme = true) { ProfileScreen(ProfileState(header = loadedHeader.copy(fartCount = 1)), {}) }
+private fun ProfileScreenLinkedPreview() =
+    FartMapTheme { ProfileScreen(ProfileState(header = loadedHeader.copy(fartCount = 1)), {}) }
 
 @Preview
 @Composable
@@ -187,6 +187,6 @@ private fun ProfileScreenMissingProfilePreview() =
 
 @Preview
 @Composable
-private fun ProfileScreenGuestLinkingPreview() = FartMapTheme(darkTheme = true) {
+private fun ProfileScreenGuestLinkingPreview() = FartMapTheme {
     ProfileScreen(ProfileState(canLink = true, linking = true, header = loadedHeader), {})
 }

@@ -37,7 +37,7 @@ object Spacing {
 object AvatarSize {
     val profileHeader: Dp = 64.dp
 
-    /** The decorative circle on a Social card. */
+    /** The avatar circle on a feed card. */
     val card: Dp = 40.dp
 }
 
@@ -52,13 +52,32 @@ object Elevation {
     val level5: Dp = 12.dp
 }
 
-/** Shape scale (DesignSpecification.md §6). Primary buttons use [PillShape]. */
+/** Shape scale (DesignSpecification.md §6, Neon Gas radii). Primary buttons and chips use [PillShape]. */
 internal val FartMapShapes = Shapes(
-    extraSmall = RoundedCornerShape(4.dp),
-    small = RoundedCornerShape(8.dp),
-    medium = RoundedCornerShape(12.dp),
-    large = RoundedCornerShape(16.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(22.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 val PillShape = RoundedCornerShape(percent = 50)
+
+/** Bottom sheets: rounded top corners only. */
+val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
+/** Fixed sizes of the core components (ADR-0031 tab bar and 💨 button, the map segmented control). */
+@Immutable
+object ComponentSize {
+    /** The docked 💨 center action. */
+    val fab: Dp = 70.dp
+
+    /** How far the 💨 button rises above the tab bar's top edge. */
+    val fabDockOffset: Dp = 34.dp
+
+    /** Bottom bar height, excluding the system inset. */
+    val tabBarHeight: Dp = 64.dp
+
+    /** My / Friends / Global and other segmented controls. */
+    val segmentedHeight: Dp = 40.dp
+}

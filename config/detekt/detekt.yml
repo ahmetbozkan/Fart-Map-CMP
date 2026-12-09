@@ -76,7 +76,7 @@ Compose:
   CompositionLocalAllowlist:
     active: true
     # Theme extension tokens only; anything else is passed explicitly.
-    allowedCompositionLocals: LocalSemanticColors
+    allowedCompositionLocals: LocalSemanticColors,LocalFlavorColors,LocalReducedMotion
   ModifierMissing:
     active: true
   ModifierNaming:

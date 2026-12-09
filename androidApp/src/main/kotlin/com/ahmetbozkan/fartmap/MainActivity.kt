@@ -1,9 +1,11 @@
 package com.ahmetbozkan.fartmap
 
 import android.content.Intent
+import android.graphics.Color
 import android.os.BadParcelableException
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import com.ahmetbozkan.fartmap.core.navigation.DeepLinkInbox
@@ -13,7 +15,11 @@ class MainActivity : ComponentActivity() {
     private val deepLinks: DeepLinkInbox by inject()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // Dark only (ADR-0030): light bar icons on the dark app even when the system is in light mode.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         // A recreated activity (rotation, process restore) already handled its intent.
         if (savedInstanceState == null) offerDeepLink(intent)

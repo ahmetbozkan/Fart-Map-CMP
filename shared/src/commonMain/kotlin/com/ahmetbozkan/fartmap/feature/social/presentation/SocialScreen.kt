@@ -415,7 +415,3 @@ private fun SocialEmptyPreview() = FartMapTheme {
 private fun SocialErrorPreview() = FartMapTheme {
     SocialScreen(SocialState(phase = SocialPhase.ERROR, error = AppError.NetworkUnavailable), {})
 }
-
-@Preview
-@Composable
-private fun SocialContentDarkPreview() = FartMapTheme(darkTheme = true) { SocialScreen(previewContent, {}) }

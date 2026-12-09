@@ -235,7 +235,7 @@ private fun BlockedPeopleEmptyPreview() = FartMapTheme {
 
 @Preview
 @Composable
-private fun BlockedPeopleLoadedPreview() = FartMapTheme(darkTheme = true) {
+private fun BlockedPeopleLoadedPreview() = FartMapTheme {
     BlockedPeopleScreen(BlockedPeopleState(phase = BlockedPeoplePhase.LOADED, people = previewPeople), {})
 }
 

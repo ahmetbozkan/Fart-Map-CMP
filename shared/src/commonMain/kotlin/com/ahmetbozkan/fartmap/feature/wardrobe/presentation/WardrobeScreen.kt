@@ -314,4 +314,4 @@ private fun WardrobeSuccessPreview() = FartMapTheme { WardrobeScreen(previewStat
 @Preview
 @Composable
 private fun WardrobeOfflineNoPacksPreview() =
-    FartMapTheme(darkTheme = true) { WardrobeScreen(previewState.copy(offline = true, packs = emptyList()), {}) }
+    FartMapTheme { WardrobeScreen(previewState.copy(offline = true, packs = emptyList()), {}) }
