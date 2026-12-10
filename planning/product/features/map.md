@@ -44,7 +44,7 @@ Allow users to shift their view between self, approved followers, and public/glo
 - PRIV-01 visibility model
 
 **Notes / open questions**
-- Phase 1 filters are `Mine / Followers / Everyone`. The Followers filter shows a humorous empty state until SOCIAL-03 ships (ADR-0020).
+- Launch filters are labeled `My / Friends / Global` (internal values `MINE` / `FOLLOWERS` / `EVERYONE`). The follow graph ships at launch (ADR-0029), so Friends is hidden only in builds before `follow-graph` lands; from then it shows followed farts with a real empty state (`docs/breakdown/epics/07-explore-map/epic.md`).
 
 ## MAP-04 Nearby Activity and Heatmaps (Highlight System)
 **Purpose**

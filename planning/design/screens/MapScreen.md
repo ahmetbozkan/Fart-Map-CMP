@@ -23,8 +23,8 @@
 - Navigation/back behavior: map remains hub context; modal/sheet dismiss returns to map.
 
 ## Layout Structure
-- Top-level regions: full-screen map canvas, overlay top app bar, filter row (Mine / Followers / Everyone), marker layer, "center on me" button, FAB, bottom navigation (Map / Social / Rank / Profile, ADR-0020).
-- Primary CTA: log action FAB.
+- Top-level regions: full-screen map canvas, overlay top app bar, HUD with a map-level LIVE badge, filter tabs (My / Friends / Global; internal values MINE / FOLLOWERS / EVERYONE), clustered marker layer, nearby carousel, "center on me" button, bottom navigation Map · Feed · (💨) · Store · Profile (ADR-0031). Journey decisions: `docs/breakdown/epics/07-explore-map/epic.md`.
+- Primary CTA: the docked 💨 action in the bar (ADR-0031).
 - Secondary actions: marker tap, filter controls, "center on me", navigation tabs.
 
 ## UI States
@@ -33,13 +33,13 @@
 - Success: markers visible and interactive.
 - Error: recoverable data-load failure with retry action.
 - Offline: local/cached markers shown with sync-later indication where applicable.
-- Log FAB ("Log a fart", STORY-01-04-02): opens Log Fart with the map's current camera as the pin picker's start. After a log the map moves to the new marker's public point; if the current filter can't show it (Everyone with a non-public fart, or Followers), the filter switches to Mine for the session without saving the preference.
+- Log action (💨, "Log a fart", STORY-01-04-02): opens Log Fart with the map's current camera as the pin picker's start. After a log the map moves to the new marker's public point; if the current filter can't show it (Global with a non-public fart, or Friends), the filter switches to Mine for the session without saving the preference.
 - Own marker tap (STORY-01-04-05, until the detail sheet of EPIC-01-05): a confirmation dialog, "Take this one back?" with Delete / Keep it. Delete soft-deletes the fart (`USER_DELETED`); the marker leaves at once, also offline, and the server purges the precise location. Someone else's marker only selects until the sheet exists.
 - Pending marker (the user's own write the server hasn't confirmed, `hasPendingWrites`): drawn at half opacity, and its screen-reader label ends in ", posting", so the state isn't carried by opacity alone. It turns solid when the server has it.
 - Location notices ("center on me", STORY-01-03-04): locating (spinner on the button), denied, blocked (with "Open settings"), location services off, no fix. Each is a dismissible card; the map stays fully usable. No permission prompt at launch.
 
 ## Interactions
-- User actions: pan/zoom map, tap marker, tap FAB, apply filters, switch tab.
+- User actions: pan/zoom map, tap marker, tap 💨, apply filters, switch tab.
 - Feedback/animation notes: marker appearance and selection states follow global motion rules.
 - Validation behavior: filter changes and marker selections must be visibly reflected.
 
@@ -60,6 +60,6 @@
 - unresolved deltas: filter-surface placement and notification entry affordance
 
 ## Implementation Handoff
-- Required components: map host, marker renderer, overlay app bar, FAB, nav bar, detail-sheet entry.
+- Required components: map host, marker renderer, overlay app bar, nav bar with 💨, detail-sheet entry.
 - State model expectations: loading/empty/success/error/offline map states.
 - Test/validation notes: verify marker interaction, privacy redaction, and map-hub back behavior.

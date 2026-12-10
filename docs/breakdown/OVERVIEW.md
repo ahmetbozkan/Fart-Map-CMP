@@ -78,7 +78,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 | 04 | [Store, RevenueCat and AdMob setup](epics/04-owner-store-setup/epic.md) | Owner | S | 1 | — | `monetization-plumbing` | Not started |
 | 05 | [Art bible](epics/05-art-bible/epic.md) | Foundation | S | 2 | `design-system` | `assets-avatars`, `assets-sounds`, `assets-brand` | Not started |
 | 06 | [Monetization plumbing](epics/06-monetization-plumbing/epic.md) | Foundation | M | 2 | `owner-store-setup` | `store`, `settings-safety` | Not started |
-| 07 | [Explore the map](epics/07-explore-map/epic.md) | Journey | M | 2 | `design-system` | `first-run`, `log-fart`, `fart-detail` | Not started |
+| 07 | [Explore the map](epics/07-explore-map/epic.md) | Journey | M | 2 | `design-system` | `first-run`, `log-fart`, `fart-detail` | Building |
 | 08 | [View and react](epics/08-fart-detail/epic.md) | Journey | M | 3 | `explore-map` | `push-ios`, `share-fart`, `my-profile`, `feed` | Not started |
 | 09 | [First run](epics/09-first-run/epic.md) | Journey | M | 3 | `explore-map`, `owner-apple` | `launch-readiness` | Not started |
 | 10 | [Log a fart](epics/10-log-fart/epic.md) | Journey | M | 3 | `explore-map` | `store` | Not started |
