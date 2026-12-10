@@ -1,0 +1,145 @@
+name: Bug report
+description: Something broken or off while testing an epic (or anywhere else in the app).
+title: "<epic> case <N>: <what's wrong>"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One bug per issue. **No emails, tokens, uids, precise locations or config values**, here or in screenshots.
+        Title example: `design-system case 4: 💨 not tappable above the tab bar`.
+
+  - type: dropdown
+    id: epic
+    attributes:
+      label: Epic
+      description: The epic whose test plan found it, or "Not from a test plan".
+      options:
+        - Not from a test plan
+        - 01 design-system
+        - 02 follow-graph
+        - 05 art-bible
+        - 06 monetization-plumbing
+        - 07 explore-map
+        - 08 fart-detail
+        - 09 first-run
+        - 10 log-fart
+        - 11 assets-avatars
+        - 12 assets-brand
+        - 13 assets-sounds
+        - 14 push-ios
+        - 15 feed
+        - 16 my-profile
+        - 17 share-fart
+        - 18 other-profiles
+        - 19 settings-safety
+        - 20 store
+        - 21 launch-readiness
+    validations:
+      required: true
+
+  - type: input
+    id: case
+    attributes:
+      label: Test case
+      description: Case number from the epic's test-plan.md, if any.
+      placeholder: "4"
+
+  - type: checkboxes
+    id: platform
+    attributes:
+      label: Platform
+      description: Tick every platform where it happens. If you only tried one, say so under Notes.
+      options:
+        - label: Android
+        - label: iOS
+
+  - type: input
+    id: device
+    attributes:
+      label: Device and OS
+      placeholder: "Pixel 8, Android 16 · iPhone 15, iOS 26 · iPhone 17 simulator"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: build
+    attributes:
+      label: Build
+      options:
+        - dev (debug)
+        - dev (release)
+        - prod (debug)
+        - prod (release / TestFlight / Play testing)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Blocker (crash, data loss, privacy or safety problem, can't continue)
+        - Major (feature wrong or unusable, no workaround)
+        - Minor (works, but wrong text, layout or behavior)
+        - Polish (visual nit, spacing, animation)
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Profile tab → Settings → Component gallery
+        2. Scroll to "Top bars, tab bar & 💨"
+        3. Tap the top edge of the 💨 button
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What should happen. Copy the test plan's Expected line if there is one.
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: What happened instead. Exact on-screen text helps.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often
+      options:
+        - Every time
+        - Sometimes
+        - Once, couldn't repeat
+    validations:
+      required: true
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or recording
+      description: Drag files here. Crop out anything personal.
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Settings that matter (largest text, reduced motion, screen reader, offline, language), workarounds, or anything else.
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: This issue and its attachments contain no emails, tokens, uids, precise locations or config values.
+          required: true

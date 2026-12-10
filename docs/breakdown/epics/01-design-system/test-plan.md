@@ -110,10 +110,4 @@ Open System settings → Apps → Fart Map Dev → Notifications.
 - The gallery is dev-only and doesn't appear in the prod build.
 
 ## Reporting a bug
-Open an issue titled `design-system case N: …` with the label `bug`. Include:
-- the platform and OS version;
-- the steps you took;
-- what you expected and what happened;
-- a screenshot.
-
-Don't include emails, tokens or uids.
+Use **New issue → Bug report** on GitHub (`.github/ISSUE_TEMPLATE/bug.yml`). Pick Epic "01 design-system", fill in the case number, and keep one bug per issue. The form adds the `bug` label and asks for the platform, device, steps, expected vs. actual, and a screenshot. No emails, tokens or uids.

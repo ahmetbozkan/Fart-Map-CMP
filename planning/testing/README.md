@@ -1,6 +1,6 @@
 # Epic test plans
 
-Plans for epics in `docs/breakdown/` live in each epic folder as `test-plan.md` (the `/epic` close step). The plans below are from the earlier story workflow.
+Plans for epics in `docs/breakdown/` live in each epic folder as `test-plan.md` (the `/epic` close step). The plans below are from the earlier story workflow. Bugs found in an owner test go in through the GitHub **Bug report** form (`.github/ISSUE_TEMPLATE/bug.yml`).
 
 The owner tests by hand once per epic, not per story. When an epic's last (non-deferred) story is done, the agent that finishes it writes `planning/testing/EPIC-PP-EE.md` in that story's PR, alongside the ROADMAP epic tick. The owner runs it on Android and iOS, files a `bug` issue per failure, and the autopilot fixes those issues before the next story (`autopilot-plan` §0).
 
