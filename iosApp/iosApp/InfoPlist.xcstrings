@@ -1,0 +1,18 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "iOS location permission prompt. Clear first (planning/design/VoiceGuide.md §3): say plainly that location only centers the map and nobody else sees where the user is. No joke.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fart Map uses your location only to center the map on you. Nobody else sees where you are."
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

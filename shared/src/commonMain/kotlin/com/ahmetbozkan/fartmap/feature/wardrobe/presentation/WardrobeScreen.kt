@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.LoadingState
+import com.ahmetbozkan.fartmap.core.design.components.localizedList
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPack
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticStatus
@@ -218,7 +219,7 @@ private fun PackRow(entry: WardrobePackEntry, onTap: () -> Unit) {
     RowCard(name = entry.pack.name, description = entry.pack.description, status = entry.status, onTap = onTap) {
         if (entry.itemNames.isNotEmpty()) {
             Text(
-                text = stringResource(Res.string.unlock_pack_contents, entry.itemNames.joinToString(", ")),
+                text = stringResource(Res.string.unlock_pack_contents, localizedList(entry.itemNames)),
                 style = MaterialTheme.typography.bodySmall,
             )
         }

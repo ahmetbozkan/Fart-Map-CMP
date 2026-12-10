@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.LoadingState
+import com.ahmetbozkan.fartmap.core.design.components.localizedList
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
@@ -144,7 +145,7 @@ private fun TargetPreview(preview: UnlockPreview, onHear: () -> Unit) = Column(
     preview.description?.let { Text(text = it, style = MaterialTheme.typography.bodyLarge) }
     if (preview.itemNames.isNotEmpty()) {
         Text(
-            text = stringResource(Res.string.unlock_pack_contents, preview.itemNames.joinToString(", ")),
+            text = stringResource(Res.string.unlock_pack_contents, localizedList(preview.itemNames)),
             style = MaterialTheme.typography.bodyMedium,
         )
     }

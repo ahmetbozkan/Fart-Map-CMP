@@ -22,6 +22,7 @@
     <string name="tab_profile">Profile</string>
 
     <string name="social_title">Social</string>
+    <!-- translator: Pun on "let one rip" (to fart loudly). Adapt to a local fart idiom; PG-13, no swearing. -->
     <string name="social_empty_title">Nobody has let one rip nearby yet.</string>
     <string name="social_empty_body">Be the first. History is waiting.</string>
     <string name="social_empty_cta">Log a fart</string>
@@ -57,6 +58,7 @@
     <string name="rank_stat_reactions">Reactions received</string>
     <string name="rank_stat_days">Days active</string>
     <string name="rank_stat_loading">Counting…</string>
+    <!-- translator: Mock-serious science joke: no stats because there is no data yet. -->
     <string name="rank_empty_title">No stats yet. Science needs data.</string>
     <string name="rank_empty_body">Log your first fart and the numbers start rolling.</string>
     <string name="rank_teaser_title">Leaderboards are brewing</string>
@@ -109,6 +111,7 @@
     <string name="settings_delete_account">Delete account</string>
     <string name="settings_deleting_account">Clearing the air…</string>
     <string name="settings_delete_title">Delete your account for good?</string>
+    <!-- translator: Clear first: the facts must be unmistakable. The last sentence is a light joke ("no lingering smell"); drop it if it confuses. -->
     <string name="settings_delete_body">Every fart you logged, your reactions, blocks, profile and anything you unlocked vanish, and so does the account. No undo, no lingering smell.</string>
     <string name="settings_delete_confirm">Delete for good</string>
     <string name="settings_delete_cancel">Keep my account</string>
@@ -118,6 +121,7 @@
 
     <string name="blocked_title">Blocked people</string>
     <string name="blocked_back">Back to Settings</string>
+    <!-- translator: "Naughty list" = the people you blocked; "the air is clear" plays on smell. Keep it kind. -->
     <string name="blocked_empty">Nobody's on your naughty list. The air is clear.</string>
     <string name="blocked_error">We couldn't sniff out your block list. Check your connection and try again.</string>
     <string name="blocked_retry">Try again</string>
@@ -218,7 +222,10 @@
     <string name="reaction_smelled">Smelled it</string>
     <string name="reaction_legend">Legend</string>
     <string name="reaction_chip">%1$s %2$d</string>
-    <string name="reaction_chip_description">%1$s, %2$d reactions, %3$s</string>
+    <plurals name="reaction_chip_description">
+        <item quantity="one">%1$s, %2$d reaction, %3$s</item>
+        <item quantity="other">%1$s, %2$d reactions, %3$s</item>
+    </plurals>
     <string name="reaction_selected">your reaction</string>
     <string name="reaction_not_selected">not yours</string>
 
@@ -260,7 +267,9 @@
     <string name="log_flavor_4">Toxic</string>
     <string name="log_flavor_5">Lethal</string>
     <string name="log_intensity_title">Intensity</string>
+    <!-- translator: Quiet end of the fart loudness scale. Pairs with log_intensity_max. -->
     <string name="log_intensity_min">Whisper</string>
+    <!-- translator: Loud end of the fart loudness scale. Pairs with log_intensity_min. -->
     <string name="log_intensity_max">Thunderclap</string>
     <string name="log_intensity_value">%1$d percent, from whisper to thunderclap</string>
     <string name="log_description_title">The story</string>
@@ -291,12 +300,15 @@
 
     <string name="state_loading">Loading</string>
     <string name="state_retry">Try again</string>
+    <!-- translator: Offline error. "The wind can't carry this one" plays on fart = wind. Say clearly that the user is offline. -->
     <string name="error_network">You're offline. The wind can't carry this one.</string>
+    <!-- translator: Mock-boastful: even a fart app found it slow. -->
     <string name="error_timeout">That took too long. Even for us.</string>
     <string name="error_permission">Not allowed. Rules are rules.</string>
     <string name="error_validation">Something in there doesn't add up.</string>
     <string name="error_conflict">Someone beat you to it.</string>
     <string name="error_auth_expired">Your session went stale. Sign in again.</string>
+    <!-- translator: Generic error. "Went sideways" = went wrong. Keep "try again" clear. -->
     <string name="error_unknown">Something went sideways. Try again?</string>
 
     <!-- Unlock sheet (STORY-01-06-02) -->
@@ -306,6 +318,7 @@
     <string name="unlock_pack_contents">In the box: %1$s</string>
     <string name="unlock_hear_it">Hear it</string>
     <string name="unlock_buy">Buy</string>
+    <!-- translator: "Till" = shop cash register: purchases are not open yet, browsing is fine. Clear first: no pressure to buy. -->
     <string name="unlock_till_soon">The till opens soon. Look all you like.</string>
     <string name="unlock_offline">Needs a connection. Your free stuff still works.</string>
     <string name="unlock_success">It's yours.</string>
@@ -327,17 +340,28 @@
     <string name="wardrobe_status_locked">Locked</string>
     <string name="wardrobe_hear_it">Hear %1$s</string>
     <string name="wardrobe_open_unlock">See how to unlock it</string>
+    <!-- translator: "Bean break" puns on a coffee break and beans (which cause farts). Adapt freely. -->
     <string name="wardrobe_no_packs">No packs on the rack yet. The tailors are on a bean break.</string>
     <string name="wardrobe_offline">You're offline. This is the rack as we last saw it.</string>
     <!-- Design-system components (core/design/components) -->
-    <string name="component_log_fart_label">FART</string>
+    <!-- translator: Joins a name and its state for screen readers, e.g. "Alien avatar, locked". Change the separator or order if your language needs it. -->
+    <string name="text_with_state">%1$s, %2$s</string>
+    <!-- translator: Joins two items of a list, applied repeatedly: "A, B" then "A, B, C". Use your language's list separator. -->
+    <string name="text_list_pair">%1$s, %2$s</string>
+    <!-- translator: One-word label under the 💨 button that opens "Log a fart". Shown in caps by the app; write it in normal case. Keep it one short word. -->
+    <string name="component_log_fart_label">Fart</string>
     <string name="component_log_fart_description">Log a fart</string>
+    <!-- translator: Playful nudge bubble above the 💨 button after the user is idle on the map: "Do you need to fart?" Never pushy. -->
     <string name="component_nudge_text">Pressure building? 💨</string>
     <string name="component_nudge_dismiss">Dismiss</string>
     <string name="component_locked">locked. Double tap to see how to unlock</string>
     <string name="component_selected">selected</string>
     <string name="component_position">%1$d of %2$d</string>
-    <string name="component_counter">%1$d of %2$d characters</string>
+    <plurals name="component_counter">
+        <item quantity="one">%1$d of %2$d character</item>
+        <item quantity="other">%1$d of %2$d characters</item>
+    </plurals>
+    <!-- translator: Shown when a story is too long. Mock flattery, then the clear instruction with the limit. -->
     <string name="component_over_limit">Even legends need an editor. Trim it to %1$d.</string>
     <string name="component_live">LIVE</string>
     <string name="component_hud_description">Streak %1$s days, %2$s farts logged</string>
@@ -347,13 +371,20 @@
     <string name="component_equipped_description">equipped</string>
     <string name="component_play">Play sound</string>
     <string name="component_pause">Pause sound</string>
-    <string name="component_reaction_description">%1$s, %2$d reactions</string>
+    <plurals name="component_reaction_description">
+        <item quantity="one">%1$s, %2$d reaction</item>
+        <item quantity="other">%1$s, %2$d reactions</item>
+    </plurals>
     <string name="component_reaction_mine">you reacted</string>
     <string name="component_intensity_meter">Intensity %1$d of %2$d</string>
     <string name="component_flavor_description">Flavor: %1$s, %2$d of %3$d</string>
+    <!-- translator: Offline banner: logged farts are queued and sent later. Keep the queue meaning clear. -->
     <string name="component_offline">Offline. Your farts wait in line and go out when you're back.</string>
     <string name="component_you_are_here">You are here</string>
-    <string name="component_cluster_description">%1$d farts here</string>
+    <plurals name="component_cluster_description">
+        <item quantity="one">%1$d fart here</item>
+        <item quantity="other">%1$d farts here</item>
+    </plurals>
     <string name="component_gallery_title">Component gallery</string>
     <string name="component_gallery_entry">Component gallery (dev only)</string>
 </resources>

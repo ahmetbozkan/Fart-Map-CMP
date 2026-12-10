@@ -29,6 +29,7 @@ import com.ahmetbozkan.fartmap.core.design.neonGlow
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.component_cluster_description
 import com.ahmetbozkan.fartmap.resources.component_you_are_here
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val MarkerSize = 46.dp
@@ -72,7 +73,7 @@ fun FartMarker(
 @Composable
 fun ClusterMarker(count: Int, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
-    val description = stringResource(Res.string.component_cluster_description, count)
+    val description = pluralStringResource(Res.plurals.component_cluster_description, count, count)
     Box(
         modifier = modifier
             .size(ClusterSize)
