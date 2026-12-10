@@ -4,6 +4,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { onCall, onRequest } from "firebase-functions/v2/https";
 import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { onSchedule } from "firebase-functions/v2/scheduler";
 import { deleteUserData, handleDeleteAccount, scheduleSweep } from "./callables/deleteAccount";
 import { handleSyncAccountProviders, syncAccountProviders as writeAccountProviders } from "./callables/syncAccountProviders";
 import type { PushSender } from "./lib/push";
@@ -14,6 +15,8 @@ import { handleFartCreated } from "./triggers/fartCreated";
 import { handleFartRemoved } from "./triggers/fartRemoved";
 import { handleReactionCreated } from "./triggers/reactionPush";
 import { handleReactionWritten } from "./triggers/reactionWritten";
+import { handlePruneRegionCounts } from "./triggers/regionCountPrune";
+import { handleRegionCountWritten } from "./triggers/regionCountWritten";
 import { handleReportCreated } from "./triggers/reportCreated";
 
 initializeApp();
@@ -50,6 +53,34 @@ export const onFartRemoved = onDocumentUpdated(
       event.data?.before.data(),
       event.data?.after.data(),
     );
+  },
+);
+
+/**
+ * Keeps `region_counts` (per-day counts of public farts per geohash-3/4 cell) in step with every fart write, for the
+ * zoomed-out map (ADR-0023, explore-map decision 13; triggers/regionCountWritten.ts). `retry: true` with `runOnce`
+ * keyed on the event; the event time decides the day window.
+ */
+export const onFartWrittenRegionCount = onDocumentWritten(
+  { document: "farts/{fartId}", region: REGION, retry: true },
+  async (event) => {
+    const eventTimeMs = Date.parse(event.time);
+    await handleRegionCountWritten(
+      getFirestore(),
+      event.id,
+      event.params.fartId,
+      event.data?.before.data(),
+      event.data?.after.data(),
+      Number.isNaN(eventTimeMs) ? Date.now() : eventTimeMs,
+    );
+  },
+);
+
+/** Drops `region_counts` days older than the 7-day window, daily (triggers/regionCountPrune.ts). Idempotent. */
+export const pruneRegionCounts = onSchedule(
+  { schedule: "0 3 * * *", timeZone: "UTC", region: REGION },
+  async () => {
+    await handlePruneRegionCounts(getFirestore(), Date.now());
   },
 );
 

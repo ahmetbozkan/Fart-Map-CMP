@@ -1,0 +1,25 @@
+{
+  "markers": [
+    {
+      "slug": "galata-tower",
+      "lat": 41.025631,
+      "lng": 28.974156,
+      "text": "Built in 1348. Still holding it in better than the tourists on the stairs.",
+      "flavor": 3
+    },
+    {
+      "slug": "spice-bazaar",
+      "lat": 41.016542,
+      "lng": 28.970512,
+      "text": "Sixty kinds of chili under one roof. The ventilation has seen things.",
+      "flavor": 5
+    },
+    {
+      "slug": "kadikoy-ferry",
+      "lat": 40.992671,
+      "lng": 29.023289,
+      "text": "Twenty minutes, one deck, no escape. Choose your seat wisely.",
+      "flavor": 4
+    }
+  ]
+}

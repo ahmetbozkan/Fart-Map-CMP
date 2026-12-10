@@ -175,9 +175,13 @@ service cloud.firestore {
           && resource.data.is_hidden == false
           && resource.data.is_removed == false));
 
+      // `is_official` (official landmark markers, explore-map decision 12) is server-only: it is absent from the
+      // create allowlist below and from the update allowlist, so only the Admin SDK can set it.
       // Public doc only: fuzzed coordinates (ADR-0019). The precise point must land in private/location in the same
       // batch, so onFartCreated can always re-validate the public fields against it (STORY-01-04-01).
+      // `official_*` ids are reserved for the official-marker seed, so a client can't squat a marker id before it lands.
       allow create: if signedIn()
+        && !fartId.matches('^official_.*')
         && existsAfter(/databases/$(database)/documents/farts/$(fartId)/private/location)
         && hasExactly(
           ['fart_id', 'author_user_id', 'public_lat', 'public_lng', 'coarse_location_key', 'timestamp_epoch_ms',
@@ -300,6 +304,13 @@ service cloud.firestore {
     // (a public count would show others when someone logs a PRIVATE fart).
     match /user_stats/{userId} {
       allow read: if isUser(userId);
+      allow write: if false;
+    }
+
+    // Per-day public fart counts per geohash-3/4 cell for the zoomed-out map (ADR-0023, explore-map decision 13).
+    // Aggregates of PUBLIC farts only, no uids or points; written by onFartWrittenRegionCount and the prune job.
+    match /region_counts/{cell} {
+      allow read: if signedIn();
       allow write: if false;
     }
 

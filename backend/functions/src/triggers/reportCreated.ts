@@ -1,4 +1,5 @@
 import type { Firestore } from "firebase-admin/firestore";
+import { isOfficialFart } from "../lib/official";
 import { runOnce, triggerKey } from "../lib/idempotency";
 import { logInfo } from "../lib/log";
 
@@ -20,6 +21,7 @@ export function moderationUpdate(currentCount: number, isHidden: boolean): { rep
 export type ReportOutcome =
   | "counted"
   | "hidden"
+  | "counted_official"
   | "skipped_target"
   | "skipped_missing"
   | "skipped_removed"
@@ -35,6 +37,8 @@ export type ReportOutcome =
  * - The fart is read and updated in one transaction, so concurrent reports can't lose a count.
  * - Skipped (logged): a non-FART target (comments and users have no counter yet), a malformed report, a missing or
  *   removed fart, the author reporting their own fart, and a PRIVATE fart (no one else can read it).
+ * - An official landmark marker is counted but never auto-hidden, so a report brigade can't take down launch content;
+ *   the owner reviews its reports and retires it with `seed:official --remove` (explore-map decision 12).
  * - Logs carry the fart id and outcome only: never the reporter (Security.md §7) or coordinates.
  */
 export async function handleReportCreated(
@@ -61,6 +65,10 @@ export async function handleReportCreated(
       // Only the author can read a PRIVATE fart, so anyone else reporting it got the id some other way: not counted.
       if (fart.visibility_mode === "PRIVATE") return "skipped_private";
       const count = typeof fart.report_count === "number" ? fart.report_count : 0;
+      if (isOfficialFart(fart)) {
+        tx.update(fartRef, { report_count: Math.max(0, count) + 1 });
+        return "counted_official";
+      }
       const update = moderationUpdate(count, fart.is_hidden === true);
       tx.update(fartRef, update.hide
         ? { report_count: update.reportCount, is_hidden: true }

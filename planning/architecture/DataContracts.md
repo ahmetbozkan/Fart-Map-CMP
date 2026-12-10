@@ -110,9 +110,12 @@ Written only by `onFartCreated` (+1 fart, maybe +1 day), `onFartRemoved` (−1 f
 | `report_count` | Int | Yes | Backend-written |
 | `is_hidden` | Boolean | Yes | Backend-written; true after 3 distinct reports pending review |
 | `is_removed` | Boolean | Yes | moderation/user delete |
-| `removed_reason` | String? | No | audit reason |
+| `removed_reason` | String? | No | audit reason: `USER_DELETED` (client), `OFFICIAL_RETIRED` (seed script) |
+| `is_official` | Boolean? | No | Server-only (Admin SDK); absent = false. True only on "Fart Map Official" landmark markers, together with `author_user_id == fart_map_official` (see below) |
 | `created_at` | Timestamp | Yes | server set |
 | `updated_at` | Timestamp | Yes | server set |
+
+**Official landmark markers** (ADR-0023 cold start; `docs/breakdown/epics/07-explore-map/epic.md` decision 12): owner-seeded farts written only by `npm run seed:official` (`backend/functions/src/admin/seedOfficial.ts`) with `is_official = true`, the reserved author `fart_map_official` (no account, profile, devices or stats behind it), PUBLIC visibility and the joke in `description_text`. They mark places, not people, so `public_lat`/`public_lng` are the **exact landmark point** and there is no `private/location`; `onFartCreated` skips re-fuzzing them. Clients can never set `is_official` (it is outside both write allowlists), and client creates under an `official_*` id are denied, so no one can squat a marker id before it is seeded; the seed refuses to merge over a non-official doc. Reactions work as on any fart; reports are counted but never auto-hide them (§3.12); they are never counted in `region_counts` (§3.19). Retired with `--remove` (`is_removed = true`, `removed_reason = OFFICIAL_RETIRED`).
 
 ### 3.2.1 `farts/{fartId}/private/location`
 
@@ -295,7 +298,7 @@ Restricted moderation collection. The document id is `{reporter_user_id}_{target
 | `created_at` | Timestamp | Yes |
 | `updated_at` | Timestamp | Yes |
 
-**Auto-hide (`onReportCreated`, ADR-0015):** each created FART report increments the fart's `report_count`; at 3 the fart gets `is_hidden = true` and leaves public reads (its author still sees it). Reports by the fart's author, and reports on PRIVATE, removed or missing farts, aren't counted. The rules accept only the listed `reason_code` values. Only moderation (Admin SDK) un-hides, and then also resets `report_count` to 0, or the next report hides it again.
+**Auto-hide (`onReportCreated`, ADR-0015):** each created FART report increments the fart's `report_count`; at 3 the fart gets `is_hidden = true` and leaves public reads (its author still sees it). Reports by the fart's author, and reports on PRIVATE, removed or missing farts, aren't counted. The rules accept only the listed `reason_code` values. Only moderation (Admin SDK) un-hides, and then also resets `report_count` to 0, or the next report hides it again. Official landmark markers (§3.2) are counted but never auto-hidden; the owner reviews their reports and retires one with the seed script.
 
 ---
 
@@ -389,6 +392,18 @@ Written by the `deleteAccount` callable after the data pass and before the Auth 
 
 `deleteUserData` in `backend/functions/src/callables/deleteAccount.ts` lists every collection that holds per-user data (§3.1–§3.3 with §3.1a stats, §3.6, §3.12 filed reports, §3.14–§3.16). **A story that adds a per-user collection or field outside these (comments, follows, progress, XP, achievements, challenges, leaderboards) extends `deleteUserData` and its emulator test in the same PR.** The caller's reactions are found through a collection-group query on `reactions.user_id` (field override in `firestore.indexes.json`). The same applies outside Firestore: the story that sends the uid to a third party (RevenueCat app user id, an Analytics user id, push providers) adds its delete call to the `deleteAccount` callable, or clears it at sign-out where the processor has no delete API. Today no uid leaves Firebase.
 
+## 3.19 `region_counts/{cell}` (server-written, signed-in read; ADR-0023, explore-map decision 13)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `level` | Int | Yes | 3 or 4: the geohash precision of the cell (≈ 150 km / ≈ 40 km) |
+| `cell` | String | Yes | Equals the doc id |
+| `center_lat` / `center_lng` | Double | Yes | Centre of the geohash cell, where the bubble is drawn |
+| `days` | Map<String, Int> | Yes | UTC day (`YYYY-MM-DD`) of the server-set `created_at` (never the client-picked fart time, so counts can't be piled onto a chosen day) → number of countable farts in the cell. Not indexed (field override) |
+| `updated_at` | Timestamp | Yes | server set |
+
+Aggregates for the zoomed-out map: a fart counts while it is PUBLIC, not hidden, not removed and not official. `onFartWrittenRegionCount` (`triggers/regionCountWritten.ts`) applies −1/+1 on every fart write, so hiding, removal, a visibility change and the projection correction all move the count. Only days from 7 days ago to tomorrow are written; the client sums the last 7 days; the daily `pruneRegionCounts` job drops older and non-positive days and deletes empty cells. It carries no uids and no points finer than a geohash-4 cell. Clients read only; there is no per-user data, so account deletion needs nothing here beyond the fart write it already causes. `npm run backfill:regionCounts` (`admin/backfillRegionCounts.ts`) recomputes every cell from the farts: run once after the first deploy, and any time as a repair.
+
 ## 4) Contract-Level Validation Rules
 
 1. `fart_id`, `author_user_id`, and path IDs must match identity context.
@@ -469,11 +484,16 @@ This section defines required behavior; exact rule code lives in implementation.
 - `users/{userId}/devices/*` is owner-only.
 - Farts with `is_hidden == true` are excluded from public reads except for the author and moderation paths.
 
+### 5.10 Official markers and regional counts
+
+- `is_official` is server-only: client creates and updates that carry it are denied, and client creates under an `official_*` doc id are denied. Nobody can write as `fart_map_official`, since `author_user_id` must equal the caller's uid.
+- `region_counts/*` is readable by any signed-in user (anonymous included) and writable by no client.
+
 ## 6) Data Projection Rules (Privacy)
 
 1. Public-facing reads must not include precise coordinates where not required.
 2. Public/share surfaces use `coarse_location_key` and derived display values.
-3. Private exact coordinates live only in `farts/{fartId}/private/location` (ADR-0019); public documents never carry them.
+3. Private exact coordinates live only in `farts/{fartId}/private/location` (ADR-0019); public documents never carry them. The one exception is an official landmark marker (§3.2), whose public point is a public place chosen by the owner, never a person's position.
 4. Analytics or notification payloads must not include precise coordinates.
 
 ---
@@ -510,6 +530,7 @@ Minimum required validation suite:
 8. Entitlement tests: a non-free cosmetic without entitlement or token is rejected; a token is single use.
 9. Private-location tests: non-authors cannot read `farts/{fartId}/private/location`; a fart without it in the creating batch is denied; it can't be created later or updated.
 10. Anonymous-session tests: anonymous uid can create and react; linking preserves ownership.
+11. Official-marker and region-count tests: clients can't set `is_official` or write `region_counts`; signed-out users can't read `region_counts`.
 
 ---
 
