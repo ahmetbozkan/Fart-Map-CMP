@@ -33,6 +33,7 @@ n/a
 | 2 | Collection, rules, counters + tests | backend | Not started |
 | 3 | New-follower push + followed-farts query | backend | Not started |
 | 4 | Shared contract + firebaseData implementation | shared | Not started |
+| 5 | Map Friends tab: show the tab, wire the FOLLOWERS map query, empty state that offers to follow someone (explore-map decision 3) | screen | Not started |
 
 ## Builds on
 - `users`, `farts` visibility (FOLLOWERS tier already exists), `blocks`, push via `lib/push.ts`
@@ -40,7 +41,6 @@ n/a
 ## Out of scope
 - Profile screens and follow buttons (`other-profiles`)
 - Feed UI (`feed`)
-- Map Friends tab UI (`explore-map`)
 
 ## Rules that apply
 - Following list is private by default (ADR-0012)
