@@ -9,7 +9,7 @@
 | Depends on | none |
 | Unlocks | `art-bible`, `explore-map` |
 | Launch bar | Core loop, no dead ends; Store-safe, stable, voiced |
-| Status | Building |
+| Status | Owner test |
 
 ## Goal
 2-3 visual directions as HTML mockups, owner picks one, then tokens, type, components, motion and the phone-frame mockup kit in Compose and HTML. Includes the voice guide and a localizable string catalog for Android and iOS.
@@ -31,8 +31,8 @@ n/a
 | 1 | Directions as HTML mockups → Neon Gas + layout picks | design | M | Done (2026-12-09) |
 | 2 | Tokens in Compose + `docs/breakdown/design/kit.css` tokens (color, type roles, spacing, shape, glow, motion) | shared | M | Done (2026-12-09, #71) |
 | 3 | Core components: `docs/breakdown/design/components.html` (owner approves), then Compose | shared | L | Done (2026-12-10, #73) |
-| 4 | Voice guide + translation readiness (native catalogs, string audit) | shared | M | In review (voice: edgier PG-13, `planning/design/VoiceGuide.md`; readiness: `planning/architecture/Localization.md`, `scripts/check-strings.sh`) |
-| 5 | Close | close | S | Not started |
+| 4 | Voice guide + translation readiness (native catalogs, string audit) | shared | M | Done (2026-12-10, #74; voice: edgier PG-13, `planning/design/VoiceGuide.md`; readiness: `planning/architecture/Localization.md`, `scripts/check-strings.sh`) |
+| 5 | Close: launch-bar check, `test-plan.md` | close | S | Owner test (2026-12-10) |
 
 Chunk 3 component list: buttons (primary with glow, secondary, text), docked 💨 center action, 5-slot bottom bar, HUD top bar, segmented control, chips, cards, stat card, bottom sheet (rich detail sheet), nearby carousel card, inputs/text field with counter, flavor stepper, intensity slider, reaction bar, sound player row, avatar + locked-item badge, collection row/tile, diary list item, map marker / cluster / "you are here", idle nudge bubble, loading / empty / error states.
 
@@ -50,6 +50,15 @@ Recorded as ADR-0030 (identity) and ADR-0031 (tab bar), both accepted 2026-12-09
 - **Reference layouts** (`mockups/neon-picks.html`; screen epics refine them): Map = HUD top bar (avatar, streak, total, LIVE, settings) + My / Friends / Global + nearby carousel; Log = one dense page; Detail = rich bottom sheet; Profile = header + stat grid, collection row, Diary (Challenges / Achievements / Diary tabs when progression ships).
 - **Accepted reference (start here):** `docs/breakdown/design/reference.html`, everything approved in one page.
 - Mockups: `mockups/directions.html` (3 directions), `mockups/neon-layouts.html` (layout variants), `mockups/neon-picks.html` (picks).
+
+## Launch-bar check (close, 2026-12-10)
+- **Core loop, no dead ends:** this epic's part is met. The Compose components cover every screen in the core loop, the HTML kit covers the mockups, and the dev gallery has no dead ends (back returns to Settings). The screens themselves are rebuilt in the journey epics.
+- **Store-safe, stable, voiced:**
+  - *Voiced* is met for the foundation: the voice guide, the strings rule, and the check in `verify`.
+  - *Localized* is ready but not translated: there are catalogs on both platforms and English only. Translations are owned by `launch-readiness`.
+  - Store safety and stability are owned by other epics.
+- **Open:** the font families for the three type slots (an owner decision; platform defaults until then).
+- Owner test plan: `test-plan.md`.
 
 ## Builds on
 - Existing Compose resources (289 English strings) and theme code in `shared`
