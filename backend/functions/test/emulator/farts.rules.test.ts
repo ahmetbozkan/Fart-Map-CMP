@@ -465,3 +465,67 @@ describe("farts: update and delete", () => {
     await assertFails(user(env, ALICE).doc("farts/f1").delete());
   });
 });
+
+// Official landmark markers (explore-map decision 12): `is_official` is server-only, and official docs are ordinary
+// PUBLIC farts for readers.
+describe("farts: official landmark markers", () => {
+  const official = (id: string) => storedFart(id, "fart_map_official", { is_official: true, description_text: "A joke." });
+
+  beforeEach(async () => {
+    await seed(env, { "farts/official_tower": official("official_tower"), "farts/f1": storedFart("f1", ALICE) });
+  });
+
+  it("denies a client create or update that sets is_official", async () => {
+    await assertFails(createFart(user(env, ALICE), "f2", newFart("f2", ALICE, { is_official: true })));
+    await assertFails(createFart(user(env, ALICE), "f3", newFart("f3", ALICE, { is_official: false })));
+    await assertFails(user(env, ALICE).doc("farts/f1").update({ is_official: true, updated_at: serverNow() }));
+  });
+
+  it("denies a client create under a reserved official_ id", async () => {
+    await assertFails(createFart(user(env, ALICE), "official_squat", newFart("official_squat", ALICE)));
+    await assertSucceeds(createFart(user(env, ALICE), "not_official_x", newFart("not_official_x", ALICE)));
+  });
+
+  it("denies writing as the reserved official author", async () => {
+    await assertFails(createFart(user(env, ALICE), "f4", newFart("f4", "fart_map_official")));
+    await assertFails(user(env, ALICE).doc("farts/official_tower").update({
+      description_text: "Hijacked", updated_at: serverNow(),
+    }));
+  });
+
+  it("lets signed-in users, anonymous included, read an official marker; denies signed-out", async () => {
+    await assertSucceeds(user(env, BOB).doc("farts/official_tower").get());
+    await assertSucceeds(anonymous(env, "anon-1").doc("farts/official_tower").get());
+    await assertSucceeds(user(env, BOB).collection("farts")
+      .where("visibility_mode", "==", "PUBLIC").where("is_hidden", "==", false).where("is_removed", "==", false)
+      .limit(200).get());
+    await assertFails(signedOut(env).doc("farts/official_tower").get());
+  });
+});
+
+// Per-day public fart counts per region (explore-map decision 13): signed-in read, server-only write.
+describe("region_counts", () => {
+  const counts = { level: 4, cell: "sxk9", center_lat: 41, center_lng: 29, days: { "2026-12-10": 3 } };
+
+  beforeEach(async () => {
+    await seed(env, { "region_counts/sxk9": counts });
+  });
+
+  it("lets signed-in users, anonymous included, read a cell and list cells", async () => {
+    await assertSucceeds(user(env, BOB).doc("region_counts/sxk9").get());
+    await assertSucceeds(anonymous(env, "anon-1").doc("region_counts/sxk9").get());
+    await assertSucceeds(user(env, BOB).collection("region_counts").where("level", "==", 4).get());
+  });
+
+  it("denies signed-out reads", async () => {
+    await assertFails(signedOut(env).doc("region_counts/sxk9").get());
+    await assertFails(signedOut(env).collection("region_counts").get());
+  });
+
+  it("denies every client write", async () => {
+    await assertFails(user(env, ALICE).doc("region_counts/sxk9").update({ "days.2026-12-10": 999 }));
+    await assertFails(user(env, ALICE).doc("region_counts/sxk3").set(counts));
+    await assertFails(anonymous(env, "anon-1").doc("region_counts/sxk9").delete());
+    await assertFails(signedOut(env).doc("region_counts/sxk9").set(counts));
+  });
+});

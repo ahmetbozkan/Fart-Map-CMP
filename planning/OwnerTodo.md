@@ -36,6 +36,17 @@
      - **Fine:** set the reports to `DISMISSED`. If the fart was hidden, set `is_hidden: false` **and** `report_count: 0`, or the next single report hides it again.
   4. Set `updated_at` on each report you change.
 
+- [ ] **Cloud Scheduler on dev, before merging the explore-map official-markers PR.** `pruneRegionCounts` is the first scheduled function, and the dev deploy fails without it.
+  1. Google Cloud console → project `fart-map-dev` → APIs & Services → enable "Cloud Scheduler API";
+  2. IAM → the deploy service account (the one in the `FIREBASE_SERVICE_ACCOUNT` secret) → add the role **Cloud Scheduler Admin**.
+  3. After that PR's dev deploy, once and while nobody is logging: `npm --prefix backend/functions run backfill:regionCounts -- --project fart-map-dev`. Farts logged before the deploy were never counted, so without it hiding or removing one would drive its day negative. Safe to re-run as a repair. Prod needs nothing (no users yet).
+
+- [ ] **Official markers for the launch city (explore-map decision 12).** Pick the city and 15–30 landmarks, and write one joke each.
+  1. Copy `backend/functions/official/markers.example.json` to a new `markers.json` in the same folder and fill it in: `slug` (lowercase, dashes), `lat`, `lng` (the exact spot; official markers aren't fuzzed), `text` (≤ 500 characters), `flavor` 1–5.
+  2. Dev: `npm --prefix backend/functions run seed:official -- --project fart-map-dev --file official/markers.json` (same `gcloud auth application-default login` as the other seeds). Re-running updates text and position and keeps reactions.
+  3. Retire one: `... seed:official -- --project fart-map-dev --remove <slug>`. Reports on official markers never auto-hide them, so check them in the weekly report review.
+  4. Prod comes in `launch-readiness`: the same command with `--project fart-map-1a558 --confirm-prod`.
+
 - [ ] **Only if reaction pushes don't arrive on dev (STORY-01-08-03).** Google Cloud console → project `fart-map-dev` → APIs & Services → enable "Firebase Cloud Messaging API" (V1), if the `onReactionCreated` logs show `reaction_push_undelivered` or `push_send_failed` with a permission-type error code. It is normally on already.
 
 ## B. On the Mac: iOS has only been checked by CI
@@ -57,8 +68,8 @@ The prod Firebase project exists but has only the basics. Repeat what dev has.
 
 - [ ] **Backend deploy setup on `prod`** (same as dev, `backend/README.md`):
   - Blaze plan;
-  - APIs including Cloud Run, Eventarc, Cloud Billing and Firebase Cloud Messaging API (V1);
-  - a deploy service account with the deploy roles, including Service Account User;
+  - APIs including Cloud Run, Eventarc, Cloud Billing, Cloud Scheduler and Firebase Cloud Messaging API (V1);
+  - a deploy service account with the deploy roles, including Service Account User and Cloud Scheduler Admin;
   - the three service-agent roles.
 
   Expect one retry for Eventarc permission propagation on the first deploy.
