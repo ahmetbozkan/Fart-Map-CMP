@@ -5,7 +5,7 @@
 | Epic / chunk | `explore-map` / 4 |
 | Size | L |
 | Mockup | `mockups/map.html` (approved 2026-12-12) |
-| Status | In review (draft PR) |
+| Status | Done (#79) |
 
 ## Purpose
 The launch screen: a live, dark map of farts around you or the launch city, filtered to yours or everyone's, with a way to center on yourself and a nudge to log when an area is empty.
