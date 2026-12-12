@@ -36,7 +36,7 @@
      - **Fine:** set the reports to `DISMISSED`. If the fart was hidden, set `is_hidden: false` **and** `report_count: 0`, or the next single report hides it again.
   4. Set `updated_at` on each report you change.
 
-- [ ] **Cloud Scheduler on dev, before merging the explore-map official-markers PR.** `pruneRegionCounts` is the first scheduled function, and the dev deploy fails without it.
+- [x] **Cloud Scheduler on dev, before merging the explore-map official-markers PR.** Done 2026-12-12: API was already on; Cloud Scheduler Admin granted to `firebase-adminsdk-fbsvc@fart-map-dev` (the deploy account). `pruneRegionCounts` is the first scheduled function, and the dev deploy fails without it.
   1. Google Cloud console → project `fart-map-dev` → APIs & Services → enable "Cloud Scheduler API";
   2. IAM → the deploy service account (the one in the `FIREBASE_SERVICE_ACCOUNT` secret) → add the role **Cloud Scheduler Admin**.
   3. After that PR's dev deploy, once and while nobody is logging: `npm --prefix backend/functions run backfill:regionCounts -- --project fart-map-dev`. Farts logged before the deploy were never counted, so without it hiding or removing one would drive its day negative. Safe to re-run as a repair. Prod needs nothing (no users yet).
