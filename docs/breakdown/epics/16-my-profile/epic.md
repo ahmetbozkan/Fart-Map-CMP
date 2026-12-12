@@ -27,7 +27,7 @@ taps Profile → sees identity, streak, totals, countries → scrolls my farts �
 | # | Chunk | Kind | Status |
 |---|---|---|---|
 | 1 | Framing | frame | Not started |
-| 2 | Backend: streak + countries in user_stats | backend | Not started |
+| 2 | Backend: streak + countries in user_stats (also feeds the map HUD streak, `explore-map` screens/map.md) | backend | Not started |
 | 3 | Screen: my profile | screen | Not started |
 | 4 | Screen: edit profile | screen | Not started |
 | 5 | Journey close | close | Not started |

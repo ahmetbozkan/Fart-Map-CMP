@@ -30,8 +30,8 @@ opens the app → lands on the map (Global tab) → pans/zooms, clusters split �
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
 | 2 | Backend: official markers + regional counts (flag, exact pins, rules + tests, seed script, 7-day region buckets, prune job) | backend | M | Done (#77) |
-| 3 | Screen: app shell + tab bar ([screen file](screens/app-shell.md)) | screen | M | In review |
-| 4 | Screen: map (HUD, tabs, shared clustering, design-system markers in both hosts, you-are-here, primer, states, empty nudge) | screen | L | Not started |
+| 3 | Screen: app shell + tab bar ([screen file](screens/app-shell.md)) | screen | M | Done (#78) |
+| 4 | Screen: map ([screen file](screens/map.md)) | screen | L | Ready to build |
 | 5 | Screen: nearby carousel | screen | S | Not started |
 | 6 | Screen: fart sheet half-height preview | screen | M | Not started |
 | 7 | Journey close | close | — | Not started |
