@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.navigation
 
 import androidx.lifecycle.viewModelScope
+import com.ahmetbozkan.fartmap.core.design.Motion
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
@@ -16,6 +17,8 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.platform.NotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /** The one-time "link your account" nudge after a guest's first log (ADR-0018 §3). */
@@ -33,13 +36,34 @@ data class MainShellState(
     val linkNudge: LinkNudge = LinkNudge.HIDDEN,
     val consentPrompt: Boolean = false,
     val notificationPrompt: NotificationPrompt = NotificationPrompt.HIDDEN,
+    val idleNudge: IdleNudge = IdleNudge.WAITING,
 ) {
+    /** "Pressure building?" above 💨 (ADR-0031): never over an app-wide dialog. */
+    val showIdleNudge: Boolean get() = idleNudge == IdleNudge.VISIBLE && !consentPrompt
     val showLinkNudge: Boolean get() = !consentPrompt && linkNudge != LinkNudge.HIDDEN
     val showNotificationPrompt: Boolean
         get() = !consentPrompt && linkNudge == LinkNudge.HIDDEN && notificationPrompt == NotificationPrompt.VISIBLE
 }
 
+/** The idle nudge's life in one session: waiting for ~20 s of map idle, showing, or done for good. */
+enum class IdleNudge { WAITING, VISIBLE, DONE }
+
 sealed interface MainShellAction {
+    /** The Map tab became the shown tab ([visible] true) or another tab or pushed screen took over. */
+    data class MapTabVisible(val visible: Boolean) : MainShellAction
+
+    /** The user touched the map: the idle clock restarts, and a showing nudge is done. */
+    data object MapActivity : MainShellAction
+
+    /**
+     * The map camera came to rest. It may be the app's own move (first fix, "View on Map"), so it only restarts a
+     * waiting clock and never ends a showing nudge. It covers platforms where map touches bypass Compose.
+     */
+    data object MapCameraIdle : MainShellAction
+
+    /** ✕ on the idle nudge, or 💨 pressed while it shows. */
+    data object DismissIdleNudge : MainShellAction
+
     /** "Sure, share" ([granted] true) or "No thanks" / dismiss ([granted] false). */
     data class AnswerConsent(val granted: Boolean) : MainShellAction
 
@@ -88,6 +112,10 @@ sealed interface MainShellEvent {
  *
  * Last in line, the notification soft-ask (ADR-0023): once per install, after a log (online or queued), only while the
  * OS permission can still be asked, and never on the same hand-off as the nudge.
+ *
+ * And the idle nudge (ADR-0031, explore-map app-shell): after `Motion.idleNudgeDelay` on the Map tab with no map activity it
+ * shows "Pressure building?" above 💨, at most once per session (this view model lives as long as the shell). Once it
+ * has shown, any map activity, leaving the Map tab, ✕ or 💨 ends it for the session.
  */
 class MainShellViewModel(
     writes: PendingWriteMonitor,
@@ -146,6 +174,43 @@ class MainShellViewModel(
             MainShellAction.DismissLinkNudge -> {
                 if (state.value.linkNudge == LinkNudge.VISIBLE) setState { copy(linkNudge = LinkNudge.HIDDEN) }
             }
+            is MainShellAction.MapTabVisible -> onMapTabVisible(action.visible)
+            MainShellAction.MapActivity -> onMapActivity()
+            MainShellAction.MapCameraIdle -> restartIdleTimer()
+            MainShellAction.DismissIdleNudge -> endIdleNudgeIfShown()
+        }
+    }
+
+    private var idleTimer: Job? = null
+    private var onMapTab = false
+
+    private fun onMapTabVisible(visible: Boolean) {
+        onMapTab = visible
+        if (visible) restartIdleTimer() else endIdleNudgeIfShown()
+    }
+
+    private fun onMapActivity() {
+        endIdleNudgeIfShown()
+        restartIdleTimer()
+    }
+
+    private fun restartIdleTimer() {
+        idleTimer?.cancel()
+        if (!onMapTab || state.value.idleNudge != IdleNudge.WAITING) return
+        idleTimer = viewModelScope.launch {
+            delay(Motion.idleNudgeDelay)
+            if (onMapTab && state.value.idleNudge == IdleNudge.WAITING) setState { copy(idleNudge = IdleNudge.VISIBLE) }
+        }
+    }
+
+    /** Ends a showing nudge for the session; one that hasn't shown yet just stops its clock off the Map tab. */
+    private fun endIdleNudgeIfShown() {
+        when {
+            state.value.idleNudge == IdleNudge.VISIBLE -> {
+                idleTimer?.cancel()
+                setState { copy(idleNudge = IdleNudge.DONE) }
+            }
+            !onMapTab -> idleTimer?.cancel()
         }
     }
 

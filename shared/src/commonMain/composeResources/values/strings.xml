@@ -17,8 +17,8 @@
     <string name="age_blocked_body">Fart Map is for ages 13 and up. The map will still be here, we promise.</string>
 
     <string name="tab_map">Map</string>
-    <string name="tab_social">Social</string>
-    <string name="tab_rank">Rank</string>
+    <string name="tab_feed">Feed</string>
+    <string name="tab_store">Store</string>
     <string name="tab_profile">Profile</string>
 
     <string name="social_title">Social</string>
@@ -52,18 +52,6 @@
     <string name="profile_avatar_locked">Locked. Tap to see how to get it</string>
     <string name="profile_fart_count_failed">Your fart count wandered off. Rank can fetch it.</string>
     <string name="avatar_rejected">That look didn't stick. Try another one.</string>
-
-    <string name="rank_title">Rank</string>
-    <string name="rank_stat_farts">Farts logged</string>
-    <string name="rank_stat_reactions">Reactions received</string>
-    <string name="rank_stat_days">Days active</string>
-    <string name="rank_stat_loading">Counting…</string>
-    <!-- translator: Mock-serious science joke: no stats because there is no data yet. -->
-    <string name="rank_empty_title">No stats yet. Science needs data.</string>
-    <string name="rank_empty_body">Log your first fart and the numbers start rolling.</string>
-    <string name="rank_teaser_title">Leaderboards are brewing</string>
-    <string name="rank_teaser_body">Keep logging. When the rankings land, you'll want a head start.</string>
-    <string name="rank_error">Could not load your stats. The abacus slipped.</string>
 
     <string name="link_card_title">Keep your legacy safe</string>
     <string name="link_card_body">You're here as a guest. Link Google and your farts survive a new phone.</string>

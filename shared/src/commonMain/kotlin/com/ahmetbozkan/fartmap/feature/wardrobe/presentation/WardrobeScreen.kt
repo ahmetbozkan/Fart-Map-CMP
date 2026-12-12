@@ -80,7 +80,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun WardrobeHost(
-    onClose: () -> Unit,
+    onClose: (() -> Unit)?,
     modifier: Modifier = Modifier,
     viewModel: WardrobeViewModel = koinViewModel(),
     soundPlayer: SoundPlayer = koinInject(),
@@ -93,12 +93,13 @@ fun WardrobeHost(
             when (event) {
                 is WardrobeEvent.OpenUnlock -> unlockTarget = event.target
                 is WardrobeEvent.PlaySound -> soundPlayer.play(event.soundId)
-                WardrobeEvent.Close -> currentOnClose()
+                WardrobeEvent.Close -> currentOnClose?.invoke()
             }
         }
     }
-    BackHandler { viewModel.onAction(WardrobeAction.Back) }
-    WardrobeScreen(state = state, onAction = viewModel::onAction, modifier = modifier)
+    // As a tab ([onClose] null) system Back belongs to the shell (back to Map), not to this screen.
+    BackHandler(enabled = onClose != null) { viewModel.onAction(WardrobeAction.Back) }
+    WardrobeScreen(state = state, onAction = viewModel::onAction, modifier = modifier, showBack = onClose != null)
     unlockTarget?.let { target ->
         CosmeticUnlockSheet(
             target = target,
@@ -110,10 +111,15 @@ fun WardrobeHost(
 }
 
 @Composable
-fun WardrobeScreen(state: WardrobeState, onAction: (WardrobeAction) -> Unit, modifier: Modifier = Modifier) {
+fun WardrobeScreen(
+    state: WardrobeState,
+    onAction: (WardrobeAction) -> Unit,
+    modifier: Modifier = Modifier,
+    showBack: Boolean = true,
+) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            TopBar(onBack = { onAction(WardrobeAction.Back) })
+            TopBar(onBack = if (showBack) ({ onAction(WardrobeAction.Back) }) else null)
             if (state.loading) {
                 LoadingState(modifier = Modifier.fillMaxSize())
             } else {
@@ -124,16 +130,20 @@ fun WardrobeScreen(state: WardrobeState, onAction: (WardrobeAction) -> Unit, mod
 }
 
 @Composable
-private fun TopBar(onBack: () -> Unit) {
+private fun TopBar(onBack: (() -> Unit)?) {
     Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.topBarHeight).padding(horizontal = Spacing.xs),
+        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.topBarHeight)
+            .padding(start = if (onBack == null) Spacing.screenEdge else Spacing.xs, end = Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.size(Spacing.minTouchTarget)) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_arrow_back),
-                contentDescription = stringResource(Res.string.wardrobe_back),
-            )
+        // A tab (the Store tab, explore-map app-shell) has no back arrow; a pushed screen does.
+        if (onBack != null) {
+            IconButton(onClick = onBack, modifier = Modifier.size(Spacing.minTouchTarget)) {
+                Icon(
+                    painter = painterResource(Res.drawable.ic_arrow_back),
+                    contentDescription = stringResource(Res.string.wardrobe_back),
+                )
+            }
         }
         Text(text = stringResource(Res.string.wardrobe_title), style = MaterialTheme.typography.titleLarge)
     }
