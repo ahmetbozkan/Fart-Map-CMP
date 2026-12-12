@@ -27,23 +27,25 @@ data object AgeBlockedRoute : Route
 @Serializable
 data object MainRoute : Route
 
-/** The four root tabs, Map first and default (ADR-0020). */
+/** The four root tabs around the 💨 action, Map first and default (ADR-0031). */
 @Serializable
 sealed interface TabRoute {
     @Serializable
     data object Map : TabRoute
 
+    /** Today's Social screen until the `feed` epic rebuilds it. */
     @Serializable
-    data object Social : TabRoute
+    data object Feed : TabRoute
 
+    /** Today's Wardrobe until the `store` epic rebuilds it. */
     @Serializable
-    data object Rank : TabRoute
+    data object Store : TabRoute
 
     @Serializable
     data object Profile : TabRoute
 
     companion object {
-        val all: List<TabRoute> = listOf(Map, Social, Rank, Profile)
+        val all: List<TabRoute> = listOf(Map, Feed, Store, Profile)
         val default: TabRoute = Map
     }
 }
@@ -60,10 +62,6 @@ data class LogFartRoute(val startLat: Double, val startLng: Double, val startZoo
         fun from(camera: MapCamera) = LogFartRoute(camera.lat, camera.lng, camera.zoom)
     }
 }
-
-/** The Wardrobe (MON-01, STORY-01-06-02), pushed from the Profile tab without the bottom bar. */
-@Serializable
-data object WardrobeRoute
 
 /** Settings (STORY-01-07-01), pushed from the Profile tab without the bottom bar. */
 @Serializable

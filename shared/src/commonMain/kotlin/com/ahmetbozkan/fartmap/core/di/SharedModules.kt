@@ -50,7 +50,6 @@ import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartViewModel
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapViewModel
 import com.ahmetbozkan.fartmap.feature.onboarding.presentation.AgeGateViewModel
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileViewModel
-import com.ahmetbozkan.fartmap.feature.rank.presentation.RankViewModel
 import com.ahmetbozkan.fartmap.feature.settings.domain.ObserveBlockedPeople
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleViewModel
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsViewModel
@@ -159,7 +158,6 @@ private val featureModule = module {
     viewModelOf(::AuthViewModel)
     viewModelOf(::AgeGateViewModel)
     viewModelOf(::ProfileViewModel)
-    viewModelOf(::RankViewModel)
     viewModelOf(::SettingsViewModel)
     factoryOf(::ObserveBlockedPeople)
     viewModelOf(::BlockedPeopleViewModel)

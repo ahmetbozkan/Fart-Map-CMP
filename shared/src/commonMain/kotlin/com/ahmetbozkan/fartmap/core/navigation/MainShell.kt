@@ -1,10 +1,10 @@
 package com.ahmetbozkan.fartmap.core.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -18,12 +18,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -32,15 +39,20 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.ahmetbozkan.fartmap.core.design.ComponentSize
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
+import com.ahmetbozkan.fartmap.core.design.components.FartNavBar
+import com.ahmetbozkan.fartmap.core.design.components.IdleNudgeBubble
+import com.ahmetbozkan.fartmap.core.design.components.LogFartAction
+import com.ahmetbozkan.fartmap.core.design.components.NavItem
 import com.ahmetbozkan.fartmap.core.design.components.gallery.ComponentGalleryScreen
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
+import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartEntry
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
-import com.ahmetbozkan.fartmap.feature.rank.presentation.RankRoute
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsHost
 import com.ahmetbozkan.fartmap.feature.social.presentation.SocialRoute
@@ -51,10 +63,6 @@ import com.ahmetbozkan.fartmap.resources.consent_accept
 import com.ahmetbozkan.fartmap.resources.consent_body
 import com.ahmetbozkan.fartmap.resources.consent_decline
 import com.ahmetbozkan.fartmap.resources.consent_title
-import com.ahmetbozkan.fartmap.resources.ic_tab_map
-import com.ahmetbozkan.fartmap.resources.ic_tab_profile
-import com.ahmetbozkan.fartmap.resources.ic_tab_rank
-import com.ahmetbozkan.fartmap.resources.ic_tab_social
 import com.ahmetbozkan.fartmap.resources.link_card_conflict
 import com.ahmetbozkan.fartmap.resources.link_card_success
 import com.ahmetbozkan.fartmap.resources.link_nudge_body
@@ -68,43 +76,46 @@ import com.ahmetbozkan.fartmap.resources.notification_prompt_body
 import com.ahmetbozkan.fartmap.resources.notification_prompt_confirm
 import com.ahmetbozkan.fartmap.resources.notification_prompt_dismiss
 import com.ahmetbozkan.fartmap.resources.notification_prompt_title
+import com.ahmetbozkan.fartmap.resources.tab_feed
 import com.ahmetbozkan.fartmap.resources.tab_map
 import com.ahmetbozkan.fartmap.resources.tab_profile
-import com.ahmetbozkan.fartmap.resources.tab_rank
-import com.ahmetbozkan.fartmap.resources.tab_social
+import com.ahmetbozkan.fartmap.resources.tab_store
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-private data class TabItem(val route: TabRoute, val label: StringResource, val icon: DrawableResource)
+/** A tab of the bar; [glyph] stands in for the art bible's icon. */
+private data class TabItem(val route: TabRoute, val label: StringResource, val glyph: String)
 
 /** Full screens pushed over a tab; they hide the bottom bar. */
 private val pushedRoutes = listOf(
     LogFartRoute::class,
-    WardrobeRoute::class,
     SettingsRoute::class,
     BlockedPeopleRoute::class,
     ComponentGalleryRoute::class,
 )
 
 private val tabItems = listOf(
-    TabItem(TabRoute.Map, Res.string.tab_map, Res.drawable.ic_tab_map),
-    TabItem(TabRoute.Social, Res.string.tab_social, Res.drawable.ic_tab_social),
-    TabItem(TabRoute.Rank, Res.string.tab_rank, Res.drawable.ic_tab_rank),
-    TabItem(TabRoute.Profile, Res.string.tab_profile, Res.drawable.ic_tab_profile),
+    TabItem(TabRoute.Map, Res.string.tab_map, "🗺️"),
+    TabItem(TabRoute.Feed, Res.string.tab_feed, "📰"),
+    TabItem(TabRoute.Store, Res.string.tab_store, "🛍️"),
+    TabItem(TabRoute.Profile, Res.string.tab_profile, "😎"),
 )
 
 /**
- * The four-tab root (ADR-0020), Map first and default. Each tab keeps its own back stack; reselecting the current
- * tab does nothing, and Back from a non-Map tab returns to Map before leaving the app.
+ * The root: Map · Feed · (💨) · Store · Profile (ADR-0031; `docs/breakdown/epics/07-explore-map/screens/app-shell.md`),
+ * Map first and default. Each tab keeps its own back stack; reselecting the current tab pops it to its root, and Back
+ * from a non-Map tab returns to Map before leaving the app. Feed shows today's Social screen and Store today's
+ * Wardrobe until their epics rebuild them.
+ *
+ * 💨 opens Log Fart over the Map tab from any tab, starting where the map was left ([LastMapCamera]). The idle nudge
+ * sits above it ([MainShellViewModel] decides when); map touches and camera rests reset its clock.
  *
  * Log Fart (STORY-01-04-02) opens over the Map tab without the bottom bar. Its result comes back here: the shell pops
  * it, shows the snackbar and hands the [LoggedFart] to the map once, so features never import each other. Server
@@ -123,58 +134,102 @@ fun MainShell(
     modifier: Modifier = Modifier,
     viewModel: MainShellViewModel = koinViewModel(),
     deepLinks: DeepLinkInbox = koinInject(),
+    lastCamera: LastMapCamera = koinInject(),
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val snackbar = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
-    var mapFocus by remember { mutableStateOf<MapCamera?>(null) }
-    var mapOpen by rememberDeepLinkHandOff(deepLinks, navController)
     // Pushed full screens hide the bar (the tabs are flat destinations; a pushed screen would un-highlight its tab).
     val showTabBar = pushedRoutes.none { destination?.hasRoute(it) == true }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val onMapTab = destination?.hasRoute(TabRoute.Map::class) == true
+    LaunchedEffect(onMapTab) { viewModel.onAction(MainShellAction.MapTabVisible(onMapTab)) }
     ShellEffects(state, viewModel::onAction, viewModel.events, snackbar)
+    val haptics = LocalHapticFeedback.current
+    val openLogFart = {
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        viewModel.onAction(MainShellAction.DismissIdleNudge)
+        navController.switchTab(TabRoute.Map)
+        navController.navigate(LogFartRoute.from(lastCamera.camera.value ?: MapCamera.DEFAULT))
+    }
 
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar) },
-        bottomBar = { if (showTabBar) TabBar(destination = destination, navController = navController) },
+        bottomBar = {
+            if (showTabBar) {
+                TabBar(
+                    destination = destination,
+                    navController = navController,
+                    onLogFart = openLogFart,
+                )
+            }
+        },
     ) { padding ->
-        NavHost(
-            navController = navController,
-            startDestination = TabRoute.default,
-            modifier = Modifier.padding(padding),
-        ) {
-            composable<TabRoute.Map> {
-                MapRoute(
-                    onOpenLogFart = { camera -> navController.navigate(LogFartRoute.from(camera)) },
-                    logged = lastLogged,
-                    onLoggedConsume = { lastLogged = null },
-                    focus = mapFocus,
-                    onFocusConsume = { mapFocus = null },
-                    openFart = mapOpen,
-                    onOpenFartConsume = { mapOpen = null },
+        // The bar's top strip, where 💨 rises, is transparent: the map runs under it. Lists on other tabs keep the full
+        // padding, so their last row never hides behind 💨.
+        Box(modifier = Modifier.fillMaxSize().padding(padding.underDockStrip(showTabBar && onMapTab))) {
+            ShellNavHost(navController, viewModel::onAction, deepLinks, snackbar)
+            // Above 💨, inside the content so its ✕ stays tappable (the bar's bounds would cut off its touches).
+            if (showTabBar && onMapTab && state.showIdleNudge) {
+                IdleNudgeBubble(
+                    onDismiss = { viewModel.onAction(MainShellAction.DismissIdleNudge) },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = ComponentSize.fabDockOffset + NudgeGap),
                 )
             }
-            socialTab(navController, onFocusMap = { mapFocus = it })
-            composable<TabRoute.Rank> { RankRoute() }
-            composable<TabRoute.Profile> {
-                ProfileRoute(
-                    onOpenWardrobe = { navController.navigate(WardrobeRoute) },
-                    onOpenSettings = { navController.navigate(SettingsRoute) },
-                )
-            }
-            profileScreens(navController)
-            logFartScreen(navController) { logged ->
-                lastLogged = logged
-                navController.popBackStack()
-                viewModel.onAction(MainShellAction.LogHandedOff(logged.queuedOffline))
-                scope.launch {
-                    val message = if (logged.queuedOffline) Res.string.log_offline else Res.string.log_success
-                    snackbar.showSnackbar(getString(message))
-                }
+        }
+    }
+}
+
+/** The tabs and pushed screens, with the hand-offs between them (logged fart, "View on Map", deep links). */
+@Composable
+private fun ShellNavHost(
+    navController: NavHostController,
+    onAction: (MainShellAction) -> Unit,
+    deepLinks: DeepLinkInbox,
+    snackbar: SnackbarHostState,
+) {
+    val scope = rememberCoroutineScope()
+    var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
+    var mapFocus by remember { mutableStateOf<MapCamera?>(null) }
+    var mapOpen by rememberDeepLinkHandOff(deepLinks, navController)
+    NavHost(
+        navController = navController,
+        startDestination = TabRoute.default,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        composable<TabRoute.Map> {
+            MapRoute(
+                modifier = Modifier.reportsActivity { onAction(MainShellAction.MapActivity) },
+                onCameraIdle = { onAction(MainShellAction.MapCameraIdle) },
+                onOpenLogFart = { camera -> navController.navigate(LogFartRoute.from(camera)) },
+                logged = lastLogged,
+                onLoggedConsume = { lastLogged = null },
+                focus = mapFocus,
+                onFocusConsume = { mapFocus = null },
+                openFart = mapOpen,
+                onOpenFartConsume = { mapOpen = null },
+            )
+        }
+        feedTab(navController, onFocusMap = { mapFocus = it })
+        composable<TabRoute.Store> { WardrobeHost(onClose = null) }
+        composable<TabRoute.Profile> {
+            ProfileRoute(
+                onOpenWardrobe = { navController.switchTab(TabRoute.Store) },
+                onOpenSettings = { navController.navigate(SettingsRoute) },
+            )
+        }
+        profileScreens(navController)
+        logFartScreen(navController) { logged ->
+            lastLogged = logged
+            navController.popBackStack()
+            onAction(MainShellAction.LogHandedOff(logged.queuedOffline))
+            scope.launch {
+                val message = if (logged.queuedOffline) Res.string.log_offline else Res.string.log_success
+                snackbar.showSnackbar(getString(message))
             }
         }
     }
@@ -204,11 +259,11 @@ private fun rememberDeepLinkHandOff(
 }
 
 /**
- * The Social tab's hand-offs to the Map tab: "View on Map" passes the camera through [onFocusMap] and switches tabs;
- * the empty state's CTA switches to the Map tab and opens Log Fart there.
+ * The Feed tab (today's Social screen) and its hand-offs to the Map tab: "View on Map" passes the camera through
+ * [onFocusMap] and switches tabs; the empty state's CTA switches to the Map tab and opens Log Fart there.
  */
-private fun NavGraphBuilder.socialTab(navController: NavHostController, onFocusMap: (MapCamera) -> Unit) {
-    composable<TabRoute.Social> {
+private fun NavGraphBuilder.feedTab(navController: NavHostController, onFocusMap: (MapCamera) -> Unit) {
+    composable<TabRoute.Feed> {
         SocialRoute(
             onViewOnMap = { camera ->
                 onFocusMap(camera)
@@ -233,9 +288,8 @@ private fun NavGraphBuilder.logFartScreen(navController: NavHostController, onFi
     }
 }
 
-/** The full screens pushed from the Profile tab: Wardrobe, Settings and Settings → Blocked people. */
+/** The full screens pushed from the Profile tab: Settings, Settings → Blocked people and the component gallery. */
 private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
-    composable<WardrobeRoute> { WardrobeHost(onClose = { navController.popBackStack() }) }
     composable<SettingsRoute> {
         SettingsHost(
             onClose = { navController.popBackStack() },
@@ -354,26 +408,55 @@ private fun NotificationPromptDialog(onAccept: () -> Unit, onDismiss: () -> Unit
 private fun NotificationPromptDialogPreview() =
     FartMapTheme { NotificationPromptDialog(onAccept = {}, onDismiss = {}) }
 
+/**
+ * The design-system bar (`FartNavBar`, ADR-0031) with 💨 docked in the middle. Tabs are
+ * flat destinations, so the selected one is the current destination's tab.
+ */
 @Composable
-private fun TabBar(destination: NavDestination?, navController: NavHostController) {
-    NavigationBar {
-        tabItems.forEach { item ->
-            val label = stringResource(item.label)
-            NavigationBarItem(
-                selected = destination?.hierarchy?.any { it.hasRoute(item.route::class) } == true,
-                onClick = { navController.switchTab(item.route) },
-                icon = { Icon(painterResource(item.icon), contentDescription = label) },
-                label = { Text(label) },
-            )
-        }
-    }
+private fun TabBar(destination: NavDestination?, navController: NavHostController, onLogFart: () -> Unit) {
+    val items = tabItems.map { NavItem(label = stringResource(it.label), icon = it.glyph) }
+    val selected = tabItems.indexOfFirst { destination?.hasRoute(it.route::class) == true }
+    FartNavBar(
+        items = items,
+        selectedIndex = selected,
+        onSelect = { index -> navController.switchTab(tabItems[index].route) },
+        centerAction = { LogFartAction(onClick = onLogFart) },
+    )
 }
 
-/** Switches to [route]'s tab the way the tab bar does: each tab keeps its own back stack. */
+/**
+ * Switches to [route]'s tab the way the tab bar does: each tab keeps its own back stack. Reselecting the shown tab
+ * pops it to its root instead.
+ */
 private fun NavHostController.switchTab(route: TabRoute) {
+    if (currentDestination?.hasRoute(route::class) == true) {
+        popBackStack(route, inclusive = false)
+        return
+    }
     navigate(route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+private val NudgeGap = 8.dp
+
+/**
+ * The content padding minus the bar's transparent top strip, so the map runs under 💨's dock. Other tabs and pushed
+ * screens keep the full padding.
+ */
+private fun PaddingValues.underDockStrip(barShown: Boolean): PaddingValues {
+    if (!barShown) return this
+    val bottom = (calculateBottomPadding() - ComponentSize.fabDockOffset).coerceAtLeast(0.dp)
+    return PaddingValues(top = calculateTopPadding(), bottom = bottom)
+}
+
+/** Each touch-down inside, observed before children see it and never consumed: the idle nudge's clock. */
+private fun Modifier.reportsActivity(onActivity: () -> Unit): Modifier = pointerInput(onActivity) {
+    awaitPointerEventScope {
+        while (true) {
+            if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) onActivity()
+        }
     }
 }

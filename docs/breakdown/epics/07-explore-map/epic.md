@@ -29,8 +29,8 @@ opens the app → lands on the map (Global tab) → pans/zooms, clusters split �
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
-| 2 | Backend: official markers + regional counts (flag, exact pins, rules + tests, seed script, 7-day region buckets, prune job) | backend | M | In review |
-| 3 | Screen: app shell + tab bar | screen | M | Not started |
+| 2 | Backend: official markers + regional counts (flag, exact pins, rules + tests, seed script, 7-day region buckets, prune job) | backend | M | Done (#77) |
+| 3 | Screen: app shell + tab bar ([screen file](screens/app-shell.md)) | screen | M | In review |
 | 4 | Screen: map (HUD, tabs, shared clustering, design-system markers in both hosts, you-are-here, primer, states, empty nudge) | screen | L | Not started |
 | 5 | Screen: nearby carousel | screen | S | Not started |
 | 6 | Screen: fart sheet half-height preview | screen | M | Not started |
@@ -48,7 +48,7 @@ Agreed with the owner on 2026-12-10.
 5. **Empty city: "Fart Map Official" markers are built here** (Scope.md cold start): an official flag, rules, an owner-run admin seed script and their own marker look, plus a "be the first" nudge in empty areas. Never fake users. The owner picks the launch city and places later.
 6. **HUD keeps a map-level LIVE badge** (the map updates in real time). Nothing per fart says "now"; time stays hour-level everywhere (ADR-0019, clarified).
 7. **Nearby carousel:** farts inside the current view under the active tab, newest first, refreshing as the map pans. Tapping a card flies to the marker and opens its half-height sheet. Hidden while a sheet is open. Cards show the fuzzed area and hour-level time only.
-8. **Tab bar during the build:** new `FartNavBar` with Map · Feed · 💨 · Profile. Feed shows the old Social screen and Profile the old Profile screen until `feed` / `my-profile` rebuild them; Store stays hidden until `store`; Rank is removed (ADR-0031). 💨 opens Log a fart with the map's camera as the start.
+8. **Tab bar during the build:** new `FartNavBar` with Map · Feed · 💨 · Store · Profile. Feed shows the old Social screen and Profile the old Profile screen until `feed` / `my-profile` rebuild them; ~~Store stays hidden until `store`~~ Amended 2026-12-12 (chunk 3): the bar needs four tabs to keep 💨 centered, so Store shows today's Wardrobe until `store`; Rank is removed (ADR-0031). 💨 opens Log a fart with the map's camera as the start.
 9. **Settled before framing:** location is asked only at the first "center on me", after a primer; later starts center on the user without asking. Marker open plays the sound unless turned off. Deep links stay `fartmap://fart/{id}` and `fartmap://map?lat=…&lng=…`. Back: sheet → map → leave the app.
 10. **Kept vs rebuilt:** kept: `MapViewModel` and its State/Action/Event, map domain (`MapFartRepository`, `ObserveVisibleMapFarts`, geohash cover), `FirestoreMapFartRepository`, `LocationProvider`, deep-link plumbing, delete dialog. Rebuilt: shell, map screen UI, both `MapHost` marker rendering, the sheet's half-height state.
 11. **Analytics:** existing `map_viewed`, `marker_opened`, `location_permission_result`; `marker_opened` gains `source = carousel`.

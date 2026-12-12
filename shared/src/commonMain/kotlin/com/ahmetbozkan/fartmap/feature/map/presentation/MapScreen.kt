@@ -106,7 +106,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * [onOpenLogFart] navigates to Log Fart; [logged] is a fart Log Fart just handed off (the shell passes it back once),
  * and [onLoggedConsume] tells the shell it was taken. [focus] is a camera "View on Map" handed over from the Social tab
  * (same hand-off, [onFocusConsume]). [openFart] is a push or `fartmap://` link to open (STORY-01-08-04; same
- * hand-off, [onOpenFartConsume]).
+ * hand-off, [onOpenFartConsume]). [onCameraIdle] fires each time the camera comes to rest (the shell's idle clock).
  */
 @Composable
 fun MapRoute(
@@ -118,6 +118,7 @@ fun MapRoute(
     onFocusConsume: () -> Unit = {},
     openFart: FartLink? = null,
     onOpenFartConsume: () -> Unit = {},
+    onCameraIdle: () -> Unit = {},
     viewModel: MapViewModel = koinViewModel(),
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
@@ -133,6 +134,7 @@ fun MapRoute(
     val currentOnLoggedConsume by rememberUpdatedState(onLoggedConsume)
     val currentOnFocusConsume by rememberUpdatedState(onFocusConsume)
     val currentOnOpenFartConsume by rememberUpdatedState(onOpenFartConsume)
+    val currentOnCameraIdle by rememberUpdatedState(onCameraIdle)
     // NavHost composes only the current tab, so this runs each time the Map tab is shown (map_viewed).
     LaunchedEffect(Unit) { viewModel.onAction(MapAction.Shown) }
     // Buffered: a move that arrives before the host collects (the map has no size yet) is applied when it does.
@@ -177,7 +179,11 @@ fun MapRoute(
     MapScreen(
         state = state,
         mapHost = mapHost,
-        onAction = viewModel::onAction,
+        onAction = { action ->
+            // The shell's idle clock (idle nudge): a settled camera means the user just panned or zoomed.
+            if (action is MapAction.CameraIdle) currentOnCameraIdle()
+            viewModel.onAction(action)
+        },
         modifier = modifier,
         cameraMoves = remember(cameraMoves) { cameraMoves.receiveAsFlow() },
         safety = safety,

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Explore the map · app shell + tab bar</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .abs { position: absolute; }
+  .map-bg { position: absolute; inset: 0; background:
+    linear-gradient(#182118 2px, transparent 2px) 0 0/60px 60px, linear-gradient(90deg, #182118 2px, transparent 2px) 0 0/60px 60px, #0E110E; }
+  .placeholder { position: absolute; left: 16px; right: 16px; border: 1px dashed var(--outline); border-radius: 14px;
+    display: grid; place-items: center; text-align: center; color: var(--on-surface-variant); font: 600 13px var(--font-body); padding: 16px; }
+  .bar-wrap { position: absolute; left: 0; right: 0; bottom: 0; }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center; }
+  .press { outline: 2px dashed var(--secondary); outline-offset: 6px; border-radius: 50%; }
+</style>
+</head>
+<body>
+<h1>App shell + tab bar</h1>
+<p class="sub">Epic 07 · chunk 3 · screen file <code>screens/app-shell.md</code>. Dashed boxes are screens owned by other chunks or epics, shown only to place the shell around them.</p>
+
+<template id="bar">
+  <div class="c-navbar">
+    <div class="c-tab" data-tab="map"><span class="c-tab__icon">🗺️</span>Map</div>
+    <div class="c-tab" data-tab="feed"><span class="c-tab__icon">📰</span>Feed</div>
+    <div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+    <div class="c-tab" data-tab="store"><span class="c-tab__icon">🛍️</span>Store</div>
+    <div class="c-tab" data-tab="profile"><span class="c-tab__icon">😎</span>Profile</div>
+  </div>
+</template>
+
+<div class="frames">
+
+  <div>
+    <div class="frame-label">1 · Map tab (launch, default)</div>
+    <div class="phone">
+      <div class="map-bg"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="placeholder" style="top:60px;height:120px">Map HUD, tabs, markers, carousel<br>(chunks 4–5)</div>
+      <div class="bar-wrap" data-bar="map"></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">The map runs edge to edge, under the bar's transparent top edge where 💨 rises. 💨 breathes and ripples; under reduced motion it's still. Tabs are read "Map, 1 of 4".</div>
+  </div>
+
+  <div>
+    <div class="frame-label">2 · Idle on the map (≈ 20 s, once per session)</div>
+    <div class="phone">
+      <div class="map-bg"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="abs" style="left:0;right:0;bottom:150px;display:flex;justify-content:center"><div class="c-nudge">Pressure building? 💨<span class="c-nudge__x">✕</span></div></div>
+      <div class="bar-wrap" data-bar="map"></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">Only on the Map tab, after no map touch for ~20 s. Any map touch, tab switch, 💨 tap or ✕ hides it; it doesn't come back this session. Never blocks the map.</div>
+  </div>
+
+  <div>
+    <div class="frame-label">3 · Feed tab (today's Social screen for now)</div>
+    <div class="phone">
+      <div style="position:absolute;inset:0;background:var(--background)"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="placeholder" style="top:60px;bottom:140px">Today's Social screen<br>("nearby farts", View on Map)<br>until epic 15 rebuilds Feed</div>
+      <div class="bar-wrap" data-bar="feed"></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">💨 here: switch to Map, open Log a fart from the map's last view, land on the map after logging. "View on Map" switches to Map and flies there (kept).</div>
+  </div>
+
+  <div>
+    <div class="frame-label">4 · Store tab (today's Wardrobe for now)</div>
+    <div class="phone">
+      <div style="position:absolute;inset:0;background:var(--background)"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="placeholder" style="top:60px;bottom:140px">Today's Wardrobe screen<br>(avatars, sounds, locked items, unlocks)<br>until epic 20 rebuilds Store</div>
+      <div class="bar-wrap" data-bar="store"></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">Wardrobe moves from a pushed screen to this tab, so the bar stays visible. Profile's "Wardrobe" entry switches here.</div>
+  </div>
+
+  <div>
+    <div class="frame-label">5 · Profile tab → pushed Settings (no bar)</div>
+    <div class="phone">
+      <div style="position:absolute;inset:0;background:var(--background)"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="abs" style="top:52px;left:16px;right:16px"><div class="c-topbar"><div class="c-iconbtn">←</div><div class="c-topbar__title">Settings</div></div></div>
+      <div class="placeholder" style="top:124px;bottom:60px">Today's Settings screen</div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">Pushed full screens (Log a fart, Settings, Blocked people) hide the bar. Back returns to Profile; tapping Profile again from a deeper screen pops to Profile's root.</div>
+  </div>
+
+  <div>
+    <div class="frame-label">6 · Just logged (snackbar above the bar)</div>
+    <div class="phone">
+      <div class="map-bg"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="abs" style="left:16px;right:16px;bottom:140px"><div class="c-snack">Logged. The world felt it.</div></div>
+      <div class="bar-wrap" data-bar="map"></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">Log a fart closes, the map flies to the new marker, the snackbar sits above the bar (offline: "Saved locally — will post when you're back online."). Existing copy.</div>
+  </div>
+
+  <div>
+    <div class="frame-label">7 · App-wide prompt (one at a time)</div>
+    <div class="phone">
+      <div class="map-bg"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="bar-wrap" data-bar="map"></div>
+      <div class="scrim"><div class="c-dialog">
+        <div class="c-dialog__title">Help us fix the stink?</div>
+        <div class="c-dialog__body">Share crash reports and usage stats so we can find what breaks. Never your location or your name. Change it anytime in Settings.</div>
+        <div class="c-dialog__actions"><button class="c-btn c-btn--text">No thanks</button><button class="c-btn c-btn--text">Sure, share</button></div>
+      </div></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">Consent, then the link-your-account offer, then the notification soft-ask, as today. Both buttons weigh the same (no pushing). Restyled with the kit's dialog.</div>
+  </div>
+
+  <div>
+    <div class="frame-label">8 · 💨 pressed</div>
+    <div class="phone">
+      <div style="position:absolute;inset:0;background:var(--background)"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="placeholder" style="top:60px;bottom:140px">Any tab</div>
+      <div class="bar-wrap" data-bar="profile" data-press="1"></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">Press: squash + light haptic. Then: switch to Map → Log a fart opens full screen (no bar), starting from the map's last view. Read as "Log a fart, button".</div>
+  </div>
+
+</div>
+
+<script>
+  const tpl = document.getElementById("bar");
+  document.querySelectorAll("[data-bar]").forEach((slot) => {
+    const bar = tpl.content.cloneNode(true);
+    bar.querySelector(`[data-tab="${slot.dataset.bar}"]`)?.classList.add("is-selected");
+    if (slot.dataset.press) bar.querySelector(".c-logfart__btn").classList.add("is-pressed", "press");
+    slot.appendChild(bar);
+  });
+</script>
+</body>
+</html>

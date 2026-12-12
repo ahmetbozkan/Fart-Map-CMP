@@ -24,9 +24,12 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlin.test.AfterTest
@@ -35,6 +38,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * STORY-01-04-02 acceptance 11 (fart rejections are surfaced, others stay log-only) and STORY-01-04-06 (the one-time
@@ -512,5 +516,119 @@ class MainShellViewModelTest {
         }
         assertEquals(0, prompted.calls)
         assertTrue(tracked.isEmpty())
+    }
+
+    // ---- idle nudge (ADR-0031, explore-map app-shell) ----
+
+    /** The view model on this test's clock, so `delay` follows [advanceTimeBy]. */
+    private fun TestScope.idleViewModel(): MainShellViewModel {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        return viewModel().also { runCurrent() }
+    }
+
+    private fun TestScope.wait(seconds: Int) {
+        advanceTimeBy(seconds.seconds)
+        runCurrent()
+    }
+
+    @Test
+    fun idleNudgeShowsAfterTheDelayOnTheMapTab() = runTest {
+        val vm = idleViewModel()
+        vm.onAction(MainShellAction.MapTabVisible(true))
+
+        wait(19)
+        assertFalse(vm.state.value.showIdleNudge)
+        wait(1)
+        assertTrue(vm.state.value.showIdleNudge)
+    }
+
+    @Test
+    fun mapActivityRestartsTheIdleClock() = runTest {
+        val vm = idleViewModel()
+        vm.onAction(MainShellAction.MapTabVisible(true))
+
+        wait(15)
+        vm.onAction(MainShellAction.MapActivity)
+        wait(15)
+        assertFalse(vm.state.value.showIdleNudge)
+        wait(5)
+        assertTrue(vm.state.value.showIdleNudge)
+    }
+
+    @Test
+    fun idleNudgeNeverShowsOffTheMapTab() = runTest {
+        val vm = idleViewModel()
+        vm.onAction(MainShellAction.MapTabVisible(true))
+        wait(10)
+        vm.onAction(MainShellAction.MapTabVisible(false))
+
+        wait(60)
+        assertEquals(IdleNudge.WAITING, vm.state.value.idleNudge)
+    }
+
+    @Test
+    fun idleNudgeShowsOncePerSession() = runTest {
+        for (end in listOf(
+            MainShellAction.DismissIdleNudge,
+            MainShellAction.MapActivity,
+            MainShellAction.MapTabVisible(false),
+        )) {
+            val vm = idleViewModel()
+            vm.onAction(MainShellAction.MapTabVisible(true))
+            wait(20)
+            assertTrue(vm.state.value.showIdleNudge)
+
+            vm.onAction(end)
+            vm.onAction(MainShellAction.MapTabVisible(true))
+            wait(120)
+            assertEquals(IdleNudge.DONE, vm.state.value.idleNudge, "after $end")
+        }
+    }
+
+    @Test
+    fun idleNudgeStaysHiddenUnderTheConsentDialog() = runTest {
+        prefs.consent.value = TelemetryConsent.UNDECIDED
+        val vm = idleViewModel()
+        vm.onAction(MainShellAction.MapTabVisible(true))
+        wait(20)
+
+        assertTrue(vm.state.value.consentPrompt)
+        assertFalse(vm.state.value.showIdleNudge)
+    }
+
+    @Test
+    fun logFartBeforeTheNudgeShowedKeepsItForLater() = runTest {
+        val vm = idleViewModel()
+        vm.onAction(MainShellAction.MapTabVisible(true))
+        wait(5)
+        vm.onAction(MainShellAction.DismissIdleNudge)
+        vm.onAction(MainShellAction.MapTabVisible(false))
+        vm.onAction(MainShellAction.MapTabVisible(true))
+
+        wait(20)
+        assertTrue(vm.state.value.showIdleNudge)
+    }
+
+    @Test
+    fun aCameraRestNeverEndsAShowingNudge() = runTest {
+        val vm = idleViewModel()
+        vm.onAction(MainShellAction.MapTabVisible(true))
+        wait(20)
+
+        vm.onAction(MainShellAction.MapCameraIdle)
+        assertTrue(vm.state.value.showIdleNudge)
+    }
+
+    @Test
+    fun aCameraRestRestartsAWaitingClock() = runTest {
+        val vm = idleViewModel()
+        vm.onAction(MainShellAction.MapTabVisible(true))
+        wait(15)
+        vm.onAction(MainShellAction.MapCameraIdle)
+
+        wait(15)
+        assertFalse(vm.state.value.showIdleNudge)
+        wait(5)
+        assertTrue(vm.state.value.showIdleNudge)
     }
 }

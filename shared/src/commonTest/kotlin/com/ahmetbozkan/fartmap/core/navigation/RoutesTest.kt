@@ -69,8 +69,8 @@ class RoutesTest {
     }
 
     @Test
-    fun mapIsTheDefaultTabAndTabsAreOrdered() {
+    fun theBarHasMapFeedStoreProfileWithMapFirst() {
+        assertEquals(listOf(TabRoute.Map, TabRoute.Feed, TabRoute.Store, TabRoute.Profile), TabRoute.all)
         assertEquals(TabRoute.Map, TabRoute.default)
-        assertEquals(listOf(TabRoute.Map, TabRoute.Social, TabRoute.Rank, TabRoute.Profile), TabRoute.all)
     }
 }
