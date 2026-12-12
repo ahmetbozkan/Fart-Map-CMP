@@ -164,6 +164,28 @@
     <string name="map_marker_official">Fart Map Official: %1$s</string>
     <string name="map_marker_official_plain">Fart Map Official landmark</string>
     <string name="map_age_within_hour">less than an hour ago</string>
+    <!-- Nearby carousel (explore-map chunk 5). -->
+    <string name="map_carousel_within_hour">Under an hour ago</string>
+    <!-- translator: a carousel card's meta line: %1$s is how long ago (e.g. "2 hours ago"), %2$s a rough distance (e.g. "~3 km"). -->
+    <string name="map_carousel_meta">%1$s · %2$s</string>
+    <string name="map_carousel_posting">Posting…</string>
+    <string name="map_official_title">Fart Map Official</string>
+    <string name="map_distance_under_km">&lt; 1 km</string>
+    <!-- translator: "~" means "about": a rough distance in whole kilometres. -->
+    <plurals name="map_distance_km">
+        <item quantity="one">~%1$d km</item>
+        <item quantity="other">~%1$d km</item>
+    </plurals>
+    <string name="map_distance_under_km_description">less than a kilometre away</string>
+    <plurals name="map_distance_km_description">
+        <item quantity="one">about %1$d kilometre away</item>
+        <item quantity="other">about %1$d kilometres away</item>
+    </plurals>
+    <plurals name="map_carousel_reactions_description">
+        <item quantity="one">%1$d reaction</item>
+        <item quantity="other">%1$d reactions</item>
+    </plurals>
+    <string name="map_carousel_description">Nearby farts</string>
     <plurals name="map_region_description">
         <item quantity="one">%1$d fart this week</item>
         <item quantity="other">%1$d farts this week</item>

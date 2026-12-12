@@ -42,7 +42,15 @@ sealed interface AnalyticsEvent {
     }
 
     /** [PUSH]: opened from a tapped push; [LINK]: from a `fartmap://` URL that isn't a push (STORY-01-08-04). */
-    enum class MarkerSource(val wireName: String) { MAP("map"), SOCIAL_TAB("social_tab"), PUSH("push"), LINK("link") }
+    enum class MarkerSource(val wireName: String) {
+        MAP("map"),
+        SOCIAL_TAB("social_tab"),
+        PUSH("push"),
+        LINK("link"),
+
+        /** A card in the map's nearby carousel (explore-map journey decision 11). */
+        CAROUSEL("carousel"),
+    }
 
     /** A tapped push was opened into the app, whatever the outcome (Observability §11 "deep link resolved"). */
     data class NotificationOpened(val type: NotificationType) : AnalyticsEvent {

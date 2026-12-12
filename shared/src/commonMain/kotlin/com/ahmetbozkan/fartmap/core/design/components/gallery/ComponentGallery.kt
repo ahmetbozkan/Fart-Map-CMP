@@ -252,8 +252,25 @@ private fun ListsSection() = Section("Rows & nearby card") {
     DiaryRow(flavorStep = 4, title = "Ferry queue incident", subtitle = "Toxic · 12 min", trailing = "😂 42")
     DiaryRow(flavorStep = 3, title = "Elevator, floor 9", subtitle = "Stinky · Yesterday", trailing = "😂 8")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        NearbyFartCard("👽", "@gassy_gatsby", "Toxic · 4 min · 300 m", flavorStep = 4, onClick = {})
-        NearbyFartCard("🐸", "@froggo", "Hmm · 9 min · 1 km", flavorStep = 2, onClick = {})
+        NearbyFartCard(
+            avatar = "👽",
+            ringColor = FartMap.flavor.forStep(4),
+            title = "Toxic",
+            snippet = "Elevator. Sorry, 4th floor.",
+            meta = "Under an hour ago · < 1 km",
+            reaction = "🤢" to "12",
+            contentDescription = "Toxic fart",
+            onClick = {},
+        )
+        NearbyFartCard(
+            avatar = "🏛️",
+            ringColor = FartMap.semantic.official,
+            title = "Fart Map Official",
+            tag = "Official",
+            meta = "3 hours ago",
+            contentDescription = "Fart Map Official landmark",
+            onClick = {},
+        )
     }
 }
 

@@ -42,6 +42,13 @@ class AnalyticsEventTest {
     }
 
     @Test
+    fun markerOpenedFromTheNearbyCarouselUsesItsWireName() {
+        val event = MarkerOpened(isOwn = false, source = MarkerSource.CAROUSEL)
+
+        assertEquals("carousel", event.params["source"])
+    }
+
+    @Test
     fun locationPermissionResultCarriesOnlyTheResult() {
         val wires = LocationPermissionResult.Result.entries.map { LocationPermissionResult(it).params }
 

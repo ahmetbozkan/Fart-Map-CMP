@@ -121,6 +121,29 @@ class MapViewModelSoundTest {
     }
 
     @Test
+    fun aCarouselCardPlaysTheFartsSoundLikeAMarkerTap() = runTest {
+        val vm = viewModel()
+        val events = events(vm)
+        loaded(vm)
+
+        vm.onAction(MapAction.CarouselCardTapped("loud"))
+
+        assertEquals(listOf("sound_free_thunder"), events.sounds())
+    }
+
+    @Test
+    fun withTheToggleOffACarouselCardIsSilent() = runTest {
+        preferences.markerSounds.value = false
+        val vm = viewModel()
+        val events = events(vm)
+        loaded(vm)
+
+        vm.onAction(MapAction.CarouselCardTapped("loud"))
+
+        assertTrue(events.sounds().isEmpty())
+    }
+
+    @Test
     fun withTheToggleOffATapIsSilent() = runTest {
         preferences.markerSounds.value = false
         val vm = viewModel()
