@@ -1,38 +1,25 @@
 package com.ahmetbozkan.fartmap.core.presentation.fart
 
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
-import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.components.ReactionItem
+import com.ahmetbozkan.fartmap.core.design.components.ReactionRow
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.resources.Res
-import com.ahmetbozkan.fartmap.resources.reaction_chip
-import com.ahmetbozkan.fartmap.resources.reaction_chip_description
 import com.ahmetbozkan.fartmap.resources.reaction_dead
 import com.ahmetbozkan.fartmap.resources.reaction_legend
-import com.ahmetbozkan.fartmap.resources.reaction_not_selected
 import com.ahmetbozkan.fartmap.resources.reaction_rip
-import com.ahmetbozkan.fartmap.resources.reaction_selected
 import com.ahmetbozkan.fartmap.resources.reaction_smelled
 import com.ahmetbozkan.fartmap.resources.reaction_toxic
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The five reactions of a fart (SOCIAL-01). Tapping the active one removes it, tapping another replaces it. The
- * selected chip is announced as "your reaction" and drawn selected, so no meaning rests on color alone. Counts are the
+ * The five reactions of a fart (SOCIAL-01) as the design system's reaction row, with their emoji. Tapping the active
+ * one removes it, tapping another replaces it. Yours is announced "you reacted" and drawn outlined and tinted, so no
+ * meaning rests on color alone. Counts are the
  * parent doc's per-type numbers ([breakdown]), never computed here. Stateless: the route owns [own] and [onToggle].
  */
 @Composable
@@ -42,32 +29,15 @@ fun ReactionBar(
     onToggle: (ReactionType) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        ReactionType.entries.forEach { type ->
-            val label = stringResource(type.labelRes())
-            val count = breakdown[type] ?: 0
-            val selected = type == own
-            val selectedRes = if (selected) Res.string.reaction_selected else Res.string.reaction_not_selected
-            val description = pluralStringResource(
-                Res.plurals.reaction_chip_description,
-                count,
-                label,
-                count,
-                stringResource(selectedRes),
-            )
-            FilterChip(
-                selected = selected,
-                onClick = { onToggle(type) },
-                label = { Text(stringResource(Res.string.reaction_chip, label, count)) },
-                modifier = Modifier
-                    .heightIn(min = Spacing.minTouchTarget)
-                    .semantics { contentDescription = description },
-            )
-        }
+    val items = ReactionType.entries.map { type ->
+        ReactionItem(
+            emoji = type.emoji(),
+            label = stringResource(type.labelRes()),
+            count = breakdown[type] ?: 0,
+            mine = type == own,
+        )
     }
+    ReactionRow(items = items, onToggle = { onToggle(ReactionType.entries[it]) }, modifier = modifier)
 }
 
 private fun ReactionType.labelRes(): StringResource = when (this) {

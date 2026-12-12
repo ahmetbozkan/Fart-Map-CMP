@@ -5,7 +5,7 @@
 | Epic / chunk | `explore-map` / 5 |
 | Size | S |
 | Mockup | `mockups/nearby-carousel.html` (approved 2026-12-12) |
-| Status | In review (draft PR) |
+| Status | Done (#80) |
 
 ## Purpose
 A swipeable row of the newest farts in view, floating above 💨 on the map. It's the fast way to reach what's around without hunting markers: tap a card → the map flies there → the fart's sheet opens.

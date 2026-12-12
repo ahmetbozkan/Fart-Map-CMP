@@ -62,10 +62,10 @@ import com.ahmetbozkan.fartmap.core.platform.MapMarker
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.StaticMapHost
 import com.ahmetbozkan.fartmap.core.presentation.fart.DeleteFartDialog
-import com.ahmetbozkan.fartmap.core.presentation.fart.FartDetailHost
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyAction
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyState
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
+import com.ahmetbozkan.fartmap.core.presentation.fart.FartSheetHost
 import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
 import com.ahmetbozkan.fartmap.feature.map.domain.Clustered
 import com.ahmetbozkan.fartmap.feature.map.domain.FartCluster
@@ -265,31 +265,47 @@ fun MapScreen(
     safety: FartSafetyState = FartSafetyState(),
     onSafetyAction: (FartSafetyAction) -> Unit = {},
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
-        mapHost.Content(
-            markers = mapMarkers(state),
-            initialCamera = state.camera,
-            cameraMoves = cameraMoves,
-            onMarkerTap = { onAction(MapAction.MarkerTapped(it)) },
-            onCameraIdle = { viewport, camera -> onAction(MapAction.CameraIdle(viewport, camera)) },
-            interactive = true,
-            modifier = Modifier.fillMaxSize(),
-        )
-        MapTop(
-            state = state,
-            onAction = onAction,
-            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = Spacing.md),
-        )
-        MapBottom(
-            state = state,
-            onAction = onAction,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(bottom = ComponentSize.fabDockOffset + Spacing.md),
-        )
-        MapOverlays(state = state, onAction = onAction, safety = safety, onSafetyAction = onSafetyAction)
+    // The open fart's sheet sits over the whole screen; at half height the map above it stays live.
+    FartSheetHost(
+        fart = state.selectedFart,
+        uid = state.uid,
+        nowEpochMs = state.nowEpochMs,
+        safety = safety,
+        onSafetyAction = onSafetyAction,
+        onRequestDelete = { onAction(MapAction.RequestDeleteFromDetail) },
+        onDismiss = { onAction(MapAction.DetailDismissed) },
+        onPlaySound = { onAction(MapAction.PlaySoundTapped) },
+        modifier = modifier.fillMaxSize(),
+        myLocation = state.myLocation,
+        bottomInset = ComponentSize.fabDockOffset,
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            mapHost.Content(
+                markers = mapMarkers(state),
+                initialCamera = state.camera,
+                cameraMoves = cameraMoves,
+                onMarkerTap = { onAction(MapAction.MarkerTapped(it)) },
+                onMapTap = { onAction(MapAction.MapTapped) },
+                onCameraIdle = { viewport, camera -> onAction(MapAction.CameraIdle(viewport, camera)) },
+                interactive = true,
+                modifier = Modifier.fillMaxSize(),
+            )
+            MapTop(
+                state = state,
+                onAction = onAction,
+                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = Spacing.md),
+            )
+            MapBottom(
+                state = state,
+                onAction = onAction,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = ComponentSize.fabDockOffset + Spacing.md),
+            )
+        }
     }
+    MapOverlays(state = state, onAction = onAction)
 }
 
 /** Everything the native map draws, in drawing order: region bubbles or farts and clusters, then the user's dot. */
@@ -601,27 +617,10 @@ private fun SlotCard(
     }
 }
 
-/** The open fart's sheet and delete dialog, and the location primer. */
+/** The open fart's delete dialog and the location primer. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MapOverlays(
-    state: MapState,
-    onAction: (MapAction) -> Unit,
-    safety: FartSafetyState,
-    onSafetyAction: (FartSafetyAction) -> Unit,
-) {
-    state.selectedFart?.let { fart ->
-        FartDetailHost(
-            fart = fart,
-            uid = state.uid,
-            nowEpochMs = state.nowEpochMs,
-            safety = safety,
-            onSafetyAction = onSafetyAction,
-            onRequestDelete = { onAction(MapAction.RequestDeleteFromDetail) },
-            onDismiss = { onAction(MapAction.DetailDismissed) },
-            onPlaySound = { onAction(MapAction.PlaySoundTapped) },
-        )
-    }
+private fun MapOverlays(state: MapState, onAction: (MapAction) -> Unit) {
     if (state.pendingDeleteId != null) {
         DeleteFartDialog(
             onConfirm = { onAction(MapAction.ConfirmDelete) },

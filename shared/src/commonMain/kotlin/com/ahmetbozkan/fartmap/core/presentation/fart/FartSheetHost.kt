@@ -1,0 +1,214 @@
+package com.ahmetbozkan.fartmap.core.presentation.fart
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberStandardBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ahmetbozkan.fartmap.core.design.SheetShape
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
+import kotlinx.coroutines.launch
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+/**
+ * The open fart's sheet over [content] (`screens/fart-sheet-preview.md`): one sheet, two heights. It opens at half
+ * height with no scrim, so the map (or list) above stays live: another tap swaps the fart, and the caller closes it by
+ * setting [fart] to null. Dragging up (or "Open full fart") gives full height; dragging down, or back from half
+ * height, closes it through [onDismiss]; back from full height returns to half. Reactions are one ViewModel per fart,
+ * the author name one per author; the report/block flow is drawn over it while it belongs to this fart. Shared by the
+ * Map and the Feed tab; the caller owns [safety] and what delete, dismiss and sound do. [bottomInset] is the strip at
+ * the bottom that something else covers (the 💨 dock on the map): the half height and the content clear it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Suppress("LongParameterList") // the sheet's inputs and every action its caller owns
+@Composable
+fun FartSheetHost(
+    fart: MapFart?,
+    uid: String?,
+    nowEpochMs: Long,
+    safety: FartSafetyState,
+    onSafetyAction: (FartSafetyAction) -> Unit,
+    onRequestDelete: () -> Unit,
+    onDismiss: () -> Unit,
+    onPlaySound: () -> Unit,
+    modifier: Modifier = Modifier,
+    myLocation: DeviceLocation? = null,
+    bottomInset: Dp = 0.dp,
+    content: @Composable () -> Unit,
+) {
+    val sheetState = rememberStandardBottomSheetState(initialValue = SheetValue.Hidden, skipHiddenState = false)
+    val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
+    val dismiss: () -> Unit = {
+        onSafetyAction(FartSafetyAction.Dismiss)
+        onDismiss()
+    }
+    SheetEffects(open = fart, sheetState = sheetState, onDismiss = dismiss)
+    // The last fart stays drawn while the sheet slides away after the caller cleared it, inert and hidden from screen
+    // readers; once the sheet is hidden nothing is composed in it.
+    var lastFart by remember { mutableStateOf(fart) }
+    LaunchedEffect(fart) { if (fart != null) lastFart = fart }
+    val sliding = sheetState.currentValue != SheetValue.Hidden || sheetState.targetValue != SheetValue.Hidden
+    val shown = fart ?: lastFart?.takeIf { sliding }
+    val live = fart != null
+    var previewPx by remember { mutableIntStateOf(0) }
+    val expanded = sheetState.targetValue == SheetValue.Expanded
+    val scope = rememberCoroutineScope()
+    val peek = bottomInset + if (previewPx > 0) with(LocalDensity.current) { previewPx.toDp() } else DEFAULT_PEEK
+    BottomSheetScaffold(
+        sheetContent = {
+            if (shown != null) {
+                SheetBody(
+                    fart = shown,
+                    uid = uid,
+                    nowEpochMs = nowEpochMs,
+                    myLocation = myLocation,
+                    expanded = expanded,
+                    safety = safety,
+                    onSafetyAction = onSafetyAction,
+                    actions = { reactions ->
+                        if (!live) {
+                            FartSheetActions()
+                        } else {
+                            liveActions(shown, reactions, onSafetyAction, onRequestDelete, onPlaySound) { full ->
+                                scope.launch { if (full) sheetState.expand() else sheetState.partialExpand() }
+                            }
+                        }
+                    },
+                    // Measured only at half height: at full height the text is longer and "Open full fart" is gone.
+                    onPreviewSize = { if (!expanded) previewPx = it },
+                    modifier = Modifier
+                        .padding(bottom = bottomInset)
+                        .then(if (live) Modifier else Modifier.clearAndSetSemantics {}),
+                )
+            }
+        },
+        modifier = modifier,
+        scaffoldState = scaffoldState,
+        sheetPeekHeight = peek,
+        sheetShape = SheetShape,
+        sheetContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = SHEET_ALPHA),
+        sheetContentColor = MaterialTheme.colorScheme.onSurface,
+        sheetDragHandle = null,
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        content()
+    }
+}
+
+@Suppress("LongParameterList") // the open fart plus each flow its buttons start
+private fun liveActions(
+    fart: MapFart,
+    onReaction: (ReactionType) -> Unit,
+    onSafetyAction: (FartSafetyAction) -> Unit,
+    onRequestDelete: () -> Unit,
+    onPlaySound: () -> Unit,
+    onSetExpanded: (Boolean) -> Unit,
+) = FartSheetActions(
+    onReaction = onReaction,
+    onReport = { onSafetyAction(FartSafetyAction.OpenReport(fart.id, fart.authorUid)) },
+    onBlock = { onSafetyAction(FartSafetyAction.OpenBlock(fart.id, fart.authorUid)) },
+    onDelete = onRequestDelete,
+    onPlaySound = onPlaySound,
+    onSetExpanded = onSetExpanded,
+)
+
+/**
+ * Opens the sheet at half height for each new [open] fart and hides it when the caller clears it. A drag down to
+ * hidden while a fart is still open is the user closing it: [onDismiss]. Back steps full → half → closed.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@Composable
+private fun SheetEffects(open: MapFart?, sheetState: SheetState, onDismiss: () -> Unit) {
+    val openId = open?.id
+    val isOpen by rememberUpdatedState(open != null)
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(openId) {
+        // Unconditional hide: a close during the opening slide must still bring the sheet down.
+        if (openId != null) sheetState.partialExpand() else sheetState.hide()
+    }
+    LaunchedEffect(sheetState) {
+        var wasVisible = false
+        snapshotFlow { sheetState.currentValue }.collect { value ->
+            if (value == SheetValue.Hidden && wasVisible && isOpen) currentOnDismiss()
+            wasVisible = value != SheetValue.Hidden
+        }
+    }
+    BackHandler(enabled = open != null) {
+        if (sheetState.currentValue == SheetValue.Expanded) {
+            scope.launch { sheetState.partialExpand() }
+        } else {
+            currentOnDismiss()
+        }
+    }
+}
+
+@Suppress("LongParameterList") // one open fart's inputs plus the safety flow drawn over it
+@Composable
+private fun SheetBody(
+    fart: MapFart,
+    uid: String?,
+    nowEpochMs: Long,
+    myLocation: DeviceLocation?,
+    expanded: Boolean,
+    safety: FartSafetyState,
+    onSafetyAction: (FartSafetyAction) -> Unit,
+    actions: ((ReactionType) -> Unit) -> FartSheetActions,
+    onPreviewSize: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val reactions: ReactionsViewModel = koinViewModel(key = fart.id) { parametersOf(fart.id) }
+    val reactionState by reactions.state.collectAsStateWithLifecycle()
+    val content = fart.toDetailContent(uid, nowEpochMs, myLocation)
+    val author = if (content.isOwn || content.isOfficial) {
+        AuthorName.Unknown
+    } else {
+        val vm: FartAuthorViewModel = koinViewModel(key = "author-${fart.authorUid}") { parametersOf(fart.authorUid) }
+        vm.state.collectAsStateWithLifecycle().value
+    }
+    FartSheetContent(
+        content = content,
+        author = author,
+        own = reactionState.own,
+        reactionBreakdown = fart.reactionBreakdown,
+        expanded = expanded,
+        actions = actions { reactions.onAction(ReactionsAction.Toggle(it)) },
+        modifier = modifier,
+        onPreviewSize = onPreviewSize,
+    )
+    if (safety.fartId != fart.id) return
+    when (safety.step) {
+        SafetyStep.REPORT_PICK, SafetyStep.REPORT_SENT -> ReportReasonSheet(state = safety, onAction = onSafetyAction)
+        SafetyStep.BLOCK_CONFIRM -> BlockUserDialog(onAction = onSafetyAction)
+        SafetyStep.NONE -> Unit
+    }
+}
+
+private const val SHEET_ALPHA = 0.97f
+private val DEFAULT_PEEK = 320.dp

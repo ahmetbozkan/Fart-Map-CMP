@@ -178,8 +178,11 @@ sealed interface MapAction {
     /** An action from the open fart's detail sheet or its delete dialog. */
     sealed interface SheetAction : MapAction
 
-    /** The detail sheet was closed (drag, back or scrim); clears the selection only. */
+    /** The detail sheet was closed (drag down or back); clears the selection only. */
     data object DetailDismissed : SheetAction
+
+    /** A tap on the map itself, not on a marker: closes the open fart's sheet; nothing open, nothing happens. */
+    data object MapTapped : SheetAction
 
     /** "Hear it rip" in the detail sheet: plays the open fart's sound, even with "Play sounds on tap" off. */
     data object PlaySoundTapped : SheetAction

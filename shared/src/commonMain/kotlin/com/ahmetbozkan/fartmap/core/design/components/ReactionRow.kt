@@ -69,11 +69,14 @@ fun ReactionRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(item.emoji, style = TextStyle(fontSize = 20.sp))
-                Text(
-                    text = item.count.toString(),
-                    style = TextStyle(fontFamily = NumericFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp),
-                    color = colors.onSurface,
-                )
+                // No reactions of this kind yet: just the emoji (the spoken label still says 0).
+                if (item.count > 0) {
+                    Text(
+                        text = item.count.toString(),
+                        style = TextStyle(fontFamily = NumericFamily, fontWeight = FontWeight.Bold, fontSize = 14.sp),
+                        color = colors.onSurface,
+                    )
+                }
             }
         }
     }

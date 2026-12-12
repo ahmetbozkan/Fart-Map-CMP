@@ -7,6 +7,8 @@ import com.ahmetbozkan.fartmap.core.domain.map.MapLayer
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
+import com.ahmetbozkan.fartmap.core.presentation.fart.DistanceBucket
+import com.ahmetbozkan.fartmap.core.presentation.fart.distanceFrom
 import com.ahmetbozkan.fartmap.core.presentation.fart.topReaction
 import kotlin.math.abs
 import kotlin.test.Test

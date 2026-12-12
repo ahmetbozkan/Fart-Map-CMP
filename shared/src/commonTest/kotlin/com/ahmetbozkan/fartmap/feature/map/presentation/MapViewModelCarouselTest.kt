@@ -143,4 +143,28 @@ class MapViewModelCarouselTest {
 
         assertTrue(vm.state.value.showCarousel)
     }
+
+    @Test
+    fun aTapOnTheMapClosesTheOpenFart() = runTest {
+        val vm = loaded(fart("a", 41.01, 29.02))
+        vm.onAction(MapAction.CarouselCardTapped("a"))
+
+        vm.onAction(MapAction.MapTapped)
+
+        assertNull(vm.state.value.selectedFart)
+        assertNull(vm.state.value.selectedMarkerId)
+        assertTrue(vm.state.value.showCarousel)
+    }
+
+    @Test
+    fun aTapOnTheMapWithNothingOpenChangesNothing() = runTest {
+        val vm = loaded(fart("a", 41.01, 29.02))
+        val before = vm.state.value
+        val events = events(vm)
+
+        vm.onAction(MapAction.MapTapped)
+
+        assertEquals(before, vm.state.value)
+        assertTrue(events.isEmpty())
+    }
 }

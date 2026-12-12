@@ -301,6 +301,7 @@ class MapViewModel(
             MapAction.DismissDelete, MapAction.DetailDismissed -> onDismissed(action)
             MapAction.RequestDeleteFromDetail -> onRequestDeleteFromDetail()
             MapAction.PlaySoundTapped -> onPlaySoundTapped()
+            MapAction.MapTapped -> if (state.value.selectedMarkerId != null) onDismissed(MapAction.DetailDismissed)
         }
     }
 
