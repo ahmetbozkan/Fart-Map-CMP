@@ -12,7 +12,10 @@ import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeProfileRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeRegionCountRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeSafetyRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeUserStatsRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +50,10 @@ class MapViewModelLogTest {
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
+    private val regionCounts = FakeRegionCountRepository()
+    private val userStats = FakeUserStatsRepository()
+    private val profiles = FakeProfileRepository()
+
     private fun viewModel() = MapViewModel(
         visibleFarts = ObserveVisibleMapFarts(repository, FakeSafetyRepository()),
         sessions = InMemorySessionRepository(SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.ADULT)),
@@ -54,6 +61,9 @@ class MapViewModelLogTest {
         analytics = AnalyticsTracker { },
         location = FakeLocationProvider(),
         clock = clock,
+        regionCounts = regionCounts,
+        userStats = userStats,
+        profiles = profiles,
     )
 
     private fun TestScope.events(vm: MapViewModel): List<MapEvent> {
@@ -100,8 +110,9 @@ class MapViewModelLogTest {
 
     @Test
     fun anyLogUnderFollowersSwitchesToMine() = runTest {
-        preferences.savedMapFilter = MapFilter.FOLLOWERS
+        // Friends is hidden until follow-graph, so it is only reachable as a selection (a stored one opens Global).
         val vm = viewModel()
+        vm.onAction(MapAction.FilterSelected(MapFilter.FOLLOWERS))
 
         vm.onAction(MapAction.FocusLogged(logged(VisibilityMode.PUBLIC)))
 

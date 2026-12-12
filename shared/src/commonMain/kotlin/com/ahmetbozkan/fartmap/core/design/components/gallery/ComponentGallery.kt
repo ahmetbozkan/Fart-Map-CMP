@@ -170,6 +170,7 @@ private fun BarsSection() = Section("Top bars, tab bar & 💨") {
     var tab by remember { mutableIntStateOf(0) }
     var nudge by remember { mutableStateOf(true) }
     MapHudBar(avatar = "😎", streak = "3", total = "128", onSettings = {})
+    MapHudBar(avatar = "🫘", streak = null, total = "42", onSettings = {}, onAvatar = {})
     FartTopBar(title = "Settings", onBack = {})
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         if (nudge) IdleNudgeBubble(onDismiss = { nudge = false })

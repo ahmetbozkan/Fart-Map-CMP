@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "region_counts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "level", "order": "ASCENDING" },
+        { "fieldPath": "cell", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "farts",
       "queryScope": "COLLECTION",
       "fields": [

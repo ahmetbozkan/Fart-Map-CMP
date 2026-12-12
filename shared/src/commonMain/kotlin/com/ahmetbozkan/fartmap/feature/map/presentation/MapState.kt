@@ -2,11 +2,15 @@ package com.ahmetbozkan.fartmap.feature.map.presentation
 
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
+import com.ahmetbozkan.fartmap.core.domain.map.MapLayer
+import com.ahmetbozkan.fartmap.core.domain.map.RegionBubble
 import com.ahmetbozkan.fartmap.core.navigation.FartLink
 import com.ahmetbozkan.fartmap.core.observability.AppError
+import com.ahmetbozkan.fartmap.feature.map.domain.Clustered
 
 /**
  * The Map tab (MAP-01..03). [farts] are the loaded farts inside [viewport] for [filter]; [status] says whether that
@@ -15,6 +19,11 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
  * opens. [uid] marks the user's own farts; [nowEpochMs] anchors "2 hours ago" in marker labels. [isLocating] is true
  * while "center on me" looks up the device location; [locationNotice] explains why it couldn't (STORY-01-03-04).
  * [pendingDeleteId] is the own fart whose delete confirmation is open (STORY-01-04-05).
+ *
+ * Explore-map chunk 4 (`screens/map.md`): [layer] says whether the map shows farts or regional counts at this zoom;
+ * [clustered] is [farts] folded into clusters for drawing; [regions] are the count bubbles of a region layer.
+ * [myLocation] is the user's own last fix (the you-are-here dot; never anyone else's point, never logged).
+ * [showLocationPrimer] is the sheet before the OS prompt; [hud] feeds the HUD bar.
  */
 data class MapState(
     val camera: MapCamera = DEFAULT_CAMERA,
@@ -35,7 +44,22 @@ data class MapState(
     val pendingDeleteId: String? = null,
     /** Why a fart opened from a push or link couldn't be shown (STORY-01-08-04); a dismissible card. */
     val openNotice: OpenNotice? = null,
+    val layer: MapLayer = MapLayer.FARTS,
+    val clustered: Clustered = Clustered.EMPTY,
+    val regions: List<RegionBubble> = emptyList(),
+    val myLocation: DeviceLocation? = null,
+    val showLocationPrimer: Boolean = false,
+    val hud: MapHud = MapHud(),
 ) {
+    /**
+     * The "be the first" card (`screens/map.md` empty view): zoomed in, the data loaded and complete, nothing in view
+     * under the active tab, and no other card in the slot above the bar.
+     */
+    val showBeTheFirst: Boolean
+        get() = layer == MapLayer.FARTS &&
+            status is MapDataStatus.Ready && !status.isTruncated &&
+            farts.isEmpty() && locationNotice == null && openNotice == null
+
     companion object {
         /** The start camera until the user taps "center on me" (no prompt at launch, owner, issue #25). */
         val DEFAULT_CAMERA = MapCamera.DEFAULT
@@ -44,6 +68,12 @@ data class MapState(
         const val CENTER_ZOOM = MapCamera.STREET_ZOOM
     }
 }
+
+/**
+ * The HUD's numbers (`MapHudBar`): the user's avatar cosmetic id (null until the profile loads) and their farts-logged
+ * total from `user_stats` (null until it loads; the server keeps it, never the client).
+ */
+data class MapHud(val avatarId: String? = null, val fartsLogged: Int? = null)
 
 /** Why "center on me" couldn't center; shown as a dismissible card, the map stays fully usable. */
 enum class LocationNotice {
@@ -94,12 +124,27 @@ sealed interface MapAction {
 
     data object Retry : MapAction
 
+    /** The center-on-me button, its primer and the location notice. */
+    sealed interface LocationAction : MapAction
+
     /** The "center on me" button. */
-    data object LocateMe : MapAction
+    data object LocateMe : LocationAction
 
-    data object DismissLocationNotice : MapAction
+    /** "Sure, locate me" on the location primer: the OS prompt follows. */
+    data object PrimerAccepted : LocationAction
 
-    data object OpenLocationSettings : MapAction
+    /** "Not now" (or a dismiss) on the primer: nothing is asked; the next tap shows it again. */
+    data object PrimerDismissed : LocationAction
+
+    /** The HUD avatar: opens the Profile tab. */
+    data object AvatarTapped : MapAction
+
+    /** The HUD settings button. */
+    data object SettingsTapped : MapAction
+
+    data object DismissLocationNotice : LocationAction
+
+    data object OpenLocationSettings : LocationAction
 
     /** An action from the open fart's detail sheet or its delete dialog. */
     sealed interface SheetAction : MapAction
@@ -118,7 +163,7 @@ sealed interface MapAction {
 
     data object DismissDelete : SheetAction
 
-    /** The "Log a fart" FAB. */
+    /** "Be the first" on the empty card: opens Log a fart at the current camera. */
     data object LogFartTapped : MapAction
 
     /** Log Fart just handed [logged] off: show where its marker lands (STORY-01-04-02). */
@@ -150,4 +195,10 @@ sealed interface MapEvent {
 
     /** Play the bundled sound [soundId] (STORY-01-05-04); the route hands it to `SoundPlayer`. */
     data class PlaySound(val soundId: String) : MapEvent
+
+    /** Switch to the Profile tab (the shell owns tab switching). */
+    data object OpenProfile : MapEvent
+
+    /** Push Settings. */
+    data object OpenSettings : MapEvent
 }

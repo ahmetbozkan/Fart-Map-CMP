@@ -47,6 +47,7 @@ internal data class MapFartDto(
     @SerialName("reaction_breakdown") val reactionBreakdown: Map<String, Int> = emptyMap(),
     @SerialName("sound_id") val soundId: String? = null,
     @SerialName("avatar_id") val avatarId: String? = null,
+    @SerialName("is_official") val isOfficial: Boolean = false,
 )
 
 /**
@@ -84,6 +85,8 @@ internal fun MapFartDto.toDomain(id: String, isPending: Boolean = false) = MapFa
     }.toMap(),
     soundId = soundId?.takeIf { it.isNotBlank() },
     avatarId = avatarId?.takeIf { it.isNotBlank() },
+    // Both the flag and the reserved author, so a doc can't dress up as official by one field alone (fail closed).
+    isOfficial = isOfficial && authorUserId == MapFart.OFFICIAL_AUTHOR_UID,
 )
 
 /**

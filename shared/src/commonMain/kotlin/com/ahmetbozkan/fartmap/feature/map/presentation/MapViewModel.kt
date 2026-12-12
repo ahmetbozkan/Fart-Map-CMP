@@ -17,7 +17,15 @@ import com.ahmetbozkan.fartmap.core.domain.location.LocationPermission
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
+import com.ahmetbozkan.fartmap.core.domain.map.MapLayer
+import com.ahmetbozkan.fartmap.core.domain.map.RegionCountRepository
+import com.ahmetbozkan.fartmap.core.domain.map.RegionCounts
+import com.ahmetbozkan.fartmap.core.domain.map.RegionCountsUpdate
+import com.ahmetbozkan.fartmap.core.domain.map.RegionQuery
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
+import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
+import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsRepository
+import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
@@ -29,6 +37,7 @@ import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
 import com.ahmetbozkan.fartmap.core.platform.hasBundledSound
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
+import com.ahmetbozkan.fartmap.feature.map.domain.MarkerClustering
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -36,13 +45,17 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -56,10 +69,17 @@ import kotlin.time.ExperimentalTime
  * - FOLLOWERS runs no query until SOCIAL-03 (ADR-0020); the screen shows its humorous card.
  * - Only farts inside the viewport reach State: a cover cell can be larger than the view.
  *
- * "Center on me" (STORY-01-03-04, owner decision on issue #25): location is asked on the first tap, never at launch.
- * When it is already granted at start, the map moves once to the user's location, unless they moved it first.
+ * "Center on me" (STORY-01-03-04, owner decision on issue #25): location is asked on the first tap, never at launch,
+ * and only after the primer sheet (`screens/map.md`): while the OS may still ask, a tap shows the primer, and "Sure"
+ * leads to the OS prompt. When it is already granted at start, the map moves once to the user's location, unless they
+ * moved it first.
+ *
+ * Zoom (explore-map chunk 4): from [MapLayer.FARTS_MIN_ZOOM] in, the loaded farts, clustered in one shared pass;
+ * below it under Global, the server-kept regional counts of the last 7 days instead (no fart query then). Tapping a
+ * cluster or a region bubble zooms into it.
  */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
+@Suppress("LongParameterList") // one dependency per collaborator the screen really has (HUD, regions, location)
 class MapViewModel(
     private val visibleFarts: ObserveVisibleMapFarts,
     sessions: SessionRepository,
@@ -67,16 +87,23 @@ class MapViewModel(
     private val analytics: AnalyticsTracker,
     private val location: LocationProvider,
     private val clock: Clock,
+    private val regionCounts: RegionCountRepository,
+    private val userStats: UserStatsRepository,
+    private val profiles: ProfileRepository,
 ) : StateViewModel<MapState, MapAction, MapEvent>(MapState()) {
 
     private val restoredFilter = MutableStateFlow<MapFilter?>(null)
-    private val area = MutableStateFlow<MapArea?>(null)
+    private val view = MutableStateFlow<Pair<MapViewport, MapCamera>?>(null)
     private val attempt = MutableStateFlow(0)
     private val uid: Flow<String?> = sessions.session.map { (it as? SessionState.Active)?.uid }
 
     /** Everything loaded for the current subscription, before the viewport cut. */
     private var loaded: List<MapFart> = emptyList()
     private var lastSource: Pair<MapFilter, String?>? = null
+    private var lastLayer: MapLayer = MapLayer.FARTS
+
+    /** "Sure" on the primer this session: later taps go straight to the OS (which may still ask on Android). */
+    private var primerAccepted = false
     private var mapViewedPending = false
 
     /** The first camera the map reported; one clearly away from it (and from State's) later means the user moved. */
@@ -99,16 +126,23 @@ class MapViewModel(
     init {
         viewModelScope.launch { preferences.playMarkerSounds.collect { playOnTap = it } }
         viewModelScope.launch { moveToStartLocation() }
+        viewModelScope.launch { observeHud() }
         viewModelScope.launch {
-            val saved = preferences.mapFilter()
+            // Friends is hidden until follow-graph (journey decision 3): a stored FOLLOWERS opens Global.
+            val saved = preferences.mapFilter().takeIf { it != MapFilter.FOLLOWERS } ?: MapFilter.EVERYONE
             if (restoredFilter.value == null) {
                 restoredFilter.value = saved
                 setState { copy(filter = saved) }
             }
         }
         viewModelScope.launch {
-            combine(restoredFilter.filterNotNull(), uid, area, attempt) { filter, uid, area, attempt ->
-                Subscription(filter, uid, area, attempt)
+            combine(restoredFilter.filterNotNull(), uid, view, attempt) { filter, uid, view, attempt ->
+                Subscription(
+                    filter,
+                    uid,
+                    view?.let { (viewport, camera) -> targetFor(viewport, camera, filter) },
+                    attempt
+                )
             }
                 .distinctUntilChanged()
                 // Tagged with its subscription, so a result knows which area and user it answers (pin release).
@@ -124,17 +158,27 @@ class MapViewModel(
             is MapAction.MarkerTapped -> onMarkerTapped(action.markerId)
             is MapAction.FilterSelected -> onFilterSelected(action.filter)
             MapAction.Retry -> attempt.value += 1
-            MapAction.LocateMe -> onLocateMe()
-            MapAction.DismissLocationNotice -> setState { copy(locationNotice = null) }
-            MapAction.OpenLocationSettings -> {
-                location.openAppSettings()
-                setState { copy(locationNotice = null) }
-            }
+            is MapAction.LocationAction -> onLocationAction(action)
+            MapAction.AvatarTapped -> sendEvent(MapEvent.OpenProfile)
+            MapAction.SettingsTapped -> sendEvent(MapEvent.OpenSettings)
             MapAction.LogFartTapped -> sendEvent(MapEvent.OpenLogFart(state.value.camera))
             is MapAction.FocusLogged -> onFocusLogged(action.logged)
             is MapAction.FocusFart -> onFocusFart(action.camera)
             is MapAction.SheetAction -> onSheetAction(action)
             is MapAction.OpenAction -> onOpenAction(action)
+        }
+    }
+
+    private fun onLocationAction(action: MapAction.LocationAction) {
+        when (action) {
+            MapAction.LocateMe -> onLocateMe()
+            MapAction.PrimerAccepted -> onPrimerAccepted()
+            MapAction.PrimerDismissed -> setState { copy(showLocationPrimer = false) }
+            MapAction.DismissLocationNotice -> setState { copy(locationNotice = null) }
+            MapAction.OpenLocationSettings -> {
+                location.openAppSettings()
+                setState { copy(locationNotice = null) }
+            }
         }
     }
 
@@ -154,7 +198,10 @@ class MapViewModel(
         (link.origin as? DeepLinkOrigin.Push)?.let { analytics.track(AnalyticsEvent.NotificationOpened(it.type)) }
         // A new link replaces whatever is open, so an "unavailable" notice never sits behind an older sheet.
         dropOpen()
-        setState { copy(openNotice = null, selectedMarkerId = null, selectedFart = null, pendingDeleteId = null) }
+        setState {
+            copy(openNotice = null, selectedMarkerId = null, selectedFart = null, pendingDeleteId = null)
+                .showing(withPinned(loaded))
+        }
         openJob = viewModelScope.launch {
             val signedIn = withTimeoutOrNull(ObserveVisibleMapFarts.LOOKUP_TIMEOUT) { uid.filterNotNull().first() }
             if (signedIn == null) {
@@ -179,7 +226,7 @@ class MapViewModel(
         openJob?.cancel()
         if (pinned == null) return
         pinned = null
-        setState { copy(farts = visible(loaded, viewport)) }
+        setState { showing(loaded) }
     }
 
     /**
@@ -195,8 +242,7 @@ class MapViewModel(
                 selectedMarkerId = fart.id,
                 selectedFart = fart,
                 pendingDeleteId = null,
-                farts = visible(withPinned(loaded), viewport),
-            )
+            ).showing(withPinned(loaded))
         }
         val isOwn = fart.authorUid == uid
         val current = restoredFilter.value ?: state.value.filter
@@ -232,11 +278,12 @@ class MapViewModel(
         val settled = update.farts.any { it.id == pin.fart.id } ||
             visibleFarts.isKnownBlocked(pin.fart.authorUid, pin.uid)
         val authoritative = !update.isFromCache && !update.isTruncated && subscription.uid == pin.uid
-        if (settled || (authoritative && subscription.area.covers(pin.fart))) pinned = null
+        if (settled || (authoritative && subscription.target.covers(pin.fart))) pinned = null
     }
 
-    private fun MapArea?.covers(fart: MapFart): Boolean = when (this) {
-        null -> false
+    private fun Target?.covers(fart: MapFart): Boolean = this?.layer == MapLayer.FARTS && area.covers(fart)
+
+    private fun MapArea.covers(fart: MapFart): Boolean = when (this) {
         MapArea.World -> true
         is MapArea.Cells -> Geohash.encode(fart.lat, fart.lng).let { hash -> prefixes.any { hash.startsWith(it) } }
     }
@@ -265,7 +312,9 @@ class MapViewModel(
         val id = state.value.pendingDeleteId ?: return
         dropOpen()
         // A confirmed delete also closes the sheet: the fart it showed is leaving the map (STORY-01-05-01).
-        setState { copy(pendingDeleteId = null, selectedMarkerId = null, selectedFart = null) }
+        setState {
+            copy(pendingDeleteId = null, selectedMarkerId = null, selectedFart = null).showing(withPinned(loaded))
+        }
         sendEvent(MapEvent.DeleteFart(id))
     }
 
@@ -277,7 +326,8 @@ class MapViewModel(
         if (action == MapAction.DetailDismissed) dropOpen()
         setState {
             if (action == MapAction.DetailDismissed) {
-                copy(selectedMarkerId = null, selectedFart = null, pendingDeleteId = null)
+                // The closed fart may rejoin its cluster: it was kept apart only while open.
+                copy(selectedMarkerId = null, selectedFart = null, pendingDeleteId = null).showing(withPinned(loaded))
             } else {
                 copy(pendingDeleteId = null)
             }
@@ -330,20 +380,32 @@ class MapViewModel(
         // A pushed or linked fart still being looked up decides first: it moves the map if it opens, and a notice
         // leaves the start move to happen as usual (STORY-01-08-04).
         while (openJob?.isActive == true) openJob?.join()
+        if (found != null) setState { copy(myLocation = found) }
         if (found != null && !userMovedCamera) moveTo(found)
     }
 
     private fun onLocateMe() {
-        if (state.value.isLocating) return
+        if (state.value.isLocating || state.value.showLocationPrimer) return
         openJob?.cancel()
         setState { copy(isLocating = true, locationNotice = null) }
         viewModelScope.launch {
             try {
-                locate()
+                if (needsPrimer()) setState { copy(showLocationPrimer = true) } else locate()
             } finally {
                 setState { copy(isLocating = false) }
             }
         }
+    }
+
+    /** The primer goes before any OS prompt this session, while the OS may still ask (`screens/map.md`). */
+    private suspend fun needsPrimer(): Boolean =
+        !primerAccepted && !blockedThisSession && location.permission() == LocationPermission.NOT_DETERMINED
+
+    private fun onPrimerAccepted() {
+        if (!state.value.showLocationPrimer) return
+        primerAccepted = true
+        setState { copy(showLocationPrimer = false) }
+        onLocateMe()
     }
 
     private suspend fun locate() {
@@ -364,7 +426,10 @@ class MapViewModel(
 
     private suspend fun lookUp() {
         when (val lookup = location.currentLocation()) {
-            is LocationLookup.Found -> moveTo(lookup.location)
+            is LocationLookup.Found -> {
+                setState { copy(myLocation = lookup.location) }
+                moveTo(lookup.location)
+            }
             LocationLookup.ServicesOff -> notify(LocationNotice.SERVICES_OFF)
             // Revoked between the check and the lookup: the OS may ask again next tap.
             LocationLookup.NotAllowed -> notify(LocationNotice.DENIED)
@@ -390,44 +455,63 @@ class MapViewModel(
         sendEvent(MapEvent.MoveCamera(MapCamera(lat = found.lat, lng = found.lng, zoom = MapState.CENTER_ZOOM)))
     }
 
-    private fun subscribe(subscription: Subscription): Flow<MapFartsUpdate> {
+    private fun subscribe(subscription: Subscription): Flow<Update> {
         val source = subscription.filter to subscription.uid
+        val layer = subscription.target?.layer ?: lastLayer
         if (source != lastSource) {
             lastSource = source
+            lastLayer = layer
             loaded = emptyList()
             // A fart opened from a link (STORY-01-08-04) keeps its sheet through the filter switch it caused.
             val pin = pinned?.takeIf { it.uid == subscription.uid && it.fart.id == state.value.selectedMarkerId }
             pinned = pin
             setState {
                 copy(
-                    farts = visible(withPinned(emptyList()), viewport),
                     selectedMarkerId = pin?.fart?.id,
                     selectedFart = pin?.fart,
                     pendingDeleteId = null,
                     status = MapDataStatus.Loading,
-                    uid = subscription.uid
-                )
+                    uid = subscription.uid,
+                    layer = layer,
+                    regions = emptyList(),
+                ).showing(withPinned(emptyList()))
+            }
+        } else if (layer != lastLayer) {
+            // Zoomed across a layer: the other layer's markers go at once; an open sheet stays (it reads selectedFart).
+            lastLayer = layer
+            if (layer != MapLayer.FARTS) loaded = emptyList()
+            setState {
+                copy(layer = layer, regions = emptyList(), status = MapDataStatus.Loading).showing(withPinned(loaded))
             }
         } else if (state.value.status is MapDataStatus.Failed) {
             // Retry. A pan to a new area keeps Ready (and the offline chip) until the new result replaces it.
             setState { copy(status = MapDataStatus.Loading) }
         }
         val uid = subscription.uid
-        val area = subscription.area
+        val target = subscription.target
+        val level = target?.layer?.regionLevel
         return when {
-            uid == null || area == null -> emptyFlow()
+            uid == null || target == null -> emptyFlow()
+            level != null -> regionCounts.observeRegionCounts(RegionQuery(level, target.area)).map(Update::Regions)
             subscription.filter == MapFilter.FOLLOWERS -> flowOf(
-                MapFartsUpdate.Loaded(emptyList(), isFromCache = false)
+                Update.Farts(MapFartsUpdate.Loaded(emptyList(), isFromCache = false)),
             )
             else -> {
                 val source = if (subscription.filter == MapFilter.MINE) MapSource.Mine(uid) else MapSource.Public
                 // Farts by users the caller blocked never reach State (STORY-01-05-03); an open sheet on one closes.
-                visibleFarts(MapQuery(source, area), uid)
+                visibleFarts(MapQuery(source, target.area), uid).map(Update::Farts)
             }
         }
     }
 
-    private fun reduce(subscription: Subscription, update: MapFartsUpdate) {
+    private fun reduce(subscription: Subscription, update: Update) {
+        when (update) {
+            is Update.Farts -> reduceFarts(subscription, update.update)
+            is Update.Regions -> reduceRegions(update.update)
+        }
+    }
+
+    private fun reduceFarts(subscription: Subscription, update: MapFartsUpdate) {
         when (update) {
             is MapFartsUpdate.Loaded -> {
                 releasePin(subscription, update)
@@ -435,7 +519,6 @@ class MapViewModel(
                 val data = withPinned(loaded)
                 setState {
                     copy(
-                        farts = visible(data, viewport),
                         // A fart that left the data (deleted elsewhere, filtered out) takes its sheet and dialog with it.
                         // Panning doesn't touch this: the sheet reads `loaded`, not the viewport slice.
                         selectedFart = selectedMarkerId?.let { id -> data.firstOrNull { it.id == id } },
@@ -443,12 +526,44 @@ class MapViewModel(
                         pendingDeleteId = pendingDeleteId?.takeIf { id -> data.any { it.id == id } },
                         status = MapDataStatus.Ready(update.isFromCache, update.isTruncated),
                         nowEpochMs = clock.now().toEpochMilliseconds(),
-                    )
+                    ).showing(data)
                 }
                 if (mapViewedPending) trackMapViewed()
             }
             is MapFartsUpdate.Failed -> setState { copy(status = MapDataStatus.Failed(update.error)) }
         }
+    }
+
+    /** Region counts carry no truncation card: a cut-off world list only drops a few far bubbles. */
+    private fun reduceRegions(update: RegionCountsUpdate) {
+        when (update) {
+            is RegionCountsUpdate.Loaded -> {
+                val bubbles = RegionCounts.bubbles(update.counts, clock.todayIn(TimeZone.UTC))
+                setState { copy(regions = bubbles, status = MapDataStatus.Ready(update.isFromCache)) }
+                if (mapViewedPending) trackMapViewed()
+            }
+            is RegionCountsUpdate.Failed -> setState { copy(status = MapDataStatus.Failed(update.error)) }
+        }
+    }
+
+    /** The HUD's avatar and farts-logged total for the signed-in user; both reset when the account changes. */
+    private suspend fun observeHud() {
+        uid.distinctUntilChanged()
+            .flatMapLatest { uid ->
+                if (uid == null) {
+                    flowOf(MapHud())
+                } else {
+                    val avatar = profiles.observePublicProfile(uid).map { it?.avatarId }.onStart { emit(null) }
+                    // A failed stats listener (logged by the repository) keeps the last total.
+                    val total = userStats.observeOwnStats(uid)
+                        .filterIsInstance<UserStatsUpdate.Loaded>()
+                        .map<UserStatsUpdate.Loaded, Int?> { it.stats.fartsLogged }
+                        .onStart { emit(null) }
+                    combine(avatar, total) { avatarId, logged -> MapHud(avatarId, logged) }
+                }
+            }
+            .distinctUntilChanged()
+            .collect { hud -> setState { copy(hud = hud) } }
     }
 
     private fun onShown() {
@@ -458,7 +573,9 @@ class MapViewModel(
     private fun trackMapViewed() {
         mapViewedPending = false
         val current = state.value
-        analytics.track(AnalyticsEvent.MapViewed(markerCount = current.farts.size, filter = current.filter))
+        // Zoomed out, the drawn markers are the region bubbles.
+        val markerCount = if (current.layer == MapLayer.FARTS) current.farts.size else current.regions.size
+        analytics.track(AnalyticsEvent.MapViewed(markerCount = markerCount, filter = current.filter))
     }
 
     private fun onCameraIdle(idle: MapAction.CameraIdle) {
@@ -472,22 +589,34 @@ class MapViewModel(
             userMovedCamera = true
         }
         if (idle.viewport == current.viewport && idle.camera == current.camera) return
-        setState {
-            copy(viewport = idle.viewport, camera = idle.camera, farts = visible(withPinned(loaded), idle.viewport))
-        }
-        area.value = GeohashCover.cover(idle.viewport)?.let(MapArea::Cells) ?: MapArea.World
+        setState { copy(viewport = idle.viewport, camera = idle.camera).showing(withPinned(loaded)) }
+        view.value = idle.viewport to idle.camera
     }
 
-    /** A tap on an id that has left State (a refresh raced the tap) is ignored: nothing to open or report. */
+    /**
+     * A cluster or region bubble zooms into itself; a fart opens its sheet. A tap on an id that has left State (a
+     * refresh raced the tap) is ignored: nothing to open or report.
+     */
     private fun onMarkerTapped(markerId: String) {
         val current = state.value
+        val zoomTo = current.clustered.clusters.firstOrNull { it.id == markerId }
+            ?.let { MarkerClustering.zoomInto(it, current.camera, current.viewport) }
+            ?: current.regions.firstOrNull { it.id == markerId }
+                ?.let { MapCamera(it.lat, it.lng, MapLayer.zoomInto(it.level)) }
+        if (zoomTo != null) {
+            userMovedCamera = true
+            sendEvent(MapEvent.MoveCamera(zoomTo))
+            return
+        }
         val fart = current.farts.firstOrNull { it.id == markerId } ?: return
         val isOwn = fart.authorUid == current.uid
         // Another marker replaces a fart opened from a link: its pin and any pending open go (STORY-01-08-04).
         if (pinned?.fart?.id != markerId) pinned = null
         openJob?.cancel()
         // The tap opens the detail sheet (STORY-01-05-01); delete is an action inside it, not a direct dialog.
-        setState { copy(selectedMarkerId = markerId, selectedFart = fart, openNotice = null) }
+        setState {
+            copy(selectedMarkerId = markerId, selectedFart = fart, openNotice = null).showing(withPinned(loaded))
+        }
         // The fart's chosen sound plays with the tap (CREATE-03.1 step 7) unless "Play sounds on tap" is off.
         val soundId = fart.soundId
         if (playOnTap && soundId != null && hasBundledSound(soundId)) sendEvent(MapEvent.PlaySound(soundId))
@@ -509,10 +638,42 @@ class MapViewModel(
         viewModelScope.launch { preferences.setMapFilter(filter) }
     }
 
-    private fun visible(farts: List<MapFart>, viewport: MapViewport?): List<MapFart> =
-        if (viewport == null) farts else farts.filter { viewport.contains(it.lat, it.lng) }
+    /**
+     * [data] as the map draws it: the farts inside the viewport (none in a region layer), clustered at the camera's
+     * zoom. The open fart and official landmarks stay out of clusters.
+     */
+    private fun MapState.showing(data: List<MapFart>): MapState {
+        val inView = when {
+            layer != MapLayer.FARTS -> emptyList()
+            viewport == null -> data
+            else -> data.filter { viewport.contains(it.lat, it.lng) }
+        }
+        val selected = selectedMarkerId
+        val clusters = MarkerClustering.cluster(inView, camera.zoom) { it.isOfficial || it.id == selected }
+        return copy(farts = inView, clustered = clusters)
+    }
 
-    private data class Subscription(val filter: MapFilter, val uid: String?, val area: MapArea?, val attempt: Int)
+    /** What a camera at rest asks for under [filter]: the layer for its zoom and the cells covering the view. */
+    private fun targetFor(viewport: MapViewport, camera: MapCamera, filter: MapFilter): Target {
+        val layer = MapLayer.forZoom(camera.zoom, filter)
+        val level = layer.regionLevel
+        val cells = if (level == null) {
+            GeohashCover.cover(viewport)
+        } else {
+            GeohashCover.cover(viewport, maxCells = REGION_MAX_CELLS, maxPrecision = level)
+        }
+        return Target(layer, cells?.let(MapArea::Cells) ?: MapArea.World)
+    }
+
+    private data class Target(val layer: MapLayer, val area: MapArea)
+
+    private data class Subscription(val filter: MapFilter, val uid: String?, val target: Target?, val attempt: Int)
+
+    private sealed interface Update {
+        data class Farts(val update: MapFartsUpdate) : Update
+
+        data class Regions(val update: RegionCountsUpdate) : Update
+    }
 
     /** A fart opened from a link for [uid], drawn and selected until the area data takes over (STORY-01-08-04). */
     private data class Pinned(val fart: MapFart, val uid: String)
@@ -520,5 +681,8 @@ class MapViewModel(
     private companion object {
         /** How long the start move waits for a fresh fix when there is no cached one. */
         val START_FIX_TIMEOUT = 5.seconds
+
+        /** Region cover prefixes (one listener each): enough that a prefix rarely spans more than one level up. */
+        const val REGION_MAX_CELLS = 16
     }
 }

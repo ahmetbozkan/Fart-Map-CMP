@@ -29,9 +29,19 @@ data class MapFart(
     val reactionBreakdown: Map<ReactionType, Int> = emptyMap(),
     /** The chosen sound's cosmetic id (`sound_id`), null when none; played on marker tap (STORY-01-05-04). */
     val soundId: String? = null,
-    /** The fart's avatar cosmetic id (`avatar_id`), null when none; not drawn yet. */
+    /** The fart's avatar cosmetic id (`avatar_id`), null when none; drawn inside the map marker. */
     val avatarId: String? = null,
-)
+    /**
+     * A "Fart Map Official" landmark (`is_official`, explore-map decision 12): an exact place, never a person. True only
+     * when the doc carries the flag and the reserved author [OFFICIAL_AUTHOR_UID]; the server alone writes both.
+     */
+    val isOfficial: Boolean = false,
+) {
+    companion object {
+        /** The reserved author of official landmark markers; no account stands behind it (DataContracts §3.2). */
+        const val OFFICIAL_AUTHOR_UID = "fart_map_official"
+    }
+}
 
 /** Whose farts a map query reads: the public, visible ones, or the caller's own (the two shapes the rules allow). */
 sealed interface MapSource {

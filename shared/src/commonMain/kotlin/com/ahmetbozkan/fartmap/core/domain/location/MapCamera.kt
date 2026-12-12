@@ -48,8 +48,18 @@ data class MapCamera(
         /** Street level: "center on me", a logged fart, "View on Map". */
         const val STREET_ZOOM = 15f
 
-        /** Istanbul at city zoom (the dev seed's center): where the map and Social start without a location. */
-        val DEFAULT = MapCamera(lat = 41.0082, lng = 28.9784, zoom = 12f)
+        /** City level: the first camera. Loaded farts give way to regional counts below `MapLayer.FARTS_MIN_ZOOM`. */
+        const val CITY_ZOOM = 12f
+
+        /**
+         * The launch city, the one place to change it (`screens/map.md`): Istanbul (the dev seed's centre) until the
+         * owner picks the city. Where the map, Social and Log Fart start without a location.
+         */
+        private const val LAUNCH_CITY_LAT = 41.0082
+        private const val LAUNCH_CITY_LNG = 28.9784
+
+        /** The launch city at [CITY_ZOOM]: the first camera when the user's location isn't known. */
+        val DEFAULT = MapCamera(lat = LAUNCH_CITY_LAT, lng = LAUNCH_CITY_LNG, zoom = CITY_ZOOM)
 
         /**
          * The inverse of [lngSpan] for a region the SDK reports (MapKit): the zoom at which [lngDelta] fills

@@ -404,6 +404,8 @@ Written by the `deleteAccount` callable after the data pass and before the Auth 
 
 Aggregates for the zoomed-out map: a fart counts while it is PUBLIC, not hidden, not removed and not official. `onFartWrittenRegionCount` (`triggers/regionCountWritten.ts`) applies −1/+1 on every fart write, so hiding, removal, a visibility change and the projection correction all move the count. Only days from 7 days ago to tomorrow are written; the client sums the last 7 days; the daily `pruneRegionCounts` job drops older and non-positive days and deletes empty cells. It carries no uids and no points finer than a geohash-4 cell. Clients read only; there is no per-user data, so account deletion needs nothing here beyond the fart write it already causes. `npm run backfill:regionCounts` (`admin/backfillRegionCounts.ts`) recomputes every cell from the farts: run once after the first deploy, and any time as a repair.
 
+**Client read** (`FirestoreRegionCountRepository`, map chunk 4): under Global, below zoom 10 the map reads level 4, and below zoom 8 level 3. It runs one listener per geohash cover prefix (`level ==` plus a `cell` range ordered by `cell`, limit 100, composite index `level`+`cell`), or one world listener (limit 300). It sums today − 6 through tomorrow (UTC). It drops a doc whose level isn't 3 or 4, doesn't match its id's length, or has no real centre.
+
 ## 4) Contract-Level Validation Rules
 
 1. `fart_id`, `author_user_id`, and path IDs must match identity context.

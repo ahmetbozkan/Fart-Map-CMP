@@ -4,7 +4,8 @@ import kotlin.math.floor
 
 /**
  * Covers a [MapViewport] with geohash cells, so the map can query `coarse_location_key` by prefix ranges
- * (STORY-01-03-03). Picks the finest precision (6 down to 1) whose cover has at most `maxCells` cells; a view across
+ * (STORY-01-03-03). Picks the finest precision ([maxPrecision], 6 by default, down to 1) whose cover has at most
+ * `maxCells` cells (region counts cap it at their cell level, so a prefix never splits a cell); a view across
  * the antimeridian is covered on both sides. Returns `null` when even precision 1 needs more cells: the caller then
  * runs one world-scale query instead.
  */
@@ -14,14 +15,19 @@ object GeohashCover {
     private const val FULL_LAT = 2 * Geohash.MAX_LAT
     private const val FULL_LNG = 2 * Geohash.MAX_LNG
 
-    fun cover(viewport: MapViewport, maxCells: Int = MAX_CELLS): List<String>? {
+    fun cover(
+        viewport: MapViewport,
+        maxCells: Int = MAX_CELLS,
+        maxPrecision: Int = Geohash.PUBLIC_PRECISION,
+    ): List<String>? {
         require(maxCells >= 1) { "maxCells must be at least 1" }
+        require(maxPrecision in 1..Geohash.PUBLIC_PRECISION) { "maxPrecision must be within 1..6" }
         val lngIntervals = if (viewport.crossesAntimeridian) {
             listOf(viewport.west to Geohash.MAX_LNG, -Geohash.MAX_LNG to viewport.east)
         } else {
             listOf(viewport.west to viewport.east)
         }
-        for (precision in Geohash.PUBLIC_PRECISION downTo 1) {
+        for (precision in maxPrecision downTo 1) {
             val grid = Grid(precision)
             val rows = grid.latRange(viewport.south, viewport.north)
             val columns = lngIntervals.map { (west, east) -> grid.lngRange(west, east) }

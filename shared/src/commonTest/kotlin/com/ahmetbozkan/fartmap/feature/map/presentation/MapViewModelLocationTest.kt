@@ -11,7 +11,10 @@ import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeProfileRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeRegionCountRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeSafetyRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeUserStatsRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.LocationPermissionResult.Result
@@ -55,6 +58,10 @@ class MapViewModelLocationTest {
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
+    private val regionCounts = FakeRegionCountRepository()
+    private val userStats = FakeUserStatsRepository()
+    private val profiles = FakeProfileRepository()
+
     private fun viewModel() = MapViewModel(
         visibleFarts = ObserveVisibleMapFarts(FakeMapFartRepository(), FakeSafetyRepository()),
         sessions = InMemorySessionRepository(SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.ADULT)),
@@ -62,6 +69,9 @@ class MapViewModelLocationTest {
         analytics = AnalyticsTracker { tracked += it },
         location = location,
         clock = clock,
+        regionCounts = regionCounts,
+        userStats = userStats,
+        profiles = profiles,
     )
 
     private fun TestScope.moves(vm: MapViewModel): List<MapCamera> {
@@ -71,6 +81,12 @@ class MapViewModelLocationTest {
             override val size get() = events.size
             override fun get(index: Int) = (events[index] as MapEvent.MoveCamera).camera
         }
+    }
+
+    /** A tap on center on me, through the primer when it shows (it shows once a session, before the OS asks). */
+    private fun MapViewModel.tapLocate() {
+        onAction(MapAction.LocateMe)
+        if (state.value.showLocationPrimer) onAction(MapAction.PrimerAccepted)
     }
 
     private fun centeredOn(at: DeviceLocation) = MapCamera(at.lat, at.lng, MapState.CENTER_ZOOM)
@@ -189,7 +205,7 @@ class MapViewModelLocationTest {
         val moves = moves(vm)
         location.lookup = LocationLookup.Found(here)
 
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         assertEquals(listOf(centeredOn(here)), moves)
         assertEquals(0, location.requests)
@@ -202,7 +218,7 @@ class MapViewModelLocationTest {
         val vm = viewModel()
         val moves = moves(vm)
 
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         assertEquals(1, location.requests)
         assertEquals(listOf(centeredOn(here)), moves)
@@ -216,7 +232,7 @@ class MapViewModelLocationTest {
         val vm = viewModel()
         val moves = moves(vm)
 
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         assertEquals(LocationNotice.DENIED, vm.state.value.locationNotice)
         assertEquals(listOf(AnalyticsEvent.LocationPermissionResult(Result.DENIED)), permissionEvents)
@@ -228,9 +244,9 @@ class MapViewModelLocationTest {
     fun aDeniedUserIsAskedAgainOnTheNextTap() = runTest {
         location.requestResult = LocationPermission.DENIED
         val vm = viewModel()
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         assertEquals(2, location.requests)
     }
@@ -241,10 +257,10 @@ class MapViewModelLocationTest {
         location.status = LocationPermission.NOT_DETERMINED
         val vm = viewModel()
 
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
         location.status = LocationPermission.NOT_DETERMINED // Android can't report blocked before a request
         vm.onAction(MapAction.DismissLocationNotice)
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         assertEquals(LocationNotice.BLOCKED, vm.state.value.locationNotice)
         assertEquals(1, location.requests)
@@ -256,10 +272,10 @@ class MapViewModelLocationTest {
         location.requestResult = LocationPermission.BLOCKED
         val vm = viewModel()
         val moves = moves(vm)
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         location.status = LocationPermission.GRANTED
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         assertEquals(listOf(centeredOn(here)), moves)
         assertEquals(1, location.requests)
@@ -272,7 +288,7 @@ class MapViewModelLocationTest {
         location.status = LocationPermission.BLOCKED
         val vm = viewModel()
 
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         assertEquals(LocationNotice.BLOCKED, vm.state.value.locationNotice)
         assertEquals(0, location.requests)
@@ -285,7 +301,7 @@ class MapViewModelLocationTest {
         val vm = viewModel()
         val moves = moves(vm)
 
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         assertNull(vm.state.value.locationNotice)
         assertTrue(permissionEvents.isEmpty())
@@ -306,7 +322,7 @@ class MapViewModelLocationTest {
 
         cases.forEach { (lookup, notice) ->
             location.lookup = lookup
-            vm.onAction(MapAction.LocateMe)
+            vm.tapLocate()
 
             assertEquals(notice, vm.state.value.locationNotice, "$lookup")
             assertFalse(vm.state.value.isLocating)
@@ -324,9 +340,9 @@ class MapViewModelLocationTest {
         location.lookupGate = gate
         val lookupsBefore = location.lookups
 
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
         assertTrue(vm.state.value.isLocating)
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
         gate.complete(Unit)
 
         assertEquals(lookupsBefore + 1, location.lookups)
@@ -338,10 +354,10 @@ class MapViewModelLocationTest {
     fun aNewTapClearsTheOldNotice() = runTest {
         location.requestResult = LocationPermission.DENIED
         val vm = viewModel()
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
         location.requestResult = LocationPermission.GRANTED
 
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         assertNull(vm.state.value.locationNotice)
     }
@@ -350,7 +366,7 @@ class MapViewModelLocationTest {
     fun dismissClearsTheNotice() = runTest {
         location.requestResult = LocationPermission.DENIED
         val vm = viewModel()
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         vm.onAction(MapAction.DismissLocationNotice)
 
@@ -361,11 +377,110 @@ class MapViewModelLocationTest {
     fun openSettingsOpensTheAppSettingsAndClearsTheNotice() = runTest {
         location.status = LocationPermission.BLOCKED
         val vm = viewModel()
-        vm.onAction(MapAction.LocateMe)
+        vm.tapLocate()
 
         vm.onAction(MapAction.OpenLocationSettings)
 
         assertEquals(1, location.settingsOpened)
         assertNull(vm.state.value.locationNotice)
+    }
+
+    // Primer (`screens/map.md`: a sheet before the OS prompt, on the first tap only)
+
+    @Test
+    fun theFirstTapWhileTheOsMayStillAskShowsThePrimerAndAsksNothing() = runTest {
+        val vm = viewModel()
+
+        vm.onAction(MapAction.LocateMe)
+
+        assertTrue(vm.state.value.showLocationPrimer)
+        assertFalse(vm.state.value.isLocating)
+        assertEquals(0, location.requests)
+        assertTrue(permissionEvents.isEmpty())
+    }
+
+    @Test
+    fun sureLeadsToTheOsPromptThenCentersAndShowsTheDot() = runTest {
+        val vm = viewModel()
+        val moves = moves(vm)
+
+        vm.onAction(MapAction.LocateMe)
+        vm.onAction(MapAction.PrimerAccepted)
+
+        assertFalse(vm.state.value.showLocationPrimer)
+        assertEquals(1, location.requests)
+        assertEquals(listOf(centeredOn(here)), moves)
+        assertEquals(here, vm.state.value.myLocation)
+        assertEquals(listOf(Result.GRANTED), permissionEvents.map { it.result })
+    }
+
+    @Test
+    fun notNowAsksNothingAndTheNextTapShowsThePrimerAgain() = runTest {
+        val vm = viewModel()
+
+        vm.onAction(MapAction.LocateMe)
+        vm.onAction(MapAction.PrimerDismissed)
+
+        assertFalse(vm.state.value.showLocationPrimer)
+        assertEquals(0, location.requests)
+
+        vm.onAction(MapAction.LocateMe)
+
+        assertTrue(vm.state.value.showLocationPrimer)
+        assertEquals(0, location.requests)
+    }
+
+    @Test
+    fun afterSureLaterTapsGoStraightToTheOs() = runTest {
+        // Android reports "not determined" again after a plain denial: the primer still shows only once.
+        location.requestResult = LocationPermission.DENIED
+        val vm = viewModel()
+
+        vm.onAction(MapAction.LocateMe)
+        vm.onAction(MapAction.PrimerAccepted)
+        location.status = LocationPermission.NOT_DETERMINED
+        vm.onAction(MapAction.LocateMe)
+
+        assertFalse(vm.state.value.showLocationPrimer)
+        assertEquals(2, location.requests)
+        assertEquals(LocationNotice.DENIED, vm.state.value.locationNotice)
+    }
+
+    @Test
+    fun grantedOrBlockedNeverShowThePrimer() = runTest {
+        location.status = LocationPermission.BLOCKED
+        val vm = viewModel()
+
+        vm.onAction(MapAction.LocateMe)
+
+        assertFalse(vm.state.value.showLocationPrimer)
+        assertEquals(LocationNotice.BLOCKED, vm.state.value.locationNotice)
+
+        location.status = LocationPermission.GRANTED
+        vm.onAction(MapAction.LocateMe)
+
+        assertFalse(vm.state.value.showLocationPrimer)
+        assertEquals(0, location.requests)
+    }
+
+    @Test
+    fun aStrayPrimerAnswerWithNoPrimerOpenDoesNothing() = runTest {
+        val vm = viewModel()
+
+        vm.onAction(MapAction.PrimerAccepted)
+
+        assertEquals(0, location.requests)
+        assertFalse(vm.state.value.isLocating)
+    }
+
+    @Test
+    fun aGrantedStartShowsTheDotWithoutAsking() = runTest {
+        location.status = LocationPermission.GRANTED
+        location.lastKnown = cached
+
+        val vm = viewModel()
+
+        assertEquals(cached, vm.state.value.myLocation)
+        assertEquals(0, location.requests)
     }
 }

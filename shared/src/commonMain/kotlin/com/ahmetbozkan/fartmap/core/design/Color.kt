@@ -56,6 +56,9 @@ data class SemanticColors(
     val onInfo: Color,
     val neutral: Color,
     val onNeutral: Color,
+    /** "Fart Map Official" landmark markers: the gold ring, glow and OFFICIAL tag (explore-map decision 12). */
+    val official: Color,
+    val onOfficial: Color,
 )
 
 internal val NeonSemanticColors = SemanticColors(
@@ -67,6 +70,8 @@ internal val NeonSemanticColors = SemanticColors(
     onInfo = Color(0xFF002A33),
     neutral = Color(0xFF5E6B5B),
     onNeutral = Color(0xFFEAFBE7),
+    official = Color(0xFFFFC83D),
+    onOfficial = Color(0xFF1A1300),
 )
 
 /**

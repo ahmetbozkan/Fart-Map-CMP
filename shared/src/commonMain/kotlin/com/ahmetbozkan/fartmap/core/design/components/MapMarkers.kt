@@ -4,7 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -32,12 +36,27 @@ import com.ahmetbozkan.fartmap.resources.component_you_are_here
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val MarkerSize = 46.dp
-private val ClusterSize = 50.dp
-private val MeDot = 18.dp
-private val MeHalo = 34.dp
-private const val PENDING_ALPHA = 0.5f
-private const val CLUSTER_FILL_ALPHA = 0.18f
+private val MarkerSize = MapMarkerGeometry.marker
+private val ClusterSize = MapMarkerGeometry.cluster
+private val MeDot = MapMarkerGeometry.meDot
+private val MeHalo = MapMarkerGeometry.meHalo
+private const val PENDING_ALPHA = MapMarkerGeometry.PENDING_ALPHA
+private const val CLUSTER_FILL_ALPHA = MapMarkerGeometry.CLUSTER_FILL_ALPHA
+
+/**
+ * The art an avatar cosmetic id stands for: an emoji stand-in until the art bible ships images. An unknown or missing
+ * id shows the neutral 💨, never a guess at someone else's look.
+ */
+fun avatarGlyph(avatarId: String?): String = avatarGlyphs[avatarId] ?: DEFAULT_AVATAR_GLYPH
+
+private const val DEFAULT_AVATAR_GLYPH = "💨"
+private val avatarGlyphs = mapOf(
+    "avatar_free_bean" to "🫘",
+    "avatar_free_cloud" to "☁️",
+)
+
+/** The glyph inside an official landmark marker (`mockups/map.html` frame 1). */
+const val OFFICIAL_MARKER_GLYPH = "🏛️"
 
 /**
  * A fart marker (`c-marker`): the avatar in a flavor-colored ring. The user's own glows; one still sending is half
@@ -69,9 +88,9 @@ fun FartMarker(
     }
 }
 
-/** A cluster of markers (`c-cluster`) with its count. */
+/** A cluster of markers (`c-cluster`) with its count; [label] overrides the shown number (e.g. "1.2k"). */
 @Composable
-fun ClusterMarker(count: Int, modifier: Modifier = Modifier) {
+fun ClusterMarker(count: Int, modifier: Modifier = Modifier, label: String = count.toString()) {
     val colors = MaterialTheme.colorScheme
     val description = pluralStringResource(Res.plurals.component_cluster_description, count, count)
     Box(
@@ -83,8 +102,91 @@ fun ClusterMarker(count: Int, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = count.toString(),
+            text = label,
             style = TextStyle(fontFamily = NumericFamily, fontWeight = FontWeight.Bold, fontSize = 16.sp),
+            color = colors.primary,
+        )
+    }
+}
+
+/**
+ * An official landmark marker ("Fart Map Official", explore-map decision 12): [content] in a gold ring with a gold glow,
+ * a ⭐ badge and the [tag] under it. No flavor color and no avatar: it marks a place, never a person. A spacer as tall
+ * as the tag sits above the ring, so the ring is the visual's centre and the marker centres on its point.
+ */
+@Composable
+fun OfficialMarker(content: String, tag: String, contentDescription: String, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val gold = FartMap.semantic.official
+    val g = MapMarkerGeometry
+    Column(
+        modifier = modifier.clearAndSetSemantics { this.contentDescription = contentDescription },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(g.officialTagGap),
+    ) {
+        Spacer(Modifier.height(g.officialTagHeight))
+        Box(Modifier.size(g.marker)) {
+            Box(
+                modifier = Modifier
+                    .size(g.marker)
+                    .neonGlow(gold, CircleShape, Glow.md)
+                    .background(colors.surfaceContainerHigh, CircleShape)
+                    .border(g.markerRing, gold, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(content, style = TextStyle(fontSize = g.GLYPH_SP.sp))
+            }
+            Text(
+                text = "⭐", // strings-ok: a badge glyph, not text
+                style = TextStyle(fontSize = g.STAR_SP.sp),
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-6).dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .height(g.officialTagHeight)
+                .background(gold, RoundedCornerShape(g.officialTagCorner))
+                .padding(horizontal = 6.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = tag,
+                style = TextStyle(
+                    fontFamily = NumericFamily,
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = g.TAG_SP.sp,
+                    letterSpacing = 0.7.sp,
+                ),
+                color = FartMap.semantic.onOfficial,
+            )
+        }
+    }
+}
+
+/**
+ * A regional count bubble on the zoomed-out map: the farts of the last 7 days in a cell, [label] being the formatted
+ * count. It grows with [size]; no place name (explore-map decision 13).
+ */
+@Composable
+fun RegionBubble(label: String, size: BubbleSize, contentDescription: String, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val g = MapMarkerGeometry
+    Box(
+        modifier = modifier
+            .size(g.regionSize(size))
+            .neonGlow(colors.primary, CircleShape, Glow.sm)
+            .background(colors.primary.copy(alpha = g.REGION_FILL_ALPHA), CircleShape)
+            .border(g.regionRing, colors.primary.copy(alpha = g.REGION_RING_ALPHA), CircleShape)
+            .clearAndSetSemantics { this.contentDescription = contentDescription },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = TextStyle(
+                fontFamily = NumericFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = g.regionLabelSp(size).sp,
+            ),
             color = colors.primary,
         )
     }

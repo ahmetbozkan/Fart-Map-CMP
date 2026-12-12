@@ -76,7 +76,7 @@ import kotlin.time.ExperimentalTime
  * `sharedModules(env) + firebaseDataModules()`: Android in `FartMapApplication`, iOS in umbrella `startApp`.
  * The [Logger] collects every [LogSink] bound by any module (console here, Crashlytics in `firebaseData`).
  * `firebaseData` supplies the Firebase-backed contracts used here (`AuthGateway`, `AccountRepository`,
- * `ProfileRepository`, `UserStatsRepository`, `WriteErrorMapper`, `LocalDataReset`, `DeviceTokenRepository`,
+ * `ProfileRepository`, `UserStatsRepository`, `RegionCountRepository`, `WriteErrorMapper`, `LocalDataReset`, `DeviceTokenRepository`,
  * `PushTokenSource`).
  */
 fun sharedModules(environment: AppEnvironment): List<Module> =
@@ -164,7 +164,15 @@ private val featureModule = module {
     viewModelOf(::WardrobeViewModel)
     // A fresh use case per map ViewModel: it remembers the last block list across the map's re-subscriptions.
     factory { ObserveVisibleMapFarts(get(), get()) }
-    viewModel { MapViewModel(get(), get(), get(), get(), get(), clock = Clock.System) }
+    viewModel {
+        MapViewModel(
+            get(), get(), get(), get(), get(),
+            clock = Clock.System,
+            regionCounts = get(),
+            userStats = get(),
+            profiles = get(),
+        )
+    }
     viewModel { SocialViewModel(get(), get(), get(), get(), get(), clock = Clock.System) }
     viewModelOf(::FartSafetyViewModel)
     factory { OwnFartDeleter(get(), get(), get(), get()) }

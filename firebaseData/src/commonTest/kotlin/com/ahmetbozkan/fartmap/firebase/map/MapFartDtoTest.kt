@@ -139,4 +139,34 @@ class MapFartDtoTest {
         assertEquals(0, clamped.reactionCount)
         assertEquals(mapOf(ReactionType.RIP to 0), clamped.reactionBreakdown)
     }
+
+    @Test
+    fun anOfficialDocByTheReservedAuthorIsOfficial() {
+        val official = decode(
+            """{"author_user_id": "fart_map_official", "is_official": true, "visibility_mode": "PUBLIC",
+                "public_lat": 41.0086, "public_lng": 28.9802, "description_text": "Sultan's breeze"}""",
+        ).toDomain("official_hagia")
+
+        assertEquals(
+            MapFart(
+                id = "official_hagia",
+                authorUid = MapFart.OFFICIAL_AUTHOR_UID,
+                lat = 41.0086,
+                lng = 28.9802,
+                flavorLevel = 1,
+                timestampEpochMs = 0,
+                visibility = VisibilityMode.PUBLIC,
+                description = "Sultan's breeze",
+                isOfficial = true,
+            ),
+            official,
+        )
+    }
+
+    @Test
+    fun theOfficialFlagNeedsTheReservedAuthorAndDefaultsToFalse() {
+        assertFalse(decode("""{"author_user_id": "u1", "is_official": true}""").toDomain("f").isOfficial)
+        assertFalse(decode("""{"author_user_id": "fart_map_official"}""").toDomain("f").isOfficial)
+        assertFalse(decode("{}").toDomain("f").isOfficial)
+    }
 }

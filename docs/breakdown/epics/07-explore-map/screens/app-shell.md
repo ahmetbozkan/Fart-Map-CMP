@@ -5,7 +5,7 @@
 | Epic / chunk | `explore-map` / 3 |
 | Size | M |
 | Mockup | `mockups/app-shell.html` (approved 2026-12-12) |
-| Status | Built (in review) |
+| Status | Done (#78) |
 
 ## Purpose
 The frame around every tab: session past the age gate → shell (Map first) → tabs, the 💨 log action, pushed full screens, app-wide dialogs and snackbars.
