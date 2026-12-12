@@ -19,21 +19,19 @@ import com.ahmetbozkan.fartmap.core.design.components.flavorName
 import com.ahmetbozkan.fartmap.core.design.components.localizedList
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
-import com.ahmetbozkan.fartmap.core.presentation.fart.AgeUnit
-import com.ahmetbozkan.fartmap.core.presentation.fart.agoText
+import com.ahmetbozkan.fartmap.core.presentation.fart.DistanceBucket
+import com.ahmetbozkan.fartmap.core.presentation.fart.distanceFrom
 import com.ahmetbozkan.fartmap.core.presentation.fart.emoji
 import com.ahmetbozkan.fartmap.core.presentation.fart.fartAge
+import com.ahmetbozkan.fartmap.core.presentation.fart.hourLevelText
+import com.ahmetbozkan.fartmap.core.presentation.fart.spoken
+import com.ahmetbozkan.fartmap.core.presentation.fart.text
 import com.ahmetbozkan.fartmap.core.presentation.fart.topReaction
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.map_carousel_description
 import com.ahmetbozkan.fartmap.resources.map_carousel_meta
 import com.ahmetbozkan.fartmap.resources.map_carousel_posting
 import com.ahmetbozkan.fartmap.resources.map_carousel_reactions_description
-import com.ahmetbozkan.fartmap.resources.map_carousel_within_hour
-import com.ahmetbozkan.fartmap.resources.map_distance_km
-import com.ahmetbozkan.fartmap.resources.map_distance_km_description
-import com.ahmetbozkan.fartmap.resources.map_distance_under_km
-import com.ahmetbozkan.fartmap.resources.map_distance_under_km_description
 import com.ahmetbozkan.fartmap.resources.map_official_tag
 import com.ahmetbozkan.fartmap.resources.map_official_title
 import org.jetbrains.compose.resources.pluralStringResource
@@ -83,10 +81,10 @@ private fun CarouselCard(
         stringResource(flavorName(fart.flavorLevel))
     }
     val snippet = fart.description?.replace('\n', ' ')?.trim()?.takeIf { it.isNotEmpty() }
-    val ageText = hourLevelAge(nowEpochMs, fart.timestampEpochMs)
-    val distanceText = distance?.let { distanceText(it) }
+    val ageText = fartAge(nowEpochMs, fart.timestampEpochMs).hourLevelText()
+    val distanceText = distance?.text()
     // A card still posting shows "Posting…" instead of the distance; its spoken label matches.
-    val distanceSpoken = distance?.takeUnless { fart.isPending }?.let { distanceSpoken(it) }
+    val distanceSpoken = distance?.takeUnless { fart.isPending }?.spoken()
     val meta = when {
         fart.isPending -> stringResource(Res.string.map_carousel_posting)
         distanceText != null -> stringResource(Res.string.map_carousel_meta, ageText, distanceText)
@@ -112,26 +110,4 @@ private fun CarouselCard(
         tag = if (fart.isOfficial) stringResource(Res.string.map_official_tag) else null,
         pending = fart.isPending,
     )
-}
-
-@Composable
-private fun hourLevelAge(nowEpochMs: Long, thenEpochMs: Long): String {
-    val age = fartAge(nowEpochMs, thenEpochMs)
-    return if (age.unit == AgeUnit.JUST_NOW || age.unit == AgeUnit.MINUTES) {
-        stringResource(Res.string.map_carousel_within_hour)
-    } else {
-        age.agoText()
-    }
-}
-
-@Composable
-private fun distanceText(distance: DistanceBucket): String = when (distance) {
-    DistanceBucket.UnderOneKm -> stringResource(Res.string.map_distance_under_km)
-    is DistanceBucket.Km -> pluralStringResource(Res.plurals.map_distance_km, distance.km, distance.km)
-}
-
-@Composable
-private fun distanceSpoken(distance: DistanceBucket): String = when (distance) {
-    DistanceBucket.UnderOneKm -> stringResource(Res.string.map_distance_under_km_description)
-    is DistanceBucket.Km -> pluralStringResource(Res.plurals.map_distance_km_description, distance.km, distance.km)
 }

@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.presentation.fart
 
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -81,6 +82,24 @@ class FartDetailContentTest {
 
         assertFalse(text.contains("41.0123"), "no latitude in the sheet's content")
         assertFalse(text.contains("28.9876"), "no longitude in the sheet's content")
+    }
+
+    @Test
+    fun distanceIsKnownOnlyWithTheUsersOwnFix() {
+        assertNull(fart().toDetailContent("me", now).distance)
+        val near = DeviceLocation(41.0123, 28.9876)
+        assertEquals(DistanceBucket.UnderOneKm, fart().toDetailContent("me", now, near).distance)
+        val far = DeviceLocation(41.0123, 29.0476) // ~5 km east
+        assertEquals(DistanceBucket.Km(5), fart().toDetailContent("me", now, far).distance)
+    }
+
+    @Test
+    fun officialAndAvatarComeFromTheFart() {
+        val official = fart(author = MapFart.OFFICIAL_AUTHOR_UID).copy(isOfficial = true, avatarId = "avatar_x")
+        val content = official.toDetailContent("me", now)
+        assertTrue(content.isOfficial)
+        assertEquals("avatar_x", content.avatarId)
+        assertFalse(fart().toDetailContent("me", now).isOfficial)
     }
 
     private companion object {

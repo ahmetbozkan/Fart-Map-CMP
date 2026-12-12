@@ -39,6 +39,7 @@ import com.ahmetbozkan.fartmap.core.platform.BundledSoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.DefaultsRemoteConfig
 import com.ahmetbozkan.fartmap.core.platform.RemoteConfig
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
+import com.ahmetbozkan.fartmap.core.presentation.fart.FartAuthorViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
 import com.ahmetbozkan.fartmap.core.presentation.fart.ReactionsViewModel
@@ -177,6 +178,7 @@ private val featureModule = module {
     viewModelOf(::FartSafetyViewModel)
     factory { OwnFartDeleter(get(), get(), get(), get()) }
     viewModel { (fartId: String) -> ReactionsViewModel(fartId, get(), get(), get()) }
+    viewModel { (authorUid: String) -> FartAuthorViewModel(authorUid, get()) }
     viewModelOf(::MainShellViewModel)
     viewModel { (target: UnlockTarget) -> UnlockSheetViewModel(target, get(), get(), get(), get()) }
     viewModel { (startCamera: MapCamera) ->

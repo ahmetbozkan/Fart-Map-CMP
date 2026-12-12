@@ -48,39 +48,20 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
         initialCamera: MapCamera,
         cameraMoves: Flow<MapCamera>,
         onMarkerTap: (markerId: String) -> Unit,
+        onMapTap: () -> Unit,
         onCameraIdle: (viewport: MapViewport, camera: MapCamera) -> Unit,
         interactive: Boolean,
         modifier: Modifier,
     ) {
         val currentOnMarkerTap by rememberUpdatedState(onMarkerTap)
+        val currentOnMapTap by rememberUpdatedState(onMapTap)
         val currentOnCameraIdle by rememberUpdatedState(onCameraIdle)
         val cameraPositionState = rememberCameraPositionState {
             position = CameraPosition.fromLatLngZoom(LatLng(initialCamera.lat, initialCamera.lng), initialCamera.zoom)
         }
         var mapLoaded by remember { mutableStateOf(false) }
 
-        // Report the visible area once the map has loaded and every time the camera comes to rest.
-        LaunchedEffect(cameraPositionState) {
-            snapshotFlow { mapLoaded && !cameraPositionState.isMoving }
-                .filter { it }
-                .collect {
-                    val bounds = cameraPositionState.projection?.visibleRegion?.latLngBounds ?: return@collect
-                    val position = cameraPositionState.position
-                    currentOnCameraIdle(
-                        MapViewport(
-                            south = bounds.southwest.latitude,
-                            west = bounds.southwest.longitude,
-                            north = bounds.northeast.latitude,
-                            east = bounds.northeast.longitude,
-                        ),
-                        MapCamera(
-                            lat = position.target.latitude,
-                            lng = position.target.longitude,
-                            zoom = position.zoom.coerceIn(MapCamera.MIN_ZOOM, MapCamera.MAX_ZOOM),
-                        ),
-                    )
-                }
-        }
+        ReportCameraIdle(cameraPositionState, loaded = { mapLoaded }, onIdle = { v, c -> currentOnCameraIdle(v, c) })
 
         // Moves wait for the loaded map (the projection exists then); the idle reporter above reports the result.
         LaunchedEffect(cameraPositionState, mapLoaded, cameraMoves) {
@@ -94,6 +75,7 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
             properties = MAP_PROPERTIES,
             uiSettings = if (interactive) UI_SETTINGS else STATIC_UI_SETTINGS,
             onMapLoaded = { mapLoaded = true },
+            onMapClick = { if (interactive) currentOnMapTap() },
         ) {
             markers.forEach { marker ->
                 key(marker.id) {
@@ -114,6 +96,38 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
                     }
                 }
             }
+        }
+    }
+
+    /** Reports the visible area once the map has loaded and every time the camera comes to rest. */
+    @Composable
+    private fun ReportCameraIdle(
+        cameraPositionState: CameraPositionState,
+        loaded: () -> Boolean,
+        onIdle: (MapViewport, MapCamera) -> Unit,
+    ) {
+        val isLoaded by rememberUpdatedState(loaded)
+        val currentOnIdle by rememberUpdatedState(onIdle)
+        LaunchedEffect(cameraPositionState) {
+            snapshotFlow { isLoaded() && !cameraPositionState.isMoving }
+                .filter { it }
+                .collect {
+                    val bounds = cameraPositionState.projection?.visibleRegion?.latLngBounds ?: return@collect
+                    val position = cameraPositionState.position
+                    currentOnIdle(
+                        MapViewport(
+                            south = bounds.southwest.latitude,
+                            west = bounds.southwest.longitude,
+                            north = bounds.northeast.latitude,
+                            east = bounds.northeast.longitude,
+                        ),
+                        MapCamera(
+                            lat = position.target.latitude,
+                            lng = position.target.longitude,
+                            zoom = position.zoom.coerceIn(MapCamera.MIN_ZOOM, MapCamera.MAX_ZOOM),
+                        ),
+                    )
+                }
         }
     }
 

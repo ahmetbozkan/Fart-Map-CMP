@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.presentation.fart
 
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.platform.hasBundledSound
 import kotlin.math.roundToInt
@@ -21,10 +22,15 @@ data class FartDetailContent(
     val visibility: VisibilityMode,
     /** The fart has a sound the app can play: the sheet shows "Play sound" (STORY-01-05-04). */
     val hasSound: Boolean = false,
+    /** A landmark joke by the reserved official author: gold look, no flavor, no person behind it. */
+    val isOfficial: Boolean = false,
+    val avatarId: String? = null,
+    /** Rough distance from the user's own fix; null while that is unknown (never asked for just for this). */
+    val distance: DistanceBucket? = null,
 )
 
-/** Builds the sheet's content from the loaded fart. [uid] decides ownership; nothing else is looked up. */
-fun MapFart.toDetailContent(uid: String?, nowEpochMs: Long): FartDetailContent {
+/** Builds the sheet's content from the loaded fart. [uid] decides ownership; [me] gives the rough distance. */
+fun MapFart.toDetailContent(uid: String?, nowEpochMs: Long, me: DeviceLocation? = null): FartDetailContent {
     val own = uid != null && authorUid == uid
     val age = fartAge(nowEpochMs, timestampEpochMs)
     return FartDetailContent(
@@ -36,6 +42,9 @@ fun MapFart.toDetailContent(uid: String?, nowEpochMs: Long): FartDetailContent {
         isOwn = own,
         visibility = visibility,
         hasSound = hasBundledSound(soundId),
+        isOfficial = isOfficial,
+        avatarId = avatarId,
+        distance = distanceFrom(me),
     )
 }
 

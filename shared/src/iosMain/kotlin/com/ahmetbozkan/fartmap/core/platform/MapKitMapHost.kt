@@ -15,12 +15,15 @@ import androidx.compose.ui.viewinterop.UIKitView
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.observability.Logger
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.cinterop.ObjCAction
 import kotlinx.cinterop.ObjCSignatureOverride
 import kotlinx.cinterop.useContents
 import kotlinx.coroutines.flow.Flow
 import platform.CoreGraphics.CGRectMake
 import platform.CoreLocation.CLLocationCoordinate2DMake
+import platform.Foundation.NSSelectorFromString
 import platform.MapKit.MKAnnotationProtocol
 import platform.MapKit.MKAnnotationView
 import platform.MapKit.MKCoordinateRegionMake
@@ -30,7 +33,13 @@ import platform.MapKit.MKMapView
 import platform.MapKit.MKMapViewDelegateProtocol
 import platform.MapKit.MKPointAnnotation
 import platform.MapKit.MKPointOfInterestFilter
+import platform.UIKit.UIGestureRecognizer
+import platform.UIKit.UIGestureRecognizerDelegateProtocol
+import platform.UIKit.UIGestureRecognizerStateEnded
+import platform.UIKit.UITapGestureRecognizer
+import platform.UIKit.UITouch
 import platform.UIKit.UIUserInterfaceStyle
+import platform.UIKit.UIView
 import platform.darwin.NSObject
 
 /**
@@ -47,12 +56,16 @@ internal class MapKitMapHost(private val logger: Logger) : MapHost {
         initialCamera: MapCamera,
         cameraMoves: Flow<MapCamera>,
         onMarkerTap: (markerId: String) -> Unit,
+        onMapTap: () -> Unit,
         onCameraIdle: (viewport: MapViewport, camera: MapCamera) -> Unit,
         interactive: Boolean,
         modifier: Modifier,
     ) {
         val currentOnMarkerTap by rememberUpdatedState(onMarkerTap)
         val currentOnCameraIdle by rememberUpdatedState(onCameraIdle)
+        val currentOnMapTap by rememberUpdatedState(onMapTap)
+        // Gesture recognizers hold their target and delegate weakly, so the composition keeps the handler alive.
+        val tapHandler = remember { MapTapHandler { currentOnMapTap() } }
         // MKMapView holds its delegate weakly, so the composition keeps it alive.
         val delegate = remember {
             MapDelegate(
@@ -65,6 +78,7 @@ internal class MapKitMapHost(private val logger: Logger) : MapHost {
             FartMapView(initialCamera).apply {
                 this.delegate = delegate
                 applyDarkNeonStyle()
+                installTapHandler(tapHandler)
             }
         }
         val annotations = remember { mutableMapOf<String, FartAnnotation>() }
@@ -203,4 +217,53 @@ private class MapDelegate(
             onCameraIdle(viewport, camera)
         }
     }
+}
+
+/**
+ * Reports a single tap on the map itself (not on a marker) as [onTap]. A touch on a marker is refused at touch-down
+ * (by the time the tap is recognized the tapped marker may already be redrawn). It waits for a double tap to fail, so
+ * MapKit's double-tap zoom never closes the sheet, and recognizes alongside MapKit's gestures, so panning still works.
+ */
+private class MapTapHandler(private val onTap: () -> Unit) : NSObject(), UIGestureRecognizerDelegateProtocol {
+
+    @OptIn(BetaInteropApi::class)
+    @ObjCAction
+    fun handleTap(recognizer: UITapGestureRecognizer) {
+        if (recognizer.state == UIGestureRecognizerStateEnded) onTap()
+    }
+
+    override fun gestureRecognizer(gestureRecognizer: UIGestureRecognizer, shouldReceiveTouch: UITouch): Boolean =
+        !shouldReceiveTouch.view.isInsideAnnotation()
+
+    @ObjCSignatureOverride
+    override fun gestureRecognizer(
+        gestureRecognizer: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWithGestureRecognizer: UIGestureRecognizer,
+    ): Boolean = true
+}
+
+private fun MKMapView.installTapHandler(handler: MapTapHandler) {
+    val doubleTap = UITapGestureRecognizer().apply {
+        numberOfTapsRequired = 2u
+        cancelsTouchesInView = false
+        delaysTouchesEnded = false
+        delegate = handler
+    }
+    val tap = UITapGestureRecognizer(target = handler, action = NSSelectorFromString("handleTap:")).apply {
+        cancelsTouchesInView = false
+        delaysTouchesEnded = false
+        delegate = handler
+        requireGestureRecognizerToFail(doubleTap)
+    }
+    addGestureRecognizer(doubleTap)
+    addGestureRecognizer(tap)
+}
+
+private fun UIView?.isInsideAnnotation(): Boolean {
+    var view = this
+    while (view != null) {
+        if (view is MKAnnotationView) return true
+        view = view.superview
+    }
+    return false
 }

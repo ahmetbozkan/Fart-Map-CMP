@@ -48,10 +48,10 @@ import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.presentation.fart.DeleteFartDialog
-import com.ahmetbozkan.fartmap.core.presentation.fart.FartDetailHost
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyAction
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyState
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
+import com.ahmetbozkan.fartmap.core.presentation.fart.FartSheetHost
 import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
 import com.ahmetbozkan.fartmap.core.presentation.fart.toDetailContent
 import com.ahmetbozkan.fartmap.core.presentation.fart.whenText
@@ -133,40 +133,41 @@ fun SocialScreen(
     safety: FartSafetyState = FartSafetyState(),
     onSafetyAction: (FartSafetyAction) -> Unit = {},
 ) {
-    Scaffold(
+    // The open fart's sheet; at half height the list above it stays scrollable and tappable.
+    FartSheetHost(
+        fart = state.selectedFart,
+        uid = state.uid,
+        nowEpochMs = state.nowEpochMs,
+        safety = safety,
+        onSafetyAction = onSafetyAction,
+        onRequestDelete = { onAction(SocialAction.RequestDeleteFromDetail) },
+        onDismiss = { onAction(SocialAction.DetailDismissed) },
+        onPlaySound = { onAction(SocialAction.PlaySoundTapped) },
         modifier = modifier,
-        topBar = { TopAppBar(title = { Text(stringResource(Res.string.social_title)) }) },
-    ) { padding ->
-        Box(modifier = Modifier.padding(padding).fillMaxSize()) {
-            when (state.phase) {
-                SocialPhase.LOADING -> LoadingCards()
-                SocialPhase.ERROR -> ErrorBody(onRetry = { onAction(SocialAction.Retry) })
-                SocialPhase.EMPTY -> PullToRefreshBox(
-                    isRefreshing = state.isRefreshing,
-                    onRefresh = { onAction(SocialAction.Refresh) },
-                ) {
-                    EmptyBody(state.isFromCache, onLog = { onAction(SocialAction.LogFartTapped) })
-                }
-                SocialPhase.CONTENT -> PullToRefreshBox(
-                    isRefreshing = state.isRefreshing,
-                    onRefresh = { onAction(SocialAction.Refresh) },
-                ) {
-                    FartList(state, onAction)
+    ) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            topBar = { TopAppBar(title = { Text(stringResource(Res.string.social_title)) }) },
+        ) { padding ->
+            Box(modifier = Modifier.padding(padding).fillMaxSize()) {
+                when (state.phase) {
+                    SocialPhase.LOADING -> LoadingCards()
+                    SocialPhase.ERROR -> ErrorBody(onRetry = { onAction(SocialAction.Retry) })
+                    SocialPhase.EMPTY -> PullToRefreshBox(
+                        isRefreshing = state.isRefreshing,
+                        onRefresh = { onAction(SocialAction.Refresh) },
+                    ) {
+                        EmptyBody(state.isFromCache, onLog = { onAction(SocialAction.LogFartTapped) })
+                    }
+                    SocialPhase.CONTENT -> PullToRefreshBox(
+                        isRefreshing = state.isRefreshing,
+                        onRefresh = { onAction(SocialAction.Refresh) },
+                    ) {
+                        FartList(state, onAction)
+                    }
                 }
             }
         }
-    }
-    state.selectedFart?.let { fart ->
-        FartDetailHost(
-            fart = fart,
-            uid = state.uid,
-            nowEpochMs = state.nowEpochMs,
-            safety = safety,
-            onSafetyAction = onSafetyAction,
-            onRequestDelete = { onAction(SocialAction.RequestDeleteFromDetail) },
-            onDismiss = { onAction(SocialAction.DetailDismissed) },
-            onPlaySound = { onAction(SocialAction.PlaySoundTapped) },
-        )
     }
     if (state.pendingDeleteId != null) {
         DeleteFartDialog(

@@ -5,7 +5,7 @@
 | Epic / chunk | `explore-map` / 6 |
 | Size | M |
 | Mockup | `mockups/fart-sheet-preview.html` (approved 2026-12-12) |
-| Status | Building |
+| Status | In review (draft PR) |
 
 ## Purpose
 What you see the moment you open a fart: a half-height sheet over the live map with who, what, when, the text, its sound and the reactions. Most taps end here; dragging up gives the full fart. Comes from a marker, a carousel card, a push or a link, and from the Feed tab's list.
@@ -59,13 +59,13 @@ Agreed with the owner on 2026-12-12 (journey decision 1 sets the frame: one shee
 - None new: `marker_opened` already fires on open, with its source.
 
 ## Existing code
-- Kept: `FartDetailHost` (reactions and safety wiring), `FartDetailContent`, `ReactionsViewModel`, `FartSafetyViewModel`, the delete dialog, `MapViewModel` selection.
-- Rebuilt: the sheet itself, which becomes a non-modal two-height sheet with a new half-height layout. `ReactionBar` gets the emoji.
-- New: a map-tap callback on `MapHost` (Android `onMapClick`; iOS a tap recognizer that ignores annotation taps), wired to close the sheet.
+- Kept: `FartDetailContent` (now with official, avatar and distance), `ReactionsViewModel`, `FartSafetyViewModel`, the delete dialog, `MapViewModel` / `SocialViewModel` selection.
+- Rebuilt: `FartSheetHost` (was `FartDetailHost`) wraps the screen in a non-modal `BottomSheetScaffold` with two heights; `FartSheetContent` (was `FartDetailSheet`) holds the preview on top and today's detail below. `ReactionBar` now draws the design system's `ReactionRow` with the emoji.
+- New: `FartAuthorViewModel` (the author's display name, one read per open author); `MapHost` reports a tap on the map itself (`onMapTap`: Google Maps `onMapClick`; on iOS a tap recognizer that ignores markers and waits out a double tap), and `MapAction.MapTapped` closes the sheet.
 
 ## Out of scope
 - The full-height redesign, sound playback UI and the supporter badge (`fart-detail`).
 - Tapping the author to open their profile (`other-profiles`). Share (`share-fart`). Comments (post-launch).
 
 ## Build notes
-- Compose's `ModalBottomSheet` always scrims. The live-map half height needs a non-modal sheet (`BottomSheetScaffold` or an anchored draggable) on both platforms.
+- Compose's `ModalBottomSheet` always scrims, so the sheet is Material's standard (non-modal) sheet in a `BottomSheetScaffold`. Its half height is the measured height of the preview part, plus the 💨 dock strip on the map.

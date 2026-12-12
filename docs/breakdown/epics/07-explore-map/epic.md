@@ -33,7 +33,7 @@ opens the app → lands on the map (Global tab) → pans/zooms, clusters split �
 | 3 | Screen: app shell + tab bar ([screen file](screens/app-shell.md)) | screen | M | Done (#78) |
 | 4 | Screen: map ([screen file](screens/map.md)) | screen | L | Done (#79) |
 | 5 | Screen: nearby carousel ([screen file](screens/nearby-carousel.md)) | screen | S | Done (#80) |
-| 6 | Screen: fart sheet half-height preview ([screen file](screens/fart-sheet-preview.md)) | screen | M | Building |
+| 6 | Screen: fart sheet half-height preview ([screen file](screens/fart-sheet-preview.md)) | screen | M | In review (draft PR) |
 | 7 | Journey close | close | — | Not started |
 
 Flow map: [`mockups/flow.html`](mockups/flow.html).

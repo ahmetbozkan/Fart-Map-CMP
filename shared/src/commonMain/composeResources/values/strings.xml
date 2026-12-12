@@ -225,6 +225,12 @@
     <string name="map_detail_delete">Delete</string>
     <string name="map_detail_report">Report</string>
     <string name="map_detail_block">Block</string>
+    <!-- translator: author line on the fart sheet when the fart is the reader's own. -->
+    <string name="fart_sheet_you">You</string>
+    <string name="fart_sheet_open_full">Open full fart</string>
+    <string name="fart_sheet_more">More options</string>
+    <string name="fart_sheet_collapse">Back to the preview</string>
+    <string name="fart_sheet_name_loading">Loading name</string>
 
     <string name="safety_report_title">What's wrong with this one?</string>
     <string name="safety_report_body">Crude is fine. Hurting people isn't. Pick what fits.</string>
@@ -249,13 +255,6 @@
     <string name="reaction_rip">RIP</string>
     <string name="reaction_smelled">Smelled it</string>
     <string name="reaction_legend">Legend</string>
-    <string name="reaction_chip">%1$s %2$d</string>
-    <plurals name="reaction_chip_description">
-        <item quantity="one">%1$s, %2$d reaction, %3$s</item>
-        <item quantity="other">%1$s, %2$d reactions, %3$s</item>
-    </plurals>
-    <string name="reaction_selected">your reaction</string>
-    <string name="reaction_not_selected">not yours</string>
 
     <string name="log_title">Log a fart</string>
     <string name="log_close">Close</string>
