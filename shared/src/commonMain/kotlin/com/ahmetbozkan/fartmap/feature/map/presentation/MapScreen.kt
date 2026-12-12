@@ -286,7 +286,6 @@ fun MapScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.screenEdge)
                 .padding(bottom = ComponentSize.fabDockOffset + Spacing.md),
         )
         MapOverlays(state = state, onAction = onAction, safety = safety, onSafetyAction = onSafetyAction)
@@ -403,8 +402,7 @@ private const val GLASS = 0.92f
 private val ChipBorder = Spacing.xxs / 2
 
 /**
- * Center on me, then the one card the slot above the bar holds: a location or open notice, the error, or "be the
- * first". Center on me rides above whichever card shows.
+ * Center on me, then the slot above the bar ([MapSlot]). Center on me rides above whatever the slot shows.
  */
 @Composable
 private fun MapBottom(state: MapState, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
@@ -413,54 +411,79 @@ private fun MapBottom(state: MapState, onAction: (MapAction) -> Unit, modifier: 
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        LocateButton(isLocating = state.isLocating, onClick = { onAction(MapAction.LocateMe) })
-        val status = state.status
-        val notice = state.locationNotice
-        val open = state.openNotice
-        when {
-            notice != null -> LocationNoticeCard(
-                notice = notice,
-                onDismiss = { onAction(MapAction.DismissLocationNotice) },
-                onOpenSettings = { onAction(MapAction.OpenLocationSettings) },
-            )
-            open != null -> OpenNoticeCard(notice = open, onDismiss = { onAction(MapAction.DismissOpenNotice) })
-            status is MapDataStatus.Failed -> SlotCard(
-                emoji = "🌫️", // strings-ok: decorative emoji
-                title = stringResource(Res.string.map_error_title),
-                body = stringResource(status.error.messageResource()),
-                action = {
-                    FartButton(
-                        text = stringResource(Res.string.state_retry),
-                        onClick = { onAction(MapAction.Retry) },
-                        variant = ButtonVariant.Tonal,
-                        size = ButtonSize.Small,
-                    )
-                },
-            )
-            state.showBeTheFirst -> SlotCard(
-                emoji = "🌬️", // strings-ok: decorative emoji
-                title = stringResource(Res.string.map_be_first_title),
-                body = stringResource(Res.string.map_be_first_body),
-                action = {
-                    FartButton(
-                        text = stringResource(Res.string.map_be_first_action),
-                        onClick = { onAction(MapAction.LogFartTapped) },
-                        size = ButtonSize.Small,
-                    )
-                },
-            )
-        }
+        LocateButton(
+            isLocating = state.isLocating,
+            onClick = { onAction(MapAction.LocateMe) },
+            modifier = Modifier.padding(end = Spacing.screenEdge),
+        )
+        MapSlot(state, onAction)
+    }
+}
+
+/** The one thing the slot holds, by priority: a location or open notice, the error, "be the first", the carousel. */
+@Composable
+private fun MapSlot(state: MapState, onAction: (MapAction) -> Unit) {
+    val status = state.status
+    val cardModifier = Modifier.padding(horizontal = Spacing.screenEdge)
+    val notice = state.locationNotice
+    val open = state.openNotice
+    when {
+        notice != null -> LocationNoticeCard(
+            modifier = cardModifier,
+            notice = notice,
+            onDismiss = { onAction(MapAction.DismissLocationNotice) },
+            onOpenSettings = { onAction(MapAction.OpenLocationSettings) },
+        )
+        open != null -> OpenNoticeCard(
+            modifier = cardModifier,
+            notice = open,
+            onDismiss = { onAction(MapAction.DismissOpenNotice) },
+        )
+        status is MapDataStatus.Failed -> SlotCard(
+            modifier = cardModifier,
+            emoji = "🌫️", // strings-ok: decorative emoji
+            title = stringResource(Res.string.map_error_title),
+            body = stringResource(status.error.messageResource()),
+            action = {
+                FartButton(
+                    text = stringResource(Res.string.state_retry),
+                    onClick = { onAction(MapAction.Retry) },
+                    variant = ButtonVariant.Tonal,
+                    size = ButtonSize.Small,
+                )
+            },
+        )
+        state.showBeTheFirst -> SlotCard(
+            modifier = cardModifier,
+            emoji = "🌬️", // strings-ok: decorative emoji
+            title = stringResource(Res.string.map_be_first_title),
+            body = stringResource(Res.string.map_be_first_body),
+            action = {
+                FartButton(
+                    text = stringResource(Res.string.map_be_first_action),
+                    onClick = { onAction(MapAction.LogFartTapped) },
+                    size = ButtonSize.Small,
+                )
+            },
+        )
+        state.showCarousel -> NearbyCarousel(
+            cards = state.carousel,
+            nowEpochMs = state.nowEpochMs,
+            myLocation = state.myLocation,
+            onCardClick = { onAction(MapAction.CarouselCardTapped(it)) },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 
 /** Center on me (◎, glass): the first tap shows the primer while the OS may still ask; a spinner while locating. */
 @Composable
-private fun LocateButton(isLocating: Boolean, onClick: () -> Unit) {
+private fun LocateButton(isLocating: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     if (isLocating) {
         val colors = MaterialTheme.colorScheme
         val description = stringResource(Res.string.map_locating)
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .size(Spacing.minTouchTarget)
                 .background(colors.surface.copy(alpha = GLASS), CircleShape)
                 .border(ChipBorder, colors.outlineVariant, CircleShape)
@@ -474,6 +497,7 @@ private fun LocateButton(isLocating: Boolean, onClick: () -> Unit) {
             icon = "◎", // strings-ok: icon glyph; the label is the content description
             contentDescription = stringResource(Res.string.map_locate_me),
             onClick = onClick,
+            modifier = modifier,
             glass = true,
         )
     }
@@ -489,9 +513,15 @@ private val noticeTexts: Map<LocationNotice, Triple<String, StringResource, Stri
 
 /** Denied / blocked (with "Open settings") / services off / no fix: dismissible, the map stays usable. */
 @Composable
-private fun LocationNoticeCard(notice: LocationNotice, onDismiss: () -> Unit, onOpenSettings: () -> Unit) {
+private fun LocationNoticeCard(
+    notice: LocationNotice,
+    onDismiss: () -> Unit,
+    onOpenSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val (emoji, title, body) = noticeTexts.getValue(notice)
     SlotCard(
+        modifier = modifier,
         emoji = emoji,
         title = stringResource(title),
         body = stringResource(body),
@@ -523,9 +553,10 @@ private val openNoticeTexts: Map<OpenNotice, Pair<StringResource, StringResource
 
 /** A fart opened from a push or link that can't be shown (STORY-01-08-04); dismissible, no retry. */
 @Composable
-private fun OpenNoticeCard(notice: OpenNotice, onDismiss: () -> Unit) {
+private fun OpenNoticeCard(notice: OpenNotice, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
     val (title, body) = openNoticeTexts.getValue(notice)
     SlotCard(
+        modifier = modifier,
         emoji = "💨", // strings-ok: decorative emoji
         title = stringResource(title),
         body = stringResource(body),

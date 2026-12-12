@@ -170,7 +170,7 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `log_abandoned` | Log Fart dismissed without a hand-off (a clean close, Keep draft, Discard) | `step_reached` (`location`: no point yet / `details`: a point is resolved / `failed`: the last submit failed) | L1 leak rate |
 | `log_submitted` | submit tapped | `visibility`, `has_description`, `has_sound`, `avatar_is_free`, `offline` | Activation, L1 |
 | `marker_appeared` | own marker rendered after submit | `time_to_marker_bucket` | Time-to-first-log |
-| `marker_opened` | marker tapped / detail sheet opened (the same tap once the sheet exists, EPIC-01-05; tracked once) | `is_own`, `source` (map/social_tab/push/link; `link` = a `fartmap://` URL that isn't a push) | L2/L3 |
+| `marker_opened` | marker tapped / detail sheet opened (the same tap once the sheet exists, EPIC-01-05; tracked once) | `is_own`, `source` (map/social_tab/push/link/carousel; `link` = a `fartmap://` URL that isn't a push; `carousel` = a nearby carousel card on the map) | L2/L3 |
 | `reaction_given` / `reaction_removed` | reaction tapped | `type`, `is_own_fart` | First social touch, L2 |
 | `reaction_received` | server-side, on fan-out: a structured Cloud Logging entry (`type`, `devices`, `delivered`; no user id, so no Analytics consent bypass) | `type` | L2 reciprocity |
 | `fart_deleted` | delete confirmed by the user (intent: the write isn't awaited, so a rare server rejection is still counted) | `age_bucket` (`13_17` / `18_plus`) | Trust |

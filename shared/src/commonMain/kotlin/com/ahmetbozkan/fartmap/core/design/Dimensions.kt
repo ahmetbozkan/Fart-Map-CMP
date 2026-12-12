@@ -75,6 +75,9 @@ object ComponentSize {
     /** How far the 💨 button rises above the tab bar's top edge. */
     val fabDockOffset: Dp = 34.dp
 
+    /** A card in the map's nearby carousel; the next one peeks at the screen edge. */
+    val nearbyCardWidth: Dp = 258.dp
+
     /** Bottom bar height, excluding the system inset. */
     val tabBarHeight: Dp = 64.dp
 

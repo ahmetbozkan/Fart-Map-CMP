@@ -156,16 +156,23 @@ class MapViewModel(
             MapAction.Shown -> onShown()
             is MapAction.CameraIdle -> onCameraIdle(action)
             is MapAction.MarkerTapped -> onMarkerTapped(action.markerId)
+            is MapAction.CarouselCardTapped -> onCarouselCardTapped(action.fartId)
             is MapAction.FilterSelected -> onFilterSelected(action.filter)
             MapAction.Retry -> attempt.value += 1
             is MapAction.LocationAction -> onLocationAction(action)
-            MapAction.AvatarTapped -> sendEvent(MapEvent.OpenProfile)
-            MapAction.SettingsTapped -> sendEvent(MapEvent.OpenSettings)
+            is MapAction.HudAction -> onHudAction(action)
             MapAction.LogFartTapped -> sendEvent(MapEvent.OpenLogFart(state.value.camera))
             is MapAction.FocusLogged -> onFocusLogged(action.logged)
             is MapAction.FocusFart -> onFocusFart(action.camera)
             is MapAction.SheetAction -> onSheetAction(action)
             is MapAction.OpenAction -> onOpenAction(action)
+        }
+    }
+
+    private fun onHudAction(action: MapAction.HudAction) {
+        when (action) {
+            MapAction.AvatarTapped -> sendEvent(MapEvent.OpenProfile)
+            MapAction.SettingsTapped -> sendEvent(MapEvent.OpenSettings)
         }
     }
 
@@ -609,23 +616,33 @@ class MapViewModel(
             return
         }
         val fart = current.farts.firstOrNull { it.id == markerId } ?: return
-        val isOwn = fart.authorUid == current.uid
+        openTapped(fart, AnalyticsEvent.MarkerSource.MAP)
+    }
+
+    /**
+     * A carousel card (`screens/nearby-carousel.md`): the map flies to the fart at street zoom (never out, if already
+     * closer) and its sheet opens, as a marker tap would. A card whose fart left State is ignored.
+     */
+    private fun onCarouselCardTapped(fartId: String) {
+        val current = state.value
+        val fart = current.farts.firstOrNull { it.id == fartId } ?: return
+        userMovedCamera = true
+        sendEvent(MapEvent.MoveCamera(MapCamera(fart.lat, fart.lng, maxOf(current.camera.zoom, MapCamera.STREET_ZOOM))))
+        openTapped(fart, AnalyticsEvent.MarkerSource.CAROUSEL)
+    }
+
+    private fun openTapped(fart: MapFart, source: AnalyticsEvent.MarkerSource) {
         // Another marker replaces a fart opened from a link: its pin and any pending open go (STORY-01-08-04).
-        if (pinned?.fart?.id != markerId) pinned = null
+        if (pinned?.fart?.id != fart.id) pinned = null
         openJob?.cancel()
         // The tap opens the detail sheet (STORY-01-05-01); delete is an action inside it, not a direct dialog.
         setState {
-            copy(selectedMarkerId = markerId, selectedFart = fart, openNotice = null).showing(withPinned(loaded))
+            copy(selectedMarkerId = fart.id, selectedFart = fart, openNotice = null).showing(withPinned(loaded))
         }
         // The fart's chosen sound plays with the tap (CREATE-03.1 step 7) unless "Play sounds on tap" is off.
         val soundId = fart.soundId
         if (playOnTap && soundId != null && hasBundledSound(soundId)) sendEvent(MapEvent.PlaySound(soundId))
-        analytics.track(
-            AnalyticsEvent.MarkerOpened(
-                isOwn = isOwn,
-                source = AnalyticsEvent.MarkerSource.MAP
-            ),
-        )
+        analytics.track(AnalyticsEvent.MarkerOpened(isOwn = fart.authorUid == state.value.uid, source = source))
     }
 
     private fun onFilterSelected(filter: MapFilter) {

@@ -60,7 +60,30 @@ data class MapState(
             status is MapDataStatus.Ready && !status.isTruncated &&
             farts.isEmpty() && locationNotice == null && openNotice == null
 
+    /**
+     * The nearby carousel (journey decision 7, `screens/nearby-carousel.md`): the newest farts in view, clustered ones
+     * included, at most [CAROUSEL_SIZE]. Empty in a region layer, which loads no farts.
+     */
+    val carousel: List<MapFart>
+        get() = if (layer != MapLayer.FARTS) {
+            emptyList()
+        } else {
+            farts.sortedWith(compareByDescending<MapFart> { it.timestampEpochMs }.thenBy { it.id }).take(CAROUSEL_SIZE)
+        }
+
+    /**
+     * The carousel shows when it has cards, no sheet is open, the data isn't reloading (a filter or account switch, a
+     * layer change, a retry; a pan keeps Ready), and no notice or error holds the slot (one thing in the slot at a
+     * time; the carousel comes back when it clears).
+     */
+    val showCarousel: Boolean
+        get() = selectedMarkerId == null && locationNotice == null && openNotice == null &&
+            status is MapDataStatus.Ready && carousel.isNotEmpty()
+
     companion object {
+        /** At most this many carousel cards, newest first; no "more" card (owner, 2026-12-12). */
+        const val CAROUSEL_SIZE = 20
+
         /** The start camera until the user taps "center on me" (no prompt at launch, owner, issue #25). */
         val DEFAULT_CAMERA = MapCamera.DEFAULT
 
@@ -120,6 +143,9 @@ sealed interface MapAction {
 
     data class MarkerTapped(val markerId: String) : MapAction
 
+    /** A nearby carousel card: flies to the fart at street zoom and opens it (`screens/nearby-carousel.md`). */
+    data class CarouselCardTapped(val fartId: String) : MapAction
+
     data class FilterSelected(val filter: MapFilter) : MapAction
 
     data object Retry : MapAction
@@ -136,11 +162,14 @@ sealed interface MapAction {
     /** "Not now" (or a dismiss) on the primer: nothing is asked; the next tap shows it again. */
     data object PrimerDismissed : LocationAction
 
+    /** A HUD button. */
+    sealed interface HudAction : MapAction
+
     /** The HUD avatar: opens the Profile tab. */
-    data object AvatarTapped : MapAction
+    data object AvatarTapped : HudAction
 
     /** The HUD settings button. */
-    data object SettingsTapped : MapAction
+    data object SettingsTapped : HudAction
 
     data object DismissLocationNotice : LocationAction
 
