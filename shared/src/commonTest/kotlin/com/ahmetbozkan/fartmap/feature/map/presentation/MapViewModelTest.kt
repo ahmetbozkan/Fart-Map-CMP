@@ -16,7 +16,10 @@ import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeProfileRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeRegionCountRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeSafetyRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeUserStatsRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
@@ -77,6 +80,10 @@ class MapViewModelTest {
             visibility = VisibilityMode.PUBLIC
         )
 
+    private val regionCounts = FakeRegionCountRepository()
+    private val userStats = FakeUserStatsRepository()
+    private val profiles = FakeProfileRepository()
+
     private fun viewModel() =
         MapViewModel(
             ObserveVisibleMapFarts(repository, safety),
@@ -85,6 +92,9 @@ class MapViewModelTest {
             analytics,
             FakeLocationProvider(),
             clock,
+            regionCounts = regionCounts,
+            userStats = userStats,
+            profiles = profiles,
         )
 
     private fun MapViewModel.idle(viewport: MapViewport = istanbul, cam: MapCamera = camera) =
@@ -286,8 +296,8 @@ class MapViewModelTest {
 
     @Test
     fun mapViewedForFollowersCountsZero() {
-        preferences.savedMapFilter = MapFilter.FOLLOWERS
         val vm = viewModel()
+        vm.onAction(MapAction.FilterSelected(MapFilter.FOLLOWERS))
         vm.onAction(MapAction.Shown)
 
         vm.idle()

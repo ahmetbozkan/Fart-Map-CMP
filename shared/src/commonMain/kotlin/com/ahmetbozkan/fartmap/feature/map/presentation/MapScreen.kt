@@ -1,26 +1,21 @@
 package com.ahmetbozkan.fartmap.feature.map.presentation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,25 +23,42 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ahmetbozkan.fartmap.core.design.ComponentSize
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.components.ButtonSize
+import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
+import com.ahmetbozkan.fartmap.core.design.components.FartBottomSheet
+import com.ahmetbozkan.fartmap.core.design.components.FartButton
+import com.ahmetbozkan.fartmap.core.design.components.FartCard
+import com.ahmetbozkan.fartmap.core.design.components.FartIconButton
+import com.ahmetbozkan.fartmap.core.design.components.MapHudBar
+import com.ahmetbozkan.fartmap.core.design.components.OfflineBanner
+import com.ahmetbozkan.fartmap.core.design.components.SegmentedControl
+import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.design.components.withState
+import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
+import com.ahmetbozkan.fartmap.core.domain.map.MapLayer
+import com.ahmetbozkan.fartmap.core.domain.map.RegionBubble
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.navigation.FartLink
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.platform.MapHost
+import com.ahmetbozkan.fartmap.core.platform.MapMarker
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.StaticMapHost
 import com.ahmetbozkan.fartmap.core.presentation.fart.DeleteFartDialog
@@ -55,18 +67,20 @@ import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyAction
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyState
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
+import com.ahmetbozkan.fartmap.feature.map.domain.Clustered
+import com.ahmetbozkan.fartmap.feature.map.domain.FartCluster
 import com.ahmetbozkan.fartmap.resources.Res
-import com.ahmetbozkan.fartmap.resources.ic_add
-import com.ahmetbozkan.fartmap.resources.ic_my_location
-import com.ahmetbozkan.fartmap.resources.map_empty_body
-import com.ahmetbozkan.fartmap.resources.map_empty_mine_body
-import com.ahmetbozkan.fartmap.resources.map_empty_title
+import com.ahmetbozkan.fartmap.resources.component_cluster_description
+import com.ahmetbozkan.fartmap.resources.component_you_are_here
+import com.ahmetbozkan.fartmap.resources.map_be_first_action
+import com.ahmetbozkan.fartmap.resources.map_be_first_body
+import com.ahmetbozkan.fartmap.resources.map_be_first_title
+import com.ahmetbozkan.fartmap.resources.map_error_title
 import com.ahmetbozkan.fartmap.resources.map_filter_everyone
-import com.ahmetbozkan.fartmap.resources.map_filter_followers
 import com.ahmetbozkan.fartmap.resources.map_filter_label
 import com.ahmetbozkan.fartmap.resources.map_filter_mine
-import com.ahmetbozkan.fartmap.resources.map_followers_body
-import com.ahmetbozkan.fartmap.resources.map_followers_title
+import com.ahmetbozkan.fartmap.resources.map_hud_total_unknown
+import com.ahmetbozkan.fartmap.resources.map_loading
 import com.ahmetbozkan.fartmap.resources.map_locate_me
 import com.ahmetbozkan.fartmap.resources.map_locating
 import com.ahmetbozkan.fartmap.resources.map_location_blocked_body
@@ -79,14 +93,19 @@ import com.ahmetbozkan.fartmap.resources.map_location_off_title
 import com.ahmetbozkan.fartmap.resources.map_location_open_settings
 import com.ahmetbozkan.fartmap.resources.map_location_unavailable_body
 import com.ahmetbozkan.fartmap.resources.map_location_unavailable_title
-import com.ahmetbozkan.fartmap.resources.map_log_fart
 import com.ahmetbozkan.fartmap.resources.map_marker_posting
+import com.ahmetbozkan.fartmap.resources.map_official_tag
 import com.ahmetbozkan.fartmap.resources.map_offline
 import com.ahmetbozkan.fartmap.resources.map_open_dismiss
 import com.ahmetbozkan.fartmap.resources.map_open_failed_body
 import com.ahmetbozkan.fartmap.resources.map_open_failed_title
 import com.ahmetbozkan.fartmap.resources.map_open_unavailable_body
 import com.ahmetbozkan.fartmap.resources.map_open_unavailable_title
+import com.ahmetbozkan.fartmap.resources.map_primer_accept
+import com.ahmetbozkan.fartmap.resources.map_primer_body
+import com.ahmetbozkan.fartmap.resources.map_primer_later
+import com.ahmetbozkan.fartmap.resources.map_primer_title
+import com.ahmetbozkan.fartmap.resources.map_region_description
 import com.ahmetbozkan.fartmap.resources.map_truncated_body
 import com.ahmetbozkan.fartmap.resources.map_truncated_title
 import com.ahmetbozkan.fartmap.resources.state_loading
@@ -96,14 +115,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * The Map tab, the launch screen (MAP-01): the native map via [MapHost], the filter row and the data states.
- * [onOpenLogFart] navigates to Log Fart; [logged] is a fart Log Fart just handed off (the shell passes it back once),
+ * The Map tab, the launch screen (MAP-01, `screens/map.md`): the native map via [MapHost], the HUD, the My / Global
+ * tabs and the data states. [onOpenProfile] and [onOpenSettings] are the HUD's avatar and settings (the shell owns tab
+ * switching). [onOpenLogFart] navigates to Log Fart; [logged] is a fart Log Fart just handed off (the shell passes it back once),
  * and [onLoggedConsume] tells the shell it was taken. [focus] is a camera "View on Map" handed over from the Social tab
  * (same hand-off, [onFocusConsume]). [openFart] is a push or `fartmap://` link to open (STORY-01-08-04; same
  * hand-off, [onOpenFartConsume]). [onCameraIdle] fires each time the camera comes to rest (the shell's idle clock).
@@ -111,6 +131,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun MapRoute(
     onOpenLogFart: (MapCamera) -> Unit,
+    onOpenProfile: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     logged: LoggedFart? = null,
     onLoggedConsume: () -> Unit = {},
@@ -131,6 +153,8 @@ fun MapRoute(
     val currentDeleter by rememberUpdatedState(deleter)
     val currentSoundPlayer by rememberUpdatedState(soundPlayer)
     val currentOnOpenLogFart by rememberUpdatedState(onOpenLogFart)
+    val currentOnOpenProfile by rememberUpdatedState(onOpenProfile)
+    val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
     val currentOnLoggedConsume by rememberUpdatedState(onLoggedConsume)
     val currentOnFocusConsume by rememberUpdatedState(onFocusConsume)
     val currentOnOpenFartConsume by rememberUpdatedState(onOpenFartConsume)
@@ -148,15 +172,12 @@ fun MapRoute(
                 // Never awaited; a rejection arrives through the shell's snackbar (OwnFartDeleter).
                 is MapEvent.DeleteFart -> currentDeleter.delete(event.fartId)
                 is MapEvent.PlaySound -> currentSoundPlayer.play(event.soundId)
+                MapEvent.OpenProfile -> currentOnOpenProfile()
+                MapEvent.OpenSettings -> currentOnOpenSettings()
             }
         }
     }
-    // A sheet closed or switched any other way (its fart left the map, a filter change, another fart opened) takes the
-    // report/block flow with it, so reopening a fart never resurrects an old flow.
-    val openFartId = state.selectedFart?.id
-    LaunchedEffect(openFartId, safety.fartId) {
-        if (safety.fartId != null && safety.fartId != openFartId) safetyViewModel.onAction(FartSafetyAction.Dismiss)
-    }
+    DropStaleSafetyFlow(state.selectedFart?.id, safety.fartId) { safetyViewModel.onAction(FartSafetyAction.Dismiss) }
     MapHandOffs(
         camera = state.camera,
         lastCamera = lastCamera,
@@ -218,8 +239,21 @@ private fun MapHandOffs(
 }
 
 /**
+ * A sheet closed or switched any other way (its fart left the map, a filter change, another fart opened) takes the
+ * report/block flow with it, so reopening a fart never resurrects an old flow.
+ */
+@Composable
+private fun DropStaleSafetyFlow(openFartId: String?, safetyFartId: String?, onStale: () -> Unit) {
+    val currentOnStale by rememberUpdatedState(onStale)
+    LaunchedEffect(openFartId, safetyFartId) {
+        if (safetyFartId != null && safetyFartId != openFartId) currentOnStale()
+    }
+}
+
+/**
  * [safety] is the report/block flow (STORY-01-05-03); it is drawn only over the sheet of the fart it was opened on,
- * and closing that sheet closes the flow too.
+ * and closing that sheet closes the flow too. The map runs under the bar's dock strip, so the bottom slot keeps
+ * [ComponentSize.fabDockOffset] clear: a card there sits above 💨, never over it.
  */
 @Composable
 fun MapScreen(
@@ -231,14 +265,9 @@ fun MapScreen(
     safety: FartSafetyState = FartSafetyState(),
     onSafetyAction: (FartSafetyAction) -> Unit = {},
 ) {
-    val posting = stringResource(Res.string.map_marker_posting)
-    val markers = state.farts.map { fart ->
-        val label = fart.markerLabel(state.uid, state.nowEpochMs)
-        fart.toMarker(label = label, pendingLabel = if (fart.isPending) withState(label, posting) else label)
-    }
     Box(modifier = modifier.fillMaxSize()) {
         mapHost.Content(
-            markers = markers,
+            markers = mapMarkers(state),
             initialCamera = state.camera,
             cameraMoves = cameraMoves,
             onMarkerTap = { onAction(MapAction.MarkerTapped(it)) },
@@ -246,124 +275,242 @@ fun MapScreen(
             interactive = true,
             modifier = Modifier.fillMaxSize(),
         )
-        Column(
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = Spacing.sm),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            FilterRow(selected = state.filter, onSelect = { onAction(MapAction.FilterSelected(it)) })
-            StatusIndicator(state.status)
-        }
-        BottomControls(
+        MapTop(
             state = state,
             onAction = onAction,
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(Spacing.screenEdge),
+            modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = Spacing.md),
         )
-        state.selectedFart?.let { fart ->
-            FartDetailHost(
-                fart = fart,
-                uid = state.uid,
-                nowEpochMs = state.nowEpochMs,
-                safety = safety,
-                onSafetyAction = onSafetyAction,
-                onRequestDelete = { onAction(MapAction.RequestDeleteFromDetail) },
-                onDismiss = { onAction(MapAction.DetailDismissed) },
-                onPlaySound = { onAction(MapAction.PlaySoundTapped) },
-            )
-        }
-        if (state.pendingDeleteId != null) {
-            DeleteFartDialog(
-                onConfirm = { onAction(MapAction.ConfirmDelete) },
-                onDismiss = { onAction(MapAction.DismissDelete) },
+        MapBottom(
+            state = state,
+            onAction = onAction,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = Spacing.screenEdge)
+                .padding(bottom = ComponentSize.fabDockOffset + Spacing.md),
+        )
+        MapOverlays(state = state, onAction = onAction, safety = safety, onSafetyAction = onSafetyAction)
+    }
+}
+
+/** Everything the native map draws, in drawing order: region bubbles or farts and clusters, then the user's dot. */
+@Composable
+private fun mapMarkers(state: MapState): List<MapMarker> {
+    val posting = stringResource(Res.string.map_marker_posting)
+    val officialTag = stringResource(Res.string.map_official_tag).displayCaps()
+    val markers = mutableListOf<MapMarker>()
+    state.regions.forEach { region ->
+        val description = pluralStringResource(Res.plurals.map_region_description, region.count, region.count)
+        markers += region.toMarker(label = compactCount(region.count), description = description)
+    }
+    state.clustered.clusters.forEach { cluster ->
+        val description = pluralStringResource(Res.plurals.component_cluster_description, cluster.count, cluster.count)
+        markers += cluster.toMarker(label = compactCount(cluster.count), description = description)
+    }
+    state.clustered.singles.forEach { fart ->
+        val label = fart.markerLabel(state.uid, state.nowEpochMs)
+        markers += fart.toMarker(
+            label = label,
+            pendingLabel = if (fart.isPending) withState(label, posting) else label,
+            uid = state.uid,
+            officialTag = officialTag,
+        )
+    }
+    state.myLocation?.let { markers += it.toMeMarker(stringResource(Res.string.component_you_are_here)) }
+    return markers
+}
+
+/** The HUD, the My / Global tabs, the loading and offline chips, and the capped card. */
+@Composable
+private fun MapTop(state: MapState, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(top = Spacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        MapHudBar(
+            avatar = avatarGlyph(state.hud.avatarId),
+            streak = null,
+            total = state.hud.fartsLogged?.toString() ?: stringResource(Res.string.map_hud_total_unknown),
+            onSettings = { onAction(MapAction.SettingsTapped) },
+            onAvatar = { onAction(MapAction.AvatarTapped) },
+        )
+        FilterTabs(selected = state.filter, onSelect = { onAction(MapAction.FilterSelected(it)) })
+        StatusChips(state.status)
+        val status = state.status
+        if (state.layer == MapLayer.FARTS && status is MapDataStatus.Ready && status.isTruncated) {
+            SlotCard(
+                emoji = "🔍", // strings-ok: decorative emoji
+                title = stringResource(Res.string.map_truncated_title),
+                body = stringResource(Res.string.map_truncated_body),
             )
         }
     }
 }
 
-/** The bottom column: "center on me", the Log Fart CTA, the location and open notices, and the data card. */
+/** My / Global (journey decisions 2, 3): Friends joins between them with `follow-graph`. */
+private val filterTabs: List<Pair<MapFilter, StringResource>> = listOf(
+    MapFilter.MINE to Res.string.map_filter_mine,
+    MapFilter.EVERYONE to Res.string.map_filter_everyone,
+)
+
 @Composable
-private fun BottomControls(state: MapState, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
+private fun FilterTabs(selected: MapFilter, onSelect: (MapFilter) -> Unit) {
+    val groupLabel = stringResource(Res.string.map_filter_label)
+    SegmentedControl(
+        options = filterTabs.map { stringResource(it.second) },
+        selectedIndex = filterTabs.indexOfFirst { it.first == selected }.coerceAtLeast(0),
+        onSelect = { onSelect(filterTabs[it].first) },
+        modifier = Modifier.width(ComponentSize.mapTabsWidth).semantics { contentDescription = groupLabel },
+    )
+}
+
+@Composable
+private fun StatusChips(status: MapDataStatus) {
+    when {
+        status == MapDataStatus.Loading -> LoadingChip()
+        status is MapDataStatus.Ready && status.isFromCache ->
+            OfflineBanner(text = stringResource(Res.string.map_offline), modifier = Modifier.width(IntrinsicChipWidth))
+    }
+}
+
+private val IntrinsicChipWidth = ComponentSize.mapTabsWidth + ComponentSize.mapTabsWidth / 2
+
+/** "Sniffing…" while markers load (`mockups/map.html` frame 4). */
+@Composable
+private fun LoadingChip() {
+    val colors = MaterialTheme.colorScheme
+    val description = stringResource(Res.string.state_loading)
+    Row(
+        modifier = Modifier
+            .background(colors.surface.copy(alpha = GLASS), PillShape)
+            .border(ChipBorder, colors.outlineVariant, PillShape)
+            .padding(horizontal = Spacing.md, vertical = Spacing.xs + Spacing.xxs)
+            .clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CircularProgressIndicator(modifier = Modifier.size(Spacing.lg - Spacing.xxs), strokeWidth = Spacing.xxs)
+        Text(
+            text = stringResource(Res.string.map_loading),
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.onSurfaceVariant,
+        )
+    }
+}
+
+private const val GLASS = 0.92f
+private val ChipBorder = Spacing.xxs / 2
+
+/**
+ * Center on me, then the one card the slot above the bar holds: a location or open notice, the error, or "be the
+ * first". Center on me rides above whichever card shows.
+ */
+@Composable
+private fun MapBottom(state: MapState, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         LocateButton(isLocating = state.isLocating, onClick = { onAction(MapAction.LocateMe) })
-        LogFartButton(onClick = { onAction(MapAction.LogFartTapped) })
-        state.locationNotice?.let { notice ->
-            LocationNoticeCard(
+        val status = state.status
+        val notice = state.locationNotice
+        val open = state.openNotice
+        when {
+            notice != null -> LocationNoticeCard(
                 notice = notice,
                 onDismiss = { onAction(MapAction.DismissLocationNotice) },
                 onOpenSettings = { onAction(MapAction.OpenLocationSettings) },
             )
+            open != null -> OpenNoticeCard(notice = open, onDismiss = { onAction(MapAction.DismissOpenNotice) })
+            status is MapDataStatus.Failed -> SlotCard(
+                emoji = "🌫️", // strings-ok: decorative emoji
+                title = stringResource(Res.string.map_error_title),
+                body = stringResource(status.error.messageResource()),
+                action = {
+                    FartButton(
+                        text = stringResource(Res.string.state_retry),
+                        onClick = { onAction(MapAction.Retry) },
+                        variant = ButtonVariant.Tonal,
+                        size = ButtonSize.Small,
+                    )
+                },
+            )
+            state.showBeTheFirst -> SlotCard(
+                emoji = "🌬️", // strings-ok: decorative emoji
+                title = stringResource(Res.string.map_be_first_title),
+                body = stringResource(Res.string.map_be_first_body),
+                action = {
+                    FartButton(
+                        text = stringResource(Res.string.map_be_first_action),
+                        onClick = { onAction(MapAction.LogFartTapped) },
+                        size = ButtonSize.Small,
+                    )
+                },
+            )
         }
-        state.openNotice?.let { notice ->
-            OpenNoticeCard(notice = notice, onDismiss = { onAction(MapAction.DismissOpenNotice) })
-        }
-        DataCard(state = state, onRetry = { onAction(MapAction.Retry) })
     }
 }
 
-/** "Center on me" (STORY-01-03-04): asks for location on the first tap, then centers the map. */
+/** Center on me (◎, glass): the first tap shows the primer while the OS may still ask; a spinner while locating. */
 @Composable
 private fun LocateButton(isLocating: Boolean, onClick: () -> Unit) {
-    val description = stringResource(if (isLocating) Res.string.map_locating else Res.string.map_locate_me)
-    FilledTonalIconButton(
-        onClick = onClick,
-        enabled = !isLocating,
-        modifier = Modifier.size(Spacing.minTouchTarget).semantics { contentDescription = description },
-    ) {
-        if (isLocating) {
+    if (isLocating) {
+        val colors = MaterialTheme.colorScheme
+        val description = stringResource(Res.string.map_locating)
+        Box(
+            modifier = Modifier
+                .size(Spacing.minTouchTarget)
+                .background(colors.surface.copy(alpha = GLASS), CircleShape)
+                .border(ChipBorder, colors.outlineVariant, CircleShape)
+                .clearAndSetSemantics { contentDescription = description },
+            contentAlignment = Alignment.Center,
+        ) {
             CircularProgressIndicator(modifier = Modifier.size(Spacing.xl), strokeWidth = Spacing.xxs)
-        } else {
-            Icon(painter = painterResource(Res.drawable.ic_my_location), contentDescription = null)
         }
+    } else {
+        FartIconButton(
+            icon = "◎", // strings-ok: icon glyph; the label is the content description
+            contentDescription = stringResource(Res.string.map_locate_me),
+            onClick = onClick,
+            glass = true,
+        )
     }
 }
 
-/** The primary CTA (`MapScreen.md`): opens Log Fart. */
-@Composable
-private fun LogFartButton(onClick: () -> Unit) {
-    val label = stringResource(Res.string.map_log_fart)
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        icon = { Icon(painter = painterResource(Res.drawable.ic_add), contentDescription = null) },
-        text = { Text(label) },
-        modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
-    )
-}
-
-private val noticeTexts: Map<LocationNotice, Pair<StringResource, StringResource>> = mapOf(
-    LocationNotice.DENIED to (Res.string.map_location_denied_title to Res.string.map_location_denied_body),
-    LocationNotice.BLOCKED to (Res.string.map_location_blocked_title to Res.string.map_location_blocked_body),
-    LocationNotice.SERVICES_OFF to (Res.string.map_location_off_title to Res.string.map_location_off_body),
+private val noticeTexts: Map<LocationNotice, Triple<String, StringResource, StringResource>> = mapOf(
+    LocationNotice.DENIED to Triple("🤷", Res.string.map_location_denied_title, Res.string.map_location_denied_body),
+    LocationNotice.BLOCKED to Triple("🙈", Res.string.map_location_blocked_title, Res.string.map_location_blocked_body),
+    LocationNotice.SERVICES_OFF to Triple("📴", Res.string.map_location_off_title, Res.string.map_location_off_body),
     LocationNotice.UNAVAILABLE to
-        (Res.string.map_location_unavailable_title to Res.string.map_location_unavailable_body),
+        Triple("🕵️", Res.string.map_location_unavailable_title, Res.string.map_location_unavailable_body),
 )
 
+/** Denied / blocked (with "Open settings") / services off / no fix: dismissible, the map stays usable. */
 @Composable
 private fun LocationNoticeCard(notice: LocationNotice, onDismiss: () -> Unit, onOpenSettings: () -> Unit) {
-    val (title, body) = noticeTexts.getValue(notice)
-    MessageCard(
+    val (emoji, title, body) = noticeTexts.getValue(notice)
+    SlotCard(
+        emoji = emoji,
         title = stringResource(title),
         body = stringResource(body),
         action = {
-            Row(
-                modifier = Modifier.padding(top = Spacing.md),
-                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-            ) {
-                TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = Spacing.minTouchTarget)) {
-                    Text(stringResource(Res.string.map_location_dismiss))
-                }
+            Column(horizontalAlignment = Alignment.End) {
                 if (notice == LocationNotice.BLOCKED) {
-                    Button(
+                    FartButton(
+                        text = stringResource(Res.string.map_location_open_settings),
                         onClick = onOpenSettings,
-                        shape = PillShape,
-                        modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
-                    ) {
-                        Text(stringResource(Res.string.map_location_open_settings))
-                    }
+                        variant = ButtonVariant.Tonal,
+                        size = ButtonSize.Small,
+                    )
                 }
+                FartButton(
+                    text = stringResource(Res.string.map_location_dismiss),
+                    onClick = onDismiss,
+                    variant = ButtonVariant.Text,
+                    size = ButtonSize.Small,
+                )
             }
         },
     )
@@ -378,122 +525,44 @@ private val openNoticeTexts: Map<OpenNotice, Pair<StringResource, StringResource
 @Composable
 private fun OpenNoticeCard(notice: OpenNotice, onDismiss: () -> Unit) {
     val (title, body) = openNoticeTexts.getValue(notice)
-    MessageCard(
+    SlotCard(
+        emoji = "💨", // strings-ok: decorative emoji
         title = stringResource(title),
         body = stringResource(body),
         action = {
-            TextButton(
+            FartButton(
+                text = stringResource(Res.string.map_open_dismiss),
                 onClick = onDismiss,
-                modifier = Modifier.padding(top = Spacing.md).heightIn(min = Spacing.minTouchTarget),
-            ) {
-                Text(stringResource(Res.string.map_open_dismiss))
-            }
+                variant = ButtonVariant.Text,
+                size = ButtonSize.Small,
+            )
         },
     )
 }
 
-private val filterLabels: List<Pair<MapFilter, StringResource>> = listOf(
-    MapFilter.MINE to Res.string.map_filter_mine,
-    MapFilter.FOLLOWERS to Res.string.map_filter_followers,
-    MapFilter.EVERYONE to Res.string.map_filter_everyone,
-)
-
+/** The raised card over the map (`c-card c-card--raised`): emoji, title and body, an optional action on the right. */
 @Composable
-private fun FilterRow(selected: MapFilter, onSelect: (MapFilter) -> Unit) {
-    val groupLabel = stringResource(Res.string.map_filter_label)
-    Row(
-        modifier = Modifier.selectableGroup().semantics { contentDescription = groupLabel },
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-    ) {
-        filterLabels.forEach { (filter, label) ->
-            FilterChip(
-                selected = filter == selected,
-                onClick = { onSelect(filter) },
-                label = { Text(stringResource(label)) },
-                modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatusIndicator(status: MapDataStatus) {
-    when {
-        status == MapDataStatus.Loading -> {
-            val description = stringResource(Res.string.state_loading)
-            CircularProgressIndicator(
-                modifier = Modifier.size(Spacing.xxl).semantics { contentDescription = description },
-            )
-        }
-        status is MapDataStatus.Ready && status.isFromCache -> Surface(
-            shape = PillShape,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        ) {
-            Text(
-                text = stringResource(Res.string.map_offline),
-                style = MaterialTheme.typography.labelLarge,
-                modifier = Modifier.padding(horizontal = Spacing.md, vertical = Spacing.xs),
-            )
-        }
-    }
-}
-
-/** Empty, Followers and Error sit in a card over the map, so the base map stays visible (`MapScreen.md`). */
-@Composable
-private fun DataCard(state: MapState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
-    val status = state.status
-    when {
-        state.filter == MapFilter.FOLLOWERS -> MessageCard(
-            title = stringResource(Res.string.map_followers_title),
-            body = stringResource(Res.string.map_followers_body),
-            modifier = modifier,
-        )
-        status is MapDataStatus.Failed -> MessageCard(
-            title = stringResource(status.error.messageResource()),
-            body = null,
-            modifier = modifier,
-            action = {
-                Button(onClick = onRetry, shape = PillShape, modifier = Modifier.padding(top = Spacing.md)) {
-                    Text(stringResource(Res.string.state_retry))
-                }
-            },
-        )
-        status is MapDataStatus.Ready && state.farts.isEmpty() && status.isTruncated -> MessageCard(
-            title = stringResource(Res.string.map_truncated_title),
-            body = stringResource(Res.string.map_truncated_body),
-            modifier = modifier,
-        )
-        status is MapDataStatus.Ready && state.farts.isEmpty() -> MessageCard(
-            title = stringResource(Res.string.map_empty_title),
-            body = stringResource(
-                if (state.filter == MapFilter.MINE) Res.string.map_empty_mine_body else Res.string.map_empty_body,
-            ),
-            modifier = modifier,
-        )
-    }
-}
-
-@Composable
-private fun MessageCard(
+private fun SlotCard(
+    emoji: String,
     title: String,
-    body: String?,
+    body: String,
     modifier: Modifier = Modifier,
     action: (@Composable () -> Unit)? = null,
 ) {
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(Spacing.cardPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(text = title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            if (body != null) {
+    FartCard(modifier = modifier.fillMaxWidth(), raised = true) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+            Text(emoji, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.clearAndSetSemantics {})
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
                 Text(
                     text = body,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = Spacing.xs),
+                    modifier = Modifier.padding(top = Spacing.xxs),
                 )
             }
             action?.invoke()
@@ -501,11 +570,113 @@ private fun MessageCard(
     }
 }
 
+/** The open fart's sheet and delete dialog, and the location primer. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MapOverlays(
+    state: MapState,
+    onAction: (MapAction) -> Unit,
+    safety: FartSafetyState,
+    onSafetyAction: (FartSafetyAction) -> Unit,
+) {
+    state.selectedFart?.let { fart ->
+        FartDetailHost(
+            fart = fart,
+            uid = state.uid,
+            nowEpochMs = state.nowEpochMs,
+            safety = safety,
+            onSafetyAction = onSafetyAction,
+            onRequestDelete = { onAction(MapAction.RequestDeleteFromDetail) },
+            onDismiss = { onAction(MapAction.DetailDismissed) },
+            onPlaySound = { onAction(MapAction.PlaySoundTapped) },
+        )
+    }
+    if (state.pendingDeleteId != null) {
+        DeleteFartDialog(
+            onConfirm = { onAction(MapAction.ConfirmDelete) },
+            onDismiss = { onAction(MapAction.DismissDelete) },
+        )
+    }
+    if (state.showLocationPrimer) {
+        FartBottomSheet(onDismiss = { onAction(MapAction.PrimerDismissed) }) {
+            LocationPrimerContent(
+                onAccept = { onAction(MapAction.PrimerAccepted) },
+                onLater = { onAction(MapAction.PrimerDismissed) },
+            )
+        }
+    }
+}
+
+/** The primer (`mockups/map.html` frame 6): honest about fuzzing; "Sure" leads to the OS prompt. */
+@Composable
+private fun LocationPrimerContent(onAccept: () -> Unit, onLater: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = Spacing.sheetPadding).padding(bottom = Spacing.xxl),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+    ) {
+        Text(
+            text = "📍", // strings-ok: decorative emoji
+            style = MaterialTheme.typography.displaySmall,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+        Text(
+            text = stringResource(Res.string.map_primer_title),
+            style = MaterialTheme.typography.titleLarge,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = stringResource(Res.string.map_primer_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = Spacing.md),
+        )
+        FartButton(
+            text = stringResource(Res.string.map_primer_accept),
+            onClick = onAccept,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        FartButton(
+            text = stringResource(Res.string.map_primer_later),
+            onClick = onLater,
+            variant = ButtonVariant.Text,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
 private const val PREVIEW_NOW = 1_764_000_000_000L
 
 private val previewFarts = listOf(
-    MapFart("a", "me", 41.01, 28.97, 3, PREVIEW_NOW - 2 * 3_600_000, VisibilityMode.PUBLIC),
+    MapFart(
+        "a",
+        "me",
+        41.01,
+        28.97,
+        3,
+        PREVIEW_NOW - 2 * 3_600_000,
+        VisibilityMode.PUBLIC,
+        avatarId = "avatar_free_bean"
+    ),
     MapFart("b", "other", 41.02, 28.99, 5, PREVIEW_NOW - 60_000, VisibilityMode.PUBLIC),
+    MapFart(
+        "official_x", MapFart.OFFICIAL_AUTHOR_UID, 41.008, 28.98, 1, 0, VisibilityMode.PUBLIC,
+        description = "Sultan's breeze", isOfficial = true,
+    ),
+)
+
+private val previewReady = MapState(
+    farts = previewFarts,
+    clustered = Clustered(
+        previewFarts,
+        listOf(FartCluster("cluster:12:1:1", 41.03, 29.0, 12, 41.02, 28.99, 41.04, 29.01)),
+    ),
+    status = MapDataStatus.Ready(false),
+    uid = "me",
+    nowEpochMs = PREVIEW_NOW,
+    hud = MapHud(avatarId = "avatar_free_bean", fartsLogged = 42),
+    myLocation = DeviceLocation(41.0, 28.96),
 )
 
 @Composable
@@ -519,36 +690,27 @@ private fun MapScreenLoadingPreview() = Preview(MapState())
 
 @Preview
 @Composable
-private fun MapScreenSuccessPreview() = Preview(
-    MapState(farts = previewFarts, status = MapDataStatus.Ready(false), uid = "me", nowEpochMs = PREVIEW_NOW),
-)
+private fun MapScreenReadyPreview() = Preview(previewReady)
 
 @Preview
 @Composable
-private fun MapScreenDeleteDialogPreview() = Preview(
+@Suppress("MagicNumber") // preview sample data
+private fun MapScreenRegionsPreview() = Preview(
     MapState(
-        farts = previewFarts,
+        layer = MapLayer.FINE_REGIONS,
+        regions = listOf(RegionBubble("sxk9", 4, 41.0, 28.9, 312), RegionBubble("sxk3", 4, 40.8, 29.1, 1_200)),
         status = MapDataStatus.Ready(false),
-        uid = "me",
-        nowEpochMs = PREVIEW_NOW,
-        selectedMarkerId = "a",
-        pendingDeleteId = "a",
     ),
 )
 
 @Preview
 @Composable
-private fun MapScreenEmptyPreview() = Preview(MapState(status = MapDataStatus.Ready(false)))
+private fun MapScreenBeTheFirstPreview() = Preview(MapState(status = MapDataStatus.Ready(false)))
 
 @Preview
 @Composable
-private fun MapScreenTruncatedPreview() =
-    Preview(MapState(status = MapDataStatus.Ready(isFromCache = false, isTruncated = true)))
-
-@Preview
-@Composable
-private fun MapScreenFollowersPreview() =
-    Preview(MapState(filter = MapFilter.FOLLOWERS, status = MapDataStatus.Ready(false)))
+private fun MapScreenCappedPreview() =
+    Preview(previewReady.copy(status = MapDataStatus.Ready(isFromCache = false, isTruncated = true)))
 
 @Preview
 @Composable
@@ -556,48 +718,41 @@ private fun MapScreenErrorPreview() = Preview(MapState(status = MapDataStatus.Fa
 
 @Preview
 @Composable
-private fun MapScreenLocatingPreview() = Preview(
-    MapState(farts = previewFarts, status = MapDataStatus.Ready(false), isLocating = true, nowEpochMs = PREVIEW_NOW),
-)
+private fun MapScreenOfflinePreview() = Preview(previewReady.copy(status = MapDataStatus.Ready(isFromCache = true)))
 
 @Preview
 @Composable
-private fun MapScreenLocationDeniedPreview() = Preview(
-    MapState(farts = previewFarts, status = MapDataStatus.Ready(false), locationNotice = LocationNotice.DENIED),
-)
+private fun MapScreenLocatingPreview() = Preview(previewReady.copy(isLocating = true))
 
 @Preview
 @Composable
-private fun MapScreenLocationBlockedPreview() = Preview(
-    MapState(farts = previewFarts, status = MapDataStatus.Ready(false), locationNotice = LocationNotice.BLOCKED),
-)
+private fun MapScreenPrimerPreview() = FartMapTheme { LocationPrimerContent(onAccept = {}, onLater = {}) }
 
 @Preview
 @Composable
-private fun MapScreenLocationOffPreview() = Preview(
-    MapState(status = MapDataStatus.Ready(false), locationNotice = LocationNotice.SERVICES_OFF),
-)
+private fun MapScreenLocationDeniedPreview() = Preview(previewReady.copy(locationNotice = LocationNotice.DENIED))
 
 @Preview
 @Composable
-private fun MapScreenLocationUnavailablePreview() = Preview(
-    MapState(farts = previewFarts, status = MapDataStatus.Ready(false), locationNotice = LocationNotice.UNAVAILABLE),
-)
+private fun MapScreenLocationBlockedPreview() = Preview(previewReady.copy(locationNotice = LocationNotice.BLOCKED))
 
 @Preview
 @Composable
-private fun MapScreenOpenUnavailablePreview() = Preview(
-    MapState(farts = previewFarts, status = MapDataStatus.Ready(false), openNotice = OpenNotice.UNAVAILABLE),
-)
+private fun MapScreenLocationOffPreview() = Preview(previewReady.copy(locationNotice = LocationNotice.SERVICES_OFF))
 
 @Preview
 @Composable
-private fun MapScreenOpenFailedPreview() = Preview(
-    MapState(farts = previewFarts, status = MapDataStatus.Ready(false), openNotice = OpenNotice.FAILED),
-)
+private fun MapScreenLocationUnavailablePreview() =
+    Preview(previewReady.copy(locationNotice = LocationNotice.UNAVAILABLE))
 
 @Preview
 @Composable
-private fun MapScreenOfflinePreview() = Preview(
-    MapState(farts = previewFarts, status = MapDataStatus.Ready(true), uid = "me", nowEpochMs = PREVIEW_NOW),
-)
+private fun MapScreenOpenUnavailablePreview() = Preview(previewReady.copy(openNotice = OpenNotice.UNAVAILABLE))
+
+@Preview
+@Composable
+private fun MapScreenOpenFailedPreview() = Preview(previewReady.copy(openNotice = OpenNotice.FAILED))
+
+@Preview
+@Composable
+private fun MapScreenDeleteDialogPreview() = Preview(previewReady.copy(selectedMarkerId = "a", pendingDeleteId = "a"))

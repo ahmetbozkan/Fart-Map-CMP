@@ -80,4 +80,7 @@ object ComponentSize {
 
     /** My / Friends / Global and other segmented controls. */
     val segmentedHeight: Dp = 40.dp
+
+    /** The map's My / Global tabs (`mockups/map.html`). */
+    val mapTabsWidth: Dp = 200.dp
 }

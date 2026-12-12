@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.core.design.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,9 +17,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -31,6 +35,7 @@ import com.ahmetbozkan.fartmap.core.design.neonGlow
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.component_back
 import com.ahmetbozkan.fartmap.resources.component_hud_description
+import com.ahmetbozkan.fartmap.resources.component_hud_description_total
 import com.ahmetbozkan.fartmap.resources.component_live
 import com.ahmetbozkan.fartmap.resources.component_settings
 import org.jetbrains.compose.resources.stringResource
@@ -40,20 +45,26 @@ private val LiveHeight = 36.dp
 
 /**
  * The map's HUD (`c-hud`): avatar with streak and total on the left, LIVE and settings on the right. It floats over
- * the map, so its pieces use the translucent glass surface. [streak] and [total] are display-ready strings.
+ * the map, so its pieces use the translucent glass surface. [streak] and [total] are display-ready strings; a null
+ * [streak] hides it (no server-kept streak yet). With [onAvatar] the left pill is a button (the map opens Profile).
  */
 @Composable
 fun MapHudBar(
     avatar: String,
-    streak: String,
+    streak: String?,
     total: String,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
     live: Boolean = true,
+    onAvatar: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val numeric = MaterialTheme.typography.labelLarge.copy(fontFamily = NumericFamily, fontWeight = FontWeight.Bold)
-    val description = stringResource(Res.string.component_hud_description, streak, total)
+    val description = if (streak == null) {
+        stringResource(Res.string.component_hud_description_total, total)
+    } else {
+        stringResource(Res.string.component_hud_description, streak, total)
+    }
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -64,13 +75,23 @@ fun MapHudBar(
                 .heightIn(min = Spacing.minTouchTarget)
                 .background(colors.surface.copy(alpha = GLASS_ALPHA), PillShape)
                 .border(1.dp, colors.outlineVariant, PillShape)
+                .then(
+                    if (onAvatar != null) {
+                        Modifier.clip(PillShape).clickable(role = Role.Button, onClick = onAvatar)
+                    } else {
+                        Modifier
+                    },
+                )
                 .padding(start = Spacing.xs + 2.dp, end = Spacing.md + 2.dp)
-                .clearAndSetSemantics { contentDescription = description },
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    if (onAvatar != null) role = Role.Button
+                },
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Avatar(content = avatar, size = AvatarScale.Small)
-            Text("🔥 $streak", style = numeric, color = colors.onSurface)
+            if (streak != null) Text("🔥 $streak", style = numeric, color = colors.onSurface)
             Text("💨 $total", style = numeric, color = colors.primary)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm), verticalAlignment = Alignment.CenterVertically) {

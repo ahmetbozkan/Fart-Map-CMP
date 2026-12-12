@@ -12,7 +12,10 @@ import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeProfileRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeRegionCountRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeSafetyRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeUserStatsRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
@@ -66,6 +69,10 @@ class MapViewModelDeleteTest {
         visibility = VisibilityMode.PUBLIC,
     )
 
+    private val regionCounts = FakeRegionCountRepository()
+    private val userStats = FakeUserStatsRepository()
+    private val profiles = FakeProfileRepository()
+
     private fun viewModel() = MapViewModel(
         visibleFarts = ObserveVisibleMapFarts(maps, FakeSafetyRepository()),
         sessions = InMemorySessionRepository(SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.ADULT)),
@@ -73,6 +80,9 @@ class MapViewModelDeleteTest {
         analytics = AnalyticsTracker { tracked += it },
         location = FakeLocationProvider(),
         clock = clock,
+        regionCounts = regionCounts,
+        userStats = userStats,
+        profiles = profiles,
     )
 
     private fun TestScope.events(vm: MapViewModel): List<MapEvent> {

@@ -172,6 +172,7 @@ A blurred primary-colored shadow (about 12–22dp blur, 45–55 % opacity), used
 | **Error** | `#FF5C7A` | Error states |
 | **Info** | `#5BE4FF` | Informational states |
 | **Neutral** | `#5E6B5B` | Placeholder, disabled, inactive |
+| **Official** | `#FFC83D` (on: `#1A1300`) | "Fart Map Official" landmark markers only: gold ring, glow, OFFICIAL tag |
 
 ---
 

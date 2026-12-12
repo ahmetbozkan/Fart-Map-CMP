@@ -122,17 +122,12 @@
     <string name="blocked_dialog_cancel">Keep blocked</string>
     <string name="blocked_unblocked">Unblocked. Fresh air for everyone.</string>
 
-    <string name="map_filter_mine">Mine</string>
-    <string name="map_filter_followers">Followers</string>
-    <string name="map_filter_everyone">Everyone</string>
+    <string name="map_filter_mine">My</string>
+    <string name="map_filter_followers">Friends</string>
+    <string name="map_filter_everyone">Global</string>
     <string name="map_filter_label">Whose farts to show</string>
-    <string name="map_empty_title">Suspiciously fresh air</string>
-    <string name="map_empty_body">Nobody has dropped one here yet. Somebody has to go first.</string>
-    <string name="map_empty_mine_body">You haven't left your mark around here. Yet.</string>
-    <string name="map_followers_title">Your crew hasn't arrived</string>
-    <string name="map_followers_body">Following people is coming soon. Until then, Everyone has plenty of wind.</string>
-    <string name="map_truncated_title">Too much wind out here</string>
-    <string name="map_truncated_body">This area is packed. Zoom in to see who let what go.</string>
+    <string name="map_truncated_title">Too much gas here to show it all.</string>
+    <string name="map_truncated_body">Zoom in to see every fart.</string>
     <string name="map_offline">Offline. Showing what the wind left behind.</string>
     <string name="map_locate_me">Center the map on me</string>
     <string name="map_locating">Sniffing out where you are</string>
@@ -152,10 +147,33 @@
     <string name="map_open_failed_title">Couldn't catch that whiff</string>
     <string name="map_open_failed_body">We couldn't load that fart. Check your connection and try the link again.</string>
     <string name="map_open_dismiss">Got it</string>
+    <!-- translator: the empty-map card. "Claimed this air" = nobody has farted here yet; keep it light, PG. -->
+    <string name="map_be_first_title">Nobody's claimed this air yet.</string>
+    <!-- translator: a self-correcting joke: "flag" corrected to "cloud" (a fart cloud). Adapt freely. -->
+    <string name="map_be_first_body">Plant the first flag. Er, cloud.</string>
+    <string name="map_be_first_action">Be the first</string>
+    <!-- translator: the error card when map markers fail to load; "lost the scent" like a sniffer dog. -->
+    <string name="map_error_title">The map lost the scent.</string>
+    <!-- translator: the loading chip; "sniffing" = searching by smell. Keep it one or two words. -->
+    <string name="map_loading">Sniffing…</string>
+    <string name="map_primer_title">Find yourself on the map?</string>
+    <string name="map_primer_body">We use your location to center the map and place your farts. Everyone else only ever sees a fuzzy ~1 km area, never your exact spot.</string>
+    <string name="map_primer_accept">Sure, locate me</string>
+    <string name="map_primer_later">Not now</string>
+    <string name="map_official_tag">Official</string>
+    <string name="map_marker_official">Fart Map Official: %1$s</string>
+    <string name="map_marker_official_plain">Fart Map Official landmark</string>
+    <string name="map_age_within_hour">less than an hour ago</string>
+    <plurals name="map_region_description">
+        <item quantity="one">%1$d fart this week</item>
+        <item quantity="other">%1$d farts this week</item>
+    </plurals>
+    <!-- translator: a compact count over a thousand, e.g. "1.2k"; %1$s is the number of thousands with one decimal. -->
+    <string name="map_count_thousands">%1$sk</string>
+    <string name="map_hud_total_unknown">–</string>
     <string name="map_marker_label">A level-%1$d fart, %2$s</string>
     <string name="map_marker_label_own">Your level-%1$d fart, %2$s</string>
     <string name="map_marker_posting">posting</string>
-    <string name="map_log_fart">Log a fart</string>
     <string name="map_delete_title">Take this one back?</string>
     <string name="map_delete_body">It vanishes from the map for everyone. Some things can't be unsmelled, but this one can be unlogged.</string>
     <string name="map_delete_confirm">Delete</string>
@@ -353,6 +371,7 @@
     <string name="component_over_limit">Even legends need an editor. Trim it to %1$d.</string>
     <string name="component_live">LIVE</string>
     <string name="component_hud_description">Streak %1$s days, %2$s farts logged</string>
+    <string name="component_hud_description_total">%1$s farts logged. Open your profile</string>
     <string name="component_settings">Settings</string>
     <string name="component_back">Back</string>
     <string name="component_equipped">ON</string>

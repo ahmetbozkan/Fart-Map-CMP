@@ -206,6 +206,8 @@ private fun ShellNavHost(
                 modifier = Modifier.reportsActivity { onAction(MainShellAction.MapActivity) },
                 onCameraIdle = { onAction(MainShellAction.MapCameraIdle) },
                 onOpenLogFart = { camera -> navController.navigate(LogFartRoute.from(camera)) },
+                onOpenProfile = { navController.switchTab(TabRoute.Profile) },
+                onOpenSettings = { navController.navigate(SettingsRoute) },
                 logged = lastLogged,
                 onLoggedConsume = { lastLogged = null },
                 focus = mapFocus,

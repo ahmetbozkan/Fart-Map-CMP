@@ -25,16 +25,19 @@ import platform.MapKit.MKAnnotationProtocol
 import platform.MapKit.MKAnnotationView
 import platform.MapKit.MKCoordinateRegionMake
 import platform.MapKit.MKCoordinateSpanMake
+import platform.MapKit.MKMapTypeMutedStandard
 import platform.MapKit.MKMapView
 import platform.MapKit.MKMapViewDelegateProtocol
-import platform.MapKit.MKMarkerAnnotationView
 import platform.MapKit.MKPointAnnotation
-import platform.UIKit.accessibilityLabel
+import platform.MapKit.MKPointOfInterestFilter
+import platform.UIKit.UIUserInterfaceStyle
 import platform.darwin.NSObject
 
 /**
  * [MapHost] on MapKit: an `MKMapView` inside Compose. Kotlin over `platform.MapKit`, so no Swift bridge is needed.
- * Annotations carry no title, so nothing but the pin is drawn; the label goes to VoiceOver only.
+ * The map is dark and muted with no POIs (the dark neon style, `screens/map.md`); each marker is the design-system
+ * visual drawn natively in UIKit from the same tokens and geometry ([MapKitMarkerViews]), never a stock pin.
+ * Annotations carry no title, so nothing but the visual is drawn; the label goes to VoiceOver only.
  */
 internal class MapKitMapHost(private val logger: Logger) : MapHost {
 
@@ -58,7 +61,12 @@ internal class MapKitMapHost(private val logger: Logger) : MapHost {
                 logger = logger,
             )
         }
-        val mapView = remember { FartMapView(initialCamera).apply { this.delegate = delegate } }
+        val mapView = remember {
+            FartMapView(initialCamera).apply {
+                this.delegate = delegate
+                applyDarkNeonStyle()
+            }
+        }
         val annotations = remember { mutableMapOf<String, FartAnnotation>() }
 
         LaunchedEffect(markers) { mapView.sync(annotations, markers) }
@@ -126,6 +134,14 @@ private class FartMapView(private var pendingCamera: MapCamera) : MKMapView(fram
     }
 }
 
+/** Dark, muted, no points of interest: the iOS take on the dark neon map. */
+private fun MKMapView.applyDarkNeonStyle() {
+    overrideUserInterfaceStyle = UIUserInterfaceStyle.UIUserInterfaceStyleDark
+    mapType = MKMapTypeMutedStandard
+    pointOfInterestFilter = MKPointOfInterestFilter.filterExcludingAllCategories
+    showsCompass = false
+}
+
 private const val MAX_MERCATOR_LAT = 85.0
 private const val MIN_LAT_DELTA = 1e-6
 
@@ -158,16 +174,11 @@ private class MapDelegate(
     // @ObjCSignatureOverride: several MKMapViewDelegate methods share these Kotlin signatures (didSelect/didDeselect,
     // regionWill/regionDid), which Kotlin would otherwise reject as conflicting overloads.
 
+    // A fresh view per annotation (no reuse): markers are few (clustered), and each style has its own layout.
     @ObjCSignatureOverride
     override fun mapView(mapView: MKMapView, viewForAnnotation: MKAnnotationProtocol): MKAnnotationView? {
         val annotation = viewForAnnotation as? FartAnnotation ?: return null
-        val view = mapView.dequeueReusableAnnotationViewWithIdentifier(REUSE_ID) as? MKMarkerAnnotationView
-            ?: MKMarkerAnnotationView(annotation = annotation, reuseIdentifier = REUSE_ID)
-        view.annotation = annotation
-        view.canShowCallout = false
-        view.accessibilityLabel = annotation.marker.contentDescription
-        view.alpha = if (annotation.marker.isPending) MapMarker.PENDING_ALPHA.toDouble() else 1.0
-        return view
+        return MapKitMarkerViews.annotationView(annotation, annotation.marker)
     }
 
     @ObjCSignatureOverride
@@ -193,6 +204,3 @@ private class MapDelegate(
         }
     }
 }
-
-// Top level: Kotlin/Native allows no companion fields in a subclass of an Objective-C class.
-private const val REUSE_ID = "fart"

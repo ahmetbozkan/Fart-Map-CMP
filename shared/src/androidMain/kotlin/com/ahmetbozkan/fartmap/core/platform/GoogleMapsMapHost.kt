@@ -1,5 +1,7 @@
 package com.ahmetbozkan.fartmap.core.platform
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -10,16 +12,25 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import com.ahmetbozkan.fartmap.core.design.components.ClusterMarker
+import com.ahmetbozkan.fartmap.core.design.components.FartMarker
+import com.ahmetbozkan.fartmap.core.design.components.MapMarkerGeometry
+import com.ahmetbozkan.fartmap.core.design.components.OfficialMarker
+import com.ahmetbozkan.fartmap.core.design.components.RegionBubble
+import com.ahmetbozkan.fartmap.core.design.components.YouAreHere
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.maps.android.compose.CameraPositionState
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerComposable
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import kotlinx.coroutines.CancellationException
@@ -80,24 +91,64 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
         GoogleMap(
             modifier = modifier,
             cameraPositionState = cameraPositionState,
+            properties = MAP_PROPERTIES,
             uiSettings = if (interactive) UI_SETTINGS else STATIC_UI_SETTINGS,
             onMapLoaded = { mapLoaded = true },
         ) {
             markers.forEach { marker ->
                 key(marker.id) {
                     val markerState = remember(marker.lat, marker.lng) { MarkerState(LatLng(marker.lat, marker.lng)) }
-                    Marker(
+                    // The design-system visual rendered into the marker's bitmap; re-rendered when the marker changes.
+                    MarkerComposable(
+                        marker,
                         state = markerState,
                         contentDescription = marker.contentDescription,
-                        alpha = if (marker.isPending) MapMarker.PENDING_ALPHA else 1f,
+                        anchor = CENTER,
+                        zIndex = zIndexOf(marker.style),
                         onClick = {
                             currentOnMarkerTap(marker.id)
                             true // consumed: no info window (it would show text) and no camera jump
                         },
-                    )
+                    ) {
+                        MarkerVisual(marker)
+                    }
                 }
             }
         }
+    }
+
+    /** Padded by the glow's room, symmetric, so the visual's centre is the bitmap's centre ([CENTER] anchor). */
+    @Composable
+    private fun MarkerVisual(marker: MapMarker) {
+        Box(Modifier.padding(MapMarkerGeometry.glowPad)) {
+            when (val style = marker.style) {
+                is MarkerStyle.Fart -> FartMarker(
+                    content = style.glyph,
+                    flavorStep = style.flavorStep,
+                    contentDescription = marker.contentDescription,
+                    mine = style.mine,
+                    pending = marker.isPending,
+                )
+                is MarkerStyle.Official -> OfficialMarker(
+                    content = style.glyph,
+                    tag = style.tag,
+                    contentDescription = marker.contentDescription,
+                )
+                is MarkerStyle.Cluster -> ClusterMarker(count = style.count, label = style.label)
+                is MarkerStyle.Region -> RegionBubble(
+                    label = style.label,
+                    size = style.size,
+                    contentDescription = marker.contentDescription,
+                )
+                MarkerStyle.Me -> YouAreHere(showTag = false)
+            }
+        }
+    }
+
+    private fun zIndexOf(style: MarkerStyle): Float = when (style) {
+        MarkerStyle.Me -> Z_ME
+        is MarkerStyle.Official -> Z_OFFICIAL
+        else -> 0f
     }
 
     private suspend fun animateTo(state: CameraPositionState, camera: MapCamera) {
@@ -119,6 +170,13 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
     }
 
     private companion object {
+        val CENTER = Offset(0.5f, 0.5f)
+        const val Z_OFFICIAL = 1f
+        const val Z_ME = 2f
+
+        /** The dark neon style (`screens/map.md`), built from the design tokens; no POI or transit clutter. */
+        val MAP_PROPERTIES = MapProperties(mapStyleOptions = MapStyleOptions(darkNeonStyle()))
+
         // Zoom buttons, toolbar and my-location button off: gestures cover zoom, and the shared "center on me"
         // button (STORY-01-03-04) and the FAB (EPIC-01-04) take that space.
         val UI_SETTINGS = MapUiSettings(

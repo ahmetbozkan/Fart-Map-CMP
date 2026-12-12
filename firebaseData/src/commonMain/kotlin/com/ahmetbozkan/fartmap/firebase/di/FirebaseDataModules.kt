@@ -4,6 +4,7 @@ import com.ahmetbozkan.fartmap.core.data.write.WriteErrorMapper
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.FartRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
+import com.ahmetbozkan.fartmap.core.domain.map.RegionCountRepository
 import com.ahmetbozkan.fartmap.core.domain.notifications.DeviceTokenRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsRepository
@@ -22,6 +23,7 @@ import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreLocalDataReset
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
 import com.ahmetbozkan.fartmap.firebase.map.FirestoreMapFartRepository
+import com.ahmetbozkan.fartmap.firebase.map.FirestoreRegionCountRepository
 import com.ahmetbozkan.fartmap.firebase.notifications.FirestoreDeviceTokenRepository
 import com.ahmetbozkan.fartmap.firebase.profile.FirestoreProfileRepository
 import com.ahmetbozkan.fartmap.firebase.profile.FirestoreUserStatsRepository
@@ -64,6 +66,7 @@ private val firestoreModule = module {
     single<WriteErrorMapper> { FirestoreWriteErrorMapper }
     single<LocalDataReset> { FirestoreLocalDataReset(get(), get()) }
     single<MapFartRepository> { FirestoreMapFartRepository(get(), get()) }
+    single<RegionCountRepository> { FirestoreRegionCountRepository(get(), get()) }
     single<FartRepository> { FirestoreFartRepository(get(), get()) }
     single<ReactionRepository> { FirestoreReactionRepository(get(), get(), get()) }
     single<CosmeticRepository> { FirestoreCosmeticRepository(get(), get()) }

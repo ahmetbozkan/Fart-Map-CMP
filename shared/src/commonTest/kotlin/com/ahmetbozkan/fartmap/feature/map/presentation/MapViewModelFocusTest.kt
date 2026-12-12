@@ -10,7 +10,10 @@ import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeProfileRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeRegionCountRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeSafetyRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeUserStatsRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +49,10 @@ class MapViewModelFocusTest {
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
+    private val regionCounts = FakeRegionCountRepository()
+    private val userStats = FakeUserStatsRepository()
+    private val profiles = FakeProfileRepository()
+
     private fun viewModel() = MapViewModel(
         visibleFarts = ObserveVisibleMapFarts(repository, FakeSafetyRepository()),
         sessions = InMemorySessionRepository(SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.ADULT)),
@@ -53,6 +60,9 @@ class MapViewModelFocusTest {
         analytics = AnalyticsTracker { },
         location = FakeLocationProvider(),
         clock = clock,
+        regionCounts = regionCounts,
+        userStats = userStats,
+        profiles = profiles,
     )
 
     private fun TestScope.events(vm: MapViewModel): List<MapEvent> {
@@ -79,8 +89,8 @@ class MapViewModelFocusTest {
 
     @Test
     fun focusFromFollowersSwitchesToEveryone() = runTest {
-        preferences.savedMapFilter = MapFilter.FOLLOWERS
         val vm = viewModel()
+        vm.onAction(MapAction.FilterSelected(MapFilter.FOLLOWERS))
 
         vm.onAction(MapAction.FocusFart(target))
 
