@@ -3,6 +3,7 @@ import { getFirestore, Timestamp, type Firestore } from "firebase-admin/firestor
 import { logger } from "firebase-functions";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectPublicLocation } from "../../src/lib/location";
+import { OFFICIAL_AUTHOR_ID } from "../../src/lib/official";
 import { handleFartCreated } from "../../src/triggers/fartCreated";
 
 // Admin SDK against the Firestore emulator (FIRESTORE_EMULATOR_HOST is set by `firebase emulators:exec`).
@@ -125,5 +126,35 @@ describe("onFartCreated: public projection re-validation (ADR-0019 §4)", () => 
 
     expect((await db.doc("farts/gone").get()).exists).toBe(false);
     expect(logs.some((c) => c[0] === "error" && (c[2] as { reason?: string }).reason === "fart_missing")).toBe(true);
+  });
+});
+
+describe("onFartCreated: official landmark markers (explore-map decision 12)", () => {
+  it("keeps an official marker's exact point and logs no error for its missing private location", async () => {
+    const logs = spyLogs();
+    await db.doc("farts/official_tower").set({
+      fart_id: "official_tower", author_user_id: OFFICIAL_AUTHOR_ID, is_official: true, is_removed: false,
+      public_lat: PRECISE.lat, public_lng: PRECISE.lng, coarse_location_key: "sxk9wz", updated_at: OLD,
+    });
+
+    expect(await handleFartCreated(db, "event-official", "official_tower")).toBe("ran");
+
+    const fart = (await db.doc("farts/official_tower").get()).data()!;
+    expect(fart.public_lat).toBe(PRECISE.lat);
+    expect(fart.public_lng).toBe(PRECISE.lng);
+    expect((fart.updated_at as Timestamp).toMillis()).toBe(OLD.toMillis());
+    expect(logs.some((c) => c[1] === "fart_projection_official")).toBe(true);
+    expect(logs.some((c) => c[0] === "error")).toBe(false);
+    expect((await db.doc(`user_stats/${OFFICIAL_AUTHOR_ID}`).get()).exists).toBe(false);
+  });
+
+  it("still re-fuzzes a user fart that only sets the flag (the reserved author must match)", async () => {
+    await seedFart("f-fake", { is_official: true, public_lat: PRECISE.lat, public_lng: PRECISE.lng,
+      coarse_location_key: "sxk9wz" }, PRECISE);
+
+    await handleFartCreated(db, "event-fake", "f-fake");
+
+    const expected = projectPublicLocation("f-fake", PRECISE.lat, PRECISE.lng);
+    expect((await db.doc("farts/f-fake").get()).data()!.public_lat).toBeCloseTo(expected.public_lat, 12);
   });
 });

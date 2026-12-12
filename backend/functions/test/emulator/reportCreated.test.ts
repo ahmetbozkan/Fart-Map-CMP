@@ -2,6 +2,7 @@ import { deleteApp, initializeApp, type App } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { OFFICIAL_AUTHOR_ID } from "../../src/lib/official";
 import { handleReportCreated } from "../../src/triggers/reportCreated";
 
 // Admin SDK against the Firestore emulator (FIRESTORE_EMULATOR_HOST is set by `firebase emulators:exec`).
@@ -104,5 +105,24 @@ describe("onReportCreated: count reports, hide at three distinct reporters (MOD-
     const logged = JSON.stringify(calls);
     expect(logged).toContain("f6");
     expect(logged).not.toContain("reporter-secret-uid");
+  });
+});
+
+describe("onReportCreated: official landmark markers (explore-map decision 12)", () => {
+  it("counts reports on an official marker but never hides it", async () => {
+    await seedFart("official_tower", { author_user_id: OFFICIAL_AUTHOR_ID, is_official: true });
+    for (const [i, reporter] of ["bob", "carol", "dave", "erin"].entries()) {
+      expect(await handleReportCreated(db, `evt-o${i}`, report(reporter, "official_tower"))).toBe("counted_official");
+    }
+    expect(await fart("official_tower")).toMatchObject({ report_count: 4, is_hidden: false });
+    expect(await publicIds()).toContain("official_tower");
+  });
+
+  it("hides a user fart that only sets the flag, like any other", async () => {
+    await seedFart("f-fake", { is_official: true });
+    for (const [i, reporter] of ["bob", "carol", "dave"].entries()) {
+      await handleReportCreated(db, `evt-f${i}`, report(reporter, "f-fake"));
+    }
+    expect(await fart("f-fake")).toMatchObject({ is_hidden: true });
   });
 });

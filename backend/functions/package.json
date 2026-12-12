@@ -12,7 +12,9 @@
     "lint": "eslint src test",
     "seed:catalog": "npm run build && node lib/admin/seedCatalog.js",
     "seed:farts": "npm run build && node lib/admin/seedFarts.js",
+    "seed:official": "npm run build && node lib/admin/seedOfficial.js",
     "backfill:stats": "npm run build && node lib/admin/backfillStats.js",
+    "backfill:regionCounts": "npm run build && node lib/admin/backfillRegionCounts.js",
     "test:unit": "vitest run --exclude \"test/emulator/**\"",
     "test": "npm run test:unit && npm run test:emulator",
     "test:emulator": "firebase emulators:exec --only firestore,storage --project demo-fartmap \"vitest run test/emulator --no-file-parallelism\""

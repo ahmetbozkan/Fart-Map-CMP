@@ -29,7 +29,7 @@ opens the app → lands on the map (Global tab) → pans/zooms, clusters split �
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
-| 2 | Backend: official markers (flag, rules + tests, admin seed script) | backend | S | Not started |
+| 2 | Backend: official markers + regional counts (flag, exact pins, rules + tests, seed script, 7-day region buckets, prune job) | backend | M | In review |
 | 3 | Screen: app shell + tab bar | screen | M | Not started |
 | 4 | Screen: map (HUD, tabs, shared clustering, design-system markers in both hosts, you-are-here, primer, states, empty nudge) | screen | L | Not started |
 | 5 | Screen: nearby carousel | screen | S | Not started |
@@ -44,7 +44,7 @@ Agreed with the owner on 2026-12-10.
 1. **Marker tap opens one sheet with two heights.** Half height is the preview (this epic); dragging up gives the full detail (`fart-detail`). No separate preview card.
 2. **Tab labels are My / Friends / Global.** The internal enum and stored value stay `MINE` / `FOLLOWERS` / `EVERYONE` (`map_filter_last_selected`, analytics `filter` param); only the user-facing labels change. Last-used tab persists; Global the first time.
 3. **Friends is hidden until `follow-graph` ships.** That epic adds the Friends map query and the tab, with a real empty state that offers to follow someone. No dead end, nothing "coming soon".
-4. **Clustering on device, in one shared Kotlin pass,** drawn with the design-system `ClusterMarker` / `FartMarker` on both platforms (both map hosts stop drawing stock pins). Zoomed-out counts reflect what is loaded (the existing 50-per-cell / 200-world caps), not true totals. No server aggregation at launch.
+4. **Clustering on device, in one shared Kotlin pass,** drawn with the design-system `ClusterMarker` / `FartMarker` on both platforms (both map hosts stop drawing stock pins). ~~Zoomed-out counts reflect what is loaded; no server aggregation at launch.~~ Amended 2026-12-10 (chunk 2): this bent ADR-0023, so zoomed out the map shows server-kept regional counts (decision 13); clusters of loaded markers apply when zoomed in.
 5. **Empty city: "Fart Map Official" markers are built here** (Scope.md cold start): an official flag, rules, an owner-run admin seed script and their own marker look, plus a "be the first" nudge in empty areas. Never fake users. The owner picks the launch city and places later.
 6. **HUD keeps a map-level LIVE badge** (the map updates in real time). Nothing per fart says "now"; time stays hour-level everywhere (ADR-0019, clarified).
 7. **Nearby carousel:** farts inside the current view under the active tab, newest first, refreshing as the map pans. Tapping a card flies to the marker and opens its half-height sheet. Hidden while a sheet is open. Cards show the fuzzed area and hour-level time only.
@@ -52,6 +52,10 @@ Agreed with the owner on 2026-12-10.
 9. **Settled before framing:** location is asked only at the first "center on me", after a primer; later starts center on the user without asking. Marker open plays the sound unless turned off. Deep links stay `fartmap://fart/{id}` and `fartmap://map?lat=…&lng=…`. Back: sheet → map → leave the app.
 10. **Kept vs rebuilt:** kept: `MapViewModel` and its State/Action/Event, map domain (`MapFartRepository`, `ObserveVisibleMapFarts`, geohash cover), `FirestoreMapFartRepository`, `LocationProvider`, deep-link plumbing, delete dialog. Rebuilt: shell, map screen UI, both `MapHost` marker rendering, the sheet's half-height state.
 11. **Analytics:** existing `map_viewed`, `marker_opened`, `location_permission_result`; `marker_opened` gains `source = carousel`.
+
+### Backend decisions (chunk 2, agreed 2026-12-10)
+12. **Official markers are `farts` docs** with `is_official: true` and the reserved author id `fart_map_official`, written only by the Admin SDK (client creates already reject unknown fields). They are PUBLIC, carry the joke in `description_text`, and flow through the existing map query, sheet and reactions. **Exact pin:** the location trigger does not re-fuzz official docs (they mark places, not people); user farts are unchanged. Reactions work; with no account behind the author, no push or stats are produced. Reports are stored but never auto-hide an official marker; the owner removes one with the script. Seeding: `npm run seed:official` from a JSON file (stable ids, `--remove`, `--allow-prod` required for production, text and coordinates validated). The owner picks the city and writes the jokes later.
+13. **Regional counts (ADR-0023):** a server trigger counts PUBLIC, not hidden, not removed, not official farts into per-UTC-day buckets per region at two levels (geohash-4 ≈ 40 km, geohash-3 ≈ 150 km) in `region_counts`. The client sums the last 7 days; a daily scheduled job prunes older days. A fart that turns hidden, removed or non-public leaves its count. Any count ≥ 1 shows a number bubble, no place name. Signed-in users read; only the server writes. Client display is part of chunk 4.
 
 ## Builds on
 - Map feature (viewport query, offline cache, fuzzed public coordinates), `farts` collection, map SDKs on both platforms
@@ -76,5 +80,4 @@ Agreed with the owner on 2026-12-10.
 
 ## Open questions for the chunk sessions
 - Map style and marker design (map chunk mockup)
-- Official marker schema and who authors them (backend chunk)
 - First-launch camera without location (map chunk; likely the launch city)

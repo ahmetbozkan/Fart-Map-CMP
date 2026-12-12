@@ -65,3 +65,10 @@ describe("firestore.indexes.json: push tokens (STORY-01-08-03)", () => {
     expect(scopes).toEqual(["COLLECTION_GROUP:ASCENDING"]);
   });
 });
+
+describe("firestore.indexes.json: region counts (explore-map decision 13)", () => {
+  // Day keys are dynamic map keys read by doc id only; indexing them would cost writes for nothing.
+  it("does not index region_counts.days", () => {
+    expect(override("region_counts", "days")?.indexes).toEqual([]);
+  });
+});

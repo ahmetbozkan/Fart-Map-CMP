@@ -52,6 +52,11 @@
       ]
     },
     {
+      "collectionGroup": "region_counts",
+      "fieldPath": "days",
+      "indexes": []
+    },
+    {
       "collectionGroup": "devices",
       "fieldPath": "fcm_token",
       "indexes": [

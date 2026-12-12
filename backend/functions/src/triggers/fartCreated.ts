@@ -1,4 +1,5 @@
 import { FieldValue, type DocumentSnapshot, type Firestore } from "firebase-admin/firestore";
+import { isOfficialFart } from "../lib/official";
 import { runOnce, triggerKey } from "../lib/idempotency";
 import { projectPublicLocation } from "../lib/location";
 import { logError, logInfo } from "../lib/log";
@@ -26,6 +27,8 @@ function validPoint(point: { lat?: unknown; lng?: unknown }): point is { lat: nu
  * - Read or write failures propagate: `runOnce` releases the claim and the trigger (deployed with `retry: true`) retries.
  * - A missing fart or a missing/invalid private location can only come from Admin SDK writes; it is logged as an error
  *   and the projection is left alone. A missing fart isn't counted either.
+ * - An official landmark marker (`isOfficialFart`, Admin SDK only) keeps its exact point: it marks a place, not a
+ *   person, and has no private location (explore-map decision 12).
  * - Logs carry the fart id and outcome only, never coordinates or uids.
  */
 export async function handleFartCreated(
@@ -42,7 +45,8 @@ export async function handleFartCreated(
     await checkProjection(fartId, fart, location);
     // Counted even when already removed (offline log then delete): onFartRemoved takes it off again.
     const author = fart.data()?.author_user_id;
-    if (typeof author === "string") {
+    // An official marker has no account behind its reserved author: no stats doc for it.
+    if (typeof author === "string" && !isOfficialFart(fart.data())) {
       await applyStatsDelta(db, author, { farts: 1, activeDay: utcDay(eventTimeMs) });
     }
   });
@@ -58,6 +62,7 @@ async function checkProjection(fartId: string, fart: DocumentSnapshot, location:
   // Log then delete while offline syncs both batches together: onFartRemoved may already have purged the location.
   // A removed fart is no longer shown anywhere, so there is nothing to re-validate (not an error).
   if (fart.data()?.is_removed === true) return logInfo("fart_projection_removed", { fartId });
+  if (isOfficialFart(fart.data())) return logInfo("fart_projection_official", { fartId });
   if (!location.exists) return skipProjection(fartId, "location_missing");
   const point = location.data() ?? {};
   if (!validPoint(point)) return skipProjection(fartId, "location_invalid");

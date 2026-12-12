@@ -1,10 +1,11 @@
 import type { Firestore } from "firebase-admin/firestore";
 import { runOnce, triggerKey } from "../lib/idempotency";
+import { isOfficialFart } from "../lib/official";
 import { logInfo } from "../lib/log";
 import { applyStatsDelta } from "../lib/userStats";
 
 /** The fields of a fart doc this handler looks at. */
-export type FartRemovalFields = { is_removed?: unknown; author_user_id?: unknown } | undefined;
+export type FartRemovalFields = { is_removed?: unknown; author_user_id?: unknown; is_official?: unknown } | undefined;
 
 /**
  * Handler behind `onFartRemoved`: when a fart flips to `is_removed = true` (the author's soft delete, `USER_DELETED`),
@@ -34,7 +35,7 @@ export async function handleFartRemoved(
     logInfo("fart_location_purged", { fartId });
     // The author's `fart_count` −1 (STORY-01-07-04). Retried with the purge, which is a no-op the second time.
     const author = after?.author_user_id;
-    if (typeof author === "string" && author.length > 0) {
+    if (typeof author === "string" && author.length > 0 && !isOfficialFart(after)) {
       await applyStatsDelta(db, author, { farts: -1 });
     }
   });
