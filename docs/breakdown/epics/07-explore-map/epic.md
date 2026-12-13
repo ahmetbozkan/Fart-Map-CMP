@@ -9,7 +9,7 @@
 | Depends on | `design-system` |
 | Unlocks | `first-run`, `log-fart`, `fart-detail` |
 | Launch bar | Core loop, no dead ends |
-| Status | Owner test |
+| Status | Done (owner test passed 2026-12-13) |
 
 ## Goal
 The launch screen rebuilt: app shell with the Map · Feed · (💨) · Store · Profile bar (ADR-0031), the map with My / Friends / Global tabs, clustering, official markers, a nearby carousel, you-are-here with the location primer on first 'center on me', and the fart sheet at half height (the preview).
@@ -35,7 +35,7 @@ opens the app → lands on the map (Global tab) → pans/zooms, clusters split �
 | 5 | Screen: nearby carousel ([screen file](screens/nearby-carousel.md)) | screen | S | Done (#80) |
 | 6 | Screen: fart sheet half-height preview ([screen file](screens/fart-sheet-preview.md)) | screen | M | Done (#81) |
 | 7 | Journey close ([test plan](test-plan.md)) | close | — | Done (#82) |
-| 8 | Owner-test fixes 1: offline chip flicker, pin tap centers, instant reaction counts, tab press shape, roomier nearby card ([mockup](mockups/nearby-card-v2.html)), own farts at their precise point | fix | M | In review (draft PR) |
+| 8 | Owner-test fixes 1: offline chip flicker, pin tap centers, instant reaction counts, tab press shape, roomier nearby card ([mockup](mockups/nearby-card-v2.html)), own farts at their precise point | fix | M | Done (#83) |
 
 Flow map: [`mockups/flow.html`](mockups/flow.html).
 
