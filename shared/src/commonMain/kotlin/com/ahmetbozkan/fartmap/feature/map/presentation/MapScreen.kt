@@ -141,6 +141,7 @@ fun MapRoute(
     openFart: FartLink? = null,
     onOpenFartConsume: () -> Unit = {},
     onCameraIdle: () -> Unit = {},
+    onOpenStore: () -> Unit = {},
     viewModel: MapViewModel = koinViewModel(),
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
@@ -150,11 +151,6 @@ fun MapRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val safety by safetyViewModel.state.collectAsStateWithLifecycle()
-    val currentDeleter by rememberUpdatedState(deleter)
-    val currentSoundPlayer by rememberUpdatedState(soundPlayer)
-    val currentOnOpenLogFart by rememberUpdatedState(onOpenLogFart)
-    val currentOnOpenProfile by rememberUpdatedState(onOpenProfile)
-    val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
     val currentOnLoggedConsume by rememberUpdatedState(onLoggedConsume)
     val currentOnFocusConsume by rememberUpdatedState(onFocusConsume)
     val currentOnOpenFartConsume by rememberUpdatedState(onOpenFartConsume)
@@ -163,20 +159,7 @@ fun MapRoute(
     LaunchedEffect(Unit) { viewModel.onAction(MapAction.Shown) }
     // Buffered: a move that arrives before the host collects (the map has no size yet) is applied when it does.
     val cameraMoves = remember(viewModel) { Channel<MapCamera>(Channel.BUFFERED) }
-    // The only consumer of the VM's events; the exhaustive `when` makes a new event a compile error here.
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is MapEvent.MoveCamera -> cameraMoves.send(event.camera)
-                is MapEvent.OpenLogFart -> currentOnOpenLogFart(event.camera)
-                // Never awaited; a rejection arrives through the shell's snackbar (OwnFartDeleter).
-                is MapEvent.DeleteFart -> currentDeleter.delete(event.fartId)
-                is MapEvent.PlaySound -> currentSoundPlayer.play(event.soundId)
-                MapEvent.OpenProfile -> currentOnOpenProfile()
-                MapEvent.OpenSettings -> currentOnOpenSettings()
-            }
-        }
-    }
+    MapEvents(viewModel.events, cameraMoves, deleter, soundPlayer, onOpenLogFart, onOpenProfile, onOpenSettings)
     DropStaleSafetyFlow(state.selectedFart?.id, safety.fartId) { safetyViewModel.onAction(FartSafetyAction.Dismiss) }
     MapHandOffs(
         camera = state.camera,
@@ -209,7 +192,40 @@ fun MapRoute(
         cameraMoves = remember(cameraMoves) { cameraMoves.receiveAsFlow() },
         safety = safety,
         onSafetyAction = safetyViewModel::onAction,
+        onOpenStore = onOpenStore,
     )
+}
+
+/** The only consumer of the VM's events; the exhaustive `when` makes a new event a compile error here. */
+@Suppress("LongParameterList") // each event's handler
+@Composable
+private fun MapEvents(
+    events: Flow<MapEvent>,
+    cameraMoves: Channel<MapCamera>,
+    deleter: OwnFartDeleter,
+    soundPlayer: SoundPlayer,
+    onOpenLogFart: (MapCamera) -> Unit,
+    onOpenProfile: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val currentDeleter by rememberUpdatedState(deleter)
+    val currentSoundPlayer by rememberUpdatedState(soundPlayer)
+    val currentOnOpenLogFart by rememberUpdatedState(onOpenLogFart)
+    val currentOnOpenProfile by rememberUpdatedState(onOpenProfile)
+    val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
+    LaunchedEffect(events) {
+        events.collect { event ->
+            when (event) {
+                is MapEvent.MoveCamera -> cameraMoves.send(event.camera)
+                is MapEvent.OpenLogFart -> currentOnOpenLogFart(event.camera)
+                // Never awaited; a rejection arrives through the shell's snackbar (OwnFartDeleter).
+                is MapEvent.DeleteFart -> currentDeleter.delete(event.fartId)
+                is MapEvent.PlaySound -> currentSoundPlayer.play(event.soundId)
+                MapEvent.OpenProfile -> currentOnOpenProfile()
+                MapEvent.OpenSettings -> currentOnOpenSettings()
+            }
+        }
+    }
 }
 
 /**
@@ -264,6 +280,7 @@ fun MapScreen(
     cameraMoves: Flow<MapCamera> = emptyFlow(),
     safety: FartSafetyState = FartSafetyState(),
     onSafetyAction: (FartSafetyAction) -> Unit = {},
+    onOpenStore: () -> Unit = {},
 ) {
     // The open fart's sheet sits over the whole screen; at half height the map above it stays live.
     FartSheetHost(
@@ -276,6 +293,8 @@ fun MapScreen(
         onDismiss = { onAction(MapAction.DetailDismissed) },
         onPlaySound = { onAction(MapAction.PlaySoundTapped) },
         modifier = modifier.fillMaxSize(),
+        onOpenStore = onOpenStore,
+        onExpand = { onAction(MapAction.SheetExpanded) },
         myLocation = state.myLocation,
         bottomInset = ComponentSize.fabDockOffset,
     ) {

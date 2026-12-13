@@ -208,6 +208,7 @@ private fun ShellNavHost(
                 onOpenLogFart = { camera -> navController.navigate(LogFartRoute.from(camera)) },
                 onOpenProfile = { navController.switchTab(TabRoute.Profile) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
+                onOpenStore = { navController.switchTab(TabRoute.Store) },
                 logged = lastLogged,
                 onLoggedConsume = { lastLogged = null },
                 focus = mapFocus,
@@ -275,6 +276,7 @@ private fun NavGraphBuilder.feedTab(navController: NavHostController, onFocusMap
                 navController.switchTab(TabRoute.Map)
                 navController.navigate(LogFartRoute.from(camera))
             },
+            onOpenStore = { navController.switchTab(TabRoute.Store) },
         )
     }
 }

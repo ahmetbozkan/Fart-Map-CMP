@@ -16,6 +16,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeRegionCountRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeSafetyRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeUserStatsRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +52,7 @@ class MapViewModelSoundTest {
     private val loud = fart("loud", sound = "sound_free_thunder")
     private val quiet = fart("quiet", sound = null)
     private val paid = fart("paid", sound = "sound_paid_tuba")
+    private val foghorn = fart("foghorn", sound = "sound_foghorn")
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -70,12 +72,13 @@ class MapViewModelSoundTest {
     private val regionCounts = FakeRegionCountRepository()
     private val userStats = FakeUserStatsRepository()
     private val profiles = FakeProfileRepository()
+    private val tracked = mutableListOf<AnalyticsEvent>()
 
     private fun viewModel() = MapViewModel(
         visibleFarts = ObserveVisibleMapFarts(maps, FakeSafetyRepository()),
         sessions = InMemorySessionRepository(SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.ADULT)),
         preferences = preferences,
-        analytics = AnalyticsTracker { },
+        analytics = AnalyticsTracker { tracked += it },
         location = FakeLocationProvider(),
         clock = clock,
         regionCounts = regionCounts,
@@ -93,7 +96,7 @@ class MapViewModelSoundTest {
 
     private suspend fun loaded(vm: MapViewModel) {
         vm.onAction(MapAction.CameraIdle(viewport, camera))
-        maps.emit(MapFartsUpdate.Loaded(listOf(loud, quiet, paid), isFromCache = false))
+        maps.emit(MapFartsUpdate.Loaded(listOf(loud, quiet, paid, foghorn), isFromCache = false))
     }
 
     @Test
@@ -204,6 +207,44 @@ class MapViewModelSoundTest {
         vm.onAction(MapAction.PlaySoundTapped)
 
         assertTrue(events.sounds().isEmpty())
+    }
+
+    /** `sound_played` (fart-detail chunk 3): auto on open, button from ▶, with the paid flag; nothing when silent. */
+    @Test
+    fun everyPlayedSoundIsTrackedWithItsTriggerAndPaidFlag() = runTest {
+        val vm = viewModel()
+        loaded(vm)
+
+        vm.onAction(MapAction.MarkerTapped("loud"))
+        vm.onAction(MapAction.MarkerTapped("foghorn"))
+        vm.onAction(MapAction.PlaySoundTapped)
+        vm.onAction(MapAction.MarkerTapped("quiet"))
+        vm.onAction(MapAction.PlaySoundTapped)
+
+        assertEquals(
+            listOf(
+                AnalyticsEvent.SoundPlayed(AnalyticsEvent.SoundTrigger.AUTO, isPaid = false),
+                AnalyticsEvent.SoundPlayed(AnalyticsEvent.SoundTrigger.AUTO, isPaid = true),
+                AnalyticsEvent.SoundPlayed(AnalyticsEvent.SoundTrigger.BUTTON, isPaid = true),
+            ),
+            tracked.filterIsInstance<AnalyticsEvent.SoundPlayed>(),
+        )
+    }
+
+    /** `fart_expanded`: the open fart reached full height; nothing open, nothing tracked. */
+    @Test
+    fun reachingFullHeightIsTrackedForTheOpenFart() = runTest {
+        val vm = viewModel()
+        loaded(vm)
+
+        vm.onAction(MapAction.SheetExpanded)
+        vm.onAction(MapAction.MarkerTapped("loud"))
+        vm.onAction(MapAction.SheetExpanded)
+
+        assertEquals(
+            listOf(AnalyticsEvent.FartExpanded(isOwn = false, isOfficial = false)),
+            tracked.filterIsInstance<AnalyticsEvent.FartExpanded>(),
+        )
     }
 
     private companion object {

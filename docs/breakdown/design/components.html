@@ -171,6 +171,17 @@
   <p class="a11y"><b>A11y:</b> "Laughing, 42 reactions, you reacted. Double tap to remove."</p>
 </section>
 
+<section id="detail">
+  <h2>Fart detail pieces <code>ReactionGrid</code> <code>DetailStatCard</code> <code>FlavorDots</code> <code>IntensityGauge</code> <code>SupporterChip</code></h2>
+  <p class="why">The full-height fart detail (fart-detail chunk 3): the reaction row grows into a labeled grid; two stat cards show flavor and intensity with a word; the supporter badge is a gold outline (filled gold stays OFFICIAL).</p>
+  <div class="stage">
+    <div class="col" style="width:330px"><span class="cap">reaction grid · 🤢 is mine</span><div class="c-reactgrid"><div class="c-react">😵<span>Dead</span><b>3</b></div><div class="c-react is-mine">🤢<span>Toxic</span><b>12</b></div><div class="c-react">🪦<span>RIP</span></div><div class="c-react">👃<span>Smelled it</span></div><div class="c-react">👑<span>Legend</span><b>1</b></div></div></div>
+    <div class="col" style="width:330px"><span class="cap">stat cards</span><div style="display:flex;gap:10px"><div class="c-statcard" style="--c:var(--flavor-4)"><div class="c-statcard__label">Flavor</div><div class="c-dots"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></div><div class="c-statcard__value">Spicy<small>4/5</small></div></div><div class="c-statcard"><div class="c-statcard__label">Intensity</div><div class="c-gauge"><b style="width:72%"></b></div><div class="c-statcard__value">Rattler<small>72%</small></div></div></div></div>
+    <div class="col"><span class="cap">supporter badge</span><span class="c-supporter">⭐ Supporter</span></div>
+  </div>
+  <p class="a11y"><b>A11y:</b> each card reads as one sentence ("Intensity 72 percent, Rattler"); the dots and gauge are decorative. Grid cells read like the row ("Toxic, 12 reactions, you reacted").</p>
+</section>
+
 <section id="rows">
   <h2>List rows &amp; nearby card <code>DiaryRow</code> <code>NearbyFartCard</code></h2>
   <p class="why">Diary rows on Profile (flavor dot + label, title, time, reactions). Nearby cards float in the map carousel; a tap opens the detail sheet.</p>

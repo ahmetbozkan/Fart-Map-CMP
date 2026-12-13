@@ -16,6 +16,7 @@ import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
 import com.ahmetbozkan.fartmap.core.platform.hasBundledSound
+import com.ahmetbozkan.fartmap.core.platform.isPaidBundledSound
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -87,7 +88,12 @@ class SocialViewModel(
             SocialAction.PlaySoundTapped ->
                 state.value.selectedFart?.soundId?.takeIf(::hasBundledSound)?.let {
                     sendEvent(SocialEvent.PlaySound(it))
+                    val trigger = AnalyticsEvent.SoundTrigger.BUTTON
+                    analytics.track(AnalyticsEvent.SoundPlayed(trigger, isPaidBundledSound(it)))
                 }
+            SocialAction.SheetExpanded -> state.value.selectedFart?.let { fart ->
+                analytics.track(AnalyticsEvent.FartExpanded(fart.authorUid == state.value.uid, fart.isOfficial))
+            }
         }
     }
 

@@ -52,6 +52,7 @@
   --warning: #FFA530;
   --official: #FFC83D;
   --on-official: #1A1300;
+  --supporter: #FFC83D;
   --on-warning: #1F1200;
   --info: #5BE4FF;
   --on-info: #002A33;
@@ -388,3 +389,25 @@ body { background: #2b2b30; color: #eee; font: var(--type-body-medium); padding:
   .c-logfart__ring { display: none; }
   .c-btn:active, .c-btn.is-pressed, .c-logfart__btn:active { transform: none; }
 }
+
+/* ---------- Fart detail (fart-detail chunk 3) ---------- */
+/* Supporter badge: gold outline + star, never filled (filled gold = OFFICIAL). */
+.c-supporter { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border-radius: var(--radius-pill); border: 1px solid var(--supporter); color: var(--supporter); font: 800 9.5px var(--font-numeric); letter-spacing: .07em; text-transform: uppercase; }
+/* Detail stat card: caps label, a visual, then the value with a small number on the right. */
+.c-statcard { flex: 1; min-width: 0; background: var(--surface-container-high); border: 1px solid var(--outline-variant); border-radius: 14px; padding: 10px 12px; }
+.c-statcard__label { font: 800 10px var(--font-numeric); letter-spacing: .1em; text-transform: uppercase; color: var(--on-surface-variant); }
+.c-statcard__value { font: 700 15px var(--font-body); color: var(--on-surface); display: flex; justify-content: space-between; align-items: baseline; }
+.c-statcard__value small { font: 600 11px var(--font-numeric); color: var(--on-surface-variant); }
+/* Five flavor dots, lit up to the level in the flavor color (--c). */
+.c-dots { display: flex; gap: 5px; margin: 9px 0 6px; }
+.c-dots > i { width: 14px; height: 14px; border-radius: 50%; background: var(--surface-container-highest); }
+.c-dots > i.on { background: var(--c); box-shadow: 0 0 8px var(--c); }
+/* Intensity gauge: the slider's Fresh → Lethal gradient revealed up to the percent. */
+.c-gauge { position: relative; height: 10px; border-radius: 5px; background: var(--surface-container-highest); margin: 11px 0 8px; overflow: hidden; }
+.c-gauge > b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: linear-gradient(90deg, var(--flavor-1), var(--flavor-3), var(--flavor-5)); }
+/* Labeled reaction grid: the reaction row grown at full height (3 columns; same "mine" look as .c-react). */
+.c-reactgrid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.c-reactgrid .c-react { flex-direction: column; gap: 1px; min-height: 62px; font-size: 22px; }
+.c-reactgrid .c-react span { font: 600 11px var(--font-body); color: var(--on-surface-variant); }
+.c-reactgrid .c-react b { font-size: 13px; }
+.c-reactgrid .c-react.is-mine span { color: var(--on-surface); }

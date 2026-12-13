@@ -62,6 +62,9 @@ sealed interface SocialAction {
     /** "Hear it rip" in the detail sheet. */
     data object PlaySoundTapped : SheetAction
 
+    /** The open fart's sheet reached full height (the fart detail): drives `fart_expanded`. */
+    data object SheetExpanded : SheetAction
+
     /** "Delete" in the sheet of the user's own fart: opens the confirmation. */
     data object RequestDeleteFromDetail : SheetAction
 

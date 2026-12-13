@@ -192,6 +192,9 @@ sealed interface MapAction {
     /** "Hear it rip" in the detail sheet: plays the open fart's sound, even with "Play sounds on tap" off. */
     data object PlaySoundTapped : SheetAction
 
+    /** The open fart's sheet reached full height (the fart detail): drives `fart_expanded`. */
+    data object SheetExpanded : SheetAction
+
     /** "Delete" in the detail sheet of the user's own fart: opens the confirmation (STORY-01-05-01). */
     data object RequestDeleteFromDetail : SheetAction
 

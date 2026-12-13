@@ -41,6 +41,7 @@ import com.ahmetbozkan.fartmap.core.platform.RemoteConfig
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartAuthorViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
+import com.ahmetbozkan.fartmap.core.presentation.fart.FartSoundViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
 import com.ahmetbozkan.fartmap.core.presentation.fart.ReactionsViewModel
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockSheetViewModel
@@ -177,7 +178,8 @@ private val featureModule = module {
     viewModel { SocialViewModel(get(), get(), get(), get(), get(), clock = Clock.System) }
     viewModelOf(::FartSafetyViewModel)
     factory { OwnFartDeleter(get(), get(), get(), get()) }
-    viewModel { (fartId: String) -> ReactionsViewModel(fartId, get(), get(), get()) }
+    viewModel { (fartId: String, isOwn: Boolean) -> ReactionsViewModel(fartId, isOwn, get(), get(), get(), get()) }
+    viewModel { (soundId: String, isOwn: Boolean) -> FartSoundViewModel(soundId, isOwn, get(), get()) }
     viewModel { (authorUid: String) -> FartAuthorViewModel(authorUid, get()) }
     viewModelOf(::MainShellViewModel)
     viewModel { (target: UnlockTarget) -> UnlockSheetViewModel(target, get(), get(), get(), get()) }

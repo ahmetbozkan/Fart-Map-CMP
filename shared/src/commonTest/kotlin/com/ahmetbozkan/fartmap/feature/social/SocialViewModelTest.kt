@@ -387,6 +387,25 @@ class SocialViewModelTest {
         vm.onAction(SocialAction.PlaySoundTapped)
 
         assertEquals(listOf<SocialEvent>(SocialEvent.PlaySound("sound_free_thunder")), events)
+        assertEquals(
+            listOf(AnalyticsEvent.SoundPlayed(AnalyticsEvent.SoundTrigger.BUTTON, isPaid = false)),
+            tracked.filterIsInstance<AnalyticsEvent.SoundPlayed>(),
+        )
+    }
+
+    @Test
+    fun reachingFullHeightIsTrackedForTheOpenFart() = runTest {
+        val vm = viewModel()
+        loaded(fart("loud", sound = "sound_free_thunder"))
+
+        vm.onAction(SocialAction.SheetExpanded)
+        vm.onAction(SocialAction.CardTapped("loud"))
+        vm.onAction(SocialAction.SheetExpanded)
+
+        assertEquals(
+            listOf(AnalyticsEvent.FartExpanded(isOwn = false, isOfficial = false)),
+            tracked.filterIsInstance<AnalyticsEvent.FartExpanded>(),
+        )
     }
 
     @Test

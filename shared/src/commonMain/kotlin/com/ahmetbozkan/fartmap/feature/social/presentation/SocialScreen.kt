@@ -87,6 +87,7 @@ fun SocialRoute(
     onViewOnMap: (MapCamera) -> Unit,
     onOpenLogFart: (MapCamera) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenStore: () -> Unit = {},
     viewModel: SocialViewModel = koinViewModel(),
     deleter: OwnFartDeleter = koinInject(),
     safetyViewModel: FartSafetyViewModel = koinViewModel(),
@@ -121,6 +122,7 @@ fun SocialRoute(
         modifier = modifier,
         safety = safety,
         onSafetyAction = safetyViewModel::onAction,
+        onOpenStore = onOpenStore,
     )
 }
 
@@ -132,6 +134,7 @@ fun SocialScreen(
     modifier: Modifier = Modifier,
     safety: FartSafetyState = FartSafetyState(),
     onSafetyAction: (FartSafetyAction) -> Unit = {},
+    onOpenStore: () -> Unit = {},
 ) {
     // The open fart's sheet; at half height the list above it stays scrollable and tappable.
     FartSheetHost(
@@ -144,6 +147,8 @@ fun SocialScreen(
         onDismiss = { onAction(SocialAction.DetailDismissed) },
         onPlaySound = { onAction(SocialAction.PlaySoundTapped) },
         modifier = modifier,
+        onOpenStore = onOpenStore,
+        onExpand = { onAction(SocialAction.SheetExpanded) },
     ) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),

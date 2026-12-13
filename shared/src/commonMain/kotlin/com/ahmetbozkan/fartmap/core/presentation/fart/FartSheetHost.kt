@@ -31,6 +31,8 @@ import com.ahmetbozkan.fartmap.core.design.SheetShape
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
+import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -57,6 +59,9 @@ fun FartSheetHost(
     onDismiss: () -> Unit,
     onPlaySound: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenStore: () -> Unit = {},
+    /** Called when the open fart reaches full height; once per open fart (the `fart_expanded` event). */
+    onExpand: () -> Unit = {},
     myLocation: DeviceLocation? = null,
     bottomInset: Dp = 0.dp,
     content: @Composable () -> Unit,
@@ -67,7 +72,7 @@ fun FartSheetHost(
         onSafetyAction(FartSafetyAction.Dismiss)
         onDismiss()
     }
-    SheetEffects(open = fart, sheetState = sheetState, onDismiss = dismiss)
+    SheetEffects(open = fart, sheetState = sheetState, onDismiss = dismiss, onExpand = onExpand)
     // The last fart stays drawn while the sheet slides away after the caller cleared it, inert and hidden from screen
     // readers; once the sheet is hidden nothing is composed in it.
     var lastFart by remember { mutableStateOf(fart) }
@@ -78,6 +83,9 @@ fun FartSheetHost(
     var previewPx by remember { mutableIntStateOf(0) }
     val expanded = sheetState.targetValue == SheetValue.Expanded
     val scope = rememberCoroutineScope()
+    val expand: (Boolean) -> Unit = { full ->
+        scope.launch { if (full) sheetState.expand() else sheetState.partialExpand() }
+    }
     val peek = bottomInset + if (previewPx > 0) with(LocalDensity.current) { previewPx.toDp() } else DEFAULT_PEEK
     BottomSheetScaffold(
         sheetContent = {
@@ -90,14 +98,9 @@ fun FartSheetHost(
                     expanded = expanded,
                     safety = safety,
                     onSafetyAction = onSafetyAction,
-                    actions = { reactions ->
-                        if (!live) {
-                            FartSheetActions()
-                        } else {
-                            liveActions(shown, reactions, onSafetyAction, onRequestDelete, onPlaySound) { full ->
-                                scope.launch { if (full) sheetState.expand() else sheetState.partialExpand() }
-                            }
-                        }
+                    actions = { react ->
+                        if (!live) return@SheetBody FartSheetActions()
+                        liveActions(shown, react, onSafetyAction, onRequestDelete, onPlaySound, onOpenStore, expand)
                     },
                     // Measured only at half height: at full height the text is longer and "Open full fart" is gone.
                     onPreviewSize = { if (!expanded) previewPx = it },
@@ -128,6 +131,7 @@ private fun liveActions(
     onSafetyAction: (FartSafetyAction) -> Unit,
     onRequestDelete: () -> Unit,
     onPlaySound: () -> Unit,
+    onOpenStore: () -> Unit,
     onSetExpanded: (Boolean) -> Unit,
 ) = FartSheetActions(
     onReaction = onReaction,
@@ -136,22 +140,33 @@ private fun liveActions(
     onDelete = onRequestDelete,
     onPlaySound = onPlaySound,
     onSetExpanded = onSetExpanded,
+    onOpenStore = onOpenStore,
 )
 
 /**
  * Opens the sheet at half height for each new [open] fart and hides it when the caller clears it. A drag down to
- * hidden while a fart is still open is the user closing it: [onDismiss]. Back steps full → half → closed.
+ * hidden while a fart is still open is the user closing it: [onDismiss]. Back steps full → half → closed. The first
+ * time each open fart settles at full height: [onExpand].
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
-private fun SheetEffects(open: MapFart?, sheetState: SheetState, onDismiss: () -> Unit) {
+private fun SheetEffects(open: MapFart?, sheetState: SheetState, onDismiss: () -> Unit, onExpand: () -> Unit) {
     val openId = open?.id
     val isOpen by rememberUpdatedState(open != null)
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val currentOnExpand by rememberUpdatedState(onExpand)
     val scope = rememberCoroutineScope()
     LaunchedEffect(openId) {
         // Unconditional hide: a close during the opening slide must still bring the sheet down.
         if (openId != null) sheetState.partialExpand() else sheetState.hide()
+    }
+    LaunchedEffect(openId) {
+        if (openId == null) return@LaunchedEffect
+        // A new fart opened from full height starts at half height: only a real move up to full height counts.
+        snapshotFlow { sheetState.currentValue }
+            .dropWhile { it == SheetValue.Expanded }
+            .first { it == SheetValue.Expanded }
+        currentOnExpand()
     }
     LaunchedEffect(sheetState) {
         var wasVisible = false
@@ -183,12 +198,22 @@ private fun SheetBody(
     onPreviewSize: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val reactions: ReactionsViewModel = koinViewModel(key = fart.id) { parametersOf(fart.id) }
+    val content = fart.toDetailContent(uid, nowEpochMs, myLocation)
+    // Keyed by ownership too: a fart opened before the session is Active gets the right `is_own_fart` once it is.
+    val reactionsKey = "reactions-${fart.id}-${content.isOwn}" // strings-ok: a Koin key, not UI text
+    val reactions: ReactionsViewModel = koinViewModel(key = reactionsKey) {
+        parametersOf(fart.id, content.isOwn)
+    }
     val reactionState by reactions.state.collectAsStateWithLifecycle()
     LaunchedEffect(reactions, fart.reactionBreakdown) {
         reactions.onAction(ReactionsAction.CountsChanged(fart.reactionBreakdown))
     }
-    val content = fart.toDetailContent(uid, nowEpochMs, myLocation)
+    val sound = content.soundId?.let { soundId ->
+        val vm: FartSoundViewModel = koinViewModel(key = "sound-$soundId-${content.isOwn}") {
+            parametersOf(soundId, content.isOwn)
+        }
+        vm.state.collectAsStateWithLifecycle().value
+    } ?: SoundLabel()
     val author = if (content.isOwn || content.isOfficial) {
         AuthorName.Unknown
     } else {
@@ -203,6 +228,7 @@ private fun SheetBody(
         expanded = expanded,
         actions = actions { reactions.onAction(ReactionsAction.Toggle(it)) },
         modifier = modifier,
+        sound = sound,
         onPreviewSize = onPreviewSize,
     )
     if (safety.fartId != fart.id) return
