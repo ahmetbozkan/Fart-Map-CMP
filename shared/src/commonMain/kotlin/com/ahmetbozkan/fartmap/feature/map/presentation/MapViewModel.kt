@@ -37,6 +37,7 @@ import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
 import com.ahmetbozkan.fartmap.core.platform.hasBundledSound
+import com.ahmetbozkan.fartmap.core.platform.isPaidBundledSound
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import com.ahmetbozkan.fartmap.feature.map.domain.MarkerClustering
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -305,6 +306,9 @@ class MapViewModel(
             MapAction.DismissDelete, MapAction.DetailDismissed -> onDismissed(action)
             MapAction.RequestDeleteFromDetail -> onRequestDeleteFromDetail()
             MapAction.PlaySoundTapped -> onPlaySoundTapped()
+            MapAction.SheetExpanded -> state.value.selectedFart?.let { fart ->
+                analytics.track(AnalyticsEvent.FartExpanded(fart.authorUid == state.value.uid, fart.isOfficial))
+            }
             MapAction.MapTapped -> if (state.value.selectedMarkerId != null) onDismissed(MapAction.DetailDismissed)
         }
     }
@@ -313,7 +317,12 @@ class MapViewModel(
     private fun onPlaySoundTapped() {
         val current = state.value
         val soundId = current.selectedFart?.takeIf { it.id == current.selectedMarkerId }?.soundId ?: return
-        if (hasBundledSound(soundId)) sendEvent(MapEvent.PlaySound(soundId))
+        if (hasBundledSound(soundId)) playSound(soundId, AnalyticsEvent.SoundTrigger.BUTTON)
+    }
+
+    private fun playSound(soundId: String, trigger: AnalyticsEvent.SoundTrigger) {
+        sendEvent(MapEvent.PlaySound(soundId))
+        analytics.track(AnalyticsEvent.SoundPlayed(trigger, isPaidBundledSound(soundId)))
     }
 
     /**
@@ -687,7 +696,9 @@ class MapViewModel(
         }
         // The fart's chosen sound plays with the tap (CREATE-03.1 step 7) unless "Play sounds on tap" is off.
         val soundId = fart.soundId
-        if (playOnTap && soundId != null && hasBundledSound(soundId)) sendEvent(MapEvent.PlaySound(soundId))
+        if (playOnTap && soundId != null && hasBundledSound(soundId)) {
+            playSound(soundId, AnalyticsEvent.SoundTrigger.AUTO)
+        }
         analytics.track(AnalyticsEvent.MarkerOpened(isOwn = fart.authorUid == state.value.uid, source = source))
     }
 

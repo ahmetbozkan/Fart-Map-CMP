@@ -214,11 +214,8 @@
         <item quantity="other">%1$d days ago</item>
     </plurals>
 
-    <string name="map_detail_title">A level-%1$d fart</string>
-    <string name="map_detail_title_own">Your level-%1$d fart</string>
     <string name="map_detail_when">Logged %1$s</string>
     <string name="map_detail_when_recent">Logged less than an hour ago</string>
-    <string name="map_detail_intensity">Intensity %1$d%%</string>
     <string name="map_detail_no_words">No words. Just vibes.</string>
     <string name="map_detail_area">Approximate area. The blur is on purpose.</string>
     <string name="map_detail_play_sound">Hear it rip</string>
@@ -231,6 +228,41 @@
     <string name="fart_sheet_more">More options</string>
     <string name="fart_sheet_collapse">Back to the preview</string>
     <string name="fart_sheet_name_loading">Loading name</string>
+    <!-- translator: fart detail (full-height sheet), fart-detail chunk 3. Short card labels (shown in caps). -->
+    <string name="fart_detail_flavor_label">Flavor</string>
+    <string name="fart_detail_intensity_label">Intensity</string>
+    <!-- translator: flavor level out of five, e.g. "4/5". -->
+    <string name="fart_detail_flavor_level">%1$d/5</string>
+    <!-- translator: screen reader text of the flavor card: flavor name, then the level. -->
+    <string name="fart_detail_flavor_a11y">Flavor %1$s, level %2$d of 5</string>
+    <!-- translator: intensity percent shown small under the gauge. -->
+    <string name="fart_detail_intensity_percent">%1$d%%</string>
+    <!-- translator: screen reader text of the intensity card: percent, then the intensity word. -->
+    <string name="fart_detail_intensity_a11y">Intensity %1$d percent, %2$s</string>
+    <!-- translator: intensity words from quietest to loudest; playful, one or two words each. -->
+    <string name="fart_intensity_whisper">Whisper</string>
+    <string name="fart_intensity_toot">Toot</string>
+    <string name="fart_intensity_rumble">Rumble</string>
+    <string name="fart_intensity_rattler">Rattler</string>
+    <string name="fart_intensity_window_shaker">Window-shaker</string>
+    <!-- translator: quiet link on a paid sound the reader doesn't own; opens the Store tab. -->
+    <string name="fart_detail_sound_store">In the Store ›</string>
+    <!-- translator: small badge after the name of an all-access subscriber. One short word (shown in caps). -->
+    <string name="fart_detail_supporter">⭐ Supporter</string>
+    <!-- translator: screen reader text of the supporter badge. -->
+    <string name="fart_detail_supporter_a11y">Supporter</string>
+    <!-- translator: banner on the author's own fart after it was hidden by reports. Calm, not scolding. -->
+    <string name="fart_detail_hidden_title">Hidden after reports.</string>
+    <string name="fart_detail_hidden_body">Only you can see this. You can still delete it.</string>
+    <!-- translator: footer with the rough distance from the reader in whole km; the location is blurred on purpose. -->
+    <plurals name="fart_detail_area_km">
+        <item quantity="one">📍 About %1$d km from you. The blur is on purpose.</item>
+        <item quantity="other">📍 About %1$d km from you. The blur is on purpose.</item>
+    </plurals>
+    <string name="fart_detail_area_under_km">📍 Less than 1 km from you. The blur is on purpose.</string>
+    <string name="fart_detail_area">📍 The blur is on purpose.</string>
+    <!-- translator: footer of an official landmark (a real public place, not a person). -->
+    <string name="fart_detail_area_official">📍 A real place. Go sniff it.</string>
 
     <string name="safety_report_title">What's wrong with this one?</string>
     <string name="safety_report_body">Crude is fine. Hurting people isn't. Pick what fits.</string>

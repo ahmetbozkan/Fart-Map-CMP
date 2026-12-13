@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
+import com.ahmetbozkan.fartmap.core.design.components.ReactionGrid
 import com.ahmetbozkan.fartmap.core.design.components.ReactionItem
 import com.ahmetbozkan.fartmap.core.design.components.ReactionRow
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
@@ -28,6 +29,8 @@ fun ReactionBar(
     breakdown: Map<ReactionType, Int>,
     onToggle: (ReactionType) -> Unit,
     modifier: Modifier = Modifier,
+    /** Full height: the labeled grid the row grows into (fart-detail screen decision 2). */
+    expanded: Boolean = false,
 ) {
     val items = ReactionType.entries.map { type ->
         ReactionItem(
@@ -37,7 +40,12 @@ fun ReactionBar(
             mine = type == own,
         )
     }
-    ReactionRow(items = items, onToggle = { onToggle(ReactionType.entries[it]) }, modifier = modifier)
+    val toggle: (Int) -> Unit = { onToggle(ReactionType.entries[it]) }
+    if (expanded) {
+        ReactionGrid(items = items, onToggle = toggle, modifier = modifier)
+    } else {
+        ReactionRow(items = items, onToggle = toggle, modifier = modifier)
+    }
 }
 
 private fun ReactionType.labelRes(): StringResource = when (this) {

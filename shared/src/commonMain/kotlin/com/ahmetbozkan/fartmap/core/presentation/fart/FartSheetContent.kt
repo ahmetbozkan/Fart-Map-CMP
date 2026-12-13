@@ -48,11 +48,14 @@ import com.ahmetbozkan.fartmap.core.design.components.FartButton
 import com.ahmetbozkan.fartmap.core.design.components.FartIconButton
 import com.ahmetbozkan.fartmap.core.design.components.OFFICIAL_MARKER_GLYPH
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
+import com.ahmetbozkan.fartmap.core.design.components.SupporterChip
 import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
 import com.ahmetbozkan.fartmap.core.design.components.flavorName
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.resources.Res
+import com.ahmetbozkan.fartmap.resources.fart_detail_supporter
+import com.ahmetbozkan.fartmap.resources.fart_detail_supporter_a11y
 import com.ahmetbozkan.fartmap.resources.fart_sheet_collapse
 import com.ahmetbozkan.fartmap.resources.fart_sheet_more
 import com.ahmetbozkan.fartmap.resources.fart_sheet_name_loading
@@ -62,15 +65,11 @@ import com.ahmetbozkan.fartmap.resources.log_visibility_followers
 import com.ahmetbozkan.fartmap.resources.log_visibility_private
 import com.ahmetbozkan.fartmap.resources.log_visibility_public
 import com.ahmetbozkan.fartmap.resources.map_carousel_meta
-import com.ahmetbozkan.fartmap.resources.map_detail_area
 import com.ahmetbozkan.fartmap.resources.map_detail_block
 import com.ahmetbozkan.fartmap.resources.map_detail_delete
-import com.ahmetbozkan.fartmap.resources.map_detail_intensity
 import com.ahmetbozkan.fartmap.resources.map_detail_no_words
 import com.ahmetbozkan.fartmap.resources.map_detail_play_sound
 import com.ahmetbozkan.fartmap.resources.map_detail_report
-import com.ahmetbozkan.fartmap.resources.map_detail_title
-import com.ahmetbozkan.fartmap.resources.map_detail_title_own
 import com.ahmetbozkan.fartmap.resources.map_detail_when
 import com.ahmetbozkan.fartmap.resources.map_detail_when_recent
 import com.ahmetbozkan.fartmap.resources.map_official_tag
@@ -81,8 +80,10 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The open fart's sheet body (`screens/fart-sheet-preview.md`). The top part is the half-height preview: avatar, the
  * author line, up to 3 lines of text (all of it when [expanded]), the sound, the reactions and the ⋯ menu.
- * [onPreviewSize] reports that part's height in px, so the host can make it the sheet's half height. Below it,
- * seen at full height, is today's detail (the `fart-detail` epic rebuilds it).
+ * [onPreviewSize] reports that part's height in px, so the host can make it the sheet's half height. At full height
+ * ([expanded]) the reaction row and play button give way to the fart detail (`FartDetailFull`, fart-detail chunk 3):
+ * stat cards, the sound card ([sound]), the labeled reaction grid and the area footer. An own fart hidden after
+ * reports shows the hidden banner at both heights.
  */
 @Composable
 fun FartSheetContent(
@@ -93,6 +94,7 @@ fun FartSheetContent(
     expanded: Boolean,
     actions: FartSheetActions,
     modifier: Modifier = Modifier,
+    sound: SoundLabel = SoundLabel(),
     onPreviewSize: (Int) -> Unit = {},
 ) {
     Column(
@@ -108,27 +110,21 @@ fun FartSheetContent(
             verticalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             GrabHandle(expanded = expanded, actions = actions)
+            if (content.isHidden) HiddenBanner()
             IdentityRow(content = content, author = author, actions = actions)
-            content.description?.let {
-                Text(
-                    text = it,
-                    style = MaterialTheme.typography.bodyLarge,
-                    maxLines = if (expanded) Int.MAX_VALUE else PREVIEW_LINES,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            DescriptionText(content = content, expanded = expanded)
             if (content.isOwn) VisibilityPill(content.visibility)
-            if (content.hasSound) {
-                FartButton(
-                    text = stringResource(Res.string.map_detail_play_sound),
-                    onClick = actions.onPlaySound,
-                    variant = ButtonVariant.Tonal,
-                    size = ButtonSize.Small,
-                    leading = PLAY_GLYPH,
-                )
-            }
-            ReactionBar(own = own, breakdown = reactionBreakdown, onToggle = actions.onReaction)
             if (!expanded) {
+                if (content.hasSound) {
+                    FartButton(
+                        text = stringResource(Res.string.map_detail_play_sound),
+                        onClick = actions.onPlaySound,
+                        variant = ButtonVariant.Tonal,
+                        size = ButtonSize.Small,
+                        leading = PLAY_GLYPH,
+                    )
+                }
+                ReactionBar(own = own, breakdown = reactionBreakdown, onToggle = actions.onReaction)
                 TextButton(
                     onClick = { actions.onSetExpanded(true) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget),
@@ -137,8 +133,34 @@ fun FartSheetContent(
                 }
             }
         }
-        FullDetails(content = content, actions = actions, modifier = Modifier.padding(top = Spacing.xl))
+        if (expanded) {
+            FartDetailFull(
+                content = content,
+                sound = sound,
+                own = own,
+                reactionBreakdown = reactionBreakdown,
+                actions = actions,
+                modifier = Modifier.padding(top = Spacing.md),
+            )
+        }
     }
+}
+
+/** Up to 3 lines in the preview, all of it at full height; at full height no words reads "No words. Just vibes." */
+@Composable
+private fun DescriptionText(content: FartDetailContent, expanded: Boolean) {
+    val text = content.description ?: if (expanded) stringResource(Res.string.map_detail_no_words) else return
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge,
+        color = if (content.description == null) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        maxLines = if (expanded) Int.MAX_VALUE else PREVIEW_LINES,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** The grab bar; tapping it (or a screen reader's double tap) toggles between the two heights. */
@@ -205,6 +227,13 @@ private fun AuthorLine(content: FartDetailContent, author: AuthorName) {
                 modifier = Modifier.weight(1f, fill = false),
             )
             if (content.isOfficial) OfficialTag()
+            if (!content.isOfficial && author is AuthorName.Known && author.isSupporter) {
+                SupporterChip(
+                    text = stringResource(Res.string.fart_detail_supporter),
+                    description = stringResource(Res.string.fart_detail_supporter_a11y),
+                    modifier = Modifier.padding(start = Spacing.xs),
+                )
+            }
         }
         author == AuthorName.Loading -> {
             val loading = stringResource(Res.string.fart_sheet_name_loading)
@@ -303,57 +332,6 @@ private fun VisibilityPill(mode: VisibilityMode) {
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
             .padding(horizontal = Spacing.md, vertical = Spacing.xs),
     )
-}
-
-/** Today's detail content, seen at full height. */
-@Composable
-private fun FullDetails(content: FartDetailContent, actions: FartSheetActions, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        if (!content.isOfficial) {
-            Text(
-                text = stringResource(
-                    if (content.isOwn) Res.string.map_detail_title_own else Res.string.map_detail_title,
-                    content.flavorLevel,
-                ),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        Text(
-            text = whenText(content),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        if (!content.isOfficial) {
-            Text(
-                text = stringResource(Res.string.map_detail_intensity, content.intensityPercent),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-        }
-        if (content.description == null) {
-            Text(text = stringResource(Res.string.map_detail_no_words), style = MaterialTheme.typography.bodyLarge)
-        }
-        Text(
-            text = stringResource(Res.string.map_detail_area),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-            if (content.isOwn) {
-                FullAction(Res.string.map_detail_delete, actions.onDelete)
-            } else {
-                FullAction(Res.string.map_detail_report, actions.onReport)
-                if (!content.isOfficial) FullAction(Res.string.map_detail_block, actions.onBlock)
-            }
-        }
-    }
-}
-
-@Composable
-private fun FullAction(label: StringResource, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.heightIn(min = Spacing.minTouchTarget)) {
-        Text(stringResource(label))
-    }
 }
 
 @Composable

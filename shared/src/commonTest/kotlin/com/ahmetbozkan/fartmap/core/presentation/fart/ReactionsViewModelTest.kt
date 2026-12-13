@@ -5,6 +5,7 @@ import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakeReactionRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.LogRecord
@@ -39,12 +40,46 @@ class ReactionsViewModelTest {
     @AfterTest
     fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = ReactionsViewModel(
+    private val tracked = mutableListOf<AnalyticsEvent>()
+
+    private fun viewModel(isOwnFart: Boolean = false) = ReactionsViewModel(
         fartId = "fart-1",
+        isOwnFart = isOwnFart,
         repository = repository,
         sessions = signedIn,
+        analytics = { tracked += it },
         logger = Logger(sinks = listOf(LogSink { logs += it })),
     )
+
+    /** `reaction_given` / `reaction_removed` (Observability §11): a replace counts as given; never ids. */
+    @Test
+    fun eachAcceptedTapIsTrackedWithTypeAndOwnership() {
+        val vm = viewModel(isOwnFart = true)
+
+        vm.onAction(ReactionsAction.Toggle(ReactionType.DEAD))
+        vm.onAction(ReactionsAction.Toggle(ReactionType.TOXIC))
+        vm.onAction(ReactionsAction.Toggle(ReactionType.TOXIC))
+
+        assertEquals(
+            listOf<AnalyticsEvent>(
+                AnalyticsEvent.ReactionGiven(ReactionType.DEAD, isOwnFart = true),
+                AnalyticsEvent.ReactionGiven(ReactionType.TOXIC, isOwnFart = true),
+                AnalyticsEvent.ReactionRemoved(ReactionType.TOXIC, isOwnFart = true),
+            ),
+            tracked,
+        )
+        assertEquals(mapOf<String, Any>("type" to "toxic", "is_own_fart" to true), tracked.last().params)
+    }
+
+    @Test
+    fun aRejectedTapIsNotTracked() {
+        repository.result = AppResult.Failure(AppError.PermissionDenied)
+        val vm = viewModel()
+
+        vm.onAction(ReactionsAction.Toggle(ReactionType.DEAD))
+
+        assertEquals(emptyList(), tracked)
+    }
 
     @Test
     fun aTapSelectsTheReactionAtOnceAndSendsIt() {
@@ -122,8 +157,10 @@ class ReactionsViewModelTest {
     fun signedOutTapsAreIgnored() {
         val vm = ReactionsViewModel(
             fartId = "fart-1",
+            isOwnFart = false,
             repository = repository,
             sessions = InMemorySessionRepository(SessionState.SignedOut),
+            analytics = { tracked += it },
             logger = Logger(sinks = listOf(LogSink { logs += it })),
         )
 

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>View and react · fart detail (full height)</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .new { color: #7CFF3A; font-weight: 700; }
+  .map-bg { position: absolute; inset: 0; overflow: hidden; background:
+    radial-gradient(ellipse 120px 70px at 78% 30%, #13201a 60%, transparent 61%),
+    linear-gradient(115deg, transparent 47%, #0f1b24 47%, #0f1b24 53%, transparent 53%),
+    linear-gradient(#1a221a 2px, transparent 2px) 0 0/58px 58px, linear-gradient(90deg, #1a221a 2px, transparent 2px) 0 0/58px 58px, #0B0D0B; }
+  .full { position: absolute; left: 0; right: 0; bottom: 0; top: 66px; }
+  .half { position: absolute; left: 0; right: 0; bottom: 0; height: 470px; }
+  .full .c-sheet, .half .c-sheet { height: 100%; box-sizing: border-box; overflow: hidden; position: relative; }
+
+  .idrow { display: flex; gap: 12px; align-items: center; }
+  .idrow .who { flex: 1; min-width: 0; }
+  .name { font: var(--type-title-medium); color: var(--on-surface); display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .name span.n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { font: 600 12.5px var(--font-numeric); color: var(--on-surface-variant); margin-top: 2px; }
+  .more { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--on-surface-variant); font-size: 20px; }
+  .txt { font: var(--type-body-large); color: var(--on-surface); margin: 12px 0 10px; }
+  .txt.vibes { color: var(--on-surface-variant); font-style: italic; }
+  .txt.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .vis { display: inline-flex; gap: 6px; align-items: center; font: 600 12px var(--font-numeric); color: var(--on-surface-variant); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--outline-variant); margin-bottom: 10px; }
+  .c-avatar.gold { border-color: #FFC83D; }
+  .otag { padding: 1px 5px; border-radius: 5px; background: #FFC83D; color: #1a1300; font: 800 9px var(--font-numeric); letter-spacing: .08em; flex: none; }
+  .skel { display: inline-block; width: 110px; height: 14px; border-radius: 7px; background: #2a332a; }
+
+  .stats { display: flex; gap: 10px; margin: 4px 0 10px; }
+  /* NEW: sound card = kit player + name line + optional store tag */
+  .sound { margin-bottom: 10px; }
+  .sound .c-player { padding: 8px 12px; }
+  .snd { flex: 1; min-width: 0; }
+  .snd .t { font: 700 14px var(--font-body); color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .snd .c-player__wave { height: 18px; margin-top: 4px; }
+  .store { flex: none; font: 700 12px var(--font-body); color: var(--primary); padding: 8px 4px; }
+
+  .c-reactgrid { margin-bottom: 12px; }
+  .foot { font: 12.5px var(--font-body); color: var(--on-surface-variant); border-top: 1px solid var(--outline-variant); padding-top: 10px; }
+
+  .banner { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; margin: 4px 0 12px;
+    background: rgba(255, 200, 61, .08); border: 1px solid rgba(255, 200, 61, .45); color: var(--on-surface); font: 13px/1.4 var(--font-body); }
+  .banner b { display: block; font-weight: 700; }
+  .menu { position: absolute; right: 18px; top: 60px; width: 190px; background: var(--surface-container-high); border: 1px solid var(--outline-variant); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.6); padding: 6px 0; z-index: 2; }
+  .menu div { padding: 12px 16px; font: var(--type-body-large); color: var(--on-surface); }
+  .c-reacts { margin: 4px 0 4px; }
+  .c-react { font-size: 18px; min-height: 46px; }
+  .open-full { margin-top: 10px; text-align: center; font: 600 13px var(--font-body); color: var(--primary); }
+  .anatomy { width: 390px; padding-top: 22px; }
+  .anatomy table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .anatomy td { padding: 6px 8px; border-bottom: 1px solid #222; color: #ccc; }
+  .anatomy td:first-child { font-family: var(--font-numeric); color: #888; width: 70px; }
+</style>
+</head>
+<body>
+<h1>Fart detail: the sheet at full height</h1>
+<p class="sub">Epic 08 · chunk 3 · screen file <code>screens/fart-detail.md</code>. Same sheet as the half-height preview (epic 07), dragged up. The preview part stays on top; below it the <span class="new">new</span> stat cards, sound card, labeled reaction grid and area footer. Copy is a proposal. The new pieces (<code>.c-supporter</code>, <code>.c-statcard</code>, <code>.c-dots</code>, <code>.c-gauge</code>, <code>.c-reactgrid</code>) now live in the kit.</p>
+
+<div class="frames" id="frames"></div>
+
+<script>
+const FLAVORS = ["", "Fresh", "Hmm", "Stinky", "Toxic", "Lethal"];
+const REACTS = [["😵","Dead"],["🤢","Toxic"],["🪦","RIP"],["👃","Smelled it"],["👑","Legend"]];
+const WORDS = [[0,"Whisper"],[20,"Toot"],[40,"Rumble"],[60,"Rattler"],[80,"Window-shaker"]];
+const word = p => WORDS.filter(([min]) => p >= min).pop()[1];
+const wave = n => Array.from({length: n}, (_, i) => `<i style="height:${6 + ((i * 7) % 12)}px"></i>`).join("");
+
+function identity(f) {
+  const name = f.official ? `<span class="n">Fart Map Official</span><span class="otag">OFFICIAL</span>`
+    : f.loading ? `<span class="skel"></span>`
+    : `<span class="n">${f.name}</span>${f.supporter ? `<span class="c-supporter">⭐ Supporter</span>` : ""}`;
+  const ring = f.official ? "" : `style="border-color:var(--flavor-${f.flavor})"`;
+  const meta = [f.official ? null : FLAVORS[f.flavor], f.age, f.dist].filter(Boolean).join(" · ");
+  return `<div class="idrow"><div class="c-avatar c-avatar--sm ${f.official ? "gold" : ""}" ${ring}><span class="c-avatar__art">${f.avatar}</span></div>
+    <div class="who"><div class="name">${name}</div><div class="meta">${meta}</div></div><div class="more">⋯</div></div>`;
+}
+function stats(f) {
+  if (f.official) return "";
+  const dots = [1,2,3,4,5].map(i => `<i class="${i <= f.flavor ? "on" : ""}"></i>`).join("");
+  return `<div class="stats">
+    <div class="c-statcard" style="--c:var(--flavor-${f.flavor})"><div class="c-statcard__label">Flavor</div><div class="c-dots">${dots}</div><div class="c-statcard__value">${FLAVORS[f.flavor]}<small>${f.flavor}/5</small></div></div>
+    <div class="c-statcard"><div class="c-statcard__label">Intensity</div><div class="c-gauge"><b style="width:${f.intensity}%"></b></div><div class="c-statcard__value">${word(f.intensity)}<small>${f.intensity}%</small></div></div>
+  </div>`;
+}
+function sound(f) {
+  if (!f.sound) return "";
+  const title = f.sound === "?" ? "Hear it rip" : f.sound;
+  return `<div class="sound"><div class="c-player"><div class="c-player__play">▶</div>
+    <div class="snd"><div class="t">${title}</div><div class="c-player__wave">${wave(22)}</div></div>
+    ${f.storeTag ? `<div class="store">In the Store ›</div>` : ""}</div></div>`;
+}
+function grid(f) {
+  return `<div class="c-reactgrid">${REACTS.map(([e, l], i) => {
+    const n = f.counts[i]; const mine = f.mine === i;
+    return `<div class="c-react ${mine ? "is-mine" : ""}">${e}<span>${l}${n ? ` <b>${n}</b>` : ""}</span></div>`;
+  }).join("")}</div>`;
+}
+function row(f) {
+  return `<div class="c-reacts">${REACTS.map(([e], i) => `<div class="c-react ${f.mine === i ? "is-mine" : ""}">${e}${f.counts[i] ? `<b>${f.counts[i]}</b>` : ""}</div>`).join("")}</div>`;
+}
+const banner = `<div class="banner">🙈<div><b>Hidden after reports.</b>Only you can see this. You can still delete it.</div></div>`;
+function footer(f) {
+  if (f.official) return `<div class="foot">📍 A real place. Go sniff it.</div>`;
+  return `<div class="foot">📍 ${f.km ? `${f.km} from you. ` : ""}The blur is on purpose.</div>`;
+}
+function fullSheet(f) {
+  return `<div class="full"><div class="c-sheet"><div class="c-sheet__grab"></div>
+    ${f.hidden ? banner : ""}${identity(f)}
+    <div class="txt ${f.text ? "" : "vibes"}">${f.text || "No words. Just vibes."}</div>
+    ${f.own ? `<div class="vis">${f.vis}</div>` : ""}
+    ${stats(f)}${sound(f)}${grid(f)}${footer(f)}${f.menu ? `<div class="menu">${f.menu.map(m => `<div ${m === "Delete" ? 'style="color:#ff6b6b"' : ""}>${m}</div>`).join("")}</div>` : ""}
+  </div></div>`;
+}
+function halfSheet(f) {
+  return `<div class="half"><div class="c-sheet"><div class="c-sheet__grab"></div>${f.hidden ? banner : ""}${identity(f)}
+    <div class="txt clamp">${f.text}</div>${f.own ? `<div class="vis">${f.vis}</div>` : ""}
+    ${f.sound ? `<div class="c-player" style="margin-bottom:10px"><div class="c-player__play">▶</div><div class="c-player__wave">${wave(16)}</div><span class="c-player__time">0:03</span></div>` : ""}
+    ${row(f)}<div class="open-full">Open full fart ⌃</div></div></div>`;
+}
+function phone(label, sheet, note) {
+  return `<div><div class="frame-label">${label}</div><div class="phone"><div class="map-bg"></div>
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>${sheet}<div class="home-ind"></div></div>
+    <div class="note">${note}</div></div>`;
+}
+
+const gatsby = { name: "gassy_gatsby", supporter: true, avatar: "👽", flavor: 4, intensity: 72, age: "2 h ago", dist: "3 km",
+  km: "About 3 km", text: "Elevator. Sorry, 4th floor. The doors took forever to close and I swear the lady with the poodle knew. The poodle definitely knew.",
+  sound: "Foghorn", storeTag: true, counts: [3, 12, 0, 0, 1], mine: null };
+const mine = { name: "You", own: true, vis: "🌍 Public", avatar: "🦊", flavor: 2, intensity: 34, age: "5 h ago", dist: "< 1 km", km: "Less than 1 km",
+  text: "Library. Silent floor. Not anymore.", sound: "Classic Toot", storeTag: false, counts: [0, 4, 0, 0, 2], mine: 4, menu: ["Delete"] };
+
+const frames = [
+  phone("1 · Someone’s fart · supporter · paid sound you don’t own", fullSheet(gatsby),
+    `Dragged up from the preview. Name + <span class="new">⭐ SUPPORTER</span> chip (server flag). Flavor card: 4 of 5 dots in the Toxic color. Intensity: gauge + <span class="new">Rattler</span> (72%). Sound card names the sound; <span class="new">“In the Store ›”</span> because it’s paid and you don’t own it — tap opens the Store tab, no popup. The emoji row became a labeled grid: tap to react, tap yours to take it back. Footer: distance + blur joke. ⋯ holds Report and Block.`),
+  phone("2 · Your own fart · ⋯ open", fullSheet(mine),
+    `“You”, the visibility pill, your own 👑 highlighted (reacting to your own is allowed; it counts on the fart, not in your stats). No Store tag on your own fart. The footer is the same coarse line everyone sees — never your precise spot, so a screenshot can’t give your home away. ⋯ → Delete → today’s confirm dialog.`),
+  phone("3 · Your own fart, hidden after reports", fullSheet({ ...mine, hidden: true, menu: null, counts: [0, 1, 0, 0, 0], mine: null }),
+    `Auto-hidden at 3 reports: a calm banner on top, at both heights. Nothing else changes; Delete stays in ⋯. The appeal link comes with settings-safety.`),
+  phone("4 · Official landmark", fullSheet({ official: true, avatar: "🏛️", age: "3 h ago", dist: "< 1 km",
+    text: "The tower’s been holding one in since 1348. Any day now.", counts: [9, 0, 0, 0, 31], mine: 4 }),
+    `No flavor or intensity: a landmark, not a person. Joke text, the grid, and its own footer. ⋯ has Report only.`),
+  phone("5 · No words · name loading · catalog not loaded · no location", fullSheet({ loading: true, avatar: "🐸", flavor: 3, intensity: 91,
+    age: "Under an hour ago", text: "", sound: "?", counts: [0, 0, 0, 0, 0], mine: null }),
+    `Edge cases together: name shimmer (no chip until it loads), “No words. Just vibes.”, intensity 91% = <span class="new">Window-shaker</span>, the sound card falls back to “Hear it rip” with no name or tag while the catalog loads, and without your location the footer is just the joke.`),
+  phone("6 · Half height of a hidden own fart", halfSheet({ ...mine, hidden: true, counts: [0, 1, 0, 0, 0], mine: null }),
+    `The banner also shows at half height. Everything else in the preview is unchanged from epic 07.`),
+];
+document.getElementById("frames").innerHTML = frames.join("") + `<div class="anatomy"><div class="frame-label">Intensity words</div>
+  <table><tr><td>0–19</td><td>Whisper</td></tr><tr><td>20–39</td><td>Toot</td></tr><tr><td>40–59</td><td>Rumble</td></tr>
+  <tr><td>60–79</td><td>Rattler</td></tr><tr><td>80–100</td><td>Window-shaker</td></tr></table>
+  <div class="note">Screen reader: “Intensity 72 percent, Rattler”. Flavor card: “Flavor Toxic, level 4 of 5”. Reaction cell: “Toxic, 12 reactions, double tap to react”.</div></div>`;
+</script>
+</body>
+</html>

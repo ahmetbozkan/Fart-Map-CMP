@@ -29,5 +29,8 @@ internal val BUNDLED_SOUND_IDS: Set<String> =
 fun bundledSoundPath(soundId: String): String? =
     if (soundId in BUNDLED_SOUND_IDS) "files/sounds/$soundId.wav" else null
 
+/** True when [soundId] is one of the paid launch sounds (the `sound_played` analytics flag; never an entitlement). */
+fun isPaidBundledSound(soundId: String?): Boolean = soundId != null && soundId in PAID_BUNDLED_SOUND_IDS
+
 /** True when [soundId] is non-null and has a bundled clip, i.e. something would actually play. */
 fun hasBundledSound(soundId: String?): Boolean = soundId != null && bundledSoundPath(soundId) != null

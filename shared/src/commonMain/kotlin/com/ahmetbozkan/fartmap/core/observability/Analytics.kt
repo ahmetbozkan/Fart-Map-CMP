@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.core.observability
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.safety.ReportReason
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
@@ -39,6 +40,36 @@ sealed interface AnalyticsEvent {
         override val name = "marker_opened"
         override val params: Map<String, Any>
             get() = mapOf("is_own" to isOwn, "source" to source.wireName)
+    }
+
+    /** The open fart's sheet reached full height: the fart detail (fart-detail chunk 3). */
+    data class FartExpanded(val isOwn: Boolean, val isOfficial: Boolean) : AnalyticsEvent {
+        override val name = "fart_expanded"
+        override val params: Map<String, Any>
+            get() = mapOf("is_own" to isOwn, "is_official" to isOfficial)
+    }
+
+    /** A fart's sound played: [SoundTrigger.AUTO] on open, [SoundTrigger.BUTTON] from ▶. [isPaid]: a paid sound. */
+    data class SoundPlayed(val trigger: SoundTrigger, val isPaid: Boolean) : AnalyticsEvent {
+        override val name = "sound_played"
+        override val params: Map<String, Any>
+            get() = mapOf("trigger" to trigger.wireName, "is_paid" to isPaid)
+    }
+
+    enum class SoundTrigger(val wireName: String) { AUTO("auto"), BUTTON("button") }
+
+    /** A reaction was set on a fart (a replace counts as given). Never the fart or the user. */
+    data class ReactionGiven(val type: ReactionType, val isOwnFart: Boolean) : AnalyticsEvent {
+        override val name = "reaction_given"
+        override val params: Map<String, Any>
+            get() = mapOf("type" to type.wireName.lowercase(), "is_own_fart" to isOwnFart)
+    }
+
+    /** The user took their reaction back. */
+    data class ReactionRemoved(val type: ReactionType, val isOwnFart: Boolean) : AnalyticsEvent {
+        override val name = "reaction_removed"
+        override val params: Map<String, Any>
+            get() = mapOf("type" to type.wireName.lowercase(), "is_own_fart" to isOwnFart)
     }
 
     /** [PUSH]: opened from a tapped push; [LINK]: from a `fartmap://` URL that isn't a push (STORY-01-08-04). */

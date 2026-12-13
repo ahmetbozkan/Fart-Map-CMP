@@ -36,6 +36,11 @@ data class MapFart(
      * when the doc carries the flag and the reserved author [OFFICIAL_AUTHOR_UID]; the server alone writes both.
      */
     val isOfficial: Boolean = false,
+    /**
+     * Auto-hidden after reports (`is_hidden`, set only by the server). Public reads never return a hidden fart, so only
+     * the author's own farts can carry true; the sheet then shows the hidden banner (fart-detail decision 9).
+     */
+    val isHidden: Boolean = false,
 ) {
     companion object {
         /** The reserved author of official landmark markers; no account stands behind it (DataContracts §3.2). */

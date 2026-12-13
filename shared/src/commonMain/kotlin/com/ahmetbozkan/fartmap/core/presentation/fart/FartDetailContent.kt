@@ -27,7 +27,29 @@ data class FartDetailContent(
     val avatarId: String? = null,
     /** Rough distance from the user's own fix; null while that is unknown (never asked for just for this). */
     val distance: DistanceBucket? = null,
-)
+    /** The fart's sound cosmetic id when it can play (the sound card's name and Store tag); null otherwise. */
+    val soundId: String? = null,
+    /** The author's own fart was hidden after reports: the sheet shows the hidden banner (fart-detail decision 9). */
+    val isHidden: Boolean = false,
+) {
+    /** The intensity card's word (fart-detail screen decision 4). */
+    val intensityWord: IntensityWord get() = IntensityWord.of(intensityPercent)
+}
+
+/** The five intensity words, quietest first; each starts at [minPercent] (fart-detail screen decision 4). */
+@Suppress("MagicNumber") // the thresholds are the decision (every 20 %)
+enum class IntensityWord(val minPercent: Int) {
+    WHISPER(0),
+    TOOT(20),
+    RUMBLE(40),
+    RATTLER(60),
+    WINDOW_SHAKER(80),
+    ;
+
+    companion object {
+        fun of(percent: Int): IntensityWord = entries.last { percent >= it.minPercent || it == WHISPER }
+    }
+}
 
 /** Builds the sheet's content from the loaded fart. [uid] decides ownership; [me] gives the rough distance. */
 fun MapFart.toDetailContent(uid: String?, nowEpochMs: Long, me: DeviceLocation? = null): FartDetailContent {
@@ -42,6 +64,8 @@ fun MapFart.toDetailContent(uid: String?, nowEpochMs: Long, me: DeviceLocation? 
         isOwn = own,
         visibility = visibility,
         hasSound = hasBundledSound(soundId),
+        soundId = soundId?.takeIf { hasBundledSound(it) },
+        isHidden = own && isHidden,
         isOfficial = isOfficial,
         avatarId = avatarId,
         distance = distanceFrom(me),

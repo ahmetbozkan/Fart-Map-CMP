@@ -40,6 +40,7 @@ import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
 import com.ahmetbozkan.fartmap.core.design.components.ClusterMarker
 import com.ahmetbozkan.fartmap.core.design.components.CollectionState
 import com.ahmetbozkan.fartmap.core.design.components.CollectionTile
+import com.ahmetbozkan.fartmap.core.design.components.DetailStatCard
 import com.ahmetbozkan.fartmap.core.design.components.DiaryRow
 import com.ahmetbozkan.fartmap.core.design.components.EmptyState
 import com.ahmetbozkan.fartmap.core.design.components.ErrorState
@@ -53,8 +54,10 @@ import com.ahmetbozkan.fartmap.core.design.components.FartSnackbar
 import com.ahmetbozkan.fartmap.core.design.components.FartTextField
 import com.ahmetbozkan.fartmap.core.design.components.FartTopBar
 import com.ahmetbozkan.fartmap.core.design.components.FlavorBadge
+import com.ahmetbozkan.fartmap.core.design.components.FlavorDots
 import com.ahmetbozkan.fartmap.core.design.components.FlavorStepper
 import com.ahmetbozkan.fartmap.core.design.components.IdleNudgeBubble
+import com.ahmetbozkan.fartmap.core.design.components.IntensityGauge
 import com.ahmetbozkan.fartmap.core.design.components.IntensityMeter
 import com.ahmetbozkan.fartmap.core.design.components.IntensitySlider
 import com.ahmetbozkan.fartmap.core.design.components.LogFartAction
@@ -62,6 +65,7 @@ import com.ahmetbozkan.fartmap.core.design.components.MapHudBar
 import com.ahmetbozkan.fartmap.core.design.components.NavItem
 import com.ahmetbozkan.fartmap.core.design.components.NearbyFartCard
 import com.ahmetbozkan.fartmap.core.design.components.OfflineBanner
+import com.ahmetbozkan.fartmap.core.design.components.ReactionGrid
 import com.ahmetbozkan.fartmap.core.design.components.ReactionItem
 import com.ahmetbozkan.fartmap.core.design.components.ReactionRow
 import com.ahmetbozkan.fartmap.core.design.components.SectionHeader
@@ -69,6 +73,7 @@ import com.ahmetbozkan.fartmap.core.design.components.SegmentedControl
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
 import com.ahmetbozkan.fartmap.core.design.components.SoundPlayerRow
 import com.ahmetbozkan.fartmap.core.design.components.StatCard
+import com.ahmetbozkan.fartmap.core.design.components.SupporterChip
 import com.ahmetbozkan.fartmap.core.design.components.YouAreHere
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.resources.Res
@@ -223,6 +228,16 @@ private fun FlavorSection() = Section("Flavor & intensity") {
     FlavorStepper(selected = flavor, onSelect = { flavor = it })
     IntensitySlider(percent = intensity, onChange = { intensity = it })
     IntensityMeter(percent = intensity, flavorStep = flavor)
+    // The fart detail's cards (fart-detail chunk 3).
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        DetailStatCard("Flavor", "Spicy", "$flavor/5", "Flavor, level $flavor of 5", Modifier.weight(1f)) {
+            FlavorDots(step = flavor)
+        }
+        DetailStatCard("Intensity", "Rattler", "$intensity%", "Intensity $intensity percent", Modifier.weight(1f)) {
+            IntensityGauge(percent = intensity)
+        }
+    }
+    SupporterChip(text = "⭐ Supporter", description = "Supporter")
 }
 
 @Composable
@@ -235,6 +250,12 @@ private fun InputsSection() = Section("Text field, reactions, player") {
     ReactionRow(
         items = listOf("😂" to 42, "🤢" to 17, "💨" to 9, "🫡" to 3).mapIndexed { i, (emoji, count) ->
             ReactionItem(emoji = emoji, label = emoji, count = count + if (i == mine) 1 else 0, mine = i == mine)
+        },
+        onToggle = { mine = if (mine == it) -1 else it },
+    )
+    ReactionGrid(
+        items = listOf("😵" to 3, "🤢" to 12, "🪦" to 0, "👃" to 0, "👑" to 1).mapIndexed { i, (emoji, count) ->
+            ReactionItem(emoji = emoji, label = "Label $i", count = count + if (i == mine) 1 else 0, mine = i == mine)
         },
         onToggle = { mine = if (mine == it) -1 else it },
     )

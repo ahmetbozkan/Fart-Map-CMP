@@ -29,6 +29,30 @@ class FartDetailContentTest {
         intensity = intensity,
     )
 
+    /** fart-detail screen decision 4: Whisper < 20 ≤ Toot < 40 ≤ Rumble < 60 ≤ Rattler < 80 ≤ Window-shaker. */
+    @Test
+    fun intensityWordsStartAtEveryTwentyPercent() {
+        val cases = mapOf(
+            0 to IntensityWord.WHISPER, 19 to IntensityWord.WHISPER, 20 to IntensityWord.TOOT,
+            39 to IntensityWord.TOOT, 40 to IntensityWord.RUMBLE, 60 to IntensityWord.RATTLER,
+            79 to IntensityWord.RATTLER, 80 to IntensityWord.WINDOW_SHAKER, 100 to IntensityWord.WINDOW_SHAKER,
+        )
+        cases.forEach { (percent, word) -> assertEquals(word, IntensityWord.of(percent), "at $percent %") }
+        assertEquals(IntensityWord.RATTLER, fart(intensity = 0.72).toDetailContent("me", now).intensityWord)
+    }
+
+    /** The hidden banner is the author's only (decision 9); the sound card gets the id only when it can play. */
+    @Test
+    fun hiddenOnlyOnOwnFartsAndSoundIdOnlyWhenPlayable() {
+        assertTrue(fart(author = "me").copy(isHidden = true).toDetailContent("me", now).isHidden)
+        assertFalse(fart(author = "other").copy(isHidden = true).toDetailContent("me", now).isHidden)
+        assertEquals(
+            "sound_free_squeak",
+            fart().copy(soundId = "sound_free_squeak").toDetailContent("me", now).soundId,
+        )
+        assertNull(fart().copy(soundId = "sound_paid_tuba").toDetailContent("me", now).soundId)
+    }
+
     @Test
     fun ownershipComesFromTheUid() {
         assertTrue(fart(author = "me").toDetailContent("me", now).isOwn)

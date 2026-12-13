@@ -49,6 +49,8 @@ internal data class MapFartDto(
     @SerialName("sound_id") val soundId: String? = null,
     @SerialName("avatar_id") val avatarId: String? = null,
     @SerialName("is_official") val isOfficial: Boolean = false,
+    // Only own farts can be read while hidden (public reads exclude them); a missing flag is not hidden.
+    @SerialName("is_hidden") val isHidden: Boolean = false,
 )
 
 /**
@@ -100,6 +102,7 @@ internal fun MapFartDto.toDomain(id: String, isPending: Boolean = false) = MapFa
     avatarId = avatarId?.takeIf { it.isNotBlank() },
     // Both the flag and the reserved author, so a doc can't dress up as official by one field alone (fail closed).
     isOfficial = isOfficial && authorUserId == MapFart.OFFICIAL_AUTHOR_UID,
+    isHidden = isHidden,
 )
 
 /**

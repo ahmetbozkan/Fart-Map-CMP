@@ -12,7 +12,8 @@ import kotlin.time.Duration.Companion.seconds
 sealed interface AuthorName {
     data object Loading : AuthorName
 
-    data class Known(val name: String) : AuthorName
+    /** [isSupporter]: the server-written supporter flag (fart-detail decision 15); the sheet shows the badge. */
+    data class Known(val name: String, val isSupporter: Boolean = false) : AuthorName
 
     /** No profile, or a blank name: the sheet's line simply starts with the flavor. */
     data object Unknown : AuthorName
@@ -33,7 +34,7 @@ class FartAuthorViewModel(
         viewModelScope.launch {
             val profile = withTimeoutOrNull(NAME_TIMEOUT) { profiles.observePublicProfile(authorUid).first() }
             val name = profile?.displayName?.trim()?.takeIf { it.isNotEmpty() }
-            setState { name?.let { AuthorName.Known(it) } ?: AuthorName.Unknown }
+            setState { name?.let { AuthorName.Known(it, isSupporter = profile.isSupporter) } ?: AuthorName.Unknown }
         }
     }
 

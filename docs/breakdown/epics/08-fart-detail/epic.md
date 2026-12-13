@@ -30,8 +30,8 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
-| 2 | Backend: reaction push batching per fart, `is_supporter` on the public profile (server-only), rules + tests | backend | M | In review (draft PR) |
-| 3 | Screen: full-height fart detail (author + supporter badge, story, sound + tag, reactions, hidden banner, analytics) | screen | M | Not started |
+| 2 | Backend: reaction push batching per fart, `is_supporter` on the public profile (server-only), rules + tests | backend | M | Done (#86) |
+| 3 | Screen: full-height fart detail ([screen file](screens/fart-detail.md)) | screen | M | In review |
 | 4 | Screen: report sheet | screen | S | Not started |
 | 5 | Journey close | close | — | Not started |
 

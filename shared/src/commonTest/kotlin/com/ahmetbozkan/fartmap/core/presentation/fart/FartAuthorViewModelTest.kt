@@ -35,6 +35,16 @@ class FartAuthorViewModelTest {
         assertEquals(AuthorName.Known("gassy_gatsby"), vm.state.value)
     }
 
+    /** fart-detail decision 15: the server-written supporter flag reaches the author line (the badge). */
+    @Test
+    fun theSupporterFlagComesWithTheName() = runTest(dispatcher) {
+        profiles.publicProfiles.value = mapOf("u1" to PublicProfile(displayName = "gatsby", isSupporter = true))
+
+        val vm = FartAuthorViewModel("u1", profiles)
+
+        assertEquals(AuthorName.Known("gatsby", isSupporter = true), vm.state.value)
+    }
+
     @Test
     fun noProfileIsUnknown() = runTest(dispatcher) {
         val vm = FartAuthorViewModel("u1", profiles)

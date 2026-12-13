@@ -6,6 +6,8 @@ import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionRepository
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
@@ -61,8 +63,11 @@ sealed interface ReactionsAction {
 @OptIn(ExperimentalCoroutinesApi::class)
 class ReactionsViewModel(
     private val fartId: String,
+    /** The fart is the caller's own: the `is_own_fart` analytics flag only. */
+    private val isOwnFart: Boolean,
     private val repository: ReactionRepository,
     private val sessions: SessionRepository,
+    private val analytics: AnalyticsTracker,
     private val logger: Logger,
 ) : StateViewModel<ReactionsState, ReactionsAction, Nothing>(ReactionsState()) {
 
@@ -115,6 +120,13 @@ class ReactionsViewModel(
         if (result is AppResult.Success) {
             unconfirmed.addLast(next)
             restartCatchUpTimeout()
+            analytics.track(
+                if (next != null) {
+                    AnalyticsEvent.ReactionGiven(next, isOwnFart)
+                } else {
+                    AnalyticsEvent.ReactionRemoved(type, isOwnFart)
+                },
+            )
         } else if (result is AppResult.Failure) {
             setState { copy(own = previous, catchingUp = unconfirmed.isNotEmpty()) }
             logger.warn(

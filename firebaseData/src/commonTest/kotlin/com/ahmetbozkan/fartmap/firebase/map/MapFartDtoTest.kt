@@ -169,4 +169,12 @@ class MapFartDtoTest {
         assertFalse(decode("""{"author_user_id": "fart_map_official"}""").toDomain("f").isOfficial)
         assertFalse(decode("{}").toDomain("f").isOfficial)
     }
+
+    /** fart-detail decision 9: an own fart hidden after reports carries the flag; missing is not hidden. */
+    @Test
+    fun theHiddenFlagMapsAndDefaultsToFalse() {
+        assertTrue(decode("""{"author_user_id": "u1", "is_hidden": true}""").toDomain("f").isHidden)
+        assertFalse(decode("""{"author_user_id": "u1", "is_hidden": false}""").toDomain("f").isHidden)
+        assertFalse(decode("""{"author_user_id": "u1"}""").toDomain("f").isHidden)
+    }
 }
