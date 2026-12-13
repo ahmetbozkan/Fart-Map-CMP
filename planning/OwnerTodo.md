@@ -77,7 +77,7 @@ The prod Firebase project exists but has only the basics. Repeat what dev has.
   - create it with a **required reviewer** (Settings → Environments), so prod deploys wait for your approval;
   - add its `FIREBASE_SERVICE_ACCOUNT` secret;
   - then run Actions → Deploy backend → Run workflow → `prod` once.
-- [ ] **Decide the reaction push throttle** (issue #62: many accounts can ping-bomb one author) before the first prod release.
+- [x] **Decide the reaction push throttle** (issue #62): decided 2026-12-13, batched per fart (`fart-detail` journey decision 4); built in its chunk 2.
 - [ ] **Authentication on `prod`:** enable Anonymous and Google.
 - [ ] **Android release signing:**
   - create an upload keystore once (Android Studio → Build → Generate Signed Bundle) and keep it, plus its passwords, outside git with a backup (losing it is painful);
