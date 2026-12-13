@@ -12,6 +12,12 @@ export const STALE_TOKEN_CODES: ReadonlySet<string> = new Set([
 /** The Android channel created by the app (STORY-01-08-06). */
 export const REACTIONS_CHANNEL_ID = "reactions";
 
+/** The app's low-importance channel for the quiet "+N more" update (fart-detail decision 13): no sound, no peek. */
+export const REACTIONS_QUIET_CHANNEL_ID = "reactions_quiet";
+
+/** After the push that buzzes, later reactions on the same fart only update it quietly for this long. */
+export const PUSH_WINDOW_MS = 60 * 60 * 1000;
+
 /** How long a reaction push stays worth delivering (FCM TTL, APNs expiration, stale-event skip). */
 export const PUSH_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -21,7 +27,10 @@ export interface ReactionMessage {
   notification: { title: string; body: string };
   data: { notification_type: "reaction"; fart_id: string; link: string };
   android: { collapseKey: string; ttl: number; notification: { channelId: string; tag: string } };
-  apns: { headers: { "apns-collapse-id": string; "apns-expiration": string }; payload: { aps: { sound: string } } };
+  apns: {
+    headers: { "apns-collapse-id": string; "apns-expiration": string };
+    payload: { aps: { sound: string } | { "interruption-level": "passive" } };
+  };
 }
 
 /** One per token, in token order (firebase-admin `SendResponse`, reduced). */

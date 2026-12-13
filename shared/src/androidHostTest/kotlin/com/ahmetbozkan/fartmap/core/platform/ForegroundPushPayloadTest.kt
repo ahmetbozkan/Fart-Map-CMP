@@ -34,9 +34,13 @@ class ForegroundPushPayloadTest {
 
     private fun dropped(reason: String) = ForegroundPushDecision.Drop(reason)
 
+    /** Quiet only on the quiet channel: fart-detail decision 13's "+N more" update. */
     @Test
-    fun `a reaction push is shown tagged by fart id with the tap extras`() {
+    fun `a reaction push is shown tagged by fart id with the tap extras, quietly only on the quiet channel`() {
         assertEquals(shown(id), decide(data()))
+        fun on(channel: String?) = ForegroundPushPayload.decide(title, body, data(), channelId = channel)
+        assertEquals(shown(id).copy(quiet = true), on("reactions_quiet"))
+        listOf("reactions", null, "other").forEach { assertEquals(shown(id), on(it), "channel=$it") }
     }
 
     @Test

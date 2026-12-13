@@ -30,7 +30,7 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
-| 2 | Backend: reaction push batching per fart, `is_supporter` on the public profile (server-only), rules + tests | backend | M | Not started |
+| 2 | Backend: reaction push batching per fart, `is_supporter` on the public profile (server-only), rules + tests | backend | M | In review (draft PR) |
 | 3 | Screen: full-height fart detail (author + supporter badge, story, sound + tag, reactions, hidden banner, analytics) | screen | M | Not started |
 | 4 | Screen: report sheet | screen | S | Not started |
 | 5 | Journey close | close | — | Not started |
@@ -50,6 +50,11 @@ Agreed with the owner on 2026-12-13.
 10. **Report and block** stay in ⋯ on others' farts. The report sheet is rebuilt in chunk 4; block direction stays parked (`settings-safety` / `other-profiles`).
 11. **Analytics:** add `reaction_given` / `reaction_removed` (type, is_own_fart, as Observability.md specifies), `sound_played` and `fart_expanded`. Kept: `marker_opened`, `notification_opened`, `report_submitted`, `block_applied`, `fart_deleted`.
 12. **Kept vs rebuilt:** kept: `FartSheetHost` (two heights), `ReactionsViewModel`, `FartSafetyViewModel`, `FartAuthorViewModel`, `OwnFartDeleter`, `SoundPlayer`, deep-link routing, the delete and block dialogs. Rebuilt: the full-height content and the report sheet.
+
+### Backend decisions (chunk 2, agreed 2026-12-13)
+13. **Batching is a quiet live update.** A reaction that opens a fart's window buzzes as today. Every later counted reaction on that fart within 1 h of the buzz silently replaces the tray notification: the newest reaction's title, body "+N more" in the product voice. No delay and no scheduler. Android: a new low-importance `reactions_quiet` channel (the app creates it), same tag as today, so it replaces in place. iOS: same collapse id, no sound, `interruption-level: passive` (wired fully in `push-ios`). After the hour, the next reaction buzzes and opens a new window.
+14. **Window state is server-only:** `reaction_push_windows/{fartId}` (`opened_at`, `extra_count`, `expire_at` with a Firestore TTL like `function_runs`); rules deny all client access. What counts toward N is what pushes today: not self, not blocked, not hidden or removed, once per reactor per fart (`runOnce`). A failed buzz send rolls the window back and retries as today; a failed quiet update is logged, not retried (the next update carries the right number).
+15. **`is_supporter`** is an optional Boolean on the public profile `users/{uid}` (absent = false). Only the Admin SDK writes it: it is outside the client create and update allowlists. The client maps it into the public profile model. The `store` epic sets it from the entitlement; until then it is set by hand in the console for testing.
 
 ## Builds on
 - `reactions` + `onReactionWritten` counters, `onReactionCreated` push (Android), `moderation_reports` + `onReportCreated`, `SoundPlayer`

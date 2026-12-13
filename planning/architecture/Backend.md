@@ -97,6 +97,7 @@ Firebase Remote Config holds the ADR-0024 levers (offering selection, rewarded-a
 1. Device tokens are registered under `users/{userId}/devices/{deviceId}` by the platform layer and removed on sign-out; the server removes dead and duplicate tokens and caps devices per user (DataContracts §3.16).
 2. Notification payloads are built server-side and contain no precise location, no private text and no secrets; they carry a deep link (`fartmap://fart/{fartId}`). The reaction push carries a fixed per-type title and body and `data` `{ notification_type, fart_id, link }` only (STORY-01-08-03).
 3. Notification permission is requested in context (once, after the first successful log, ADR-0023), never at launch.
+4. Reaction pushes are batched per fart (fart-detail decisions 13–14, owner to-do #62): the first counted reaction buzzes; each later one within 1 h silently replaces it with the newest reaction's title and a "+N more" body. Android sends the update on the app's low-importance `reactions_quiet` channel under the same tag; APNs under the same collapse id with `interruption-level: passive` and no sound. Window state lives in `reaction_push_windows` (DataContracts §3.17a).
 
 ## 6c) App Check and Crashlytics
 

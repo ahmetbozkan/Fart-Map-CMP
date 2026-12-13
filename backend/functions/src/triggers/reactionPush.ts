@@ -1,12 +1,14 @@
 import { createHash } from "node:crypto";
-import type { Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
+import { Timestamp, type Firestore, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { runOnce } from "../lib/idempotency";
 import { logError, logInfo } from "../lib/log";
 import {
   deleteIfUnchanged,
   MAX_DEVICES_PER_USER,
   PUSH_TTL_MS,
+  PUSH_WINDOW_MS,
   REACTIONS_CHANNEL_ID,
+  REACTIONS_QUIET_CHANNEL_ID,
   STALE_TOKEN_CODES,
   type PushSender,
   type PushSendResult,
@@ -23,37 +25,50 @@ export const REACTION_COPY: Record<ReactionType, { title: string; body: string }
   LEGEND: { title: "Legend status 🏆", body: "Someone thinks your fart is legendary." },
 };
 
+/** Body of the quiet update that replaces the push within its window: the newest reaction's title stays. */
+export function reactionUpdateBody(extraCount: number): string {
+  return extraCount === 1 ? "+1 more. Your fart is having a moment." : `+${extraCount} more. Your fart is having a moment.`;
+}
+
+/**
+ * `alert` buzzes (the first counted reaction of a window); `update` silently replaces it in the tray with
+ * "+N more" (fart-detail decision 13): Android's quiet channel under the same tag, APNs passive under the same id.
+ */
+export type ReactionPushKind = { kind: "alert" } | { kind: "update"; extraCount: number };
+
 /** APNs caps `apns-collapse-id` at 64 bytes. */
 const APNS_COLLAPSE_ID_MAX = 64;
 
 /**
  * The reaction push for [tokens]: a notification message (the OS shows it in the background) whose `data` carries
  * only the type, the fart id and the deep link. A second reaction on the same fart replaces the first in the tray
- * (Android collapse key + tag, APNs collapse id).
+ * (Android collapse key + tag, APNs collapse id); within the window it does so quietly ([ReactionPushKind]).
  */
 export function buildReactionMessage(
   fartId: string,
   type: ReactionType,
   tokens: string[],
   nowMs: number,
+  push: ReactionPushKind = { kind: "alert" },
 ): ReactionMessage {
   const copy = REACTION_COPY[type];
+  const quiet = push.kind === "update";
   return {
     tokens,
-    notification: { title: copy.title, body: copy.body },
+    notification: { title: copy.title, body: quiet ? reactionUpdateBody(push.extraCount) : copy.body },
     data: { notification_type: "reaction", fart_id: fartId, link: `fartmap://fart/${fartId}` },
     // Android priority is left at FCM's default, which is high for notification messages.
     android: {
       collapseKey: fartId,
       ttl: PUSH_TTL_MS,
-      notification: { channelId: REACTIONS_CHANNEL_ID, tag: fartId },
+      notification: { channelId: quiet ? REACTIONS_QUIET_CHANNEL_ID : REACTIONS_CHANNEL_ID, tag: fartId },
     },
     apns: {
       headers: {
         "apns-collapse-id": fartId.slice(0, APNS_COLLAPSE_ID_MAX),
         "apns-expiration": String(Math.floor((nowMs + PUSH_TTL_MS) / 1000)),
       },
-      payload: { aps: { sound: "default" } },
+      payload: { aps: quiet ? { "interruption-level": "passive" } : { sound: "default" } },
     },
   };
 }
@@ -68,8 +83,16 @@ export function reactionPushKey(fartId: string, reactorId: string): string {
   return `onReactionCreated:${shortHash(fartId)}:${shortHash(reactorId)}`;
 }
 
+/** `reaction_push_windows` doc id: hashed, so no long client-chosen id hits the doc id limit. */
+export function reactionPushWindowId(fartId: string): string {
+  return shortHash(fartId);
+}
+
 export type PushOutcome =
   | "sent"
+  | "updated"
+  | "update_failed"
+  | "skipped_window"
   | "skipped_duplicate"
   | "skipped_stale"
   | "skipped_type"
@@ -155,29 +178,113 @@ async function deliver(
   if (docs.length === 0) return "skipped_no_devices";
   const tokens = docs.map((doc) => doc.get("fcm_token") as string);
 
-  // A throw here propagates: runOnce releases the claim and the event is redelivered. It is rethrown sanitized,
-  // so no SDK message (which might echo a token) reaches the runtime's unredacted error log.
+  const holder = reactionPushKey(fartId, reactorId);
+  let push: ReactionPushKind;
+  try {
+    push = await claimWindow(db, fartId, holder, nowMs);
+  } catch (error) {
+    // Contention on a hot fart: skip this push rather than churn retries (the reaction itself is counted elsewhere).
+    logError("push_window_failed", { code: errorCode(error) });
+    return "skipped_window";
+  }
   let results: PushSendResult[];
   try {
-    results = await send(buildReactionMessage(fartId, type, tokens, nowMs));
+    results = await send(buildReactionMessage(fartId, type, tokens, nowMs, push));
   } catch (error) {
     const code = errorCode(error);
+    if (push.kind === "update") {
+      // Quiet updates aren't retried: the count is already kept, and the next update carries the right number.
+      logError("push_update_failed", { code });
+      return "update_failed";
+    }
+    // A failed buzz frees its alert slot (the window and its count stay), then propagates: runOnce releases the
+    // claim and the redelivery buzzes. Rethrown sanitized, so no SDK message (which might echo a token) is logged.
+    await settleAlert(db, fartId, holder, false);
     logError("push_send_failed", { code });
     throw new Error(`push_send_failed: ${String(code)}`);
   }
 
   // From here nothing may throw: a throw would release the claim and re-send to every device.
+  if (push.kind === "alert") await settleAlert(db, fartId, holder, true);
   await cleanupStaleTokens(docs, results);
-  logSendResults(type, tokens.length, results);
-  return "sent";
+  logSendResults(type, tokens.length, results, push);
+  return push.kind === "update" ? "updated" : "sent";
+}
+
+/** How long a delivery holds the window's alert while it sends; after it (a crashed instance) the next one buzzes. */
+export const ALERT_LEASE_MS = 60 * 1000;
+
+const windowRef = (db: Firestore, fartId: string) =>
+  db.collection("reaction_push_windows").doc(reactionPushWindowId(fartId));
+
+/**
+ * Decides whether this delivery buzzes or quietly updates (fart-detail decisions 13–14), in one transaction on the
+ * server-only `reaction_push_windows` doc (`expire_at` lets Firestore TTL delete it):
+ * - no window, or an expired one: open a window; this delivery holds the alert;
+ * - an open window whose alert is not yet sent: buzz if this delivery already holds it (its retry) or the holder's
+ *   lease has run out (a crash or a failed send freed it); otherwise count one more and update quietly;
+ * - an open window whose alert was sent: count one more and update quietly.
+ * [holder] is the hashed runOnce key: no uid is stored.
+ */
+async function claimWindow(db: Firestore, fartId: string, holder: string, nowMs: number): Promise<ReactionPushKind> {
+  const ref = windowRef(db, fartId);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const openedAt = snap.get("opened_at") as Timestamp | undefined;
+    const extra = snap.get("extra_count") as unknown;
+    const open = openedAt !== undefined && typeof extra === "number" && nowMs - openedAt.toMillis() < PUSH_WINDOW_MS;
+    const lease = { alert_holder: holder, alert_lease_until: Timestamp.fromMillis(nowMs + ALERT_LEASE_MS) };
+    if (!open) {
+      tx.set(ref, {
+        opened_at: Timestamp.fromMillis(nowMs),
+        extra_count: 0,
+        alerted: false,
+        ...lease,
+        expire_at: Timestamp.fromMillis(nowMs + PUSH_WINDOW_MS + PUSH_TTL_MS),
+      });
+      return { kind: "alert" };
+    }
+    if (snap.get("alerted") !== true) {
+      const leaseUntil = snap.get("alert_lease_until") as Timestamp | null | undefined;
+      const free = leaseUntil == null || leaseUntil.toMillis() <= nowMs;
+      if (snap.get("alert_holder") === holder || free) {
+        tx.update(ref, lease);
+        return { kind: "alert" };
+      }
+    }
+    const count = (extra as number) + 1;
+    tx.update(ref, { extra_count: count });
+    return { kind: "update", extraCount: count };
+  });
+}
+
+/**
+ * After this delivery's buzz: [sent] marks the window alerted; a failure frees the alert for the retry. Only while
+ * [holder] still holds it. Never throws: if it fails, the lease still runs out and a later reaction buzzes.
+ */
+async function settleAlert(db: Firestore, fartId: string, holder: string, sent: boolean): Promise<void> {
+  const ref = windowRef(db, fartId);
+  try {
+    await db.runTransaction(async (tx) => {
+      if ((await tx.get(ref)).get("alert_holder") !== holder) return;
+      tx.update(ref, sent ? { alerted: true, alert_lease_until: null } : { alert_lease_until: null });
+    });
+  } catch (error) {
+    logError("push_window_settle_failed", { code: errorCode(error) });
+  }
 }
 
 /** Counts and FCM error codes only: a per-token failure (API off, IAM, bad payload) never throws. */
-function logSendResults(type: ReactionType, devices: number, results: PushSendResult[]): void {
+function logSendResults(
+  type: ReactionType,
+  devices: number,
+  results: PushSendResult[],
+  push: ReactionPushKind,
+): void {
   const failures = results.filter((result) => !result.success);
   const delivered = results.length - failures.length;
   const codes = [...new Set(failures.map((result) => result.errorCode ?? "unknown"))];
-  logInfo("reaction_received", { type, devices, delivered });
+  logInfo("reaction_received", { type, devices, delivered, quiet: push.kind === "update" });
   if (delivered === 0) logError("reaction_push_undelivered", { devices, codes });
   else if (failures.length > 0) logInfo("reaction_push_partial", { failed: failures.length, codes });
 }

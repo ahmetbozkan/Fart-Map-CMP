@@ -20,8 +20,8 @@ import com.ahmetbozkan.fartmap.core.observability.Logger
  */
 class ReactionPushNotifier internal constructor(private val context: Context, private val logger: Logger) {
 
-    fun showForeground(title: String?, body: String?, data: Map<String, String>) {
-        when (val decision = ForegroundPushPayload.decide(title, body, data)) {
+    fun showForeground(title: String?, body: String?, data: Map<String, String>, channelId: String? = null) {
+        when (val decision = ForegroundPushPayload.decide(title, body, data, channelId)) {
             is ForegroundPushDecision.Drop -> logger.warn(
                 feature = FEATURE,
                 operation = OPERATION,
@@ -52,13 +52,15 @@ class ReactionPushNotifier internal constructor(private val context: Context, pr
             launch,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val notification = NotificationCompat.Builder(context, ReactionsNotificationChannel.ID)
+        val channel = if (show.quiet) ReactionsNotificationChannel.QUIET_ID else ReactionsNotificationChannel.ID
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(smallIcon())
             .setContentTitle(show.title)
             .setContentText(show.body)
             .setAutoCancel(true)
             .setContentIntent(tap)
-            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setOnlyAlertOnce(show.quiet)
+            .setPriority(if (show.quiet) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_DEFAULT)
             .build()
         // The permission can be revoked between the check and the call.
         try {

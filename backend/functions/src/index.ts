@@ -120,7 +120,8 @@ const sendReactionPush: PushSender = async (message) =>
 
 /**
  * Pushes a new reaction to the fart author's devices (NOTIF-01 minimal, triggers/reactionPush.ts). `retry: true` with
- * `runOnce` per fart and reactor; a delivery older than a day is dropped.
+ * `runOnce` per fart and reactor; a delivery older than a day is dropped. Batched per fart: the first buzzes, later
+ * ones within 1 h quietly update it with "+N more" (fart-detail decisions 13–14).
  */
 // maxInstances caps spend until App Check enforcement lands (STORY-01-02-05, Security.md §6).
 export const onReactionCreated = onDocumentCreated(

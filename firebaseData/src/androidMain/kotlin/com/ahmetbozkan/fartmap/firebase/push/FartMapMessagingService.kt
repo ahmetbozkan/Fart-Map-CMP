@@ -16,6 +16,7 @@ class FartMapMessagingService : FirebaseMessagingService(), KoinComponent {
 
     // For our notification messages this is only called in the foreground; in the background FCM draws them.
     override fun onMessageReceived(message: RemoteMessage) {
-        notifier.showForeground(message.notification?.title, message.notification?.body, message.data)
+        val notification = message.notification
+        notifier.showForeground(notification?.title, notification?.body, message.data, notification?.channelId)
     }
 }

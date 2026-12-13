@@ -48,6 +48,7 @@ Collection names are canonical for planning; implementation may add namespace pr
 | `follower_count` | Int | Yes | Denormalized, server-written |
 | `following_count` | Int | Yes | Denormalized, server-written |
 | `is_following_list_public` | Boolean | Yes | ADR-0012 flag; default false |
+| `is_supporter` | Boolean? | No | **Server-only** (Admin SDK). Absent = false. Supporter badge on the profile and fart detail (ADR-0028; fart-detail decision 15); the `store` epic sets it from the all-access entitlement |
 | `created_at` | Timestamp | Yes | Server timestamp |
 | `updated_at` | Timestamp | Yes | Server timestamp |
 
@@ -387,6 +388,19 @@ Server hygiene (STORY-01-08-03): on every device write, `onDeviceWritten` keeps 
 | `expire_at` | Timestamp | Yes | Deletion time + 2 h (above the ID token lifetime). TTL policy in `firestore.indexes.json` |
 
 Written by the `deleteAccount` callable after the data pass and before the Auth user is deleted, so a deleted account always gets its second pass. When TTL removes it, `onAccountDeletionExpired` runs the data pass again (Backend.md §6a rule 5). Clients have no access (catch-all deny).
+
+### 3.17a `reaction_push_windows/{windowId}` (server-only, fart-detail decisions 13–14)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `opened_at` | Timestamp | Yes | When the window's buzzing reaction push was sent |
+| `extra_count` | Int | Yes | Reactions folded into the quiet "+N more" update since then |
+| `alerted` | Boolean | Yes | The window's buzz has been sent |
+| `alert_holder` | String | Yes | Hashed `runOnce` key (fart + reactor) of the delivery that holds the buzz; no uid |
+| `alert_lease_until` | Timestamp? | Yes | While set and in the future, other deliveries update quietly; null once sent or after a failed send |
+| `expire_at` | Timestamp | Yes | `opened_at` + 1 h + 1 day. TTL policy in `firestore.indexes.json` |
+
+`windowId` is a SHA-256 prefix of the fart id; the doc carries no uid. `onReactionCreated` (`triggers/reactionPush.ts`) opens a window with the push that buzzes; every later counted reaction on that fart within 1 h increments `extra_count` and sends a quiet update that replaces the push in the tray (Backend.md §6b rule 4). Counted = what would push at all: not the author, not across a block, not on a hidden or removed fart, once per reactor per fart. A failed buzz frees the alert (`alert_lease_until` = null) and keeps the window and its count, so its retry, or the next reaction, buzzes; a crashed sender's 60 s lease runs out the same way. A failed quiet update is logged and not retried; contention on the window skips that push (logged). Clients have no access (catch-all deny). It holds no per-user data, so account deletion needs nothing here.
 
 ### 3.18 Account deletion coverage
 

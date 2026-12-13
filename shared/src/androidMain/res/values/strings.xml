@@ -4,4 +4,8 @@
     <string name="notification_channel_reactions_name">Reactions</string>
     <!-- translator: Channel description in system settings: notifications when someone reacts to the user's farts. -->
     <string name="notification_channel_reactions_description">Pings when someone reacts to your farts.</string>
+    <!-- translator: Notification channel name in system settings for silent count updates ("+3 more"). Plain words, no joke. -->
+    <string name="notification_channel_reactions_quiet_name">Reaction updates</string>
+    <!-- translator: Channel description in system settings: silent updates to a reaction notification when more people react. -->
+    <string name="notification_channel_reactions_quiet_description">Quietly updates the count when more people react.</string>
 </resources>
