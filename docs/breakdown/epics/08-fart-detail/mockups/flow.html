@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>View and react · journey flow</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font-family: system-ui, sans-serif; margin: 0; padding: 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 24px; font-size: 14px; }
+  svg { width: 100%; max-width: 1180px; height: auto; display: block; }
+  .box { fill: var(--surface-container-high); stroke: var(--outline); stroke-width: 1.5; }
+  .box.main { stroke: var(--primary); stroke-width: 2; }
+  .box.ext { fill: none; stroke: var(--outline-variant); stroke-dasharray: 5 4; }
+  .box.srv { fill: none; stroke: var(--tertiary); stroke-width: 1.5; }
+  .t { fill: var(--on-surface); font: 600 14px system-ui, sans-serif; }
+  .s { fill: var(--on-surface-variant); font: 12px system-ui, sans-serif; }
+  .e { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .e.alt { stroke: var(--tertiary); marker-end: url(#b); }
+  .l { fill: var(--secondary); font: 11px ui-monospace, monospace; }
+  ul { color: var(--on-surface-variant); font-size: 13px; line-height: 1.6; max-width: 1180px; }
+  b { color: var(--on-surface); }
+</style>
+</head>
+<body>
+<h1>View and react: journey flow</h1>
+<p class="sub">Epic 08 · framing, 2026-12-13. Boxes are screens or sheets; arrows carry the state passed. Dashed = owned by another epic; cyan = server.</p>
+
+<svg viewBox="0 0 1180 640" role="img" aria-label="Journey flow diagram">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7CFF3A"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5BE4FF"/></marker>
+  </defs>
+
+  <!-- Entry points -->
+  <rect class="box ext" x="20" y="40" width="200" height="70" rx="12"/>
+  <text class="t" x="34" y="68">Map marker / carousel</text><text class="s" x="34" y="88">explore-map (07)</text>
+  <rect class="box ext" x="20" y="140" width="200" height="70" rx="12"/>
+  <text class="t" x="34" y="168">Push / deep link</text><text class="s" x="34" y="188">fartmap://fart/{id} → Map tab</text>
+  <rect class="box ext" x="20" y="240" width="200" height="70" rx="12"/>
+  <text class="t" x="34" y="268">Feed list</text><text class="s" x="34" y="288">feed (15), same sheet</text>
+
+  <!-- Half sheet -->
+  <rect class="box" x="290" y="40" width="250" height="150" rx="14"/>
+  <text class="t" x="306" y="68">Sheet · half height</text>
+  <text class="s" x="306" y="90">preview (built in 07)</text>
+  <text class="s" x="306" y="110">sound plays on open (if on)</text>
+  <text class="s" x="306" y="130">react in place · ⋯ menu</text>
+  <text class="s" x="306" y="170">drag down / back → map</text>
+
+  <!-- Full detail -->
+  <rect class="box main" x="290" y="250" width="330" height="270" rx="16"/>
+  <text class="t" x="308" y="280">Sheet · full height = fart detail</text>
+  <text class="s" x="308" y="304">author · avatar · supporter badge (if is_supporter)</text>
+  <text class="s" x="308" y="324">flavor · intensity · hour-level time</text>
+  <text class="s" x="308" y="344">story (full text) · approximate area (coarse, all)</text>
+  <text class="s" x="308" y="364">sound: play · name tag → Store tab (paid ones)</text>
+  <text class="s" x="308" y="384">reactions: 5 emoji, counts, own allowed</text>
+  <text class="s" x="308" y="404">own: visibility · "Hidden after reports" banner</text>
+  <text class="s" x="308" y="424">⋯ others: Report · Block   own: Delete</text>
+  <text class="s" x="308" y="444">states: loading · offline · unavailable</text>
+  <text class="s" x="308" y="500">back → half → closed</text>
+
+  <!-- Report sheet -->
+  <rect class="box main" x="720" y="250" width="230" height="130" rx="14"/>
+  <text class="t" x="736" y="278">Report sheet</text>
+  <text class="s" x="736" y="300">7 reasons (MINOR_SAFETY first-review)</text>
+  <text class="s" x="736" y="320">sent → thanks state</text>
+  <text class="s" x="736" y="340">reporter never shown</text>
+
+  <rect class="box" x="720" y="410" width="230" height="70" rx="14"/>
+  <text class="t" x="736" y="438">Block confirm · Delete confirm</text><text class="s" x="736" y="458">dialogs kept from today</text>
+
+  <rect class="box ext" x="720" y="550" width="230" height="70" rx="14"/>
+  <text class="t" x="736" y="578">Store tab</text><text class="s" x="736" y="598">store (20); Wardrobe until then</text>
+
+  <!-- Server -->
+  <rect class="box srv" x="1000" y="40" width="170" height="190" rx="14"/>
+  <text class="t" x="1014" y="68">Server</text>
+  <text class="s" x="1014" y="90">onReactionWritten</text>
+  <text class="s" x="1014" y="108">  counts</text>
+  <text class="s" x="1014" y="128">onReactionCreated</text>
+  <text class="s" x="1014" y="146">  push, batched per fart</text>
+  <text class="s" x="1014" y="166">onReportCreated</text>
+  <text class="s" x="1014" y="184">  auto-hide at 3</text>
+  <text class="s" x="1014" y="204">onFartRemoved</text>
+
+  <rect class="box ext" x="1000" y="290" width="170" height="90" rx="14"/>
+  <text class="t" x="1014" y="318">Author device</text><text class="s" x="1014" y="340">push: first now,</text><text class="s" x="1014" y="358">"+N more" within 1 h</text>
+
+  <!-- Edges -->
+  <path class="e" d="M220,75 L290,75"/><text class="l" x="226" y="68">fartId</text>
+  <path class="e" d="M220,175 C255,175 255,120 290,120"/><text class="l" x="226" y="160">FartLink</text>
+  <path class="e" d="M220,275 C255,275 255,160 290,160"/><text class="l" x="226" y="250">fartId</text>
+  <path class="e" d="M415,190 L415,250"/><text class="l" x="422" y="225">drag up / "Open full fart"</text>
+  <path class="e alt" d="M480,250 L480,190"/>
+  <path class="e" d="M620,300 L720,300"/><text class="l" x="630" y="292">⋯ Report (fartId)</text>
+  <path class="e" d="M620,445 L720,445"/><text class="l" x="630" y="437">⋯ Block / Delete</text>
+  <path class="e" d="M620,480 C670,480 670,585 720,585"/><text class="l" x="630" y="540">sound tag</text>
+  <path class="e alt" d="M540,100 C780,100 780,135 1000,135"/><text class="l" x="760" y="95">reaction write</text>
+  <path class="e alt" d="M950,315 L1000,315"/><text class="l" x="955" y="300">report</text>
+  <path class="e alt" d="M1085,230 L1085,290"/>
+</svg>
+
+<ul>
+  <li><b>One sheet, two heights</b> (explore-map decision 1): full height is the fart detail. No separate route. Push and links still land on the Map tab's sheet.</li>
+  <li><b>State between steps:</b> a fartId (or FartLink) opens the sheet; the report sheet needs only the fartId; nothing returns to the map except "closed" after delete.</li>
+  <li><b>Writes:</b> own reaction (<code>farts/{id}/reactions/{uid}</code>), report (<code>moderation_reports</code>), block (<code>blocks</code>), soft delete (<code>is_removed</code>). Server: counts, batched push, auto-hide, location purge, and <code>is_supporter</code> (server-only, set by the store epic).</li>
+  <li><b>Back:</b> report sheet → full → half → closed → map.</li>
+</ul>
+</body>
+</html>
