@@ -185,6 +185,9 @@ private fun SheetBody(
 ) {
     val reactions: ReactionsViewModel = koinViewModel(key = fart.id) { parametersOf(fart.id) }
     val reactionState by reactions.state.collectAsStateWithLifecycle()
+    LaunchedEffect(reactions, fart.reactionBreakdown) {
+        reactions.onAction(ReactionsAction.CountsChanged(fart.reactionBreakdown))
+    }
     val content = fart.toDetailContent(uid, nowEpochMs, myLocation)
     val author = if (content.isOwn || content.isOfficial) {
         AuthorName.Unknown
@@ -196,7 +199,7 @@ private fun SheetBody(
         content = content,
         author = author,
         own = reactionState.own,
-        reactionBreakdown = fart.reactionBreakdown,
+        reactionBreakdown = reactionState.applyTo(fart.reactionBreakdown),
         expanded = expanded,
         actions = actions { reactions.onAction(ReactionsAction.Toggle(it)) },
         modifier = modifier,

@@ -18,15 +18,18 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeUserStatsRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
+import com.ahmetbozkan.fartmap.core.observability.AppError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlin.math.pow
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -51,7 +54,9 @@ class MapViewModelCarouselTest {
     private val farts = FakeMapFartRepository()
     private val tracked = mutableListOf<AnalyticsEvent>()
 
-    @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+    private val dispatcher = UnconfinedTestDispatcher()
+
+    @BeforeTest fun setUp() = Dispatchers.setMain(dispatcher)
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
@@ -76,6 +81,15 @@ class MapViewModelCarouselTest {
         return events
     }
 
+    /** The camera centers below the fart, so the half-height sheet leaves it in view (owner test). */
+    private fun assertFramed(event: MapEvent, fartLat: Double, lng: Double, zoom: Float, fromZoom: Float) {
+        val camera = (event as MapEvent.MoveCamera).camera
+        val span = (istanbul.north - istanbul.south) / 2.0.pow((zoom - fromZoom).toDouble())
+        assertEquals(zoom, camera.zoom)
+        assertEquals(lng, camera.lng)
+        assertEquals(fartLat - span * 0.22, camera.lat, 1e-9)
+    }
+
     private suspend fun loaded(vararg list: MapFart): MapViewModel {
         val vm = viewModel()
         vm.onAction(MapAction.CameraIdle(istanbul, city))
@@ -84,14 +98,14 @@ class MapViewModelCarouselTest {
     }
 
     @Test
-    fun aCardTapFliesToTheFartAtStreetZoomAndOpensIt() = runTest {
+    fun aCardTapFliesToTheFartAtStreetZoomAndOpensIt() = runTest(dispatcher) {
         val vm = loaded(fart("a", 41.01, 29.02), fart("b", 41.03, 29.05))
         val events = events(vm)
         assertTrue(vm.state.value.showCarousel)
 
         vm.onAction(MapAction.CarouselCardTapped("b"))
 
-        assertEquals(MapEvent.MoveCamera(MapCamera(41.03, 29.05, MapCamera.STREET_ZOOM)), events.single())
+        assertFramed(events.single(), fartLat = 41.03, lng = 29.05, zoom = MapCamera.STREET_ZOOM, fromZoom = 12f)
         assertEquals("b", vm.state.value.selectedFart?.id)
         assertFalse(vm.state.value.showCarousel)
         assertEquals(
@@ -101,7 +115,7 @@ class MapViewModelCarouselTest {
     }
 
     @Test
-    fun aCardTapNeverZoomsOut() = runTest {
+    fun aCardTapNeverZoomsOut() = runTest(dispatcher) {
         val vm = viewModel()
         val close = MapCamera(41.0, 29.0, 17f)
         vm.onAction(MapAction.CameraIdle(istanbul, close))
@@ -110,11 +124,11 @@ class MapViewModelCarouselTest {
 
         vm.onAction(MapAction.CarouselCardTapped("a"))
 
-        assertEquals(MapEvent.MoveCamera(MapCamera(41.0, 29.0, 17f)), events.single())
+        assertFramed(events.single(), fartLat = 41.0, lng = 29.0, zoom = 17f, fromZoom = 17f)
     }
 
     @Test
-    fun aCardForTheUsersOwnFartIsTrackedAsOwn() = runTest {
+    fun aCardForTheUsersOwnFartIsTrackedAsOwn() = runTest(dispatcher) {
         val vm = loaded(fart("mine", 41.01, 29.02, author = "me"))
 
         vm.onAction(MapAction.CarouselCardTapped("mine"))
@@ -123,7 +137,7 @@ class MapViewModelCarouselTest {
     }
 
     @Test
-    fun aCardWhoseFartLeftTheMapIsIgnored() = runTest {
+    fun aCardWhoseFartLeftTheMapIsIgnored() = runTest(dispatcher) {
         val vm = loaded(fart("a", 41.01, 29.02))
         val events = events(vm)
 
@@ -135,7 +149,7 @@ class MapViewModelCarouselTest {
     }
 
     @Test
-    fun closingTheSheetBringsTheCarouselBack() = runTest {
+    fun closingTheSheetBringsTheCarouselBack() = runTest(dispatcher) {
         val vm = loaded(fart("a", 41.01, 29.02))
         vm.onAction(MapAction.CarouselCardTapped("a"))
 
@@ -145,7 +159,7 @@ class MapViewModelCarouselTest {
     }
 
     @Test
-    fun aTapOnTheMapClosesTheOpenFart() = runTest {
+    fun aTapOnTheMapClosesTheOpenFart() = runTest(dispatcher) {
         val vm = loaded(fart("a", 41.01, 29.02))
         vm.onAction(MapAction.CarouselCardTapped("a"))
 
@@ -157,7 +171,7 @@ class MapViewModelCarouselTest {
     }
 
     @Test
-    fun aTapOnTheMapWithNothingOpenChangesNothing() = runTest {
+    fun aTapOnTheMapWithNothingOpenChangesNothing() = runTest(dispatcher) {
         val vm = loaded(fart("a", 41.01, 29.02))
         val before = vm.state.value
         val events = events(vm)
@@ -166,5 +180,52 @@ class MapViewModelCarouselTest {
 
         assertEquals(before, vm.state.value)
         assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun aMarkerTapCentersOnTheFartAtTheSameZoom() = runTest(dispatcher) {
+        val vm = loaded(fart("a", 41.01, 29.02))
+        val events = events(vm)
+
+        vm.onAction(MapAction.MarkerTapped("a"))
+
+        assertFramed(events.single(), fartLat = 41.01, lng = 29.02, zoom = 12f, fromZoom = 12f)
+        assertEquals("a", vm.state.value.selectedFart?.id)
+    }
+
+    @Test
+    fun aPanCachedAnswerDoesNotFlashTheOfflineChip() = runTest(dispatcher) {
+        val vm = loaded(fart("a", 41.01, 29.02))
+        farts.emit(MapFartsUpdate.Loaded(listOf(fart("a", 41.01, 29.02)), isFromCache = true))
+        advanceTimeBy(1_000)
+        farts.emit(MapFartsUpdate.Loaded(listOf(fart("a", 41.01, 29.02)), isFromCache = false))
+        advanceTimeBy(5_000)
+
+        assertFalse(vm.state.value.showOffline)
+    }
+
+    @Test
+    fun aCachedAnswerThatLastsShowsTheOfflineChip() = runTest(dispatcher) {
+        val vm = loaded(fart("a", 41.01, 29.02))
+        farts.emit(MapFartsUpdate.Loaded(listOf(fart("a", 41.01, 29.02)), isFromCache = true))
+
+        advanceTimeBy(2_000)
+        assertFalse(vm.state.value.showOffline)
+        advanceTimeBy(2_000)
+        assertTrue(vm.state.value.showOffline)
+
+        farts.emit(MapFartsUpdate.Loaded(listOf(fart("a", 41.01, 29.02)), isFromCache = false))
+        assertFalse(vm.state.value.showOffline)
+    }
+
+    @Test
+    fun aFailureCancelsAPendingOfflineChip() = runTest(dispatcher) {
+        val vm = loaded(fart("a", 41.01, 29.02))
+        farts.emit(MapFartsUpdate.Loaded(listOf(fart("a", 41.01, 29.02)), isFromCache = true))
+        farts.emit(MapFartsUpdate.Failed(AppError.NetworkUnavailable))
+
+        advanceTimeBy(5_000)
+
+        assertFalse(vm.state.value.showOffline)
     }
 }

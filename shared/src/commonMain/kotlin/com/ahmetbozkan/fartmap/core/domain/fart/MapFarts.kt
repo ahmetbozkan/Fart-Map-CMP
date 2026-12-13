@@ -112,4 +112,15 @@ interface MapFartRepository {
      * `limit` documents, so more may exist; [MapFartsUpdate.Failed] ends the flow.
      */
     fun observeNearbyFarts(query: NearbyQuery): Flow<MapFartsUpdate>
+
+    /**
+     * The precise point of the caller's own fart [fartId] (`farts/{id}/private/location`, owner-only, ADR-0019), server
+     * first and the cache when offline; null when it can't be read. It is written once and never changes. Never throws.
+     */
+    suspend fun ownFartPoint(fartId: String): FartPoint?
+}
+
+/** A fart's precise point, for its owner's own map only. Never logged; [toString] hides it. */
+class FartPoint(val lat: Double, val lng: Double) {
+    override fun toString(): String = "FartPoint(hidden)"
 }

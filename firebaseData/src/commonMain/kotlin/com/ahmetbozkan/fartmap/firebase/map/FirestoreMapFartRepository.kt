@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.firebase.map
 
 import com.ahmetbozkan.fartmap.core.domain.fart.FartFetch
+import com.ahmetbozkan.fartmap.core.domain.fart.FartPoint
 import com.ahmetbozkan.fartmap.core.domain.fart.MapArea
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
@@ -59,6 +60,18 @@ internal data class FartFlagsDto(
     @SerialName("is_hidden") val isHidden: Boolean = true,
     @SerialName("is_removed") val isRemoved: Boolean = true,
 )
+
+/**
+ * The read side of `farts/{id}/private/location` (DataContracts.md §3.2.1): only the point. A missing field decodes
+ * as null, so a malformed doc gives no point rather than a wrong one. Never prints the point.
+ */
+@Serializable
+internal data class OwnPointDto(
+    @SerialName("lat") val lat: Double? = null,
+    @SerialName("lng") val lng: Double? = null,
+) {
+    override fun toString(): String = "OwnPointDto(hidden)"
+}
 
 /** One cell listener's latest snapshot; [isTruncated] when it returned as many docs as its limit. */
 internal data class CellResult(val farts: List<MapFart>, val isFromCache: Boolean, val isTruncated: Boolean)
@@ -154,6 +167,36 @@ class FirestoreMapFartRepository(
     ) {
         val error = FirestoreWriteErrorMapper.map(failure)
         if (error == AppError.PermissionDenied) FartFetch.Missing else fetchFailed(error, failure)
+    }
+
+    /**
+     * One read of the owner-only precise point (rules: the fart's author only). Server first, the cache when offline;
+     * the private doc is in the cache from the fart's own create batch. Neither the id nor the point is logged.
+     */
+    override suspend fun ownFartPoint(fartId: String): FartPoint? = try {
+        val snapshot = firestore.get().document("farts/$fartId/private/location").get()
+        if (!snapshot.exists) {
+            null
+        } else {
+            val dto = snapshot.data(OwnPointDto.serializer())
+            val lat = dto.lat
+            val lng = dto.lng
+            if (lat == null || lng == null) null else FartPoint(lat, lng)
+        }
+    } catch (failure: CancellationException) {
+        throw failure
+    } catch (
+        @Suppress("TooGenericExceptionCaught") // platform SDK and decoding exceptions; logged and mapped to no point
+        failure: Throwable,
+    ) {
+        logger.warn(
+            feature = FEATURE,
+            operation = "own_point",
+            event = "own_point_read_failed",
+            error = FirestoreWriteErrorMapper.map(failure),
+            attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),
+        )
+        null
     }
 
     private fun DocumentSnapshot.toFartFetch(): FartFetch = try {

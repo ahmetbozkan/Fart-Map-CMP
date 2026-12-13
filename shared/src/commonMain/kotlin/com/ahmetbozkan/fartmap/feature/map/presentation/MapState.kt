@@ -44,6 +44,11 @@ data class MapState(
     val pendingDeleteId: String? = null,
     /** Why a fart opened from a push or link couldn't be shown (STORY-01-08-04); a dismissible card. */
     val openNotice: OpenNotice? = null,
+    /**
+     * The offline chip. Each pan opens new listeners whose first answer comes from the cache, so a cached answer
+     * shows the chip only after it has lasted [MapViewModel]'s grace period without a server answer.
+     */
+    val showOffline: Boolean = false,
     val layer: MapLayer = MapLayer.FARTS,
     val clustered: Clustered = Clustered.EMPTY,
     val regions: List<RegionBubble> = emptyList(),

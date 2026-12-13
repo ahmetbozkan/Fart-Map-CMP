@@ -41,7 +41,8 @@ import com.ahmetbozkan.fartmap.resources.component_selected
 import org.jetbrains.compose.resources.stringResource
 
 /** Avatar diameters: [Small] 40 (cards, HUD), [Medium] 54 (pickers), [Large] 84 (profile header). */
-enum class AvatarScale(val diameter: Dp) { Small(40.dp), Medium(54.dp), Large(84.dp) }
+/** [Card] is the nearby carousel card's avatar. */
+enum class AvatarScale(val diameter: Dp) { Small(40.dp), Card(48.dp), Medium(54.dp), Large(84.dp) }
 
 /** Whether a collection item is worn, owned, or still locked. */
 enum class CollectionState { Equipped, Owned, Locked }

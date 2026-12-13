@@ -34,12 +34,14 @@ import com.ahmetbozkan.fartmap.core.navigation.FartLink
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.MarkerSource
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
+import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
 import com.ahmetbozkan.fartmap.core.platform.hasBundledSound
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import com.ahmetbozkan.fartmap.feature.map.domain.MarkerClustering
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -56,6 +58,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
+import kotlin.math.pow
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
@@ -122,6 +125,7 @@ class MapViewModel(
     /** The fart a push or link opened, while the area data doesn't have it yet (STORY-01-08-04). */
     private var pinned: Pinned? = null
     private var openJob: Job? = null
+    private var offlineJob: Job? = null
 
     init {
         viewModelScope.launch { preferences.playMarkerSounds.collect { playOnTap = it } }
@@ -464,6 +468,8 @@ class MapViewModel(
     }
 
     private fun subscribe(subscription: Subscription): Flow<Update> {
+        // A new query's cached answer gets its own grace period; an old area's can't raise the chip.
+        offlineJob?.cancel()
         val source = subscription.filter to subscription.uid
         val layer = subscription.target?.layer ?: lastLayer
         if (source != lastSource) {
@@ -479,6 +485,7 @@ class MapViewModel(
                     selectedFart = pin?.fart,
                     pendingDeleteId = null,
                     status = MapDataStatus.Loading,
+                    showOffline = false,
                     uid = subscription.uid,
                     layer = layer,
                     regions = emptyList(),
@@ -489,11 +496,12 @@ class MapViewModel(
             lastLayer = layer
             if (layer != MapLayer.FARTS) loaded = emptyList()
             setState {
-                copy(layer = layer, regions = emptyList(), status = MapDataStatus.Loading).showing(withPinned(loaded))
+                copy(layer = layer, regions = emptyList(), status = MapDataStatus.Loading, showOffline = false)
+                    .showing(withPinned(loaded))
             }
         } else if (state.value.status is MapDataStatus.Failed) {
             // Retry. A pan to a new area keeps Ready (and the offline chip) until the new result replaces it.
-            setState { copy(status = MapDataStatus.Loading) }
+            setState { copy(status = MapDataStatus.Loading, showOffline = false) }
         }
         val uid = subscription.uid
         val target = subscription.target
@@ -536,9 +544,31 @@ class MapViewModel(
                         nowEpochMs = clock.now().toEpochMilliseconds(),
                     ).showing(data)
                 }
+                noteSource(update.isFromCache)
                 if (mapViewedPending) trackMapViewed()
             }
-            is MapFartsUpdate.Failed -> setState { copy(status = MapDataStatus.Failed(update.error)) }
+            is MapFartsUpdate.Failed -> failed(update.error)
+        }
+    }
+
+    /** The error card replaces the offline chip; a pending chip never fires over it. */
+    private fun failed(error: AppError) {
+        offlineJob?.cancel()
+        setState { copy(status = MapDataStatus.Failed(error), showOffline = false) }
+    }
+
+    /** A server answer hides the offline chip at once; a cached one shows it only if no server answer follows. */
+    private fun noteSource(isFromCache: Boolean) {
+        if (!isFromCache) {
+            offlineJob?.cancel()
+            offlineJob = null
+            if (state.value.showOffline) setState { copy(showOffline = false) }
+            return
+        }
+        if (state.value.showOffline || offlineJob?.isActive == true) return
+        offlineJob = viewModelScope.launch {
+            delay(OFFLINE_GRACE)
+            setState { copy(showOffline = true) }
         }
     }
 
@@ -548,9 +578,10 @@ class MapViewModel(
             is RegionCountsUpdate.Loaded -> {
                 val bubbles = RegionCounts.bubbles(update.counts, clock.todayIn(TimeZone.UTC))
                 setState { copy(regions = bubbles, status = MapDataStatus.Ready(update.isFromCache)) }
+                noteSource(update.isFromCache)
                 if (mapViewedPending) trackMapViewed()
             }
-            is RegionCountsUpdate.Failed -> setState { copy(status = MapDataStatus.Failed(update.error)) }
+            is RegionCountsUpdate.Failed -> failed(update.error)
         }
     }
 
@@ -617,6 +648,9 @@ class MapViewModel(
             return
         }
         val fart = current.farts.firstOrNull { it.id == markerId } ?: return
+        // Centers on the fart at the same zoom, as a carousel tap does (owner test).
+        userMovedCamera = true
+        sendEvent(MapEvent.MoveCamera(framed(fart, current.camera.zoom)))
         openTapped(fart, AnalyticsEvent.MarkerSource.MAP)
     }
 
@@ -628,8 +662,19 @@ class MapViewModel(
         val current = state.value
         val fart = current.farts.firstOrNull { it.id == fartId } ?: return
         userMovedCamera = true
-        sendEvent(MapEvent.MoveCamera(MapCamera(fart.lat, fart.lng, maxOf(current.camera.zoom, MapCamera.STREET_ZOOM))))
+        sendEvent(MapEvent.MoveCamera(framed(fart, maxOf(current.camera.zoom, MapCamera.STREET_ZOOM))))
         openTapped(fart, AnalyticsEvent.MarkerSource.CAROUSEL)
+    }
+
+    /**
+     * A camera at [zoom] that puts [fart] in the upper part of the screen, so the half-height sheet that opens with it
+     * doesn't cover it: the center sits [SHEET_CLEARANCE] of the view's height below the fart.
+     */
+    private fun framed(fart: MapFart, zoom: Float): MapCamera {
+        val current = state.value
+        val span = current.viewport?.let { it.north - it.south } ?: 0.0
+        val spanAtZoom = span / 2.0.pow((zoom - current.camera.zoom).toDouble())
+        return MapCamera(fart.lat - spanAtZoom * SHEET_CLEARANCE, fart.lng, zoom)
     }
 
     private fun openTapped(fart: MapFart, source: AnalyticsEvent.MarkerSource) {
@@ -702,5 +747,11 @@ class MapViewModel(
 
         /** Region cover prefixes (one listener each): enough that a prefix rarely spans more than one level up. */
         const val REGION_MAX_CELLS = 16
+
+        /** A cached answer this long without a server answer means offline (a pan's cache-first answers don't). */
+        val OFFLINE_GRACE = 3.seconds
+
+        /** How far below a tapped fart the camera centers, as a share of the view's height (the sheet's half). */
+        const val SHEET_CLEARANCE = 0.22
     }
 }

@@ -3,12 +3,18 @@ package com.ahmetbozkan.fartmap.core.domain.fart
 import com.ahmetbozkan.fartmap.core.domain.safety.SafetyRepository
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.concurrent.Volatile
 import kotlin.time.Duration
@@ -31,12 +37,59 @@ class ObserveVisibleMapFarts(
     @Volatile
     private var lastKnown: Pair<String, Set<String>>? = null
 
+    /** Own farts' precise points read so far, by fart id (written once, so never stale). */
+    private val ownPoints = MutableStateFlow<Map<String, FartPoint>>(emptyMap())
+
     operator fun invoke(query: MapQuery, uid: String): Flow<MapFartsUpdate> =
-        hideBlocked(farts.observeMapFarts(query), uid)
+        placeOwn(hideBlocked(farts.observeMapFarts(query), uid), uid)
 
     /** The Social tab's nearby farts, with the same blocked-author hiding. */
     fun nearby(query: NearbyQuery, uid: String): Flow<MapFartsUpdate> =
-        hideBlocked(farts.observeNearbyFarts(query), uid)
+        placeOwn(hideBlocked(farts.observeNearbyFarts(query), uid), uid)
+
+    /**
+     * The caller's own farts at their precise point, for the caller only (owner test: their pins sat up to ~600 m off).
+     * Each update shows at once with the points already known. Own farts without one are read (at most [POINT_READS]
+     * per update, only from server answers) in the background, so a newer update doesn't cancel them; the latest update
+     * shows again as points land. Within one subscription each fart is asked for once: a point that can't be read
+     * leaves the fart at its public point until the next subscription (the next pan).
+     */
+    private fun placeOwn(updates: Flow<MapFartsUpdate>, uid: String): Flow<MapFartsUpdate> = channelFlow {
+        val requested = mutableSetOf<String>() // touched only by the collector below
+        val latest = MutableStateFlow<MapFartsUpdate?>(null)
+        val reads = Job(coroutineContext[Job])
+        val redraws = launch {
+            ownPoints.drop(1).collect { points -> latest.value?.let { send(it.placed(uid, points)) } }
+        }
+        updates.collect { update ->
+            latest.value = update
+            send(update.placed(uid, ownPoints.value))
+            if (update !is MapFartsUpdate.Loaded || update.isFromCache) return@collect
+            update.farts
+                .filter { it.authorUid == uid && !it.isOfficial && it.id !in ownPoints.value && it.id !in requested }
+                .take(POINT_READS)
+                .forEach { fart ->
+                    requested += fart.id
+                    launch(reads) {
+                        val point = farts.ownFartPoint(fart.id) ?: return@launch
+                        ownPoints.update { it + (fart.id to point) }
+                    }
+                }
+        }
+        // The source ended (a failure ends it): stop the redraws and any reads still running.
+        reads.cancel()
+        redraws.cancel()
+    }
+
+    private fun MapFartsUpdate.placed(uid: String, points: Map<String, FartPoint>): MapFartsUpdate {
+        if (this !is MapFartsUpdate.Loaded || points.isEmpty()) return this
+        return copy(
+            farts = farts.map { fart ->
+                val point = points[fart.id]?.takeIf { fart.authorUid == uid }
+                if (point == null) fart else fart.copy(lat = point.lat, lng = point.lng)
+            },
+        )
+    }
 
     /**
      * Whether the linked fart [fartId] can be shown to [uid] (STORY-01-08-04), with the map's eligibility: the caller's
@@ -99,5 +152,8 @@ class ObserveVisibleMapFarts(
     companion object {
         /** How long a deep link open waits for the fart (and, in the map, for a signed-in uid) before failing. */
         val LOOKUP_TIMEOUT: Duration = 10.seconds
+
+        /** The most own-point reads one map update starts (each own fart is read once, ever, per map). */
+        const val POINT_READS = 20
     }
 }

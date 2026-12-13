@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Explore the map · nearby card, roomier (owner-test fix)</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #050805; color: var(--on-surface); font-family: var(--font-body); padding: 28px; }
+  h1 { font: 800 22px var(--font-display, var(--font-body)); margin: 0 0 6px; }
+  .sub { color: var(--on-surface-variant); font-size: 13px; margin: 0 0 24px; max-width: 900px; }
+  .cols { display: flex; gap: 48px; flex-wrap: wrap; }
+  .col h2 { font: 700 14px var(--font-body); margin: 0 0 12px; color: var(--on-surface-variant); }
+  .stack { display: flex; flex-direction: column; gap: 14px; }
+  /* current (chunk 5) */
+  .old { width: 258px; box-sizing: border-box; }
+  .old .nb-body { flex: 1; min-width: 0; }
+  .old .nb-t { font: 700 14px var(--font-body); }
+  .old .nb-s { font: 12px var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .old .nb-m { font: 12px var(--font-numeric); color: var(--on-surface-variant); }
+  .old .nb-r { display: flex; flex-direction: column; align-items: center; font-size: 18px; }
+  .old .nb-r b { font: 700 11px var(--font-numeric); color: var(--on-surface-variant); }
+  /* proposed */
+  .new { width: 300px; box-sizing: border-box; padding: 16px; border-radius: 20px; gap: 14px; align-items: flex-start; }
+  .new .c-avatar { width: 48px; height: 48px; flex: none; }
+  .new .nb-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .new .top { display: flex; align-items: center; gap: 8px; }
+  .new .nb-t { flex: 1; min-width: 0; font: 700 15px var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .new .rx { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--surface-container-high); border: 1px solid var(--outline-variant); font-size: 14px; }
+  .new .rx b { font: 700 12px var(--font-numeric); color: var(--on-surface); }
+  .new .nb-s { font: 14px/1.35 var(--font-body); color: var(--on-surface); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .new .nb-m { font: 12.5px var(--font-numeric); color: var(--on-surface-variant); }
+  .official { border-color: rgba(255, 200, 61, .6); box-shadow: 0 0 14px rgba(255, 200, 61, .25); }
+  .official .c-avatar { border-color: #FFC83D !important; }
+  .tag { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: 5px; background: #FFC83D; color: #1a1300; font: 800 9px var(--font-numeric); letter-spacing: .08em; vertical-align: 2px; }
+  .note { color: var(--on-surface-variant); font-size: 13px; max-width: 760px; margin-top: 24px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<h1>Nearby card: roomier</h1>
+<p class="sub">Owner-test fix for <code>screens/nearby-carousel.md</code>. Same contents and rules as the approved card, more room: a wider card, more padding, a bigger avatar, the text on up to 2 lines, and the reaction as a small pill next to the title instead of a squeezed column on the right.</p>
+<div class="cols">
+  <div class="col">
+    <h2>Now (chunk 5)</h2>
+    <div class="stack">
+      <div class="c-nearby old"><div class="c-avatar c-avatar--sm" style="border-color:var(--flavor-4)"><span class="c-avatar__art">👽</span></div><div class="nb-body"><div class="nb-t">Toxic</div><div class="nb-s">Elevator. Sorry, 4th floor. The doors took forever.</div><div class="nb-m">2 h ago · &lt; 1 km</div></div><div class="nb-r">🤢<b>12</b></div></div>
+      <div class="c-nearby old official"><div class="c-avatar c-avatar--sm"><span class="c-avatar__art">🏛️</span></div><div class="nb-body"><div class="nb-t">Fart Map Official<span class="tag">OFFICIAL</span></div><div class="nb-s">The tower's been holding one in since 1348.</div><div class="nb-m">3 h ago</div></div><div class="nb-r">👑<b>31</b></div></div>
+      <div class="c-nearby old"><div class="c-avatar c-avatar--sm" style="border-color:var(--flavor-1)"><span class="c-avatar__art">🐸</span></div><div class="nb-body"><div class="nb-t">Fresh</div><div class="nb-m">Under an hour ago · ~3 km</div></div></div>
+    </div>
+  </div>
+  <div class="col">
+    <h2>Proposed</h2>
+    <div class="stack">
+      <div class="c-nearby new"><div class="c-avatar" style="border-color:var(--flavor-4)"><span class="c-avatar__art">👽</span></div><div class="nb-body"><div class="top"><div class="nb-t">Toxic</div><span class="rx">🤢<b>12</b></span></div><div class="nb-s">Elevator. Sorry, 4th floor. The doors took forever.</div><div class="nb-m">2 h ago · &lt; 1 km</div></div></div>
+      <div class="c-nearby new official"><div class="c-avatar"><span class="c-avatar__art">🏛️</span></div><div class="nb-body"><div class="top"><div class="nb-t">Fart Map Official</div><span class="rx">👑<b>31</b></span></div><div class="nb-s">The tower's been holding one in since 1348.</div><div class="nb-m"><span class="tag" style="margin:0 6px 0 0">OFFICIAL</span>3 h ago</div></div></div>
+      <div class="c-nearby new"><div class="c-avatar" style="border-color:var(--flavor-1)"><span class="c-avatar__art">🐸</span></div><div class="nb-body"><div class="top"><div class="nb-t">Fresh</div></div><div class="nb-m">Under an hour ago · ~3 km</div></div></div>
+    </div>
+  </div>
+</div>
+<p class="note">Card width 258 → 300 px (the next card still peeks on a phone), padding 12 → 16, avatar 40 → 48, title 15, text 14 on up to 2 lines, meta on its own line with space above. An official card carries its OFFICIAL tag on the meta line, so a long title never hides it. A card with no text is shorter; cards in the row share the tallest card's height.</p>
+</body>
+</html>

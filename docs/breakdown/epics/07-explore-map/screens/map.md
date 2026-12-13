@@ -18,9 +18,10 @@ Agreed with the owner on 2026-12-12.
 - **Tabs:** `SegmentedControl` **My / Global**; the last-used one is saved (`map_filter_last_selected`), Global the first time. `follow-graph` adds Friends between them (journey decisions 2, 3).
 - **Map style:** dark neon style on both platforms (Google Maps style JSON on Android, MapKit dark/muted on iOS); no stock pins.
 - **Markers** (design-system visuals drawn into both native maps):
-  - fart: the author's avatar in a flavor-colored ring; the user's own glows; pending (not yet on the server) at half opacity with ", posting" in its screen-reader label;
+  - fart: the author's avatar in a flavor-colored ring, at the fuzzed public point; the user's own glows and sits at its precise point, for the user only (decision 14); pending (not yet on the server) at half opacity with ", posting" in its screen-reader label;
   - official (`is_official`): gold ring, ⭐ badge, "OFFICIAL" tag, no flavor color or avatar;
   - cluster: a number bubble, clustered on device in shared Kotlin (journey decision 4);
+  - tapping a fart centers the map on it at the same zoom, a little above the middle so the half-height sheet doesn't cover it (a carousel tap does the same at street zoom);
   - you-are-here dot once location is known.
 - **Zoom levels:** zoomed in, loaded farts (clustered). Below city level, regional count bubbles from `region_counts` (sum of the last 7 days; geohash-4 cells, then geohash-3 further out), any count ≥ 1, no place name. Tapping a cluster or a region bubble zooms into it. Under **My**, zoomed out keeps showing the user's own farts (clustered), not region counts (those cover everyone's public farts).
 - **Center on me:** the first tap shows a primer sheet (why we ask; others only ever see a fuzzed ~1 km area), then the OS prompt. Never at launch. Denied / blocked (with "Open settings") / services off / no fix keep today's dismissible notice cards.
@@ -36,7 +37,7 @@ Agreed with the owner on 2026-12-12.
 | Ready, zoomed out | Regional count bubbles |
 | Empty area | "Be the first" card above the bar |
 | Capped | "Zoom in to see more" card |
-| Offline / cached | Offline chip; cached markers stay |
+| Offline / cached | Offline chip once cached data has lasted ~3 s with no server answer (a pan's cache-first answer doesn't flash it); cached markers stay |
 | Error | Error card with Retry; map stays usable |
 | Location primer | Sheet before the OS prompt (first center-on-me) |
 | Location notice | Denied / blocked / off / no fix card, dismissible |

@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.fakes
 
 import com.ahmetbozkan.fartmap.core.domain.fart.FartFetch
+import com.ahmetbozkan.fartmap.core.domain.fart.FartPoint
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
 import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
@@ -60,5 +61,18 @@ class FakeMapFartRepository : MapFartRepository {
         fetchCalls += fartId
         fetchGate?.await()
         return fetchResults[fartId] ?: FartFetch.Missing
+    }
+
+    /** What [ownFartPoint] answers per id; an id not in the map has no point. */
+    val ownPoints = mutableMapOf<String, FartPoint>()
+    val ownPointCalls = mutableListOf<String>()
+
+    /** When set, [ownFartPoint] suspends until it completes (a slow read). */
+    var ownPointGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun ownFartPoint(fartId: String): FartPoint? {
+        ownPointCalls += fartId
+        ownPointGate?.await()
+        return ownPoints[fartId]
     }
 }
