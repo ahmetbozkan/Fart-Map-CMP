@@ -5,7 +5,7 @@
 | Epic / chunk | `explore-map` / 6 |
 | Size | M |
 | Mockup | `mockups/fart-sheet-preview.html` (approved 2026-12-12) |
-| Status | In review (draft PR) |
+| Status | Done (#81) |
 
 ## Purpose
 What you see the moment you open a fart: a half-height sheet over the live map with who, what, when, the text, its sound and the reactions. Most taps end here; dragging up gives the full fart. Comes from a marker, a carousel card, a push or a link, and from the Feed tab's list.
