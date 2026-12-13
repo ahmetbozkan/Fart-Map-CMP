@@ -15,7 +15,6 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +26,7 @@ import com.ahmetbozkan.fartmap.core.design.ComponentSize
 import com.ahmetbozkan.fartmap.core.design.Glow
 import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.glowSafeAlpha
 import com.ahmetbozkan.fartmap.core.design.neonGlow
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.component_position
@@ -56,7 +56,7 @@ fun FartChip(
     Row(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .glowSafeAlpha(if (enabled) 1f else DISABLED_ALPHA)
             .then(if (selected) Modifier.neonGlow(colors.primary, PillShape, Glow.sm) else Modifier)
             .heightIn(min = ChipHeight)
             .background(container, PillShape)

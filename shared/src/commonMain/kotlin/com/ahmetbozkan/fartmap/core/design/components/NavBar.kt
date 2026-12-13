@@ -44,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -232,6 +233,8 @@ fun LogFartAction(onClick: () -> Unit, modifier: Modifier = Modifier) {
                         scaleX = s
                         scaleY = s
                         alpha = GLOW_MIN / GLOW_MAX + (1f - GLOW_MIN / GLOW_MAX) * breath.value
+                        // A plain alpha layer would cut the glow off at the button's square bounds (owner test).
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
                     }
                     .neonGlow(colors.primary, CircleShape, radius = Glow.md, alpha = GLOW_MAX),
             )

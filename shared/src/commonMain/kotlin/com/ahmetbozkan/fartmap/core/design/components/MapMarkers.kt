@@ -18,7 +18,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
@@ -29,6 +28,7 @@ import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.Glow
 import com.ahmetbozkan.fartmap.core.design.NumericFamily
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.glowSafeAlpha
 import com.ahmetbozkan.fartmap.core.design.neonGlow
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.component_cluster_description
@@ -77,7 +77,7 @@ fun FartMarker(
     Box(
         modifier = modifier
             .size(MarkerSize)
-            .alpha(if (pending) PENDING_ALPHA else 1f)
+            .glowSafeAlpha(if (pending) PENDING_ALPHA else 1f)
             .then(if (mine) Modifier.neonGlow(colors.primary, CircleShape, Glow.sm) else Modifier)
             .background(colors.surfaceContainerHigh, CircleShape)
             .border(3.dp, FartMap.flavor.forStep(flavorStep), CircleShape)
