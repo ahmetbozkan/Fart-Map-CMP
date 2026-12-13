@@ -135,7 +135,7 @@ private fun liveActions(
     onSetExpanded: (Boolean) -> Unit,
 ) = FartSheetActions(
     onReaction = onReaction,
-    onReport = { onSafetyAction(FartSafetyAction.OpenReport(fart.id, fart.authorUid)) },
+    onReport = { onSafetyAction(FartSafetyAction.OpenReport(fart.id, fart.authorUid, canBlock = !fart.isOfficial)) },
     onBlock = { onSafetyAction(FartSafetyAction.OpenBlock(fart.id, fart.authorUid)) },
     onDelete = onRequestDelete,
     onPlaySound = onPlaySound,

@@ -32,7 +32,7 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 | 1 | Framing | frame | S | Done |
 | 2 | Backend: reaction push batching per fart, `is_supporter` on the public profile (server-only), rules + tests | backend | M | Done (#86) |
 | 3 | Screen: full-height fart detail ([screen file](screens/fart-detail.md)) | screen | M | In review |
-| 4 | Screen: report sheet | screen | S | Not started |
+| 4 | Screen: report sheet | screen | S | In review |
 | 5 | Journey close | close | — | Not started |
 
 ## Journey decisions
