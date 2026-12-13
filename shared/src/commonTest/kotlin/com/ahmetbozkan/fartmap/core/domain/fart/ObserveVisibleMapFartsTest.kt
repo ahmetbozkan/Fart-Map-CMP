@@ -245,4 +245,79 @@ class ObserveVisibleMapFartsTest {
         assertEquals(FartLookup.Failed(AppError.Timeout), useCase.lookUp("m", "me"))
         assertEquals(ObserveVisibleMapFarts.LOOKUP_TIMEOUT, testScheduler.currentTime.milliseconds)
     }
+
+    private fun point(update: MapFartsUpdate, id: String) =
+        (update as MapFartsUpdate.Loaded).farts.first { it.id == id }.let { it.lat to it.lng }
+
+    @Test
+    fun ownFartsMoveToTheirPrecisePointForTheirOwnerOnly() = runTest(UnconfinedTestDispatcher()) {
+        farts.ownPoints["m"] = FartPoint(41.0123, 29.0456)
+        farts.ownPoints["b"] = FartPoint(1.0, 2.0) // never asked for: bob's fart isn't the caller's
+        val seen = mutableListOf<MapFartsUpdate>()
+        backgroundScope.launch { useCase(query, "me").toList(seen) }
+
+        farts.emit(MapFartsUpdate.Loaded(listOf(mine, bobs), isFromCache = false))
+
+        assertEquals(41.0 to 29.0, point(seen.first(), "m"), "shows at once at the public point")
+        assertEquals(41.0123 to 29.0456, point(seen.last(), "m"))
+        assertEquals(41.0 to 29.0, point(seen.last(), "b"))
+        assertEquals(listOf("m"), farts.ownPointCalls)
+    }
+
+    @Test
+    fun eachOwnPointIsReadOnce() = runTest(UnconfinedTestDispatcher()) {
+        farts.ownPoints["m"] = FartPoint(41.0123, 29.0456)
+        val seen = mutableListOf<MapFartsUpdate>()
+        backgroundScope.launch { useCase(query, "me").toList(seen) }
+
+        farts.emit(MapFartsUpdate.Loaded(listOf(mine), isFromCache = false))
+        farts.emit(MapFartsUpdate.Loaded(listOf(mine), isFromCache = false))
+
+        assertEquals(41.0123 to 29.0456, point(seen.last(), "m"))
+        assertEquals(listOf("m"), farts.ownPointCalls)
+    }
+
+    @Test
+    fun anUnreadablePointLeavesThePublicOneUntilTheNextSubscription() = runTest(UnconfinedTestDispatcher()) {
+        val seen = mutableListOf<MapFartsUpdate>()
+        val first = backgroundScope.launch { useCase(query, "me").toList(seen) }
+        farts.emit(MapFartsUpdate.Loaded(listOf(mine), isFromCache = false))
+        farts.emit(MapFartsUpdate.Loaded(listOf(mine), isFromCache = false))
+        assertEquals(41.0 to 29.0, point(seen.last(), "m"))
+        assertEquals(listOf("m"), farts.ownPointCalls, "asked once per subscription")
+        first.cancel()
+
+        farts.ownPoints["m"] = FartPoint(41.0123, 29.0456)
+        backgroundScope.launch { useCase(query, "me").toList(seen) }
+        farts.emit(MapFartsUpdate.Loaded(listOf(mine), isFromCache = false))
+
+        assertEquals(41.0123 to 29.0456, point(seen.last(), "m"))
+        assertEquals(listOf("m", "m"), farts.ownPointCalls)
+    }
+
+    @Test
+    fun aSlowReadLandsEvenWhenNewerUpdatesArrive() = runTest(UnconfinedTestDispatcher()) {
+        farts.ownPoints["m"] = FartPoint(41.0123, 29.0456)
+        val gate = CompletableDeferred<Unit>()
+        farts.ownPointGate = gate
+        val seen = mutableListOf<MapFartsUpdate>()
+        backgroundScope.launch { useCase(query, "me").toList(seen) }
+
+        farts.emit(MapFartsUpdate.Loaded(listOf(mine), isFromCache = false))
+        farts.emit(MapFartsUpdate.Loaded(listOf(mine, bobs), isFromCache = false))
+        gate.complete(Unit)
+
+        assertEquals(41.0123 to 29.0456, point(seen.last(), "m"))
+        assertEquals(listOf("m", "b"), ids(seen.last()), "the latest update is the one redrawn")
+    }
+
+    @Test
+    fun cachedAnswersDoNotStartReads() = runTest(UnconfinedTestDispatcher()) {
+        farts.ownPoints["m"] = FartPoint(41.0123, 29.0456)
+        backgroundScope.launch { useCase(query, "me").toList(mutableListOf()) }
+
+        farts.emit(MapFartsUpdate.Loaded(listOf(mine), isFromCache = true))
+
+        assertEquals(emptyList<String>(), farts.ownPointCalls)
+    }
 }

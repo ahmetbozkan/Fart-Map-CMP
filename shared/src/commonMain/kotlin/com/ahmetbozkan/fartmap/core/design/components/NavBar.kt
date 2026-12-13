@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +60,7 @@ import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.Glow
 import com.ahmetbozkan.fartmap.core.design.Motion
 import com.ahmetbozkan.fartmap.core.design.NumericFamily
+import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Press
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.displayCaps
@@ -80,6 +82,10 @@ private const val GLOW_MAX = 0.9f
 private const val RIPPLE_SCALE = 1.9f
 private const val RIPPLE_START_ALPHA = 0.7f
 private val BadgeDot = 8.dp
+
+// The press pill behind a tab icon (Material 3 navigation bar indicator size).
+private val TabPressWidth = 64.dp
+private val TabPressHeight = 32.dp
 private val FabBorder = 4.dp
 private val NudgeShape = RoundedCornerShape(14.dp)
 
@@ -153,15 +159,30 @@ private fun NavTab(
     val state = localizedList(
         listOfNotNull(if (selected) selectedText else null, positionText, item.badgeDescription.takeIf { item.badge }),
     )
+    // The whole cell takes the tap, but the press shows as a rounded pill behind the icon (owner test: a full-cell
+    // square ripple read as a glitch).
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .heightIn(min = Spacing.minTouchTarget)
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .selectable(
+                selected = selected,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick,
+            )
             .semantics { stateDescription = state },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Spacing.xs, Alignment.CenterVertically),
     ) {
-        Box {
+        Box(
+            modifier = Modifier
+                .size(width = TabPressWidth, height = TabPressHeight)
+                .clip(PillShape)
+                .indication(interaction, ripple()),
+            contentAlignment = Alignment.Center,
+        ) {
             Text(
                 text = item.icon,
                 style = TextStyle(fontSize = 22.sp),
@@ -337,6 +358,7 @@ fun IdleNudgeBubble(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .size(Spacing.minTouchTarget)
+                .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = onDismiss)
                 .clearAndSetSemantics {
                     contentDescription = dismiss

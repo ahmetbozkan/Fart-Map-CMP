@@ -14,12 +14,12 @@ A swipeable row of the newest farts in view, floating above 💨 on the map. It'
 Agreed with the owner on 2026-12-12 (journey decision 7 sets the frame).
 
 - **What's in it:** the farts inside the current view under the active tab (My / Global), newest first, at most 20, no "more" end card. Farts inside a cluster bubble count as in view. Official landmarks are cards too, sorted by time like the rest. It refreshes as the map comes to rest after a pan or zoom.
-- **Card:**
+- **Card** (roomier after the owner test, [`mockups/nearby-card-v2.html`](../mockups/nearby-card-v2.html)):
   - the avatar in its flavor-colored ring;
-  - the flavor name as the title;
-  - a one-line description snippet (no line when the fart has no text);
-  - meta: an hour-level age plus a rough distance, e.g. "2 h ago · ~3 km";
-  - on the right, the most-used reaction emoji and the total, only when there are reactions.
+  - the flavor name as the title, with the most-used reaction emoji and the total as a pill beside it, only when there are reactions;
+  - the description on up to two lines (no line when the fart has no text);
+  - meta: an hour-level age plus a rough distance, e.g. "2 h ago · ~3 km"; an official card leads it with the OFFICIAL tag;
+  - cards in the row share the tallest card's height.
 - **Reaction emoji** (approved with the mockup; the card badge and later the sheet): 😵 Dead · 🤢 Toxic · 🪦 RIP · 👃 Smelled it · 👑 Legend.
 - **No username:** map farts don't carry one, and it costs a read per card. The sheet shows it.
 - **Distance:**

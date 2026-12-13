@@ -34,7 +34,8 @@ opens the app → lands on the map (Global tab) → pans/zooms, clusters split �
 | 4 | Screen: map ([screen file](screens/map.md)) | screen | L | Done (#79) |
 | 5 | Screen: nearby carousel ([screen file](screens/nearby-carousel.md)) | screen | S | Done (#80) |
 | 6 | Screen: fart sheet half-height preview ([screen file](screens/fart-sheet-preview.md)) | screen | M | Done (#81) |
-| 7 | Journey close ([test plan](test-plan.md)) | close | — | In review (draft PR) |
+| 7 | Journey close ([test plan](test-plan.md)) | close | — | Done (#82) |
+| 8 | Owner-test fixes 1: offline chip flicker, pin tap centers, instant reaction counts, tab press shape, roomier nearby card ([mockup](mockups/nearby-card-v2.html)), own farts at their precise point | fix | M | In review (draft PR) |
 
 Flow map: [`mockups/flow.html`](mockups/flow.html).
 
@@ -56,6 +57,11 @@ Agreed with the owner on 2026-12-10.
 ### Backend decisions (chunk 2, agreed 2026-12-10)
 12. **Official markers are `farts` docs** with `is_official: true` and the reserved author id `fart_map_official`, written only by the Admin SDK (client creates already reject unknown fields). They are PUBLIC, carry the joke in `description_text`, and flow through the existing map query, sheet and reactions. **Exact pin:** the location trigger does not re-fuzz official docs (they mark places, not people); user farts are unchanged. Reactions work; with no account behind the author, no push or stats are produced. Reports are stored but never auto-hide an official marker; the owner removes one with the script. Seeding: `npm run seed:official` from a JSON file (stable ids, `--remove`, `--allow-prod` required for production, text and coordinates validated). The owner picks the city and writes the jokes later.
 13. **Regional counts (ADR-0023):** a server trigger counts PUBLIC, not hidden, not removed, not official farts into per-UTC-day buckets per region at two levels (geohash-4 ≈ 40 km, geohash-3 ≈ 150 km) in `region_counts`. The client sums the last 7 days; a daily scheduled job prunes older days. A fart that turns hidden, removed or non-public leaves its count. Any count ≥ 1 shows a number bubble, no place name. Signed-in users read; only the server writes. Client display is part of chunk 4.
+
+### Owner-test decisions (agreed 2026-12-13)
+14. **Your own farts sit at their precise point, for you only.** The map reads each own fart's owner-only `private/location` once and draws it there; everyone else, and every other fart, stays at the fuzzed public point. Prompted by own pins sitting up to ~600 m off.
+15. **Zoomed-out counts keep the 7-day window for launch.** All-time counts are a possible post-launch change (a running per-region total kept by the same trigger, plus a one-off backfill); not scheduled.
+16. **Nearby card is roomier** (approved `mockups/nearby-card-v2.html`): 300 px wide, 16 padding, 48 avatar, text on up to 2 lines, the reaction as a pill beside the title, the OFFICIAL tag on the meta line, cards in the row share one height.
 
 ## Builds on
 - Map feature (viewport query, offline cache, fuzzed public coordinates), `farts` collection, map SDKs on both platforms

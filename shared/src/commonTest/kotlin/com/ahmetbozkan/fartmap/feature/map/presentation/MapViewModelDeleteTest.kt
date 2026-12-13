@@ -146,7 +146,7 @@ class MapViewModelDeleteTest {
         assertNull(vm.state.value.selectedMarkerId)
         assertNull(vm.state.value.selectedFart)
         assertNull(vm.state.value.pendingDeleteId)
-        assertTrue(events.isEmpty())
+        assertTrue(events.none { it !is MapEvent.MoveCamera }, "only the tap's camera move")
     }
 
     @Test
@@ -225,7 +225,7 @@ class MapViewModelDeleteTest {
 
         assertNull(vm.state.value.pendingDeleteId)
         assertEquals("mine", vm.state.value.selectedMarkerId)
-        assertTrue(events.isEmpty())
+        assertTrue(events.none { it !is MapEvent.MoveCamera }, "only the tap's camera move")
     }
 
     @Test

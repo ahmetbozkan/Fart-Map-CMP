@@ -31,12 +31,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.NumericFamily
+import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 
 private val DotSize = 10.dp
 private val RowMinHeight = 56.dp
-private val NearbyShape = RoundedCornerShape(18.dp)
+private val NearbyShape = RoundedCornerShape(20.dp)
 private val NearbyMinWidth = 220.dp
 private const val PENDING_CARD_ALPHA = 0.5f
 private const val OFFICIAL_BORDER_ALPHA = 0.6f
@@ -84,10 +85,12 @@ fun DiaryRow(
 }
 
 /**
- * A card in the map's nearby carousel (`c-nearby`, `screens/nearby-carousel.md`): the avatar in a ringed circle
- * (flavor color, gold for an official landmark), a [title], an optional one-line [snippet], a [meta] line (hour-level
- * age, coarse distance), and the top reaction with the total when there is one. [contentDescription] is the whole
- * card for screen readers. A card still posting is half transparent (its meta says so too). A tap opens the fart.
+ * A card in the map's nearby carousel (`c-nearby`, `screens/nearby-carousel.md`, roomier per
+ * `mockups/nearby-card-v2.html`): the avatar in a ringed circle (flavor color, gold for an official landmark), the
+ * [title] with the top reaction and its total as a pill beside it, an optional [snippet] on up to two lines, and a
+ * [meta] line (hour-level age, coarse distance) that leads with the official [tag] when there is one.
+ * [contentDescription] is the whole card for screen readers. A card still posting is half transparent (its meta says
+ * so too). A tap opens the fart. The card fills the height it is given, so cards in a row can share one height.
  */
 @Suppress("LongParameterList") // the card's approved contents, all display values
 @Composable
@@ -115,53 +118,56 @@ fun NearbyFartCard(
             .clip(NearbyShape)
             .clickable(role = Role.Button, onClick = onClick)
             .clearAndSetSemantics { this.contentDescription = contentDescription }
-            .padding(Spacing.md),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm + 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(Spacing.cardPadding),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Avatar(content = avatar, size = AvatarScale.Small, ringColor = ringColor)
-        Column(modifier = Modifier.weight(1f)) {
-            NearbyTitle(title = title, tag = tag, tagColor = ringColor)
+        Avatar(content = avatar, size = AvatarScale.Card, ringColor = ringColor)
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xs + Spacing.xxs)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (reaction != null) ReactionPill(emoji = reaction.first, count = reaction.second)
+            }
             if (snippet != null) {
                 Text(
                     snippet,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
+                    style = MaterialTheme.typography.bodyMedium,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                meta,
-                style = MaterialTheme.typography.bodySmall.copy(fontFamily = NumericFamily),
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (reaction != null) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(reaction.first, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    reaction.second,
-                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = NumericFamily),
-                    color = colors.onSurfaceVariant,
-                )
-            }
+            NearbyMeta(meta = meta, tag = tag, tagColor = ringColor)
         }
     }
 }
 
-/** The card's title, with the official tag after it when there is one. */
+/** The top reaction and the total, as a small pill beside the card's title. */
 @Composable
-private fun NearbyTitle(title: String, tag: String?, tagColor: Color, modifier: Modifier = Modifier) {
+private fun ReactionPill(emoji: String, count: String, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .padding(start = Spacing.sm)
+            .background(colors.surfaceContainerHigh, PillShape)
+            .border(1.dp, colors.outlineVariant, PillShape)
+            .padding(horizontal = Spacing.sm, vertical = Spacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(emoji, style = MaterialTheme.typography.bodyMedium)
+        Text(count, style = MaterialTheme.typography.labelMedium.copy(fontFamily = NumericFamily))
+    }
+}
+
+/** The card's meta line, led by the official tag when there is one (so a long title never hides it). */
+@Composable
+private fun NearbyMeta(meta: String, tag: String?, tagColor: Color, modifier: Modifier = Modifier) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
-        )
         if (tag != null) {
             Text(
                 text = tag.displayCaps(),
@@ -169,10 +175,17 @@ private fun NearbyTitle(title: String, tag: String?, tagColor: Color, modifier: 
                 color = FartMap.semantic.onOfficial,
                 maxLines = 1,
                 modifier = Modifier
-                    .padding(start = Spacing.xs)
+                    .padding(end = Spacing.sm)
                     .background(tagColor, RoundedCornerShape(Spacing.xs))
                     .padding(horizontal = Spacing.xs),
             )
         }
+        Text(
+            meta,
+            style = MaterialTheme.typography.bodySmall.copy(fontFamily = NumericFamily),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

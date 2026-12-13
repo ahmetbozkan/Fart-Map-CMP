@@ -351,7 +351,7 @@ private fun MapTop(state: MapState, onAction: (MapAction) -> Unit, modifier: Mod
             onAvatar = { onAction(MapAction.AvatarTapped) },
         )
         FilterTabs(selected = state.filter, onSelect = { onAction(MapAction.FilterSelected(it)) })
-        StatusChips(state.status)
+        StatusChips(state.status, state.showOffline)
         val status = state.status
         if (state.layer == MapLayer.FARTS && status is MapDataStatus.Ready && status.isTruncated) {
             SlotCard(
@@ -381,10 +381,10 @@ private fun FilterTabs(selected: MapFilter, onSelect: (MapFilter) -> Unit) {
 }
 
 @Composable
-private fun StatusChips(status: MapDataStatus) {
+private fun StatusChips(status: MapDataStatus, showOffline: Boolean) {
     when {
         status == MapDataStatus.Loading -> LoadingChip()
-        status is MapDataStatus.Ready && status.isFromCache ->
+        status is MapDataStatus.Ready && status.isFromCache && showOffline ->
             OfflineBanner(text = stringResource(Res.string.map_offline), modifier = Modifier.width(IntrinsicChipWidth))
     }
 }
@@ -748,7 +748,8 @@ private fun MapScreenErrorPreview() = Preview(MapState(status = MapDataStatus.Fa
 
 @Preview
 @Composable
-private fun MapScreenOfflinePreview() = Preview(previewReady.copy(status = MapDataStatus.Ready(isFromCache = true)))
+private fun MapScreenOfflinePreview() =
+    Preview(previewReady.copy(status = MapDataStatus.Ready(isFromCache = true), showOffline = true))
 
 @Preview
 @Composable

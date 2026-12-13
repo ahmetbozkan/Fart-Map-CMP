@@ -1,11 +1,16 @@
 package com.ahmetbozkan.fartmap.feature.map.presentation
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -50,19 +55,25 @@ fun NearbyCarousel(
     modifier: Modifier = Modifier,
 ) {
     val description = stringResource(Res.string.map_carousel_description)
-    LazyRow(
-        modifier = modifier.semantics { contentDescription = description },
-        contentPadding = PaddingValues(horizontal = Spacing.screenEdge),
+    // A plain scrolling row (at most 20 cards), so every card can take the tallest card's height.
+    Row(
+        modifier = modifier
+            .semantics { contentDescription = description }
+            .horizontalScroll(rememberScrollState())
+            .height(IntrinsicSize.Max)
+            .padding(horizontal = Spacing.screenEdge),
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        items(cards, key = { it.id }) { fart ->
-            CarouselCard(
-                fart = fart,
-                nowEpochMs = nowEpochMs,
-                distance = fart.distanceFrom(myLocation),
-                onClick = { onCardClick(fart.id) },
-                modifier = Modifier.width(ComponentSize.nearbyCardWidth),
-            )
+        cards.forEach { fart ->
+            key(fart.id) {
+                CarouselCard(
+                    fart = fart,
+                    nowEpochMs = nowEpochMs,
+                    distance = fart.distanceFrom(myLocation),
+                    onClick = { onCardClick(fart.id) },
+                    modifier = Modifier.width(ComponentSize.nearbyCardWidth).fillMaxHeight(),
+                )
+            }
         }
     }
 }
