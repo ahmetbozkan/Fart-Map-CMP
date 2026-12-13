@@ -19,6 +19,7 @@ const CLOSED: Array<{ collection: string; id: string; data: Data }> = [
   { collection: "user_challenge_progress", id: "alice_c1", data: owned },
   { collection: "leaderboard_entries", id: "global_week_alice", data: owned },
   { collection: "function_runs", id: "k1", data: { status: "done" } },
+  { collection: "reaction_push_windows", id: "w1", data: { extra_count: 0 } },
   { collection: "unknown_collection", id: "x", data: owned },
 ];
 

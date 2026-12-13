@@ -43,6 +43,20 @@ class PublicProfileReadTest {
         assertEquals(PublicProfile("Zesty Tuba 12"), read("""{"display_name":"Zesty Tuba 12","avatar_id":"  "}"""))
     }
 
+    /** fart-detail decision 15: the server-only supporter flag; absent is false. */
+    @Test
+    fun theSupporterFlagMapsAndDefaultsToFalse() {
+        assertEquals(
+            PublicProfile("Zesty Tuba 12", isSupporter = true),
+            read("""{"display_name":"Zesty Tuba 12","is_supporter":true}"""),
+        )
+        assertEquals(
+            PublicProfile("Zesty Tuba 12", isSupporter = false),
+            read("""{"display_name":"Zesty Tuba 12","is_supporter":false}"""),
+        )
+        assertFalse(read("""{"display_name":"Zesty Tuba 12"}""")!!.isSupporter)
+    }
+
     @Test
     fun aBlankOrMissingNameReadsAsNoProfile() {
         assertNull(read("""{"display_name":"   "}"""))

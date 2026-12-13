@@ -59,6 +59,23 @@ describe("users: public profile (ADR-0025)", () => {
     await assertFails(db.doc(`users/${ALICE}`).delete());
   });
 
+  // fart-detail decision 15: is_supporter is server-only (set from the entitlement by the store epic).
+  it("is_supporter is never client-written, and anyone signed in reads it", async () => {
+    const db = user(env, ALICE);
+    await assertFails(db.doc(`users/${ALICE}`).set(profile(ALICE, { is_supporter: true })));
+    await assertFails(db.doc(`users/${ALICE}`).set(profile(ALICE, { is_supporter: false })));
+    await seed(env, { [`users/${ALICE}`]: profile(ALICE) });
+    await assertFails(db.doc(`users/${ALICE}`).update({ is_supporter: true, updated_at: serverNow() }));
+    await assertFails(anonymous(env).doc(`users/${ALICE}`).update({ is_supporter: true, updated_at: serverNow() }));
+    await assertFails(signedOut(env).doc(`users/${ALICE}`).update({ is_supporter: true, updated_at: serverNow() }));
+    await seed(env, { [`users/${BOB}`]: profile(BOB, { is_supporter: true }) });
+    await assertSucceeds(user(env, ALICE).doc(`users/${BOB}`).get());
+    await assertFails(user(env, BOB).doc(`users/${BOB}`).update({ is_supporter: false, updated_at: serverNow() }));
+    await assertFails(user(env, ALICE).doc(`users/${BOB}`).update({ is_supporter: false, updated_at: serverNow() }));
+    await assertFails(user(env, ALICE).doc(`users/${BOB}`).set(profile(BOB, { is_supporter: true })));
+    await assertSucceeds(user(env, BOB).doc(`users/${BOB}`).update({ bio: "Supporting.", updated_at: serverNow() }));
+  });
+
   it("a later-revoked avatar does not block editing other profile fields", async () => {
     await seed(env, {
       [`users/${ALICE}`]: profile(ALICE, { avatar_id: PAID_AVATAR }), // granted earlier, entitlement since revoked

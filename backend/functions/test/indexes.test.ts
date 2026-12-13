@@ -56,6 +56,10 @@ describe("firestore.indexes.json: account deletion (STORY-01-07-03)", () => {
   it("expires account_deletions markers through a TTL policy", () => {
     expect(override("account_deletions", "expire_at")?.ttl).toBe(true);
   });
+
+  it("expires reaction push windows through a TTL policy (fart-detail decision 14)", () => {
+    expect(override("reaction_push_windows", "expire_at")?.ttl).toBe(true);
+  });
 });
 
 describe("firestore.indexes.json: push tokens (STORY-01-08-03)", () => {

@@ -3,7 +3,13 @@ import { DocumentReference, getFirestore, Timestamp, type Firestore } from "fire
 import { logger } from "firebase-functions";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PushSender, PushSendResult, ReactionMessage } from "../../src/lib/push";
-import { handleReactionCreated, REACTION_COPY } from "../../src/triggers/reactionPush";
+import {
+  ALERT_LEASE_MS,
+  handleReactionCreated,
+  REACTION_COPY,
+  reactionPushKey,
+  reactionPushWindowId,
+} from "../../src/triggers/reactionPush";
 
 // Admin SDK against the Firestore emulator (FIRESTORE_EMULATOR_HOST is set by `firebase emulators:exec`).
 let app: App;
@@ -20,7 +26,7 @@ afterAll(async () => {
 
 let logCalls: unknown[][];
 beforeEach(async () => {
-  for (const collection of ["function_runs", "farts", "users", "blocks"]) {
+  for (const collection of ["function_runs", "farts", "users", "blocks", "reaction_push_windows"]) {
     await db.recursiveDelete(db.collection(collection));
   }
   vi.restoreAllMocks();
@@ -74,8 +80,14 @@ function fakeSender(results?: PushSendResult[], onSend?: () => Promise<void>): F
   };
 }
 
-const react = (sender: FakeSender, fartId = "f1", reactor = "bob", type: unknown = "DEAD", eventTimeMs = NOW) =>
-  handleReactionCreated(db, sender.send, fartId, reactor, { type }, eventTimeMs, NOW);
+const react = (
+  sender: FakeSender,
+  fartId = "f1",
+  reactor = "bob",
+  type: unknown = "DEAD",
+  eventTimeMs = NOW,
+  nowMs = NOW,
+) => handleReactionCreated(db, sender.send, fartId, reactor, { type }, eventTimeMs, nowMs);
 
 const exists = async (path: string) => (await db.doc(path).get()).exists;
 const logged = (event: string) => logCalls.find((call) => call[1] === event);
@@ -102,7 +114,7 @@ describe("onReactionCreated: push the author (STORY-01-08-03)", () => {
     expect(message.apns.headers["apns-expiration"]).toBe(String(NOW / 1000 + 86_400));
     expect(message.apns.payload.aps.sound).toBe("default");
 
-    expect(logged("reaction_received")?.[2]).toEqual({ type: "DEAD", devices: 2, delivered: 2 });
+    expect(logged("reaction_received")?.[2]).toEqual({ type: "DEAD", devices: 2, delivered: 2, quiet: false });
   });
 
   it("carries no uid, caption or location in the message", async () => {
@@ -153,7 +165,7 @@ describe("onReactionCreated: push the author (STORY-01-08-03)", () => {
     expect(await react(sender)).toBe("skipped_duplicate"); // redelivery
     expect(await react(sender, "f1", "bob", "TOXIC")).toBe("skipped_duplicate"); // unreact + react again
     expect(sender.messages).toHaveLength(1);
-    expect(await react(sender, "f1", "carol")).toBe("sent");
+    expect(await react(sender, "f1", "carol")).toBe("updated"); // inside bob's window
     expect(sender.messages).toHaveLength(2);
   });
 
@@ -263,5 +275,144 @@ describe("onReactionCreated: stale token cleanup (STORY-01-08-03)", () => {
     for (const forbidden of [TOKEN_A, TOKEN_B, "alice", "bob", "carol", "erin", "41.0", "28.9", "sxk9w2"]) {
       expect(all).not.toContain(forbidden);
     }
+  });
+});
+
+describe("onReactionCreated: quiet updates within the window (fart-detail decisions 13-14)", () => {
+  const HOUR = 60 * 60 * 1000;
+  const windowPath = (fartId = "f1") => `reaction_push_windows/${reactionPushWindowId(fartId)}`;
+
+  it("buzzes the first reaction, then quietly updates with +1, +2 under the same tag", async () => {
+    await seedAliceWithTwoDevices();
+    const sender = fakeSender();
+    expect(await react(sender, "f1", "bob", "DEAD")).toBe("sent");
+    expect(await react(sender, "f1", "carol", "TOXIC")).toBe("updated");
+    expect(await react(sender, "f1", "dave", "RIP")).toBe("updated");
+
+    const [first, second, third] = sender.messages;
+    expect(first.android.notification.channelId).toBe("reactions");
+    expect(first.apns.payload.aps).toEqual({ sound: "default" });
+    expect(second.notification).toEqual({ title: REACTION_COPY.TOXIC.title, body: "+1 more. Your fart is having a moment." });
+    expect(second.android.notification).toEqual({ channelId: "reactions_quiet", tag: "f1" });
+    expect(second.apns.payload.aps).toEqual({ "interruption-level": "passive" });
+    expect(third.notification).toEqual({ title: REACTION_COPY.RIP.title, body: "+2 more. Your fart is having a moment." });
+    expect(logCalls.filter((call) => call[1] === "reaction_received").map((call) => (call[2] as { quiet: boolean }).quiet))
+      .toEqual([false, true, true]);
+  });
+
+  it("keeps windows per fart", async () => {
+    await seedAliceWithTwoDevices();
+    await seedFart("f2");
+    const sender = fakeSender();
+    expect(await react(sender, "f1")).toBe("sent");
+    expect(await react(sender, "f2")).toBe("sent");
+  });
+
+  it("buzzes again once the hour is over, opening a new window", async () => {
+    await seedAliceWithTwoDevices();
+    const sender = fakeSender();
+    expect(await react(sender, "f1", "bob")).toBe("sent");
+    expect(await react(sender, "f1", "carol", "DEAD", NOW + HOUR - 1, NOW + HOUR - 1)).toBe("updated");
+    expect(await react(sender, "f1", "dave", "DEAD", NOW + HOUR, NOW + HOUR)).toBe("sent");
+    expect(await react(sender, "f1", "erin", "DEAD", NOW + HOUR + 1, NOW + HOUR + 1)).toBe("updated");
+    expect(sender.messages[3].notification.body).toBe("+1 more. Your fart is having a moment.");
+  });
+
+  it("counts only reactions that would push: not self, blocked or duplicates", async () => {
+    await seedAliceWithTwoDevices();
+    await db.doc("blocks/alice_erin").set({ blocker_user_id: "alice", blocked_user_id: "erin" });
+    const sender = fakeSender();
+    expect(await react(sender, "f1", "bob")).toBe("sent");
+    expect(await react(sender, "f1", "alice")).toBe("skipped_self");
+    expect(await react(sender, "f1", "erin")).toBe("skipped_blocked");
+    expect(await react(sender, "f1", "bob", "TOXIC")).toBe("skipped_duplicate");
+    expect(await react(sender, "f1", "carol")).toBe("updated");
+    expect(sender.messages[1].notification.body).toBe("+1 more. Your fart is having a moment.");
+  });
+
+  it("stores no uid or fart id in the window, and sets a TTL", async () => {
+    await seedAliceWithTwoDevices();
+    await react(fakeSender());
+    const window = await db.doc(windowPath()).get();
+    expect(window.exists).toBe(true);
+    expect(window.id).not.toContain("f1");
+    expect(window.get("extra_count")).toBe(0);
+    expect(window.get("alerted")).toBe(true);
+    expect(window.get("alert_lease_until")).toBeNull();
+    expect((window.get("opened_at") as Timestamp).toMillis()).toBe(NOW);
+    expect((window.get("expire_at") as Timestamp).toMillis()).toBe(NOW + HOUR + 86_400_000);
+    const serialized = JSON.stringify(window.data());
+    for (const forbidden of ["alice", "bob"]) expect(serialized).not.toContain(forbidden);
+  });
+
+  const failing: PushSender = async () => {
+    throw Object.assign(new Error("down"), { code: "messaging/internal-error" });
+  };
+
+  it("frees the alert when the buzz fails, keeping the window; the redelivery buzzes", async () => {
+    await seedAliceWithTwoDevices();
+    await expect(handleReactionCreated(db, failing, "f1", "bob", { type: "DEAD" }, NOW, NOW)).rejects.toThrow();
+    const window = await db.doc(windowPath()).get();
+    expect(window.get("alerted")).toBe(false);
+    expect(window.get("alert_lease_until")).toBeNull();
+    const sender = fakeSender();
+    expect(await react(sender, "f1", "bob", "DEAD", NOW, NOW + 10)).toBe("sent");
+    expect(sender.messages[0].android.notification.channelId).toBe("reactions");
+    expect((await db.doc(windowPath()).get()).get("alerted")).toBe(true);
+  });
+
+  it("lets the next reaction buzz while a failed buzz waits for its retry, and keeps the count", async () => {
+    await seedAliceWithTwoDevices();
+    await react(fakeSender(), "f1", "carol"); // opens and alerts
+    await db.doc(windowPath()).update({ alerted: false, alert_lease_until: null, extra_count: 3 }); // as after a failure
+    const sender = fakeSender();
+    expect(await react(sender, "f1", "dave", "DEAD", NOW, NOW + 10)).toBe("sent");
+    expect(await react(sender, "f1", "erin", "DEAD", NOW, NOW + 20)).toBe("updated");
+    expect(sender.messages[1].notification.body).toBe("+4 more. Your fart is having a moment.");
+  });
+
+  it("while another delivery holds the alert, updates quietly; once its lease runs out (a crash), buzzes", async () => {
+    await seedAliceWithTwoDevices();
+    await db.doc(windowPath()).set({
+      opened_at: Timestamp.fromMillis(NOW),
+      extra_count: 0,
+      alerted: false,
+      alert_holder: reactionPushKey("f1", "crashed"),
+      alert_lease_until: Timestamp.fromMillis(NOW + ALERT_LEASE_MS),
+      expire_at: Timestamp.fromMillis(NOW + 2 * 86_400_000),
+    });
+    const sender = fakeSender();
+    expect(await react(sender, "f1", "bob", "DEAD", NOW, NOW + 1)).toBe("updated");
+    expect(await react(sender, "f1", "carol", "DEAD", NOW, NOW + ALERT_LEASE_MS)).toBe("sent");
+    expect(await react(sender, "f1", "dave", "DEAD", NOW, NOW + ALERT_LEASE_MS + 1)).toBe("updated");
+    expect(sender.messages[2].notification.body).toBe("+2 more. Your fart is having a moment.");
+  });
+
+  it("the delivery holding the alert buzzes on its retry even inside its lease", async () => {
+    await seedAliceWithTwoDevices();
+    await db.doc(windowPath()).set({
+      opened_at: Timestamp.fromMillis(NOW),
+      extra_count: 0,
+      alerted: false,
+      alert_holder: reactionPushKey("f1", "bob"),
+      alert_lease_until: Timestamp.fromMillis(NOW + ALERT_LEASE_MS),
+      expire_at: Timestamp.fromMillis(NOW + 2 * 86_400_000),
+    });
+    expect(await react(fakeSender(), "f1", "bob", "DEAD", NOW, NOW + 5)).toBe("sent");
+  });
+
+  it("logs a failed quiet update without retrying; the next update carries the right number", async () => {
+    await seedAliceWithTwoDevices();
+    await react(fakeSender());
+    const failingWithToken: PushSender = async () => {
+      throw Object.assign(new Error(`down ${TOKEN_A}`), { code: "messaging/internal-error" });
+    };
+    expect(await handleReactionCreated(db, failingWithToken, "f1", "carol", { type: "DEAD" }, NOW, NOW)).toBe("update_failed");
+    expect(logged("push_update_failed")?.[2]).toEqual({ code: "messaging/internal-error" });
+    const sender = fakeSender();
+    expect(await react(sender, "f1", "carol")).toBe("skipped_duplicate");
+    expect(await react(sender, "f1", "dave")).toBe("updated");
+    expect(sender.messages[0].notification.body).toBe("+2 more. Your fart is having a moment.");
+    expect(JSON.stringify(logCalls)).not.toContain(TOKEN_A);
   });
 });

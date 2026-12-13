@@ -13,7 +13,12 @@ data class NewProfile(val displayName: String, val avatarId: String)
  * What anyone signed in may read of someone's `users/{uid}` (DataContracts.md §3.1). [avatarId] is null when the doc
  * has none (never guessed).
  */
-data class PublicProfile(val displayName: String, val avatarId: String? = null)
+data class PublicProfile(
+    val displayName: String,
+    val avatarId: String? = null,
+    /** Server-written supporter flag (fart-detail decision 15); absent or anything but true is false. */
+    val isSupporter: Boolean = false,
+)
 
 /** The write op of an avatar change, shared by the repository and the shell that surfaces its rejection. */
 const val AVATAR_WRITE_OP = "profile.avatar"
