@@ -67,6 +67,7 @@ class LogFartViewModelTest {
         FakeLocationProvider(status = LocationPermission.GRANTED, lookup = LocationLookup.Found(here))
     private val network = FakeNetworkStatus()
     private val farts = FakeFartRepository()
+    private val drafts = FakeLogDraftRepository()
     private val tracked = mutableListOf<AnalyticsEvent>()
     private val logs = mutableListOf<LogRecord>()
 
@@ -88,7 +89,7 @@ class LogFartViewModelTest {
         network = network,
         farts = farts,
         cosmetics = FakeCosmeticRepository(),
-        drafts = FakeLogDraftRepository(),
+        drafts = drafts,
         bannedTerms = bannedTerms,
         analytics = AnalyticsTracker { tracked += it },
         logger = Logger(sinks = listOf(LogSink { logs += it })),
@@ -454,8 +455,17 @@ class LogFartViewModelTest {
         vm.onAction(LogFartAction.Submit)
 
         val public = LocationFuzzer.project("fart-1", here.lat, here.lng)
-        val logged = LoggedFart("fart-1", public.publicLat, public.publicLng, VisibilityMode.PUBLIC, false)
+        val logged = LoggedFart(
+            "fart-1",
+            public.publicLat,
+            public.publicLng,
+            VisibilityMode.PUBLIC,
+            queuedOffline = false,
+            avatarId = vm.state.value.avatarId,
+            flavorStep = DEFAULT_FLAVOR,
+        )
         assertEquals(listOf(LogFartEvent.Ripped(null), LogFartEvent.Finished(logged)), events)
+        assertEquals("fart-1", drafts.sent?.first)
         assertNotEquals(here.lat, logged.publicLat)
         assertEquals(LogStatus.SUCCESS, vm.state.value.status)
         assertEquals(VisibilityMode.PUBLIC, preferences.lastVisibility)

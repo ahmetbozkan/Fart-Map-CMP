@@ -57,11 +57,11 @@
     <string name="link_card_body">You're here as a guest. Link Google and your farts survive a new phone.</string>
     <string name="link_card_button">Link Google</string>
     <string name="link_nudge_title">Keep this one forever?</string>
-    <string name="link_nudge_body">Your first fart is on the map. Link Google and it survives a lost or new phone.</string>
+    <string name="link_nudge_body">You're a guest. Link Google and your farts survive a lost or new phone.</string>
     <string name="link_nudge_confirm">Link Google</string>
     <string name="link_nudge_dismiss">Not now</string>
     <string name="notification_prompt_title">Want to know when someone reacts?</string>
-    <string name="notification_prompt_body">We'll give you a nudge when someone reacts to your fart. That's it, no spam.</string>
+    <string name="notification_prompt_body">We'll nudge you when someone reacts to your fart. That's it, no spam.</string>
     <string name="notification_prompt_confirm">Ping me</string>
     <string name="notification_prompt_dismiss">Not now</string>
     <string name="consent_title">Help us fix the stink?</string>
@@ -401,9 +401,25 @@
     </plurals>
     <string name="log_offline_hint">Offline: it'll post when you're back.</string>
     <string name="log_failed_title">That one didn't make it out.</string>
-    <string name="log_success">Logged. The world felt it.</string>
-    <string name="log_offline">Saved locally — will post when you're back online.</string>
     <string name="log_rejected">We couldn't post that one. The wind changed.</string>
+    <string name="log_rejected_restored">Didn't make it out. It's back in your log sheet.</string>
+    <string name="log_rejected_open">Open</string>
+    <!-- Logged confirmation card (log-fart chunk 5). The first line is the signature line on a user's first log. -->
+    <string name="logged_line_first">Logged. The world felt it.</string>
+    <string name="logged_line_first_sub">Your first one. Welcome to the map.</string>
+    <!-- translator: a random pool after the first log; playful one-liners about a fart just pinned on a map. PG-13, keep under ~40 characters, adapt freely. -->
+    <string name="logged_line_1">Dropped. Nature is healing.</string>
+    <string name="logged_line_2">Silent but legendary.</string>
+    <string name="logged_line_3">The map just got a little richer.</string>
+    <string name="logged_line_4">Released into the wild.</string>
+    <string name="logged_line_5">Air quality: compromised. Logged.</string>
+    <string name="logged_line_6">A star is born. A smelly one.</string>
+    <string name="logged_line_7">History will remember this one.</string>
+    <string name="logged_line_8">Pinned. No take-backs.</string>
+    <string name="logged_offline">Queued. It'll post when you're back online.</string>
+    <!-- The card's detail line: %1$s the flavor (Stinky), %2$s who sees it (Public). -->
+    <string name="logged_detail">%1$s · %2$s</string>
+    <string name="logged_view">View</string>
 
     <string name="state_loading">Loading</string>
     <string name="state_retry">Try again</string>

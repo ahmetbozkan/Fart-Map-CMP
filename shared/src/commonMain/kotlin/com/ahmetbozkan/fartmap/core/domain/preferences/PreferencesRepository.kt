@@ -41,6 +41,12 @@ interface PreferencesRepository {
     suspend fun consumeAccountLinkNudge(): Boolean
 
     /**
+     * True exactly once per signed-in user (`first_log_line_shown`, user-scoped): the confirmation card's first-log line.
+     * A storage error reads as false (a pool line instead).
+     */
+    suspend fun consumeFirstLogLine(): Boolean
+
+    /**
      * "Play sounds on tap" (`play_marker_sounds_enabled`, device-scoped, survives sign-out): whether a marker tap plays
      * the fart's sound. True when never set; a storage error is logged and reads as true (the documented default).
      */

@@ -81,6 +81,9 @@ sealed interface AnalyticsEvent {
 
         /** A card in the map's nearby carousel (explore-map journey decision 11). */
         CAROUSEL("carousel"),
+
+        /** "View" on the logged confirmation card (log-fart chunk 5). */
+        LOGGED_CARD("logged_card"),
     }
 
     /** A tapped push was opened into the app, whatever the outcome (Observability §11 "deep link resolved"). */
@@ -118,8 +121,13 @@ sealed interface AnalyticsEvent {
             get() = mapOf("entry" to entry.wireName)
     }
 
-    /** 💨, the map's "be the first" card, the Feed's empty state. */
-    enum class LogEntry(val wireName: String) { FAB("fab"), MAP_EMPTY("map_empty"), FEED_EMPTY("feed_empty") }
+    /** 💨, the map's "be the first" card, the Feed's empty state, or [REJECTED]: "Open" on a refused log's snackbar. */
+    enum class LogEntry(val wireName: String) {
+        FAB("fab"),
+        MAP_EMPTY("map_empty"),
+        FEED_EMPTY("feed_empty"),
+        REJECTED("rejected"),
+    }
 
     /** The 60 s throttle showed its countdown on the log sheet (ADR-0033); at most once per open. No params. */
     data object LogThrottled : AnalyticsEvent {
@@ -163,6 +171,36 @@ sealed interface AnalyticsEvent {
                 "avatar_is_free" to avatarIsFree,
                 "offline" to offline,
             )
+    }
+
+    /**
+     * The new fart's marker dropped onto the map after a log (logged-confirmation, decision 1). [delay] is the time
+     * from the hand-off to the drop, bucketed; [offline] whether the log was queued. No id, no coordinates.
+     */
+    data class MarkerAppeared(val delay: DelayBucket, val offline: Boolean) : AnalyticsEvent {
+        override val name = "marker_appeared"
+        override val params: Map<String, Any> get() = mapOf("delay_bucket" to delay.wireName, "offline" to offline)
+    }
+
+    enum class DelayBucket(val wireName: String) {
+        UNDER_1S("lt_1s"),
+        ONE_TO_3S("1_3s"),
+        THREE_TO_10S("3_10s"),
+        OVER_10S("gt_10s"),
+        ;
+
+        companion object {
+            private const val ONE_SECOND_MS = 1_000L
+            private const val THREE_SECONDS_MS = 3_000L
+            private const val TEN_SECONDS_MS = 10_000L
+
+            fun of(millis: Long): DelayBucket = when {
+                millis < ONE_SECOND_MS -> UNDER_1S
+                millis < THREE_SECONDS_MS -> ONE_TO_3S
+                millis < TEN_SECONDS_MS -> THREE_TO_10S
+                else -> OVER_10S
+            }
+        }
     }
 
     /** The user confirmed deleting their own fart (a band, never a date of birth). */

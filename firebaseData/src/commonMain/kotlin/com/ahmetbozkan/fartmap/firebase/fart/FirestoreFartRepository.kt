@@ -132,7 +132,7 @@ class FirestoreFartRepository(
         val locationRef = fartRef.collection("private").document("location")
         val guardRef = db.collection("users").document(uid).collection("private").document("log_guard")
         val write = buildFartWrite(fartRef.id, uid, fart)
-        writes.launchWrite(op = "fart.create") {
+        writes.launchWrite(op = "fart.create", key = fartRef.id) {
             db.batch()
                 .set(fartRef, NewFartDto.serializer(), write.public)
                 .set(locationRef, PrivateLocationDto.serializer(), write.private)

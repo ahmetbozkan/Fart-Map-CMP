@@ -54,6 +54,50 @@ class DataStoreLogDraftRepository(
         store.edit { it.remove(DataStorePreferencesRepository.LOG_DRAFT) }
     }
 
+    override suspend fun keepSent(fartId: String, draft: LogDraft): AppResult<Unit> = write("write_sent_copy") {
+        val raw = json.encodeToString(SentLogDto.serializer(), SentLogDto(fartId, draft.toDto()))
+        store.edit { it[DataStorePreferencesRepository.LOG_SENT_COPY] = raw }
+    }
+
+    /**
+     * One edit, so a draft saved meanwhile is never overwritten: the copy is dropped either way once its fart is
+     * refused, and it becomes the draft only when no draft exists.
+     */
+    override suspend fun restore(fartId: String): Boolean {
+        var restored = false
+        val result = write("restore_sent_copy") {
+            store.edit { prefs ->
+                val copy = prefs[DataStorePreferencesRepository.LOG_SENT_COPY]?.let(::decodeSent)
+                if (copy?.fartId != fartId) return@edit
+                prefs.remove(DataStorePreferencesRepository.LOG_SENT_COPY)
+                if (prefs[DataStorePreferencesRepository.LOG_DRAFT] != null || copy.draft.toDomain() == null) return@edit
+                prefs[DataStorePreferencesRepository.LOG_DRAFT] = json.encodeToString(LogDraftDto.serializer(), copy.draft)
+                restored = true
+            }
+        }
+        return restored && result is AppResult.Success
+    }
+
+    // A corrupt copy is only ever a lost restore: logged without its content and treated as absent.
+    private fun decodeSent(raw: String): SentLogDto? = try {
+        json.decodeFromString<SentLogDto>(raw)
+    } catch (failure: SerializationException) {
+        logCorruptCopy(failure)
+    } catch (failure: IllegalArgumentException) {
+        logCorruptCopy(failure)
+    }
+
+    private fun logCorruptCopy(failure: Exception): SentLogDto? {
+        logger.warn(
+            feature = FEATURE,
+            operation = "read_sent_copy",
+            event = "log_sent_copy_corrupt",
+            error = AppError.Unknown,
+            attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),
+        )
+        return null
+    }
+
     private suspend fun dropCorrupt(failure: Exception): LogDraft? {
         // The class name only: a serialization message can quote the JSON, and with it the caption.
         logger.warn(
@@ -85,6 +129,13 @@ class DataStoreLogDraftRepository(
         val json = Json { ignoreUnknownKeys = true }
     }
 }
+
+/** `log_sent_copy`: the last handed-off log and its fart id. */
+@Serializable
+internal data class SentLogDto(
+    @SerialName("fart_id") val fartId: String = "",
+    @SerialName("draft") val draft: LogDraftDto = LogDraftDto(),
+)
 
 /** The stored shape; every field has a default so an older or partial value still decodes. */
 @Serializable

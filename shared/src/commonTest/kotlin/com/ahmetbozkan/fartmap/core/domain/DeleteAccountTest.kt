@@ -32,7 +32,7 @@ class DeleteAccountTest {
     private var cancels = 0
     private var resets = 0
     private val writes = object : AppWriteScope {
-        override fun launchWrite(op: String, block: suspend () -> Unit) = Unit
+        override fun launchWrite(op: String, key: String?, block: suspend () -> Unit) = Unit
         override fun cancelPending() {
             cancels++
         }

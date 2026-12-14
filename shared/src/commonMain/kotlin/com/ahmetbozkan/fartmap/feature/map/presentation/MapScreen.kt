@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,8 +18,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -42,6 +45,7 @@ import com.ahmetbozkan.fartmap.core.design.components.FartButton
 import com.ahmetbozkan.fartmap.core.design.components.FartCard
 import com.ahmetbozkan.fartmap.core.design.components.FartIconButton
 import com.ahmetbozkan.fartmap.core.design.components.MapHudBar
+import com.ahmetbozkan.fartmap.core.design.components.MarkerDrop
 import com.ahmetbozkan.fartmap.core.design.components.OfflineBanner
 import com.ahmetbozkan.fartmap.core.design.components.SegmentedControl
 import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
@@ -135,6 +139,10 @@ import org.koin.compose.viewmodel.koinViewModel
  * [leash] is the log sheet's adjust mode (`10-log-fart/screens/log-sheet.md` decision 3): the camera flies to
  * [leashStart], the map hides its HUD and farts, draws the 500 m circle and keeps its target inside it, and each camera
  * rest goes to [onLeashCamera] instead of the map's own logic. When it ends the camera returns to where it was.
+ *
+ * [bottomCard] is the shell's logged confirmation (`10-log-fart/screens/logged-confirmation.md`): while non-null it
+ * takes the bottom slot over every map card, so the two never stack. [onMapTap] reports a tap on the map or a
+ * marker (the card closes on it).
  */
 @Composable
 fun MapRoute(
@@ -153,6 +161,8 @@ fun MapRoute(
     leash: MapLeash? = null,
     leashStart: DeviceLocation? = null,
     onLeashCamera: (lat: Double, lng: Double) -> Unit = { _, _ -> },
+    bottomCard: (@Composable (Modifier) -> Unit)? = null,
+    onMapTap: () -> Unit = {},
     viewModel: MapViewModel = koinViewModel(),
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
@@ -207,6 +217,8 @@ fun MapRoute(
         onOpenStore = onOpenStore,
         leash = leash,
         onLeashCamera = onLeashCamera,
+        bottomCard = bottomCard,
+        onMapTap = onMapTap,
     )
 }
 
@@ -322,6 +334,8 @@ fun MapScreen(
     onOpenStore: () -> Unit = {},
     leash: MapLeash? = null,
     onLeashCamera: (lat: Double, lng: Double) -> Unit = { _, _ -> },
+    bottomCard: (@Composable (Modifier) -> Unit)? = null,
+    onMapTap: () -> Unit = {},
 ) {
     // The open fart's sheet sits over the whole screen; at half height the map above it stays live.
     FartSheetHost(
@@ -345,8 +359,18 @@ fun MapScreen(
                 markers = if (leash != null) leashMarkers(leash) else mapMarkers(state),
                 initialCamera = state.camera,
                 cameraMoves = cameraMoves,
-                onMarkerTap = { if (leash == null) onAction(MapAction.MarkerTapped(it)) },
-                onMapTap = { if (leash == null) onAction(MapAction.MapTapped) },
+                onMarkerTap = {
+                    if (leash == null) {
+                        onMapTap()
+                        onAction(MapAction.MarkerTapped(it))
+                    }
+                },
+                onMapTap = {
+                    if (leash == null) {
+                        onMapTap()
+                        onAction(MapAction.MapTapped)
+                    }
+                },
                 onCameraIdle = { viewport, camera ->
                     if (leash != null) {
                         onLeashCamera(camera.lat, camera.lng)
@@ -359,24 +383,51 @@ fun MapScreen(
                 modifier = Modifier.fillMaxSize(),
             )
             // Adjust mode: the log sheet draws its own pin, chip and bar over a bare map.
-            if (leash == null) {
-                MapTop(
-                    state = state,
-                    onAction = onAction,
-                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = Spacing.md),
-                )
-                MapBottom(
-                    state = state,
-                    onAction = onAction,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(bottom = ComponentSize.fabDockOffset + Spacing.md),
-                )
-            }
+            if (leash == null) MapChrome(state = state, onAction = onAction, bottomCard = bottomCard)
         }
     }
     MapOverlays(state = state, onAction = onAction)
+}
+
+/**
+ * What sits over the map outside adjust mode: the new fart's marker drop at the centre (the camera rests on it), the
+ * HUD at the top, and the locate button and bottom slot (or the shell's [bottomCard]) above 💨.
+ */
+@Composable
+private fun BoxScope.MapChrome(
+    state: MapState,
+    onAction: (MapAction) -> Unit,
+    bottomCard: (@Composable (Modifier) -> Unit)?,
+) {
+    val drop = state.dropping
+    if (drop != null) {
+        key(drop.fartId) {
+            // Leaving composition before landing (tab switch) still hands the marker back.
+            val handBack by rememberUpdatedState(onAction)
+            DisposableEffect(Unit) { onDispose { handBack(MapAction.DropLanded) } }
+            MarkerDrop(
+                glyph = avatarGlyph(drop.avatarId),
+                flavorStep = drop.flavorStep,
+                pending = drop.pending,
+                onLand = { onAction(MapAction.DropLanded) },
+                modifier = Modifier.align(Alignment.Center),
+            )
+        }
+    }
+    MapTop(
+        state = state,
+        onAction = onAction,
+        modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = Spacing.md),
+    )
+    MapBottom(
+        state = state,
+        onAction = onAction,
+        bottomCard = bottomCard,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .padding(bottom = ComponentSize.fabDockOffset + Spacing.md),
+    )
 }
 
 /** Adjust mode draws only the user's own fix, at the leash's centre. */
@@ -400,7 +451,8 @@ private fun mapMarkers(state: MapState): List<MapMarker> {
         val description = pluralStringResource(Res.plurals.component_cluster_description, cluster.count, cluster.count)
         markers += cluster.toMarker(label = compactCount(cluster.count), description = description)
     }
-    state.clustered.singles.forEach { fart ->
+    // The dropping fart is drawn by the drop overlay until it lands.
+    state.clustered.singles.filter { it.id != state.dropping?.fartId }.forEach { fart ->
         val label = fart.markerLabel(state.uid, state.nowEpochMs)
         markers += fart.toMarker(
             label = label,
@@ -499,7 +551,12 @@ private val ChipBorder = Spacing.xxs / 2
  * Center on me, then the slot above the bar ([MapSlot]). Center on me rides above whatever the slot shows.
  */
 @Composable
-private fun MapBottom(state: MapState, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
+private fun MapBottom(
+    state: MapState,
+    onAction: (MapAction) -> Unit,
+    modifier: Modifier = Modifier,
+    bottomCard: (@Composable (Modifier) -> Unit)? = null,
+) {
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.End,
@@ -510,7 +567,13 @@ private fun MapBottom(state: MapState, onAction: (MapAction) -> Unit, modifier: 
             onClick = { onAction(MapAction.LocateMe) },
             modifier = Modifier.padding(end = Spacing.screenEdge),
         )
-        MapSlot(state, onAction)
+        if (bottomCard != null) {
+            bottomCard(
+                Modifier.padding(horizontal = Spacing.screenEdge)
+            )
+        } else {
+            MapSlot(state, onAction)
+        }
     }
 }
 

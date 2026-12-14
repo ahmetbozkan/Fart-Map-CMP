@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log a fart · logged confirmation</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .map-bg { position: absolute; inset: 0; overflow: hidden; background:
+    radial-gradient(ellipse 120px 70px at 78% 30%, #13201a 60%, transparent 61%),
+    radial-gradient(ellipse 90px 60px at 20% 70%, #13201a 60%, transparent 61%),
+    linear-gradient(115deg, transparent 47%, #0f1b24 47%, #0f1b24 53%, transparent 53%),
+    linear-gradient(#1a221a 2px, transparent 2px) 0 0/58px 58px, linear-gradient(90deg, #1a221a 2px, transparent 2px) 0 0/58px 58px, #0B0D0B; }
+  .pin { position: absolute; transform: translate(-50%, -50%); }
+  .hud { position: absolute; top: 56px; left: 16px; right: 16px; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; }
+
+  /* new marker: drop + puff (loops in the "Drop" frame so the motion can be judged) */
+  .new { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); }
+  .new .c-marker { --c: var(--flavor-3); box-shadow: var(--glow-md); }
+  .new.anim .c-marker { animation: drop 2.4s cubic-bezier(.34,1.56,.64,1) infinite; }
+  .puff { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, rgba(124,255,58,.35) 0 40%, rgba(124,255,58,0) 70%); }
+  .puff i { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: rgba(200,255,170,.45); }
+  .new.anim .puff { animation: puff 2.4s ease-out infinite; }
+  .new.still .puff { display: none; }
+  .puff i:nth-child(1) { transform: translate(-34px, 4px); } .puff i:nth-child(2) { transform: translate(34px, 2px); }
+  .puff i:nth-child(3) { transform: translate(-20px, -24px) scale(.8); } .puff i:nth-child(4) { transform: translate(22px, -22px) scale(.7); }
+  @keyframes drop { 0% { transform: translateY(-220px) scale(.9); opacity: 0; } 8% { opacity: 1; } 17% { transform: translateY(0) scale(1); } 100% { transform: translateY(0) scale(1); } }
+  @keyframes puff { 0%, 15% { transform: scale(.3); opacity: 0; } 18% { opacity: .9; } 45% { transform: scale(2.4); opacity: 0; } 100% { opacity: 0; } }
+  .buzz { position: absolute; left: 50%; top: calc(44% + 34px); transform: translateX(-50%); font: 700 10px var(--font-numeric); color: var(--secondary); letter-spacing: .08em; }
+
+  /* NEW kit component: confirmation card [LoggedCard] */
+  .lc { position: absolute; left: 12px; right: 12px; bottom: 140px; border-radius: 20px; background: rgba(24,28,24,.97);
+    border: 1px solid var(--primary); box-shadow: var(--glow-sm), 0 10px 30px rgba(0,0,0,.6); padding: 12px 12px 12px 14px; }
+  .lc .top { display: flex; align-items: center; gap: 10px; }
+  .lc .ava { flex: none; }
+  .lc .line { flex: 1; min-width: 0; font: var(--type-title-small); color: var(--on-surface); }
+  .lc .line small { display: block; font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 2px; }
+  .lc .fade { height: 3px; border-radius: 2px; background: var(--outline-variant); margin-top: 10px; overflow: hidden; }
+  .lc .fade b { display: block; height: 100%; width: 62%; background: var(--primary); }
+  .lc .ask { border-top: 1px solid var(--outline-variant); margin-top: 12px; padding-top: 12px; }
+  .lc .ask h3 { margin: 0 0 4px; font: var(--type-title-medium); color: var(--on-surface); }
+  .lc .ask p { margin: 0 0 12px; font: var(--type-body-small); color: var(--on-surface-variant); }
+  .lc .ask .btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .lc .ask .emoji { font-size: 22px; float: right; margin-left: 8px; }
+  .lc.offline { border-color: rgba(255,165,48,.6); box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+  .spin { width: 16px; height: 16px; border-width: 2px; }
+  .snackpos { position: absolute; left: 12px; right: 12px; bottom: 140px; }
+  .pool { width: 390px; font-size: 12.5px; color: #bbb; line-height: 1.7; }
+  .pool ol { margin: 6px 0 0 18px; padding: 0; }
+</style>
+</head>
+<body>
+<h1>Logged confirmation · all states</h1>
+<p class="sub">log-fart chunk 5 · 2026-12-14 · screen file <code>screens/logged-confirmation.md</code>. After "Let It Rip" the log sheet slides away; this is what the Map tab shows next. Copy is a proposal. Avatars are emoji stand-ins for catalog art. The confirmation card is a new kit component (<code>LoggedCard</code>), added to the kit and Compose in the build.</p>
+<div class="frames" id="frames"></div>
+
+<script>
+const nav = `<div class="bar"><div class="c-navbar">
+  <div class="c-tab is-selected"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab"><span class="c-tab__icon">📰</span>Feed</div>
+  <div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+  <div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div>`;
+const hud = `<div class="hud c-hud"><span class="c-live">● LIVE · 24H</span><span class="c-chip is-selected" style="min-height:36px">Everyone ▾</span></div>`;
+const others = `<div class="pin" style="left:18%;top:20%"><div class="c-marker" style="--c:var(--flavor-4)">🦨</div></div>
+  <div class="pin" style="left:84%;top:30%"><div class="c-marker" style="--c:var(--flavor-2)">🌶️</div></div>
+  <div class="pin" style="left:30%;top:62%"><div class="c-marker" style="--c:var(--flavor-1)">👻</div></div>`;
+const marker = (mode='still', pending=false) => `<div class="new ${mode}"><div class="puff"><i></i><i></i><i></i><i></i></div><div class="c-marker is-mine ${pending?'is-pending':''}">🫘</div>${mode==='anim'?'<div class="buzz">· bzz ·</div>':''}</div>`;
+const phone = (inner) => `<div class="phone"><div class="status"><span>9:41</span><span>●●● 100%</span></div><div class="map-bg"></div>${others}${hud}${inner}${nav}<div class="home-ind"></div></div>`;
+const head = (line, sub='', fade=true, off=false) => `<div class="top"><div class="c-avatar c-avatar--sm ava">🫘</div><div class="line">${line}${sub?`<small>${sub}</small>`:''}</div><button class="c-btn c-btn--tonal c-btn--sm">View</button></div>${fade?`<div class="fade"><b ${off?'style="background:var(--warning)"':''}></b></div>`:''}`;
+const card = (inner, cls='') => `<div class="lc ${cls}">${inner}</div>`;
+
+const F = [
+  ['1 · Drop (animated)', phone(marker('anim')),
+   'Sheet has slid away; the camera flew to the public (fuzzed) point. The avatar marker falls in with an overshoot (~400 ms), a puff ring bursts on landing, light haptic on landing. Loops here for judging. Reduced motion: the marker fades in, no puff, camera jumps.'],
+  ['2 · Logged (online)', phone(marker() + card(head('Dropped. Nature is healing.','Bean Bandit · Stinky · Public'))),
+   'Card above the tab bar. The thin bar shows the ~5 s before it fades. Any map touch or swipe-down closes it at once. View opens the fart\'s sheet and closes the card. A new 💨 tap or another sheet closes it too.'],
+  ['3 · First log + notification question', phone(marker() + card(head('Logged. The world felt it.','Your first one. Welcome to the map.', false) + `<div class="ask"><span class="emoji">🔔</span><h3>Want to know when someone reacts?</h3><p>We'll nudge you when someone reacts to your fart. That's it, no spam.</p><div class="btns"><button class="c-btn c-btn--text c-btn--sm">Not now</button><button class="c-btn c-btn--tonal c-btn--sm" style="border-color:var(--primary);color:var(--primary)">Ping me</button></div></div>`)),
+   'First log uses the signature line. ~1.5 s after the card appears it grows (spring, upward) to ask. No fade bar: it waits. Not now, swipe-down or a map tap close it. "Ping me" opens the system permission popup. Asked once ever, counted as asked when shown.'],
+  ['4 · Link question (guest)', phone(marker() + card(head('Silent but legendary.','Bean Bandit · Stinky · Public', false) + `<div class="ask"><span class="emoji">🔗</span><h3>Keep this one forever?</h3><p>You're a guest. Link Google and your farts survive a lost or new phone.</p><div class="btns"><button class="c-btn c-btn--text c-btn--sm">Not now</button><button class="c-btn c-btn--tonal c-btn--sm" style="border-color:var(--primary);color:var(--primary)">Link Google</button></div></div>`)),
+   'Next question due for a guest (2nd log, or the 1st when notifications are already on or blocked). Online logs only. Signed-in users never see it.'],
+  ['5 · Linking', phone(marker() + card(head('Silent but legendary.','Bean Bandit · Stinky · Public', false) + `<div class="ask"><span class="emoji">🔗</span><h3>Keep this one forever?</h3><p>You're a guest. Link Google and your farts survive a lost or new phone.</p><div class="btns"><button class="c-btn c-btn--text c-btn--sm" disabled style="opacity:.4">Not now</button><button class="c-btn c-btn--tonal c-btn--sm" disabled><span class="c-spinner spin"></span> Linking…</button></div></div>`)),
+   'Google sign-in runs on top. When it returns, the card closes and today\'s snackbar reports the result ("Linked. Your farts are safe." / account already used / error).'],
+  ['6 · Queued offline', phone(marker('still', true) + card(head('Queued. It\'ll post when you\'re back online.','Bean Bandit · Stinky · Public', true, true), 'offline')),
+   'Same drop; marker half-transparent with the usual "posting" state. Card in the warning tone, View still works (opens the pending fart). No link question on an offline log; the notification question can still follow.'],
+  ['7 · Rejected later', phone(`<div class="snackpos"><div class="c-snack"><span style="flex:1">Didn't make it out. It's back in your log sheet.</span><button class="c-btn c-btn--text c-btn--sm">Open</button></div></div>`),
+   'The server refused the queued log (e.g. the 60 s throttle on reconnect). Marker is gone; the log is back as the draft (no location kept). "Open" opens the log sheet with "Picked up where you left off."'],
+];
+document.getElementById('frames').innerHTML = F.map(f => `<div><div class="frame-label">${f[0]}</div>${f[1]}<div class="note">${f[2]}</div></div>`).join('') +
+ `<div class="pool"><div class="frame-label">Voice line pool (after the first log, never the same twice in a row)</div><ol>
+  <li>Dropped. Nature is healing.</li><li>Silent but legendary.</li><li>The map just got a little richer.</li><li>Released into the wild.</li>
+  <li>Air quality: compromised. Logged.</li><li>A star is born. A smelly one.</li><li>History will remember this one.</li><li>Pinned. No take-backs.</li></ol>
+  <p class="frame-label" style="margin-top:14px">Not in this chunk</p>Share on the card (share-fart) · Starter pack question (store) · "Link Apple" (with Apple linking).</div>`;
+</script>
+</body>
+</html>

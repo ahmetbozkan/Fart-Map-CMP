@@ -41,6 +41,8 @@
 | `first_open_done` | Device-scoped; gives `is_first_open` on `app_open` (Observability.md §11) |
 | `last_visibility_mode` | Unset → the Phase 1 default **PUBLIC** for the 18+ age band (ADR-0023); the 13–17 band and an unknown band get FOLLOWERS and are never offered PUBLIC (enforced by rules, ADR-0023 amendment). Once the user picks a value, the last-used value wins if it is still allowed |
 | `last_log_at_ms` | When this user last handed off a log on this device (user-scoped). Drives the log sheet's 60 s "Reloading the cannon…" countdown (ADR-0033); the server rule stays authoritative |
+| `log_sent_copy` | The last handed-off log as `{fart_id, draft}` JSON (the `log_draft` shape, with the time as sent), user-scoped. Replaced by the next hand-off; when the server refuses that fart it becomes `log_draft` again (unless a draft exists) and is dropped (log-fart chunk 5). **Never coordinates** |
+| `first_log_line_shown` | false. User-scoped. Set when the logged card shows its first-log line ("Logged. The world felt it.") |
 | `log_draft` | Serialized Log Fart draft (JSON); survives process death; cleared on successful hand-off (CREATE-03 `DRAFT`). User-scoped. Holds the owner uid, the cosmetic picks, flavor, intensity, caption and visibility, and the time only if the user picked it. **Never coordinates.** On iOS the caption can reach the user's own device backup; Android excludes the file (STORY-01-08-06) |
 | `play_marker_sounds_enabled` | true ("Play sounds on tap", set in Settings; a storage error reads as true). Device-scoped: kept by sign-out |
 | `map_filter_last_selected` | EVERYONE (MINE / FOLLOWERS / EVERYONE; unknown → EVERYONE). Device-scoped: kept by sign-out |
@@ -48,8 +50,8 @@
 | `local_reset_pending` | false. Set by `SignOut` before the session ends, cleared after a confirmed cache wipe and user-key clear; while set, the auth entry wipes again before any sign-in (§7). A read error reads as true. Device-scoped: it outlives the sign-out it belongs to |
 | `onboarding_completed` | false |
 | `show_following_list_public` | Mirror of the profile flag for UX (ADR-0012) |
-| `notification_permission_prompted` | false. Device-scoped (kept by sign-out). Spent when the soft-ask shows after a log; not spent when the permission is already granted or blocked. The link nudge and the consent prompt go first (STORY-01-08-01) |
-| `account_link_nudge_shown_at` | ADR-0018 nudge throttle. A boolean flag, user-scoped (wiped by sign-out), set when the dialog is shown; the nudge appears once per user, after an online log of a guest |
+| `notification_permission_prompted` | false. Device-scoped (kept by sign-out). Spent when the soft-ask grows out of the logged card; not spent when the permission is already granted or blocked. The consent prompt goes first; the soft-ask comes before the link question (log-fart chunk 5) |
+| `account_link_nudge_shown_at` | ADR-0018 nudge throttle. A boolean flag, user-scoped (wiped by sign-out), set when the question shows on the logged card; it appears once per user, after an online log of a guest, when the notification soft-ask isn't due |
 | `push_device_id` | Unset. A random UUID made on the first device registration; the doc id of `users/{uid}/devices/{deviceId}`. User-scoped (wiped by sign-out), so the next user on the install gets a new one (STORY-01-08-02) |
 | `push_token_rotation_pending` | Unset. Device-scoped. Set when a session ends without a confirmed push-token delete; the token is deleted at the next sync and no device doc is written until then (STORY-01-08-06) |
 | `ads_consent_status` | UMP outcome mirror (ADR-0017) |

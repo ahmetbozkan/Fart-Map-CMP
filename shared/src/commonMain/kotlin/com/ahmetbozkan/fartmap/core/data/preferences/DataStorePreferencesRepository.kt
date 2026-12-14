@@ -77,6 +77,15 @@ class DataStorePreferencesRepository(
         first
     }
 
+    override suspend fun consumeFirstLogLine(): Boolean = guarded("consume_first_log_line", fallback = false) {
+        var first = false
+        store.edit { prefs ->
+            first = prefs[FIRST_LOG_LINE_SHOWN] != true
+            prefs[FIRST_LOG_LINE_SHOWN] = true
+        }
+        first
+    }
+
     override val playMarkerSounds: Flow<Boolean> = store.data
         .map { it[PLAY_MARKER_SOUNDS_ENABLED] != false }
         .catch { failure ->
@@ -176,10 +185,24 @@ class DataStorePreferencesRepository(
         internal val LOG_DRAFT = stringPreferencesKey("log_draft")
         private val ACCOUNT_LINK_NUDGE_SHOWN = booleanPreferencesKey("account_link_nudge_shown_at")
 
+        /** The last handed-off log, kept until the next one (`DataStoreLogDraftRepository`, logged-confirmation 5). */
+        internal val LOG_SENT_COPY = stringPreferencesKey("log_sent_copy")
+
+        /** Set once the confirmation card has shown its first-log line (logged-confirmation decision 3). */
+        private val FIRST_LOG_LINE_SHOWN = booleanPreferencesKey("first_log_line_shown")
+
         /** The log sheet's cooldown clock (ADR-0033). */
         private val LAST_LOG_AT_MS = longPreferencesKey("last_log_at_ms")
         private val USER_SCOPED_KEYS: List<Preferences.Key<*>> =
-            listOf(LAST_VISIBILITY_MODE, LOG_DRAFT, ACCOUNT_LINK_NUDGE_SHOWN, PUSH_DEVICE_ID, LAST_LOG_AT_MS)
+            listOf(
+                LAST_VISIBILITY_MODE,
+                LOG_DRAFT,
+                LOG_SENT_COPY,
+                ACCOUNT_LINK_NUDGE_SHOWN,
+                FIRST_LOG_LINE_SHOWN,
+                PUSH_DEVICE_ID,
+                LAST_LOG_AT_MS,
+            )
 
         /**
          * Creates the store at [path] (an absolute file path from the platform module). Create once per process.

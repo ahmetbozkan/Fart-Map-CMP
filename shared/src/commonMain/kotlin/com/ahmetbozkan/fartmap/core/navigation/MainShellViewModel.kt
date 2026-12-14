@@ -2,6 +2,8 @@ package com.ahmetbozkan.fartmap.core.navigation
 
 import androidx.lifecycle.viewModelScope
 import com.ahmetbozkan.fartmap.core.design.Motion
+import com.ahmetbozkan.fartmap.core.domain.draft.SentLogRecovery
+import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
@@ -20,29 +22,50 @@ import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 
-/** The one-time "link your account" nudge after a guest's first log (ADR-0018 §3). */
+/** The one-time "link your account" question after a guest's log (ADR-0018 §3), inside the logged card. */
 enum class LinkNudge { HIDDEN, VISIBLE, LINKING }
 
-/** The one-time notification soft-ask after a log (ADR-0023). ASKING: the OS prompt is up. */
+/** The one-time notification soft-ask after a log (ADR-0023), inside the logged card. ASKING: the OS prompt is up. */
 enum class NotificationPrompt { HIDDEN, VISIBLE, ASKING }
 
 /**
- * [consentPrompt]: the one-time "share crash reports and usage stats?" dialog (PRIV-03). It wins over the link nudge,
- * which is drawn only when [showLinkNudge] is true. The notification soft-ask comes last ([showNotificationPrompt]):
- * at most one shell dialog at a time.
+ * The logged confirmation card (`10-log-fart/screens/logged-confirmation.md`) for the fart just handed off.
+ * [line] is [FIRST_LINE] on the user's first log, else a pool line `1..`[LINE_POOL_SIZE].
+ */
+data class LoggedConfirmation(val logged: LoggedFart, val line: Int) {
+    companion object {
+        const val FIRST_LINE = 0
+        const val LINE_POOL_SIZE = 8
+
+        /** How long a card without a question stays (the card's fade bar runs this long). */
+        const val AUTO_HIDE_MS = 5_000
+    }
+}
+
+/**
+ * [consentPrompt]: the one-time "share crash reports and usage stats?" dialog (PRIV-03); it wins over everything.
+ * [confirmation] is the logged card; at most one question grows out of it: the notification soft-ask
+ * ([showNotificationPrompt]) or the link question ([showLinkNudge]).
  */
 data class MainShellState(
     val linkNudge: LinkNudge = LinkNudge.HIDDEN,
     val consentPrompt: Boolean = false,
     val notificationPrompt: NotificationPrompt = NotificationPrompt.HIDDEN,
     val idleNudge: IdleNudge = IdleNudge.WAITING,
+    val confirmation: LoggedConfirmation? = null,
 ) {
-    /** "Pressure building?" above 💨 (ADR-0031): never over an app-wide dialog. */
-    val showIdleNudge: Boolean get() = idleNudge == IdleNudge.VISIBLE && !consentPrompt
-    val showLinkNudge: Boolean get() = !consentPrompt && linkNudge != LinkNudge.HIDDEN
+    /** "Pressure building?" above 💨 (ADR-0031): never over an app-wide dialog or the logged card. */
+    val showIdleNudge: Boolean get() = idleNudge == IdleNudge.VISIBLE && !consentPrompt && confirmation == null
+    val showLinkNudge: Boolean get() = !consentPrompt && confirmation != null && linkNudge != LinkNudge.HIDDEN
     val showNotificationPrompt: Boolean
-        get() = !consentPrompt && linkNudge == LinkNudge.HIDDEN && notificationPrompt == NotificationPrompt.VISIBLE
+        get() = !consentPrompt && confirmation != null && notificationPrompt != NotificationPrompt.HIDDEN
+
+    /** A question's answer is running (the OS prompt is up, or linking): the card can't be dismissed. */
+    val questionBusy: Boolean
+        get() = linkNudge == LinkNudge.LINKING || notificationPrompt == NotificationPrompt.ASKING
 }
 
 /** The idle nudge's life in one session: waiting for ~20 s of map idle, showing, or done for good. */
@@ -67,23 +90,34 @@ sealed interface MainShellAction {
     /** "Sure, share" ([granted] true) or "No thanks" / dismiss ([granted] false). */
     data class AnswerConsent(val granted: Boolean) : MainShellAction
 
-    /** A fart was handed off from Log Fart; [queuedOffline] is true when there is no connection yet. */
-    data class LogHandedOff(val queuedOffline: Boolean) : MainShellAction
+    /** A fart was handed off from Log Fart: the logged card shows for it. */
+    data class LogHandedOff(val logged: LoggedFart) : MainShellAction
 
+    /** "Link Google" on the card's link question. */
     data object AcceptLinkNudge : MainShellAction
 
-    data object DismissLinkNudge : MainShellAction
-
-    /** "Ping me" on the notification soft-ask. */
+    /** "Ping me" on the card's notification soft-ask. */
     data object AcceptNotificationPrompt : MainShellAction
 
-    /** "Not now" or dismiss on the notification soft-ask; the OS prompt stays unused. */
-    data object DismissNotificationPrompt : MainShellAction
+    /**
+     * The card goes: "Not now", a swipe, a map tap, the log sheet opening. A showing soft-ask counts as "Not now";
+     * ignored while an answer is running.
+     */
+    data object DismissConfirmation : MainShellAction
+
+    /** "View" on the card: the fart's sheet opens and the card goes. */
+    data object ViewLogged : MainShellAction
 }
 
 sealed interface MainShellEvent {
     /** The server refused a fart write after the hand-off (rules, validation): "We couldn't post that one." */
     data object FartRejected : MainShellEvent
+
+    /** The refused fart is the log sheet's draft again (logged-confirmation decision 5), with "Open". */
+    data object FartRejectedRestored : MainShellEvent
+
+    /** "View" on the logged card: the map opens [fartId]'s sheet. */
+    data class OpenLogged(val fartId: String) : MainShellEvent
 
     /** The server refused an avatar change (STORY-01-07-05); the cache already rolled it back. */
     data object AvatarRejected : MainShellEvent
@@ -103,20 +137,26 @@ sealed interface MainShellEvent {
  * The app-level collector of [PendingWriteMonitor] (LocalData.md §3: one collector owns surfacing). Fart writes are
  * surfaced to the user (create.md step 10); every other rejection is already logged as `write_rejected`.
  *
- * It also owns the link nudge: shown at most once per user, only to a guest, and only after an online log (linking is
+ * It owns the logged card (`10-log-fart/screens/logged-confirmation.md`): after each hand-off the card shows a voice
+ * line and fades after [AUTO_HIDE], unless a question grows out of it after [QUESTION_DELAY]. At most one question per
+ * log, each once: the notification soft-ask first, then the link question; one that can't be asked now is skipped and
+ * the next takes the slot. A refused fart becomes the draft again through [SentLogRecovery].
+ *
+ * The link question: shown at most once per user, only to a guest, and only after an online log (linking is
  * online-only and never queued). Cancelling, dismissing or failing never brings it back; Profile keeps its card.
  *
  * And the telemetry consent prompt (owner, issue #43): shown while the stored consent is UNDECIDED, answered once per
  * install; dismissing counts as "No thanks". While it shows, a hand-off neither spends the nudge key nor tracks
  * `account_link_prompted`, so the nudge comes after a later online log.
  *
- * Last in line, the notification soft-ask (ADR-0023): once per install, after a log (online or queued), only while the
- * OS permission can still be asked, and never on the same hand-off as the nudge.
+ * The notification soft-ask (ADR-0023): once per install, after a log (online or queued), only while the OS
+ * permission can still be asked, and never on the same hand-off as the link question.
  *
  * And the idle nudge (ADR-0031, explore-map app-shell): after `Motion.idleNudgeDelay` on the Map tab with no map activity it
  * shows "Pressure building?" above 💨, at most once per session (this view model lives as long as the shell). Once it
  * has shown, any map activity, leaving the Map tab, ✕ or 💨 ends it for the session.
  */
+@Suppress("LongParameterList") // one collaborator per shell concern (writes, session, prompts, drafts)
 class MainShellViewModel(
     writes: PendingWriteMonitor,
     private val sessions: SessionRepository,
@@ -124,12 +164,14 @@ class MainShellViewModel(
     private val notifications: NotificationPermissionProvider,
     private val notificationPrompted: NotificationPromptMarker,
     private val analytics: AnalyticsTracker,
+    private val sentLogs: SentLogRecovery,
 ) : StateViewModel<MainShellState, MainShellAction, MainShellEvent>(MainShellState()) {
 
     init {
         viewModelScope.launch {
             writes.rejections.collect { rejected ->
                 when {
+                    rejected.op == FART_CREATE_OP -> onFartCreateRejected(rejected.key)
                     rejected.op.startsWith(FART_OP_PREFIX) -> sendEvent(MainShellEvent.FartRejected)
                     rejected.op == AVATAR_WRITE_OP -> sendEvent(MainShellEvent.AvatarRejected)
                 }
@@ -137,13 +179,30 @@ class MainShellViewModel(
         }
     }
 
+    private suspend fun onFartCreateRejected(fartId: String?) {
+        // A busy question (OS prompt, linking) keeps its card: its own completion closes it.
+        if (fartId != null && state.value.confirmation?.logged?.fartId == fartId) dismissConfirmation()
+        // A fast refusal can beat the hand-off's local copy write by a few ms: look once more after a beat.
+        val restored = fartId != null &&
+            (sentLogs.restore(fartId) || restoreAfterABeat(fartId))
+        sendEvent(if (restored) MainShellEvent.FartRejectedRestored else MainShellEvent.FartRejected)
+    }
+
+    private suspend fun restoreAfterABeat(fartId: String): Boolean {
+        delay(RESTORE_RETRY)
+        return sentLogs.restore(fartId)
+    }
+
     init {
-        // A visible nudge belongs to one guest session: sign-out, a link elsewhere or a user switch hides it.
+        // The card belongs to one user: sign-out or a user switch closes it. A visible link question belongs to one
+        // guest session, so a link elsewhere closes it too.
         viewModelScope.launch {
+            var uid = sessions.session.value.uidOrNull()
             sessions.session.collect { session ->
-                if (!session.isGuest() && state.value.linkNudge == LinkNudge.VISIBLE) {
-                    setState { copy(linkNudge = LinkNudge.HIDDEN) }
-                }
+                val now = session.uidOrNull()
+                val switched = now != uid
+                uid = now
+                if (switched || (!session.isGuest() && state.value.linkNudge == LinkNudge.VISIBLE)) closeCard()
             }
         }
     }
@@ -167,13 +226,11 @@ class MainShellViewModel(
     override fun onAction(action: MainShellAction) {
         when (action) {
             is MainShellAction.AnswerConsent -> answerConsent(action.granted)
-            is MainShellAction.LogHandedOff -> onLogHandedOff(action.queuedOffline)
+            is MainShellAction.LogHandedOff -> onLogHandedOff(action.logged)
             MainShellAction.AcceptNotificationPrompt -> acceptNotificationPrompt()
-            MainShellAction.DismissNotificationPrompt -> dismissNotificationPrompt()
             MainShellAction.AcceptLinkNudge -> acceptNudge()
-            MainShellAction.DismissLinkNudge -> {
-                if (state.value.linkNudge == LinkNudge.VISIBLE) setState { copy(linkNudge = LinkNudge.HIDDEN) }
-            }
+            MainShellAction.DismissConfirmation -> dismissConfirmation()
+            MainShellAction.ViewLogged -> viewLogged()
             is MainShellAction.MapTabVisible -> onMapTabVisible(action.visible)
             MainShellAction.MapActivity -> onMapActivity()
             MainShellAction.MapCameraIdle -> restartIdleTimer()
@@ -186,7 +243,13 @@ class MainShellViewModel(
 
     private fun onMapTabVisible(visible: Boolean) {
         onMapTab = visible
-        if (visible) restartIdleTimer() else endIdleNudgeIfShown()
+        if (visible) {
+            restartIdleTimer()
+        } else {
+            endIdleNudgeIfShown()
+            // The card lives in the Map tab's bottom slot: leaving the tab is leaving the card.
+            dismissConfirmation()
+        }
     }
 
     private fun onMapActivity() {
@@ -224,10 +287,59 @@ class MainShellViewModel(
         }
     }
 
-    // One coroutine, so a hand-off opens at most one dialog: the link nudge first, else the notification soft-ask.
-    private fun onLogHandedOff(queuedOffline: Boolean) {
-        viewModelScope.launch {
-            if (!tryShowNudge(queuedOffline)) tryShowNotificationPrompt()
+    private var cardJob: Job? = null
+    private var lastPoolLine = 0
+
+    // One coroutine per card, so a hand-off asks at most one question: the soft-ask first, else the link question.
+    private fun onLogHandedOff(logged: LoggedFart) {
+        if (state.value.questionBusy) return
+        dismissConfirmation()
+        cardJob = viewModelScope.launch {
+            // An offline card shows its own line, so the signature line waits for the first online log.
+            val first = !logged.queuedOffline && preferences.consumeFirstLogLine()
+            val line = if (first) LoggedConfirmation.FIRST_LINE else nextPoolLine()
+            setState { copy(confirmation = LoggedConfirmation(logged, line)) }
+            delay(QUESTION_DELAY)
+            if (!tryShowNotificationPrompt() && !tryShowNudge(logged.queuedOffline)) {
+                delay(AUTO_HIDE - QUESTION_DELAY)
+                setState { copy(confirmation = null) }
+            }
+        }
+    }
+
+    /** A pool line, never the one the last card showed. */
+    private fun nextPoolLine(): Int {
+        val pool = LoggedConfirmation.LINE_POOL_SIZE
+        val next = if (lastPoolLine == 0) {
+            Random.nextInt(pool) + 1
+        } else {
+            (lastPoolLine + Random.nextInt(pool - 1)) % pool + 1
+        }
+        lastPoolLine = next
+        return next
+    }
+
+    private fun dismissConfirmation() {
+        val current = state.value
+        if (current.questionBusy) return
+        if (current.notificationPrompt == NotificationPrompt.VISIBLE) {
+            analytics.track(AnalyticsEvent.NotificationPermissionResult(granted = false))
+        }
+        closeCard()
+    }
+
+    private fun viewLogged() {
+        val fartId = state.value.confirmation?.logged?.fartId ?: return
+        if (state.value.questionBusy) return
+        dismissConfirmation()
+        sendEvent(MainShellEvent.OpenLogged(fartId))
+    }
+
+    private fun closeCard() {
+        cardJob?.cancel()
+        cardJob = null
+        setState {
+            copy(confirmation = null, linkNudge = LinkNudge.HIDDEN, notificationPrompt = NotificationPrompt.HIDDEN)
         }
     }
 
@@ -243,7 +355,7 @@ class MainShellViewModel(
         return show
     }
 
-    private suspend fun tryShowNotificationPrompt() {
+    private suspend fun tryShowNotificationPrompt(): Boolean {
         // The last check runs again after suspending. The key is spent by then: never nag.
         val show = notificationPromptCanShowNow() && notifications.status() == NotificationPermission.ASKABLE &&
             notificationPrompted.consume() && notificationPromptCanShowNow()
@@ -251,10 +363,12 @@ class MainShellViewModel(
             setState { copy(notificationPrompt = NotificationPrompt.VISIBLE) }
             analytics.track(AnalyticsEvent.NotificationPermissionPrompted)
         }
+        return show
     }
 
-    // No other shell dialog, and the consent is known.
-    private fun notificationPromptCanShowNow(): Boolean = consentKnown && !state.value.consentPrompt &&
+    // A card to grow out of, no other question, and the consent known and not showing.
+    private fun notificationPromptCanShowNow(): Boolean = onMapTab && consentKnown && !state.value.consentPrompt &&
+        state.value.confirmation != null &&
         state.value.linkNudge == LinkNudge.HIDDEN && state.value.notificationPrompt == NotificationPrompt.HIDDEN
 
     private fun acceptNotificationPrompt() {
@@ -262,27 +376,23 @@ class MainShellViewModel(
         setState { copy(notificationPrompt = NotificationPrompt.ASKING) }
         viewModelScope.launch {
             val granted = notifications.request()
-            setState { copy(notificationPrompt = NotificationPrompt.HIDDEN) }
+            // Only this question's card: a sign-out meanwhile already closed it (and a new one may be up).
+            if (state.value.notificationPrompt == NotificationPrompt.ASKING) closeCard()
             analytics.track(AnalyticsEvent.NotificationPermissionResult(granted))
         }
     }
 
-    private fun dismissNotificationPrompt() {
-        if (state.value.notificationPrompt != NotificationPrompt.VISIBLE) return
-        setState { copy(notificationPrompt = NotificationPrompt.HIDDEN) }
-        analytics.track(AnalyticsEvent.NotificationPermissionResult(granted = false))
-    }
-
-    // Only a guest, with no nudge yet, once the consent is known and its prompt isn't showing.
+    // Only a guest, on the card, with no question yet, once the consent is known and its prompt isn't showing.
     private fun nudgeCanShowNow(): Boolean = state.value.linkNudge == LinkNudge.HIDDEN &&
-        consentKnown && !state.value.consentPrompt && sessions.session.value.isGuest()
+        state.value.notificationPrompt == NotificationPrompt.HIDDEN && state.value.confirmation != null &&
+        onMapTab && consentKnown && !state.value.consentPrompt && sessions.session.value.isGuest()
 
     private fun acceptNudge() {
         if (state.value.linkNudge != LinkNudge.VISIBLE || !sessions.session.value.isGuest()) return
         setState { copy(linkNudge = LinkNudge.LINKING) }
         viewModelScope.launch {
             val result = sessions.linkGoogle()
-            setState { copy(linkNudge = LinkNudge.HIDDEN) }
+            if (state.value.linkNudge == LinkNudge.LINKING) closeCard()
             when (result) {
                 is AppResult.Success -> if (result.value == LinkOutcome.LINKED) {
                     analytics.track(AnalyticsEvent.AccountLinked(AnalyticsEvent.LinkProvider.GOOGLE))
@@ -301,5 +411,11 @@ class MainShellViewModel(
 
     private companion object {
         const val FART_OP_PREFIX = "fart."
+        const val FART_CREATE_OP = "fart.create"
+        val QUESTION_DELAY = 1_500.milliseconds
+        val AUTO_HIDE = LoggedConfirmation.AUTO_HIDE_MS.milliseconds
+        val RESTORE_RETRY = 1_000.milliseconds
     }
 }
+
+private fun SessionState.uidOrNull(): String? = (this as? SessionState.Active)?.uid
