@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
@@ -28,6 +29,7 @@ import okio.Path.Companion.toPath
  * DataStore-backed preferences (LocalData.md §5). One file per install; never secrets or others' coordinates.
  * Storage errors (disk full, corrupt file) are logged and turned into safe defaults or typed failures.
  */
+@Suppress("TooManyFunctions") // a getter and a setter per preference
 class DataStorePreferencesRepository(
     private val store: DataStore<Preferences>,
     private val logger: Logger,
@@ -48,6 +50,14 @@ class DataStorePreferencesRepository(
 
     override suspend fun setLastVisibilityMode(mode: VisibilityMode): AppResult<Unit> = write("write_visibility") {
         store.edit { it[LAST_VISIBILITY_MODE] = mode.wireName }
+    }
+
+    override suspend fun lastLogAtEpochMs(): Long? = guarded("read_last_log", fallback = null) {
+        store.data.first()[LAST_LOG_AT_MS]
+    }
+
+    override suspend fun setLastLogAtEpochMs(epochMs: Long): AppResult<Unit> = write("write_last_log") {
+        store.edit { it[LAST_LOG_AT_MS] = epochMs }
     }
 
     override suspend fun mapFilter(): MapFilter = guarded("read_map_filter", fallback = MapFilter.DEFAULT) {
@@ -165,8 +175,11 @@ class DataStorePreferencesRepository(
         /** The Log Fart draft, read and written by `DataStoreLogDraftRepository` (STORY-01-04-04). */
         internal val LOG_DRAFT = stringPreferencesKey("log_draft")
         private val ACCOUNT_LINK_NUDGE_SHOWN = booleanPreferencesKey("account_link_nudge_shown_at")
+
+        /** The log sheet's cooldown clock (ADR-0033). */
+        private val LAST_LOG_AT_MS = longPreferencesKey("last_log_at_ms")
         private val USER_SCOPED_KEYS: List<Preferences.Key<*>> =
-            listOf(LAST_VISIBILITY_MODE, LOG_DRAFT, ACCOUNT_LINK_NUDGE_SHOWN, PUSH_DEVICE_ID)
+            listOf(LAST_VISIBILITY_MODE, LOG_DRAFT, ACCOUNT_LINK_NUDGE_SHOWN, PUSH_DEVICE_ID, LAST_LOG_AT_MS)
 
         /**
          * Creates the store at [path] (an absolute file path from the platform module). Create once per process.

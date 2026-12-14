@@ -7,9 +7,9 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.location.LocationLookup
 import com.ahmetbozkan.fartmap.core.domain.location.LocationPermission
-import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
+import com.ahmetbozkan.fartmap.core.fakes.FakeBannedTermsRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
@@ -17,6 +17,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeLogDraftRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +29,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -51,12 +53,14 @@ class LogFartUnlockTest {
     private val tuba = CosmeticItem("sound_paid_tuba", CosmeticType.SOUND, "Tuba Solo", false, true, 40)
     private val cosmetics = FakeCosmeticRepository(catalog = StarterCosmetics.items + king + tuba)
 
+    private var bannedTerms = FakeBannedTermsRepository()
+
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = LogFartViewModel(
-        startCamera = MapCamera(41.0, 29.0, 12f),
+        entry = AnalyticsEvent.LogEntry.FAB,
         sessions = sessions,
         preferences = FakePreferencesRepository(),
         location = FakeLocationProvider(
@@ -67,9 +71,11 @@ class LogFartUnlockTest {
         farts = farts,
         cosmetics = cosmetics,
         drafts = FakeLogDraftRepository(),
+        bannedTerms = bannedTerms,
         analytics = AnalyticsTracker { },
         logger = Logger(sinks = emptyList()),
         clock = clock,
+        zone = TimeZone.UTC,
     )
 
     private fun TestScope.events(vm: LogFartViewModel): List<LogFartEvent> {

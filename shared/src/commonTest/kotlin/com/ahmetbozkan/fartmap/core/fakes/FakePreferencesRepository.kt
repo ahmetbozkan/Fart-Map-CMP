@@ -25,6 +25,16 @@ class FakePreferencesRepository : PreferencesRepository {
 
     override suspend fun lastVisibilityMode(): VisibilityMode? = lastVisibility
 
+    /** The cooldown clock (`last_log_at_ms`). */
+    var lastLogAt: Long? = null
+
+    override suspend fun lastLogAtEpochMs(): Long? = lastLogAt
+
+    override suspend fun setLastLogAtEpochMs(epochMs: Long): AppResult<Unit> {
+        lastLogAt = epochMs
+        return AppResult.Success(Unit)
+    }
+
     override suspend fun setLastVisibilityMode(mode: VisibilityMode): AppResult<Unit> {
         visibilitySaveGate?.await()
         lastVisibility = mode

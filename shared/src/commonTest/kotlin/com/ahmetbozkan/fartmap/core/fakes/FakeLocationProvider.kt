@@ -29,14 +29,32 @@ class FakeLocationProvider(
 
     override suspend fun permission(): LocationPermission = status
 
-    override suspend fun requestPermission(): LocationPermission {
+    /** The `precise` flag of every request, in order. */
+    val requestedPrecise = mutableListOf<Boolean>()
+
+    /** What `upgradeToPrecise()` returns; when true, [lookup] becomes precise. */
+    var upgradeResult: Boolean = false
+    var upgrades = 0
+        private set
+
+    override suspend fun requestPermission(precise: Boolean): LocationPermission {
         requests++
+        requestedPrecise += precise
         requestGate?.await()
         if (requestResult != LocationPermission.NOT_DETERMINED) status = requestResult
         return requestResult
     }
 
-    override suspend fun currentLocation(): LocationLookup {
+    override suspend fun upgradeToPrecise(): Boolean {
+        upgrades++
+        val found = lookup as? LocationLookup.Found
+        if (upgradeResult && found != null) {
+            lookup = LocationLookup.Found(DeviceLocation(found.location.lat, found.location.lng, isApproximate = false))
+        }
+        return upgradeResult
+    }
+
+    override suspend fun currentLocation(precise: Boolean): LocationLookup {
         lookups++
         lookupGate?.await()
         return lookup

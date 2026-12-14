@@ -41,10 +41,29 @@ data class MapFart(
      * the author's own farts can carry true; the sheet then shows the hidden banner (fart-detail decision 9).
      */
     val isHidden: Boolean = false,
+    /** Why the server hid it (`hidden_reason`, server-only); null when not hidden or when the doc doesn't say. */
+    val hiddenReason: HiddenReason? = null,
 ) {
     companion object {
         /** The reserved author of official landmark markers; no account stands behind it (DataContracts §3.2). */
         const val OFFICIAL_AUTHOR_UID = "fart_map_official"
+    }
+}
+
+/** `hidden_reason` (DataContracts.md §3.2): the banned-term check (log-fart decision 19), or anything else. */
+enum class HiddenReason(val wireName: String) {
+    BANNED_TERM("BANNED_TERM"),
+
+    /** Any other or unknown value: the report wording applies. */
+    OTHER("OTHER"),
+    ;
+
+    companion object {
+        fun fromWire(raw: String?): HiddenReason? = when {
+            raw.isNullOrBlank() -> null
+            raw == BANNED_TERM.wireName -> BANNED_TERM
+            else -> OTHER
+        }
     }
 }
 

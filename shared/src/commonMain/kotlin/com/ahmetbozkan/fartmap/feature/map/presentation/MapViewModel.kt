@@ -166,7 +166,7 @@ class MapViewModel(
             MapAction.Retry -> attempt.value += 1
             is MapAction.LocationAction -> onLocationAction(action)
             is MapAction.HudAction -> onHudAction(action)
-            MapAction.LogFartTapped -> sendEvent(MapEvent.OpenLogFart(state.value.camera))
+            MapAction.LogFartTapped -> sendEvent(MapEvent.OpenLogFart)
             is MapAction.FocusLogged -> onFocusLogged(action.logged)
             is MapAction.FocusFart -> onFocusFart(action.camera)
             is MapAction.SheetAction -> onSheetAction(action)

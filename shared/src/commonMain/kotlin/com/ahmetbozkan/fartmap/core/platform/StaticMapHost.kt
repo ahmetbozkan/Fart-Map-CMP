@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.location.MapLeash
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import kotlinx.coroutines.flow.Flow
 
@@ -20,6 +21,7 @@ object StaticMapHost : MapHost {
         onMapTap: () -> Unit,
         onCameraIdle: (viewport: MapViewport, camera: MapCamera) -> Unit,
         interactive: Boolean,
+        leash: MapLeash?,
         modifier: Modifier,
     ) {
         Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant))

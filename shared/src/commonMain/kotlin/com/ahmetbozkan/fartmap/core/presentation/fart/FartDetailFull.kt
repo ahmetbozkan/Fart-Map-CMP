@@ -47,6 +47,7 @@ import com.ahmetbozkan.fartmap.resources.fart_detail_flavor_a11y
 import com.ahmetbozkan.fartmap.resources.fart_detail_flavor_label
 import com.ahmetbozkan.fartmap.resources.fart_detail_flavor_level
 import com.ahmetbozkan.fartmap.resources.fart_detail_hidden_body
+import com.ahmetbozkan.fartmap.resources.fart_detail_hidden_filter
 import com.ahmetbozkan.fartmap.resources.fart_detail_hidden_title
 import com.ahmetbozkan.fartmap.resources.fart_detail_intensity_a11y
 import com.ahmetbozkan.fartmap.resources.fart_detail_intensity_label
@@ -200,7 +201,7 @@ private fun AreaFooter(content: FartDetailContent) {
 
 /** On the author's own fart after 3 reports (decision 8): calm, at both heights. */
 @Composable
-internal fun HiddenBanner(modifier: Modifier = Modifier) {
+internal fun HiddenBanner(modifier: Modifier = Modifier, byFilter: Boolean = false) {
     val gold = FartMap.semantic.official
     Row(
         modifier = modifier
@@ -211,17 +212,28 @@ internal fun HiddenBanner(modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         Text(HIDDEN_GLYPH, style = MaterialTheme.typography.titleMedium) // strings-ok: decorative emoji
-        Column {
+        if (byFilter) {
             Text(
-                text = stringResource(Res.string.fart_detail_hidden_title),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                text = stringResource(Res.string.fart_detail_hidden_filter),
+                style = MaterialTheme.typography.bodyMedium,
             )
-            Text(text = stringResource(Res.string.fart_detail_hidden_body), style = MaterialTheme.typography.bodyMedium)
+        } else {
+            Column {
+                Text(
+                    text = stringResource(Res.string.fart_detail_hidden_title),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                )
+                Text(
+                    text = stringResource(Res.string.fart_detail_hidden_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
         }
     }
 }
 
-private fun IntensityWord.label(): StringResource = when (this) {
+/** The word's string, shared with the log sheet's intensity header. */
+internal fun IntensityWord.label(): StringResource = when (this) {
     IntensityWord.WHISPER -> Res.string.fart_intensity_whisper
     IntensityWord.TOOT -> Res.string.fart_intensity_toot
     IntensityWord.RUMBLE -> Res.string.fart_intensity_rumble

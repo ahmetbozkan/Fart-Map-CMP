@@ -17,7 +17,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -38,7 +41,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
 import com.ahmetbozkan.fartmap.core.design.ComponentSize
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.components.FartNavBar
@@ -48,9 +50,9 @@ import com.ahmetbozkan.fartmap.core.design.components.NavItem
 import com.ahmetbozkan.fartmap.core.design.components.gallery.ComponentGalleryScreen
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
-import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
-import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartEntry
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.LogEntry
+import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogSheetHost
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleHost
@@ -95,7 +97,6 @@ private data class TabItem(val route: TabRoute, val label: StringResource, val g
 
 /** Full screens pushed over a tab; they hide the bottom bar. */
 private val pushedRoutes = listOf(
-    LogFartRoute::class,
     SettingsRoute::class,
     BlockedPeopleRoute::class,
     ComponentGalleryRoute::class,
@@ -114,44 +115,46 @@ private val tabItems = listOf(
  * from a non-Map tab returns to Map before leaving the app. Feed shows today's Social screen and Store today's
  * Wardrobe until their epics rebuild them.
  *
- * 💨 opens Log Fart over the Map tab from any tab, starting where the map was left ([LastMapCamera]). The idle nudge
- * sits above it ([MainShellViewModel] decides when); map touches and camera rests reset its clock.
+ * 💨 opens the log sheet over the Map tab from any tab (`10-log-fart/screens/log-sheet.md`). The idle nudge sits above
+ * it ([MainShellViewModel] decides when); map touches and camera rests reset its clock.
  *
- * Log Fart (STORY-01-04-02) opens over the Map tab without the bottom bar. Its result comes back here: the shell pops
- * it, shows the snackbar and hands the [LoggedFart] to the map once, so features never import each other. Server
- * rejections of fart writes ([MainShellViewModel]) show up in the same snackbar host.
+ * The log sheet lives on the Map tab, the bar hidden while it is open; [LogEntry] says where it was opened from (💨,
+ * the map's or the Feed's empty state). Its result comes back here: the shell closes it, shows the snackbar and hands
+ * the [LoggedFart] to the map once, so features never import each other. While it adjusts the pin, the shell passes
+ * the leash to the map and the map's camera rests back to the sheet. Server rejections of fart writes
+ * ([MainShellViewModel]) show up in the same snackbar host.
  *
  * The Social tab (STORY-01-07-07) hands the map a camera the same way ("View on Map": the shell switches to the Map tab
- * and passes the camera once), and its empty state opens Log Fart over the Map tab, where Log Fart lives.
+ * and passes the camera once), and its empty state opens the log sheet on the Map tab.
  *
  * A deep link (STORY-01-08-04, a tapped push or a `fartmap://` URL) waits in [DeepLinkInbox] until this shell is
  * composed, which needs an Active session past the age gate. The shell then switches to the Map tab, hands the link
- * over once and consumes it; the map re-checks whether this user may see the fart. While Log Fart is open the link
- * stays in the inbox, so the draft is never thrown away.
+ * over once and consumes it; the map re-checks whether this user may see the fart. While the log sheet is open the
+ * link stays in the inbox, so the draft is never interrupted.
  */
 @Composable
 fun MainShell(
     modifier: Modifier = Modifier,
     viewModel: MainShellViewModel = koinViewModel(),
     deepLinks: DeepLinkInbox = koinInject(),
-    lastCamera: LastMapCamera = koinInject(),
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val snackbar = remember { SnackbarHostState() }
-    // Pushed full screens hide the bar (the tabs are flat destinations; a pushed screen would un-highlight its tab).
-    val showTabBar = pushedRoutes.none { destination?.hasRoute(it) == true }
+    // Where the open log sheet came from; null while it is closed.
+    var logEntry by rememberSaveable { mutableStateOf<LogEntry?>(null) }
+    // Pushed full screens and the log sheet hide the bar (a pushed screen would un-highlight its tab).
+    val showTabBar = pushedRoutes.none { destination?.hasRoute(it) == true } && logEntry == null
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onMapTab = destination?.hasRoute(TabRoute.Map::class) == true
     LaunchedEffect(onMapTab) { viewModel.onAction(MainShellAction.MapTabVisible(onMapTab)) }
     ShellEffects(state, viewModel::onAction, viewModel.events, snackbar)
     val haptics = LocalHapticFeedback.current
-    val openLogFart = {
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    val openLog: (LogEntry) -> Unit = { entry ->
         viewModel.onAction(MainShellAction.DismissIdleNudge)
         navController.switchTab(TabRoute.Map)
-        navController.navigate(LogFartRoute.from(lastCamera.camera.value ?: MapCamera.DEFAULT))
+        logEntry = entry
     }
 
     Scaffold(
@@ -162,7 +165,10 @@ fun MainShell(
                 TabBar(
                     destination = destination,
                     navController = navController,
-                    onLogFart = openLogFart,
+                    onLogFart = {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        openLog(LogEntry.FAB)
+                    },
                 )
             }
         },
@@ -170,7 +176,13 @@ fun MainShell(
         // The bar's top strip, where 💨 rises, is transparent: the map runs under it. Lists on other tabs keep the full
         // padding, so their last row never hides behind 💨.
         Box(modifier = Modifier.fillMaxSize().padding(padding.underDockStrip(showTabBar && onMapTab))) {
-            ShellNavHost(navController, viewModel::onAction, deepLinks, snackbar)
+            ShellNavHost(
+                navController = navController,
+                onAction = viewModel::onAction,
+                deepLinks = deepLinks,
+                snackbar = snackbar,
+                log = LogSheetOpen(entry = logEntry, open = openLog, close = { logEntry = null }),
+            )
             // Above 💨, inside the content so its ✕ stays tappable (the bar's bounds would cut off its touches).
             if (showTabBar && onMapTab && state.showIdleNudge) {
                 IdleNudgeBubble(
@@ -184,6 +196,9 @@ fun MainShell(
     }
 }
 
+/** The log sheet's open state, owned by [MainShell] (💨 lives in the bar), opened and closed from the tabs. */
+private class LogSheetOpen(val entry: LogEntry?, val open: (LogEntry) -> Unit, val close: () -> Unit)
+
 /** The tabs and pushed screens, with the hand-offs between them (logged fart, "View on Map", deep links). */
 @Composable
 private fun ShellNavHost(
@@ -191,33 +206,48 @@ private fun ShellNavHost(
     onAction: (MainShellAction) -> Unit,
     deepLinks: DeepLinkInbox,
     snackbar: SnackbarHostState,
+    log: LogSheetOpen,
 ) {
     val scope = rememberCoroutineScope()
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
     var mapFocus by remember { mutableStateOf<MapCamera?>(null) }
-    var mapOpen by rememberDeepLinkHandOff(deepLinks, navController)
+    var mapOpen by rememberDeepLinkHandOff(deepLinks, navController, logOpen = log.entry != null)
+    val onLogged: (LoggedFart) -> Unit = { logged ->
+        lastLogged = logged
+        log.close()
+        onAction(MainShellAction.LogHandedOff(logged.queuedOffline))
+        scope.launch {
+            val message = if (logged.queuedOffline) Res.string.log_offline else Res.string.log_success
+            snackbar.showSnackbar(getString(message))
+        }
+    }
     NavHost(
         navController = navController,
         startDestination = TabRoute.default,
         modifier = Modifier.fillMaxSize(),
     ) {
         composable<TabRoute.Map> {
-            MapRoute(
-                modifier = Modifier.reportsActivity { onAction(MainShellAction.MapActivity) },
-                onCameraIdle = { onAction(MainShellAction.MapCameraIdle) },
-                onOpenLogFart = { camera -> navController.navigate(LogFartRoute.from(camera)) },
-                onOpenProfile = { navController.switchTab(TabRoute.Profile) },
-                onOpenSettings = { navController.navigate(SettingsRoute) },
-                onOpenStore = { navController.switchTab(TabRoute.Store) },
-                logged = lastLogged,
-                onLoggedConsume = { lastLogged = null },
-                focus = mapFocus,
-                onFocusConsume = { mapFocus = null },
-                openFart = mapOpen,
-                onOpenFartConsume = { mapOpen = null },
-            )
+            LogSheetHost(entry = log.entry, onClose = log.close, onFinish = onLogged) { adjust, onAdjustMove ->
+                MapRoute(
+                    modifier = Modifier.reportsActivity { onAction(MainShellAction.MapActivity) },
+                    onCameraIdle = { onAction(MainShellAction.MapCameraIdle) },
+                    onOpenLogFart = { log.open(LogEntry.MAP_EMPTY) },
+                    onOpenProfile = { navController.switchTab(TabRoute.Profile) },
+                    onOpenSettings = { navController.navigate(SettingsRoute) },
+                    onOpenStore = { navController.switchTab(TabRoute.Store) },
+                    logged = lastLogged,
+                    onLoggedConsume = { lastLogged = null },
+                    focus = mapFocus,
+                    onFocusConsume = { mapFocus = null },
+                    openFart = mapOpen,
+                    onOpenFartConsume = { mapOpen = null },
+                    leash = adjust?.leash,
+                    leashStart = adjust?.start,
+                    onLeashCamera = onAdjustMove,
+                )
+            }
         }
-        feedTab(navController, onFocusMap = { mapFocus = it })
+        feedTab(navController, onFocusMap = { mapFocus = it }, onOpenLog = { log.open(LogEntry.FEED_EMPTY) })
         composable<TabRoute.Store> { WardrobeHost(onClose = null) }
         composable<TabRoute.Profile> {
             ProfileRoute(
@@ -226,15 +256,6 @@ private fun ShellNavHost(
             )
         }
         profileScreens(navController)
-        logFartScreen(navController) { logged ->
-            lastLogged = logged
-            navController.popBackStack()
-            onAction(MainShellAction.LogHandedOff(logged.queuedOffline))
-            scope.launch {
-                val message = if (logged.queuedOffline) Res.string.log_offline else Res.string.log_success
-                snackbar.showSnackbar(getString(message))
-            }
-        }
     }
 }
 
@@ -246,13 +267,16 @@ private fun ShellNavHost(
 private fun rememberDeepLinkHandOff(
     deepLinks: DeepLinkInbox,
     navController: NavHostController,
+    logOpen: Boolean,
 ): MutableState<FartLink?> {
     val open = remember { mutableStateOf<FartLink?>(null) }
+    val isLogOpen by rememberUpdatedState(logOpen)
     LaunchedEffect(deepLinks, navController) {
         deepLinks.pending.filterNotNull().collect { link ->
-            // Waits for the NavHost to set its graph (a cold start has the link before the first layout) and for Log
-            // Fart to close: switching tabs over it would restore it straight away.
-            navController.currentBackStackEntryFlow.first { !it.destination.hasRoute(LogFartRoute::class) }
+            // Waits for the NavHost to set its graph (a cold start has the link before the first layout) and for the
+            // log sheet to close: the link never interrupts a draft.
+            navController.currentBackStackEntryFlow.first()
+            snapshotFlow { isLogOpen }.first { !it }
             open.value = link
             navController.switchTab(TabRoute.Map)
             deepLinks.consume(link)
@@ -263,31 +287,21 @@ private fun rememberDeepLinkHandOff(
 
 /**
  * The Feed tab (today's Social screen) and its hand-offs to the Map tab: "View on Map" passes the camera through
- * [onFocusMap] and switches tabs; the empty state's CTA switches to the Map tab and opens Log Fart there.
+ * [onFocusMap] and switches tabs; the empty state's CTA opens the log sheet on the Map tab ([onOpenLog]).
  */
-private fun NavGraphBuilder.feedTab(navController: NavHostController, onFocusMap: (MapCamera) -> Unit) {
+private fun NavGraphBuilder.feedTab(
+    navController: NavHostController,
+    onFocusMap: (MapCamera) -> Unit,
+    onOpenLog: () -> Unit,
+) {
     composable<TabRoute.Feed> {
         SocialRoute(
             onViewOnMap = { camera ->
                 onFocusMap(camera)
                 navController.switchTab(TabRoute.Map)
             },
-            onOpenLogFart = { camera ->
-                navController.switchTab(TabRoute.Map)
-                navController.navigate(LogFartRoute.from(camera))
-            },
+            onOpenLogFart = { _ -> onOpenLog() },
             onOpenStore = { navController.switchTab(TabRoute.Store) },
-        )
-    }
-}
-
-/** Log Fart over the Map tab; [onFinish] gets the logged fart (the shell pops it and hands it to the map). */
-private fun NavGraphBuilder.logFartScreen(navController: NavHostController, onFinish: (LoggedFart) -> Unit) {
-    composable<LogFartRoute> { entry ->
-        LogFartEntry(
-            startCamera = entry.toRoute<LogFartRoute>().startCamera(),
-            onFinish = onFinish,
-            onClose = { navController.popBackStack() },
         )
     }
 }

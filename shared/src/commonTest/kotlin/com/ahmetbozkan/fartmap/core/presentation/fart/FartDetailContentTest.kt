@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.presentation.fart
 
+import com.ahmetbozkan.fartmap.core.domain.fart.HiddenReason
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
@@ -46,6 +47,9 @@ class FartDetailContentTest {
     fun hiddenOnlyOnOwnFartsAndSoundIdOnlyWhenPlayable() {
         assertTrue(fart(author = "me").copy(isHidden = true).toDetailContent("me", now).isHidden)
         assertFalse(fart(author = "other").copy(isHidden = true).toDetailContent("me", now).isHidden)
+        val filtered = fart(author = "me").copy(isHidden = true, hiddenReason = HiddenReason.BANNED_TERM)
+        assertTrue(filtered.toDetailContent("me", now).hiddenByFilter)
+        assertFalse(filtered.copy(hiddenReason = HiddenReason.OTHER).toDetailContent("me", now).hiddenByFilter)
         assertEquals(
             "sound_free_squeak",
             fart().copy(soundId = "sound_free_squeak").toDetailContent("me", now).soundId,

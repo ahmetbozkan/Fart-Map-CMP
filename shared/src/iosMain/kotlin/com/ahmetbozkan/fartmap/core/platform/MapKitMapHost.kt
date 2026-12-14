@@ -9,10 +9,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.viewinterop.UIKitInteropInteractionMode
 import androidx.compose.ui.viewinterop.UIKitInteropProperties
 import androidx.compose.ui.viewinterop.UIKitView
+import com.ahmetbozkan.fartmap.core.design.FartMapColors
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.location.MapLeash
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import kotlinx.cinterop.BetaInteropApi
@@ -23,16 +26,23 @@ import kotlinx.cinterop.useContents
 import kotlinx.coroutines.flow.Flow
 import platform.CoreGraphics.CGRectMake
 import platform.CoreLocation.CLLocationCoordinate2DMake
+import platform.Foundation.NSNumber
 import platform.Foundation.NSSelectorFromString
 import platform.MapKit.MKAnnotationProtocol
 import platform.MapKit.MKAnnotationView
+import platform.MapKit.MKCircle
+import platform.MapKit.MKCircleRenderer
 import platform.MapKit.MKCoordinateRegionMake
 import platform.MapKit.MKCoordinateSpanMake
+import platform.MapKit.MKMapCameraBoundary
 import platform.MapKit.MKMapTypeMutedStandard
 import platform.MapKit.MKMapView
 import platform.MapKit.MKMapViewDelegateProtocol
+import platform.MapKit.MKOverlayProtocol
+import platform.MapKit.MKOverlayRenderer
 import platform.MapKit.MKPointAnnotation
 import platform.MapKit.MKPointOfInterestFilter
+import platform.UIKit.UIColor
 import platform.UIKit.UIGestureRecognizer
 import platform.UIKit.UIGestureRecognizerDelegateProtocol
 import platform.UIKit.UIGestureRecognizerStateEnded
@@ -59,6 +69,7 @@ internal class MapKitMapHost(private val logger: Logger) : MapHost {
         onMapTap: () -> Unit,
         onCameraIdle: (viewport: MapViewport, camera: MapCamera) -> Unit,
         interactive: Boolean,
+        leash: MapLeash?,
         modifier: Modifier,
     ) {
         val currentOnMarkerTap by rememberUpdatedState(onMarkerTap)
@@ -85,6 +96,7 @@ internal class MapKitMapHost(private val logger: Logger) : MapHost {
 
         LaunchedEffect(markers) { mapView.sync(annotations, markers) }
         LaunchedEffect(cameraMoves) { cameraMoves.collect { mapView.moveTo(it) } }
+        LaunchedEffect(leash) { mapView.applyLeash(leash) }
 
         UIKitView(
             factory = { mapView },
@@ -119,6 +131,29 @@ private class FartMapView(private var pendingCamera: MapCamera) : MKMapView(fram
         val width = laidOutWidth() ?: return
         cameraApplied = true
         applyCamera(pendingCamera, width, animated = false)
+    }
+
+    private var leashOverlay: MKCircle? = null
+
+    /**
+     * The log sheet's adjust mode: the 500 m circle as an overlay, and the camera's centre kept inside its bounding
+     * box (`cameraBoundary`, iOS 13+). Null removes both.
+     */
+    fun applyLeash(leash: MapLeash?) {
+        leashOverlay?.let { removeOverlay(it) }
+        leashOverlay = null
+        if (leash == null) {
+            setCameraBoundary(null, animated = false)
+            return
+        }
+        val center = CLLocationCoordinate2DMake(leash.centerLat, leash.centerLng)
+        val circle = MKCircle.circleWithCenterCoordinate(center, radius = leash.radiusMeters)
+        leashOverlay = circle
+        addOverlay(circle)
+        val bounds = leash.bounds
+        val span = MKCoordinateSpanMake(bounds.north - bounds.south, bounds.east - bounds.west)
+        val region = MKCoordinateRegionMake(center, span)
+        setCameraBoundary(MKMapCameraBoundary(coordinateRegion = region), animated = true)
     }
 
     /** "Center on me": animates there once laid out, or makes it the first camera if not yet. */
@@ -157,6 +192,18 @@ private fun MKMapView.applyDarkNeonStyle() {
 }
 
 private const val MAX_MERCATOR_LAT = 85.0
+private const val LEASH_STROKE_ALPHA = 0.55f
+private const val LEASH_FILL_ALPHA = 0.06f
+private const val LEASH_LINE_WIDTH = 2.0
+private const val LEASH_DASH = 8.0
+private const val LEASH_GAP = 6.0
+
+private fun Color.toUiColor(alpha: Float): UIColor = UIColor.colorWithRed(
+    red = red.toDouble(),
+    green = green.toDouble(),
+    blue = blue.toDouble(),
+    alpha = alpha.toDouble(),
+)
 private const val MIN_LAT_DELTA = 1e-6
 
 /** Diffs the annotations against [markers] by id: removes gone ones, adds new ones, replaces changed ones. */
@@ -193,6 +240,19 @@ private class MapDelegate(
     override fun mapView(mapView: MKMapView, viewForAnnotation: MKAnnotationProtocol): MKAnnotationView? {
         val annotation = viewForAnnotation as? FartAnnotation ?: return null
         return MapKitMarkerViews.annotationView(annotation, annotation.marker)
+    }
+
+    /** The leash circle (the only overlay): a faint dashed ring in the primary color, as on Android. */
+    @ObjCSignatureOverride
+    override fun mapView(mapView: MKMapView, rendererForOverlay: MKOverlayProtocol): MKOverlayRenderer {
+        val circle = rendererForOverlay as? MKCircle ?: return MKOverlayRenderer(overlay = rendererForOverlay)
+        return MKCircleRenderer(circle = circle).apply {
+            val primary = FartMapColors.primary
+            strokeColor = primary.toUiColor(LEASH_STROKE_ALPHA)
+            fillColor = primary.toUiColor(LEASH_FILL_ALPHA)
+            lineWidth = LEASH_LINE_WIDTH
+            lineDashPattern = listOf(NSNumber(double = LEASH_DASH), NSNumber(double = LEASH_GAP))
+        }
     }
 
     @ObjCSignatureOverride

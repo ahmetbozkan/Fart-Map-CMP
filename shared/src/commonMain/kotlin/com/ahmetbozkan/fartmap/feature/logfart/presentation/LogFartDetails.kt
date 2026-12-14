@@ -3,9 +3,10 @@ package com.ahmetbozkan.fartmap.feature.logfart.presentation
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
 import com.ahmetbozkan.fartmap.core.domain.fart.NewFart
 import com.ahmetbozkan.fartmap.core.domain.profile.StarterAvatars
+import kotlinx.datetime.TimeZone
 import kotlin.math.roundToInt
 
-// The detailed fields of Log Fart (STORY-01-04-03, CREATE-03.1 steps 2–7) as pure reducers on the state.
+// The detail fields of the log sheet (log-sheet decisions 5–10) as pure reducers on the state.
 
 /** CREATE-03.1 step 4: "Stinky", the middle of five. */
 const val DEFAULT_FLAVOR = 3
@@ -41,9 +42,18 @@ fun descriptionOrNull(text: String): String? = text.trim().ifEmpty { null }
  * Applies one field edit; invalid values (locked items, out-of-range levels) leave the state as it is. An accepted
  * edit marks the form dirty (STORY-01-04-04); a pick in the avatar or sound row replaces a pending restored one.
  */
-internal fun LogFartState.reduce(edit: LogFartAction.FieldEdit): LogFartState {
+internal fun LogFartState.reduce(edit: LogFartAction.FieldEdit, zone: TimeZone): LogFartState {
     val next = when (edit) {
-        is LogFartAction.DateTimePicked -> copy(timestampEpochMs = edit.epochMs, timePicked = true)
+        is LogFartAction.WhenSelected -> copy(
+            whenChip = edit.chip,
+            timestampEpochMs = chipTime(edit.chip, openedAtEpochMs, zone),
+            timePicked = edit.chip != WhenChip.JUST_NOW,
+        )
+        is LogFartAction.TimePicked -> copy(
+            whenChip = WhenChip.PICKED,
+            timestampEpochMs = pastOccurrence(edit.hour, edit.minute, openedAtEpochMs, zone),
+            timePicked = true,
+        )
         is LogFartAction.AvatarSelected ->
             if (avatars.isUsable(edit.id)) copy(avatarId = edit.id, pendingAvatarId = null) else this
         is LogFartAction.SoundSelected ->

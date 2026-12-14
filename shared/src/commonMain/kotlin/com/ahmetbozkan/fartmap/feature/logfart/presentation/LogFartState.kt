@@ -6,32 +6,40 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.cosmeticOptions
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
-import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.location.MapLeash
+import com.ahmetbozkan.fartmap.core.domain.moderation.BannedTermMatch
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
 
 /**
- * The Log Fart screen (CREATE-02 quick log, CREATE-03.1 steps 1–10). [location] is the user's own point (owner-only,
- * ADR-0019): it is shown only as a map thumbnail, never as text. [visibility] is null until the session's age band
- * and the last choice are loaded. [picker] is non-null while the full-screen pin picker is open.
+ * The log sheet (`docs/breakdown/epics/10-log-fart/screens/log-sheet.md`). [location] is the user's own point
+ * (owner-only, ADR-0019): shown only as a map thumbnail, never as text. No fix, no log (ADR-0032): there is no manual
+ * pin, only [adjust] within 500 m of [deviceFix]. [visibility] is null until the age band and the last choice load.
  *
- * Detailed fields (STORY-01-04-03) all have defaults, so "Let It Rip" works without touching them: [timestampEpochMs]
- * (screen-open time), [avatarId], [soundId] (none), [flavor], [intensity], [description]. [avatars] and [sounds] are
- * the picker options; locked ones are shown but can't be selected yet (EPIC-01-06).
+ * Every detail field has a default, so "Let It Rip" works untouched (quick log): [timestampEpochMs] (the open time,
+ * [whenChip]), [avatarId], [soundId] (none), [flavor], [intensity], [description]. [avatars] and [sounds] are the row
+ * options; locked ones show a lock and open the unlock sheet.
  *
- * Drafts (STORY-01-04-04): [isDirty] is true once the user changed something (or the form came from a draft), which
- * turns on autosave and the keep-or-discard question on back. [timePicked] says the time was chosen, so the draft keeps
- * it. [restoredDraft] shows the "picked up where you left off" note. [pendingAvatarId] / [pendingSoundId] hold a
- * restored pick that isn't usable yet (an owned item whose entitlement hasn't loaded).
+ * Drafts: [isDirty] once the user changed something (or the form came from a draft); closing keeps it silently and
+ * [restoredDraft] shows "Picked up where you left off" on the next open. [pendingAvatarId] / [pendingSoundId] hold a
+ * restored pick that isn't usable yet.
+ *
+ * Guards: [cooldownSeconds] counts down the 60 s throttle from this device's last log (ADR-0033, the server stays
+ * authoritative); [storyFlags] are banned terms found in the story (decision 10); both keep "Let It Rip" off.
  */
 data class LogFartState(
     val location: LocationStep = LocationStep.Locating,
+    val deviceFix: DeviceLocation? = null,
+    val adjust: PinAdjust? = null,
     val visibility: VisibilityMode? = null,
     val allowedVisibilities: List<VisibilityMode> = emptyList(),
     val status: LogStatus = LogStatus.DRAFT,
     val error: AppError? = null,
-    val picker: PinPicker? = null,
+    val openedAtEpochMs: Long = 0,
     val timestampEpochMs: Long = 0,
+    val whenChip: WhenChip = WhenChip.JUST_NOW,
+    /** The third "When" chip for this open: [WhenChip.MORNING] or [WhenChip.LAST_NIGHT]. */
+    val dayPart: WhenChip = WhenChip.MORNING,
     val avatars: List<CosmeticOption> = cosmeticOptions(emptyList(), emptySet(), CosmeticType.AVATAR),
     val sounds: List<CosmeticOption> = cosmeticOptions(emptyList(), emptySet(), CosmeticType.SOUND),
     val avatarId: String = DEFAULT_AVATAR,
@@ -39,27 +47,32 @@ data class LogFartState(
     val flavor: Int = DEFAULT_FLAVOR,
     val intensity: Double = DEFAULT_INTENSITY,
     val description: String = "",
+    val storyFlags: List<BannedTermMatch> = emptyList(),
     val placeholderIndex: Int = 0,
     val isDirty: Boolean = false,
     val timePicked: Boolean = false,
     val restoredDraft: Boolean = false,
     val pendingAvatarId: String? = null,
     val pendingSoundId: String? = null,
-    /** "Play sounds on tap" (STORY-01-05-04): a device preference shown on the sound card, not part of the draft. */
-    val playSoundsOnTap: Boolean = true,
+    val cooldownSeconds: Int = 0,
+    val isOffline: Boolean = false,
 ) {
     val canSubmit: Boolean
-        get() = location is LocationStep.Resolved && visibility != null &&
+        get() = location is LocationStep.Resolved && visibility != null && adjust == null &&
+            cooldownSeconds == 0 && storyFlags.isEmpty() &&
             (status == LogStatus.DRAFT || status == LogStatus.FAILED)
 
     /** Every field is frozen while the hand-off runs. */
     val isEditable: Boolean
         get() = status != LogStatus.UPLOADING
 
-    /** ADR-0026 (Proposed; built either way): an approximate device fix suggests moving the pin. */
-    val showApproximateHint: Boolean
+    /** "Roughly here": an approximate device fix (Android Approximate, iOS Precise off), logging still allowed. */
+    val isApproximate: Boolean
         get() = location is LocationStep.Resolved && location.source == LocationSource.DEVICE &&
             location.point.isApproximate
+
+    /** The map's leash while adjusting; null otherwise. */
+    val leash: MapLeash? get() = adjust?.leash
 }
 
 sealed interface LocationStep {
@@ -68,10 +81,11 @@ sealed interface LocationStep {
 
     data class Resolved(val point: DeviceLocation, val source: LocationSource) : LocationStep
 
-    /** No point yet: the user taps "Use my location" (when the OS may still ask) or places a pin. */
+    /** No point yet, for [reason]. There is no manual fallback (ADR-0032). */
     data class Missing(val reason: MissingReason) : LocationStep
 }
 
+/** DEVICE: the fix itself; PIN: moved by the user within the leash ("Moved by you"). */
 enum class LocationSource { DEVICE, PIN }
 
 enum class MissingReason {
@@ -84,42 +98,56 @@ enum class MissingReason {
     /** Location services are off for the whole device. */
     SERVICES_OFF,
 
-    /** No fix in time and none cached. */
+    /** No fix in time and none cached: "Try again". */
     UNAVAILABLE,
 }
 
-/** The pin picker: the pin stays in the middle and [center] follows the map. */
-data class PinPicker(val center: MapCamera)
+/** Adjust mode: the map's camera centre is the pin; [leash] is the 500 m circle around the device fix. */
+data class PinAdjust(val leash: MapLeash, val center: DeviceLocation)
 
-/** CREATE-03.3 submission states; DRAFT is "editing" (autosaved once dirty, STORY-01-04-04). */
+/** What the map behind the sheet shows in adjust mode: the 500 m [leash] and where the camera starts ([start]). */
+data class LogMapAdjust(val leash: MapLeash, val start: DeviceLocation)
+
+/** The "When" chips (log-sheet decision 5). [MORNING] and [LAST_NIGHT] never show together. */
+enum class WhenChip { JUST_NOW, HOUR_AGO, MORNING, LAST_NIGHT, PICKED }
+
+/** Submission states; DRAFT is "editing" (autosaved once dirty). */
 enum class LogStatus { DRAFT, UPLOADING, SUCCESS, FAILED, OFFLINE }
 
 sealed interface LogFartAction {
-    /** "Use my location": asks for permission in context if needed, then looks up the fix. */
+    /** "Use my location" and "Try again": asks in context if needed (Android: fine), then looks up the fix. */
     data object UseMyLocation : LogFartAction
 
     data object OpenSettings : LogFartAction
 
-    /** The pin picker's actions. */
-    sealed interface PickerAction : LogFartAction
+    /** "Turn on precise" on an approximate fix. */
+    data object TurnOnPrecise : LogFartAction
 
-    /** "Adjust location". */
-    data object OpenPicker : PickerAction
+    /** Adjust mode on the Map tab's map. */
+    sealed interface AdjustAction : LogFartAction
 
-    data class PickerMoved(val camera: MapCamera) : PickerAction
+    /** "Adjust" on the location card (only with a fix). */
+    data object StartAdjust : AdjustAction
+
+    /** The map came to rest at [lat]/[lng]; clamped to the leash. */
+    data class AdjustMoved(val lat: Double, val lng: Double) : AdjustAction
 
     /** "Use this spot". */
-    data object ConfirmPin : PickerAction
+    data object ConfirmAdjust : AdjustAction
 
-    data object CancelPicker : PickerAction
+    /** "Cancel", or back while adjusting. */
+    data object CancelAdjust : AdjustAction
 
     data class VisibilitySelected(val visibility: VisibilityMode) : LogFartAction
 
-    /** A detailed-field change (STORY-01-04-03); all of them are ignored while uploading. */
+    /** A detail-field change; all of them are ignored while uploading. */
     sealed interface FieldEdit : LogFartAction
 
-    /** The date and time pickers' result, as epoch ms ([combineDateAndTime]). */
-    data class DateTimePicked(val epochMs: Long) : FieldEdit
+    /** A "When" chip other than "Pick…". */
+    data class WhenSelected(val chip: WhenChip) : FieldEdit
+
+    /** "Pick…"'s time picker result: the most recent past occurrence of [hour]:[minute] (within 24 h). */
+    data class TimePicked(val hour: Int, val minute: Int) : FieldEdit
 
     data class AvatarSelected(val id: String) : FieldEdit
 
@@ -132,49 +160,31 @@ sealed interface LogFartAction {
 
     data class DescriptionChanged(val text: String) : FieldEdit
 
-    /** The "Play sounds on tap" switch; works while uploading and never marks the form dirty. */
-    data class PlaySoundsOnTapChanged(val enabled: Boolean) : LogFartAction
-
-    /**
-     * The unlock sheet reported [target] usable (server mirror only, STORY-01-06-02): select it, or hold it as pending
-     * until this screen's options catch up. Ignored while not editable.
-     */
+    /** The unlock sheet reported [target] usable (server mirror only): select it, or hold it as pending. */
     data class UnlockedFromSheet(val target: UnlockTarget) : LogFartAction
 
-    /** The locked voice row (CREATE-03.2 rule 2). */
-    data object VoiceRowTapped : LogFartAction
+    /** "Discard" on the restored-draft note: back to a fresh form, the location kept. */
+    data object DiscardDraft : LogFartAction
 
     /** "Let It Rip", also "Try again" after a failure. */
     data object Submit : LogFartAction
 
-    /** The close button, system back or the iOS swipe. */
+    /** Swipe down or system back: leaves adjust mode first, else closes and keeps the draft silently. */
     data object Close : LogFartAction
-
-    /** An answer in the keep-or-discard dialog (STORY-01-04-04); ignored unless the form is editable or failed. */
-    sealed interface LeaveChoice : LogFartAction
-
-    /** "Keep draft". */
-    data object KeepDraftAndLeave : LeaveChoice
-
-    /** "Discard". */
-    data object DiscardDraftAndLeave : LeaveChoice
 }
 
 sealed interface LogFartEvent {
-    /** Handed to the write path; the shell closes the screen and shows the new marker. */
+    /** The rip moment (log-sheet decision 11): heavy haptic and [soundId] once (nothing for "No sound"). */
+    data class Ripped(val soundId: String?) : LogFartEvent
+
+    /** Handed to the write path; the shell closes the sheet and the map shows the new marker. */
     data class Finished(val logged: LoggedFart) : LogFartEvent
 
     data object Closed : LogFartEvent
 
-    /** Opens the informational "Premium — coming later" sheet; no purchase or ad option. */
-    data object ShowVoiceInfo : LogFartEvent
-
-    /** Back on a dirty form: ask "keep the draft or discard it?". */
-    data object ConfirmLeave : LogFartEvent
-
-    /** Preview a picked sound (STORY-01-05-04); the route hands it to `SoundPlayer`. */
+    /** Preview a picked sound; the host hands it to `SoundPlayer`. */
     data class PlaySound(val soundId: String) : LogFartEvent
 
-    /** A locked avatar or sound chip was tapped: open the unlock sheet (STORY-01-06-02). */
+    /** A locked avatar or sound was tapped: open the unlock sheet. */
     data class OpenUnlock(val target: UnlockTarget) : LogFartEvent
 }

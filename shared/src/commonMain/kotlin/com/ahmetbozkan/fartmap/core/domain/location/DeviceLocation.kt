@@ -4,7 +4,7 @@ package com.ahmetbozkan.fartmap.core.domain.location
  * The user's own position: a device fix (STORY-01-03-04) or a pin they placed (Log Fart). It becomes the map camera or
  * the precise point of the user's own fart (owner-only, ADR-0019): never logged or sent to analytics. [toString] hides
  * the coordinates, so a stray log line can't print them. [isApproximate]: the fix may be off by more than a few hundred
- * metres (Android coarse permission, iOS reduced accuracy); Log Fart then suggests moving the pin (ADR-0026, Proposed).
+ * metres (Android coarse permission, iOS reduced accuracy); the log sheet then says "Roughly here" (ADR-0032).
  */
 class DeviceLocation(val lat: Double, val lng: Double, val isApproximate: Boolean = false) {
     init {

@@ -75,14 +75,14 @@ class MapViewModelLogTest {
     private fun logged(visibility: VisibilityMode) = LoggedFart("f1", 41.02, 29.03, visibility, queuedOffline = false)
 
     @Test
-    fun theFabOpensLogFartAtTheCurrentCamera() = runTest {
+    fun beTheFirstOpensTheLogSheet() = runTest {
         val vm = viewModel()
         val events = events(vm)
         vm.onAction(MapAction.CameraIdle(viewport, camera))
 
         vm.onAction(MapAction.LogFartTapped)
 
-        assertEquals(listOf<MapEvent>(MapEvent.OpenLogFart(camera)), events)
+        assertEquals(listOf<MapEvent>(MapEvent.OpenLogFart), events)
     }
 
     @Test

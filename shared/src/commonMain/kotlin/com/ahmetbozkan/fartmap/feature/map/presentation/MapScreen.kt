@@ -19,8 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -51,6 +53,7 @@ import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.location.MapLeash
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.map.MapLayer
 import com.ahmetbozkan.fartmap.core.domain.map.RegionBubble
@@ -123,14 +126,19 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * The Map tab, the launch screen (MAP-01, `screens/map.md`): the native map via [MapHost], the HUD, the My / Global
  * tabs and the data states. [onOpenProfile] and [onOpenSettings] are the HUD's avatar and settings (the shell owns tab
- * switching). [onOpenLogFart] navigates to Log Fart; [logged] is a fart Log Fart just handed off (the shell passes it back once),
+ * switching). [onOpenLogFart] opens the log sheet; [logged] is a fart the log sheet just handed off (the shell passes it
+ * back once),
  * and [onLoggedConsume] tells the shell it was taken. [focus] is a camera "View on Map" handed over from the Social tab
  * (same hand-off, [onFocusConsume]). [openFart] is a push or `fartmap://` link to open (STORY-01-08-04; same
  * hand-off, [onOpenFartConsume]). [onCameraIdle] fires each time the camera comes to rest (the shell's idle clock).
+ *
+ * [leash] is the log sheet's adjust mode (`10-log-fart/screens/log-sheet.md` decision 3): the camera flies to
+ * [leashStart], the map hides its HUD and farts, draws the 500 m circle and keeps its target inside it, and each camera
+ * rest goes to [onLeashCamera] instead of the map's own logic. When it ends the camera returns to where it was.
  */
 @Composable
 fun MapRoute(
-    onOpenLogFart: (MapCamera) -> Unit,
+    onOpenLogFart: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -142,6 +150,9 @@ fun MapRoute(
     onOpenFartConsume: () -> Unit = {},
     onCameraIdle: () -> Unit = {},
     onOpenStore: () -> Unit = {},
+    leash: MapLeash? = null,
+    leashStart: DeviceLocation? = null,
+    onLeashCamera: (lat: Double, lng: Double) -> Unit = { _, _ -> },
     viewModel: MapViewModel = koinViewModel(),
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
@@ -160,6 +171,7 @@ fun MapRoute(
     // Buffered: a move that arrives before the host collects (the map has no size yet) is applied when it does.
     val cameraMoves = remember(viewModel) { Channel<MapCamera>(Channel.BUFFERED) }
     MapEvents(viewModel.events, cameraMoves, deleter, soundPlayer, onOpenLogFart, onOpenProfile, onOpenSettings)
+    LeashCamera(leash = leash, start = leashStart, camera = state.camera, cameraMoves = cameraMoves)
     DropStaleSafetyFlow(state.selectedFart?.id, safety.fartId) { safetyViewModel.onAction(FartSafetyAction.Dismiss) }
     MapHandOffs(
         camera = state.camera,
@@ -193,8 +205,35 @@ fun MapRoute(
         safety = safety,
         onSafetyAction = safetyViewModel::onAction,
         onOpenStore = onOpenStore,
+        leash = leash,
+        onLeashCamera = onLeashCamera,
     )
 }
+
+/**
+ * Adjust mode's camera: flies to [start] when a [leash] begins and back to the map's last resting [camera] when it
+ * ends. The map's own camera state isn't updated while leashed (its rests go to the log sheet), so [camera] is still
+ * the place to return to.
+ */
+@Composable
+private fun LeashCamera(leash: MapLeash?, start: DeviceLocation?, camera: MapCamera, cameraMoves: Channel<MapCamera>) {
+    val currentCamera by rememberUpdatedState(camera)
+    val currentStart by rememberUpdatedState(start)
+    var leashed by remember { mutableStateOf(false) }
+    LaunchedEffect(leash) {
+        if (leash != null) {
+            val point = currentStart ?: DeviceLocation(leash.centerLat, leash.centerLng)
+            leashed = true
+            cameraMoves.send(MapCamera(point.lat, point.lng, LEASH_ZOOM))
+        } else if (leashed) {
+            leashed = false
+            cameraMoves.send(currentCamera)
+        }
+    }
+}
+
+/** Street level: the 500 m circle fits the screen with room around it. */
+private const val LEASH_ZOOM = 15f
 
 /** The only consumer of the VM's events; the exhaustive `when` makes a new event a compile error here. */
 @Suppress("LongParameterList") // each event's handler
@@ -204,7 +243,7 @@ private fun MapEvents(
     cameraMoves: Channel<MapCamera>,
     deleter: OwnFartDeleter,
     soundPlayer: SoundPlayer,
-    onOpenLogFart: (MapCamera) -> Unit,
+    onOpenLogFart: () -> Unit,
     onOpenProfile: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
@@ -217,7 +256,7 @@ private fun MapEvents(
         events.collect { event ->
             when (event) {
                 is MapEvent.MoveCamera -> cameraMoves.send(event.camera)
-                is MapEvent.OpenLogFart -> currentOnOpenLogFart(event.camera)
+                MapEvent.OpenLogFart -> currentOnOpenLogFart()
                 // Never awaited; a rejection arrives through the shell's snackbar (OwnFartDeleter).
                 is MapEvent.DeleteFart -> currentDeleter.delete(event.fartId)
                 is MapEvent.PlaySound -> currentSoundPlayer.play(event.soundId)
@@ -281,6 +320,8 @@ fun MapScreen(
     safety: FartSafetyState = FartSafetyState(),
     onSafetyAction: (FartSafetyAction) -> Unit = {},
     onOpenStore: () -> Unit = {},
+    leash: MapLeash? = null,
+    onLeashCamera: (lat: Double, lng: Double) -> Unit = { _, _ -> },
 ) {
     // The open fart's sheet sits over the whole screen; at half height the map above it stays live.
     FartSheetHost(
@@ -299,33 +340,51 @@ fun MapScreen(
         bottomInset = ComponentSize.fabDockOffset,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
+            // One map either way, so adjust mode never rebuilds the native view.
             mapHost.Content(
-                markers = mapMarkers(state),
+                markers = if (leash != null) leashMarkers(leash) else mapMarkers(state),
                 initialCamera = state.camera,
                 cameraMoves = cameraMoves,
-                onMarkerTap = { onAction(MapAction.MarkerTapped(it)) },
-                onMapTap = { onAction(MapAction.MapTapped) },
-                onCameraIdle = { viewport, camera -> onAction(MapAction.CameraIdle(viewport, camera)) },
+                onMarkerTap = { if (leash == null) onAction(MapAction.MarkerTapped(it)) },
+                onMapTap = { if (leash == null) onAction(MapAction.MapTapped) },
+                onCameraIdle = { viewport, camera ->
+                    if (leash != null) {
+                        onLeashCamera(camera.lat, camera.lng)
+                    } else {
+                        onAction(MapAction.CameraIdle(viewport, camera))
+                    }
+                },
                 interactive = true,
+                leash = leash,
                 modifier = Modifier.fillMaxSize(),
             )
-            MapTop(
-                state = state,
-                onAction = onAction,
-                modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = Spacing.md),
-            )
-            MapBottom(
-                state = state,
-                onAction = onAction,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .padding(bottom = ComponentSize.fabDockOffset + Spacing.md),
-            )
+            // Adjust mode: the log sheet draws its own pin, chip and bar over a bare map.
+            if (leash == null) {
+                MapTop(
+                    state = state,
+                    onAction = onAction,
+                    modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(horizontal = Spacing.md),
+                )
+                MapBottom(
+                    state = state,
+                    onAction = onAction,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(bottom = ComponentSize.fabDockOffset + Spacing.md),
+                )
+            }
         }
     }
     MapOverlays(state = state, onAction = onAction)
 }
+
+/** Adjust mode draws only the user's own fix, at the leash's centre. */
+@Composable
+private fun leashMarkers(leash: MapLeash): List<MapMarker> =
+    listOf(
+        DeviceLocation(leash.centerLat, leash.centerLng).toMeMarker(stringResource(Res.string.component_you_are_here))
+    )
 
 /** Everything the native map draws, in drawing order: region bubbles or farts and clusters, then the user's dot. */
 @Composable

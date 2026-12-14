@@ -5,7 +5,7 @@
 | Epic / chunk | `log-fart` / 3 |
 | Size | L |
 | Mockup | `mockups/log-sheet.html` (approved 2026-12-14) |
-| Status | Building |
+| Status | In review |
 
 ## Purpose
 Log a fart without leaving the map. 💨 (or the map/Feed empty-state CTA) opens the sheet over the Map tab; "Let It Rip" hands the new fart to the map's confirmation (chunk 5); swiping away keeps the draft.
@@ -72,3 +72,8 @@ Agreed with the owner on 2026-12-14. Journey decisions 1–15 and 16–19 in `ep
 - Android adds `ACCESS_FINE_LOCATION` (manifest + the in-context ask); map centring keeps coarse (ADR-0032).
 - The sheet must share the Map tab's map for adjust mode; the 500 m clamp lives in the platform map implementations.
 - Copy is a proposal; final strings go through the string catalogs.
+- "All ›" on the avatar and sound rows is not drawn until chunk 4 ships the picker sheet (a link with nowhere to go would be a dead end).
+- `log_throttled` fires once per open, when the countdown shows; `story_blocked` once per open, the first time the story blocks.
+- The banned-term matcher is a Kotlin port of `backend/functions/src/lib/bannedTerms.ts` (`core/domain/moderation`); both sides run the shared vectors in `backend/moderation/banned-terms-vectors.json`. Folding is per code point so the underline maps back to the typed text (tiny divergence: final sigma, letters outside the BMP).
+- The sheet is an M3 bottom sheet over the Map tab; "Let It Rip" stays fixed at the bottom while the sheet is dragged (the mockup's dock follows the sheet below the peek).
+- Approximate fix: the card offers "Turn on precise" (Android asks for fine once, then opens Settings; iOS opens Settings). "Adjust" shows once the fix is precise.

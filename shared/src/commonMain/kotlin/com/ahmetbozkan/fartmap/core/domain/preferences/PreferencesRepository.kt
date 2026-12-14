@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
  * Device-scoped keys survive sign-out; user-scoped keys are wiped by [clearUserScoped].
  * Never throws: reads fall back to safe defaults on a storage error, writes return a typed failure.
  */
+@Suppress("TooManyFunctions") // a getter and a setter per preference
 interface PreferencesRepository {
     /** True exactly once per install: the first call returns true, every later call false. Device-scoped. */
     suspend fun consumeFirstOpen(): Boolean
@@ -18,6 +19,14 @@ interface PreferencesRepository {
     suspend fun lastVisibilityMode(): VisibilityMode?
 
     suspend fun setLastVisibilityMode(mode: VisibilityMode): AppResult<Unit>
+
+    /**
+     * When this user's last log was handed off on this device (`last_log_at_ms`, user-scoped), or null. Drives the log
+     * sheet's 60 s cooldown (ADR-0033); the server's rule stays authoritative. A storage error reads as null.
+     */
+    suspend fun lastLogAtEpochMs(): Long?
+
+    suspend fun setLastLogAtEpochMs(epochMs: Long): AppResult<Unit>
 
     /** The map filter last picked (`map_filter_last_selected`, device-scoped); EVERYONE if never set or unknown. */
     suspend fun mapFilter(): MapFilter
