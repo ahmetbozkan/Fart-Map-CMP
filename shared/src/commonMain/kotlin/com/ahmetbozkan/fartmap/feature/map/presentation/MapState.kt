@@ -55,6 +55,8 @@ data class MapState(
     val myLocation: DeviceLocation? = null,
     val showLocationPrimer: Boolean = false,
     val hud: MapHud = MapHud(),
+    /** The just-logged fart while its marker drops in (logged-confirmation decision 1); left out of the markers. */
+    val dropping: DroppingFart? = null,
 ) {
     /**
      * The "be the first" card (`screens/map.md` empty view): zoomed in, the data loaded and complete, nothing in view
@@ -140,6 +142,9 @@ sealed interface MapDataStatus {
     data class Failed(val error: AppError) : MapDataStatus
 }
 
+/** The marker drop overlay's content: the user's own new fart, drawn at the map's centre (the camera is on it). */
+data class DroppingFart(val fartId: String, val avatarId: String, val flavorStep: Int, val pending: Boolean)
+
 sealed interface MapAction {
     /** The Map tab entered composition (tab shown); drives `map_viewed`. */
     data object Shown : MapAction
@@ -206,11 +211,17 @@ sealed interface MapAction {
     /** "Be the first" on the empty card: opens Log a fart at the current camera. */
     data object LogFartTapped : MapAction
 
+    /** What the shell hands the map: a logged fart (and its marker drop) or a "View on Map" camera. */
+    sealed interface HandOffAction : MapAction
+
     /** Log Fart just handed [logged] off: show where its marker lands (STORY-01-04-02). */
-    data class FocusLogged(val logged: LoggedFart) : MapAction
+    data class FocusLogged(val logged: LoggedFart) : HandOffAction
+
+    /** The drop animation landed (or was skipped): the real marker takes over (logged-confirmation decision 1). */
+    data object DropLanded : HandOffAction
 
     /** "View on Map" from the Social tab, handed through the shell: center on [camera] (STORY-01-07-07). */
-    data class FocusFart(val camera: MapCamera) : MapAction
+    data class FocusFart(val camera: MapCamera) : HandOffAction
 
     /** Opening a fart from a push or a `fartmap://` link, and its notice (STORY-01-08-04). */
     sealed interface OpenAction : MapAction

@@ -62,9 +62,14 @@ class FakePreferencesRepository : PreferencesRepository {
         return (!nudgeConsumed).also { nudgeConsumed = true }
     }
 
+    var firstLogLineShown = false
+
+    override suspend fun consumeFirstLogLine(): Boolean = (!firstLogLineShown).also { firstLogLineShown = true }
+
     override suspend fun clearUserScoped(): AppResult<Unit> {
         userScopedClears++
         nudgeConsumed = false
+        firstLogLineShown = false
         clearError?.let { return AppResult.Failure(it) }
         lastVisibility = null
         return AppResult.Success(Unit)

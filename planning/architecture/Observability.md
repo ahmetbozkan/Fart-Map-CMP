@@ -166,20 +166,20 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `app_open` | cold/warm start | `session_kind` (anonymous/linked), `is_first_open` | Activation funnel |
 | `onboarding_completed` | first-launch flow finished | `duration_bucket` | Activation |
 | `map_viewed` | Map tab shown, after its first result | `marker_count_bucket` (`0`/`1_9`/`10_49`/`50_plus`, markers in view), `filter` (mine/followers/everyone) | L1/L3 health |
-| `log_started` | Log sheet opened | `entry` (`fab` / `map_empty` / `feed_empty`) | L1 |
+| `log_started` | Log sheet opened | `entry` (`fab` / `map_empty` / `feed_empty` / `rejected`: "Open" on a refused log's snackbar) | L1 |
 | `log_abandoned` | Log sheet closed without a hand-off (swipe down or back; the draft is kept silently) | `step_reached` (`location`: no point yet / `details`: a point is resolved / `failed`: the last submit failed) | L1 leak rate |
 | `log_throttled` | The 60 s throttle countdown showed on the log sheet (ADR-0033); once per open | none | L1 friction |
 | `story_blocked` | The story's banned-term check blocked "Let It Rip" (log-fart decision 10); once per open | none (never the term or the text) | Safety |
+| `marker_appeared` | The new fart's marker dropped onto the map after a hand-off (log-fart chunk 5); not sent when it didn't show within 5 s | `delay_bucket` (`lt_1s` / `1_3s` / `3_10s` / `gt_10s`), `offline` | L1 feedback |
 | `log_submitted` | submit tapped | `visibility`, `has_description`, `has_sound`, `avatar_is_free`, `offline` | Activation, L1 |
-| `marker_appeared` | own marker rendered after submit | `time_to_marker_bucket` | Time-to-first-log |
-| `marker_opened` | marker tapped / detail sheet opened (the same tap once the sheet exists, EPIC-01-05; tracked once) | `is_own`, `source` (map/social_tab/push/link/carousel; `link` = a `fartmap://` URL that isn't a push; `carousel` = a nearby carousel card on the map) | L2/L3 |
+| `marker_opened` | marker tapped / detail sheet opened (the same tap once the sheet exists, EPIC-01-05; tracked once) | `is_own`, `source` (map/social_tab/push/link/carousel; `link` = a `fartmap://` URL that isn't a push; `carousel` = a nearby carousel card on the map; `logged_card` = "View" on the logged confirmation card) | L2/L3 |
 | `reaction_given` / `reaction_removed` | reaction tapped (a replace counts as given) | `type` (lowercase), `is_own_fart` | First social touch, L2 |
 | `fart_expanded` | the fart sheet reached full height (the fart detail; once per open fart) | `is_own`, `is_official` | L2 engagement depth |
 | `sound_played` | a fart's sound played: on open (`auto`) or from ▶ (`button`) | `trigger` (auto/button), `is_paid` | Sound showcase → monetization funnel |
 | `reaction_received` | server-side, on fan-out: a structured Cloud Logging entry (`type`, `devices`, `delivered`; no user id, so no Analytics consent bypass) | `type` | L2 reciprocity |
 | `fart_deleted` | delete confirmed by the user (intent: the write isn't awaited, so a rare server rejection is still counted) | `age_bucket` (`13_17` / `18_plus`) | Trust |
 | `report_submitted` / `block_applied` | report submitted (intent: the write isn't awaited) / block confirmed | `target_type` (`fart`/`user`); `report_submitted` also `reason_code` (the lowercase DataContracts §3.12 code). Never the reporter, the target id or who blocked whom | Counter-metrics (§8) |
-| `account_link_prompted` / `account_linked` | nudge shown / link success (Phase 1: from the post-first-log nudge only; the Profile card joins in EPIC-01-11) | `provider` (`google`) | Identity, retention |
+| `account_link_prompted` / `account_linked` | nudge shown / link success (Phase 1: from the logged card's link question only; the Profile card joins in EPIC-01-11) | `provider` (`google`) | Identity, retention |
 | `notification_permission_prompted` / `notification_permission_result` | in-context prompt | `granted` (false also for "Not now") | Notification trust |
 | `location_permission_result` | a foreground location request ("center on me") ended with a decision; not sent when already granted, already blocked, or undecided | `result` (granted/denied/blocked) | Location trust, map activation |
 | `notification_opened` | a tapped push opened into the app (any outcome; plain links don't count) | `type` (`reaction`/`unknown`) | Retention via social trigger |

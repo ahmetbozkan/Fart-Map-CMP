@@ -41,7 +41,7 @@ import kotlin.test.assertTrue
 
 private class CountingWrites : AppWriteScope {
     var cancels = 0
-    override fun launchWrite(op: String, block: suspend () -> Unit) = Unit
+    override fun launchWrite(op: String, key: String?, block: suspend () -> Unit) = Unit
     override fun cancelPending() {
         cancels++
     }

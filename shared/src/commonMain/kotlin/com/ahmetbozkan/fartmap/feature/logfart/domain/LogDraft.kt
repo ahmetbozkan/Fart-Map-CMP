@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.feature.logfart.domain
 
 import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
+import com.ahmetbozkan.fartmap.core.domain.draft.SentLogRecovery
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 
@@ -28,9 +29,14 @@ data class LogDraft(
 /**
  * One draft per install, user-scoped (wiped by sign-out). Never throws: a read error or a corrupt value is logged
  * and reads as null; a failed write is logged and returned as a typed failure.
+ *
+ * It also keeps a copy of the last log handed to the write path ([keepSent], `log_sent_copy`, user-scoped), so a fart
+ * the server later refuses can come back as the draft ([SentLogRecovery]). The next hand-off replaces the copy.
  */
-interface LogDraftRepository : DraftCache {
+interface LogDraftRepository : DraftCache, SentLogRecovery {
     suspend fun load(): LogDraft?
 
     suspend fun save(draft: LogDraft): AppResult<Unit>
+
+    suspend fun keepSent(fartId: String, draft: LogDraft): AppResult<Unit>
 }

@@ -13,6 +13,7 @@ import com.ahmetbozkan.fartmap.core.data.session.DefaultSessionRepository
 import com.ahmetbozkan.fartmap.core.data.write.DefaultAppWriteScope
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
+import com.ahmetbozkan.fartmap.core.domain.draft.SentLogRecovery
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
 import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.moderation.BannedTermsRepository
@@ -148,7 +149,7 @@ private val dataModule = module {
     single<LocalResetMarker> { DataStoreLocalResetMarker(store = get(), logger = get()) }
     single<NotificationPromptMarker> { DataStoreNotificationPromptMarker(store = get(), logger = get()) }
     single { DataStoreLogDraftRepository(store = get(), logger = get()) } binds
-        arrayOf(LogDraftRepository::class, DraftCache::class)
+        arrayOf(LogDraftRepository::class, DraftCache::class, SentLogRecovery::class)
     single { DefaultAppWriteScope(logger = get(), errorMapper = get()) } binds
         arrayOf(AppWriteScope::class, PendingWriteMonitor::class)
     single { LocalResetLock() }

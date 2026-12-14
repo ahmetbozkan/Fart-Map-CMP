@@ -487,6 +487,7 @@ class LogFartViewModel(
         soundId: String?,
     ) {
         val public = LocationFuzzer.project(fartId, point.lat, point.lng)
+        val sent = activeUid()?.let { state.value.toSentDraft(it) }
         setState { copy(status = if (offline) LogStatus.OFFLINE else LogStatus.SUCCESS) }
         val logged = LoggedFart(
             fartId = fartId,
@@ -494,11 +495,15 @@ class LogFartViewModel(
             publicLng = public.publicLng,
             visibility = visibility,
             queuedOffline = offline,
+            avatarId = state.value.avatarId,
+            flavorStep = state.value.flavor,
         )
         sendEvent(LogFartEvent.Ripped(soundId))
         viewModelScope.launch {
             // Local DataStore writes, awaited before Finished: the shell closes the sheet on Finished, which ends this
-            // ViewModel. A failed write is logged by the repository; the log still went out.
+            // ViewModel. A failed write is logged by the repository; the log still went out. The sent copy comes
+            // first, so a rejection never finds neither the draft nor the copy.
+            if (sent != null) drafts.keepSent(fartId, sent)
             autosave.clear()
             preferences.setLastVisibilityMode(visibility)
             preferences.setLastLogAtEpochMs(clock.now().toEpochMilliseconds())

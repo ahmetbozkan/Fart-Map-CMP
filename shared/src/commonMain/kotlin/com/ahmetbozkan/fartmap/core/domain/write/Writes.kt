@@ -11,16 +11,17 @@ import kotlinx.coroutines.flow.Flow
 interface AppWriteScope {
     /**
      * Runs [block] in the app scope. Writes start in call order (create before edit, react before unreact).
-     * [op] is a stable operation name for logs and events (e.g. `fart.create`).
+     * [op] is a stable operation name for logs and events (e.g. `fart.create`); [key] names what was written (the
+     * new fart's id) so a rejection can be matched to it. Never user text.
      */
-    fun launchWrite(op: String, block: suspend () -> Unit)
+    fun launchWrite(op: String, key: String? = null, block: suspend () -> Unit)
 
     /** Cancels every launched write (sign-out, before the cache is wiped). Cancelled writes report nothing. */
     fun cancelPending()
 }
 
-/** A write the server refused (rules, validation). Never retried; ViewModels may surface it. */
-data class WriteRejected(val op: String, val error: AppError)
+/** A write the server refused (rules, validation). Never retried; ViewModels may surface it. [key] as launched. */
+data class WriteRejected(val op: String, val error: AppError, val key: String? = null)
 
 /**
  * Observes rejections of writes launched through [AppWriteScope]. Rejections are buffered until collected and each

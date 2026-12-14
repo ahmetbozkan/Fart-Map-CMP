@@ -8,6 +8,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -16,7 +17,6 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -46,11 +46,15 @@ import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.components.FartNavBar
 import com.ahmetbozkan.fartmap.core.design.components.IdleNudgeBubble
 import com.ahmetbozkan.fartmap.core.design.components.LogFartAction
+import com.ahmetbozkan.fartmap.core.design.components.LoggedCard
+import com.ahmetbozkan.fartmap.core.design.components.LoggedCardQuestion
 import com.ahmetbozkan.fartmap.core.design.components.NavItem
+import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
 import com.ahmetbozkan.fartmap.core.design.components.gallery.ComponentGalleryScreen
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.LogEntry
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogSheetHost
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
@@ -71,9 +75,30 @@ import com.ahmetbozkan.fartmap.resources.link_nudge_body
 import com.ahmetbozkan.fartmap.resources.link_nudge_confirm
 import com.ahmetbozkan.fartmap.resources.link_nudge_dismiss
 import com.ahmetbozkan.fartmap.resources.link_nudge_title
-import com.ahmetbozkan.fartmap.resources.log_offline
+import com.ahmetbozkan.fartmap.resources.log_flavor_1
+import com.ahmetbozkan.fartmap.resources.log_flavor_2
+import com.ahmetbozkan.fartmap.resources.log_flavor_3
+import com.ahmetbozkan.fartmap.resources.log_flavor_4
+import com.ahmetbozkan.fartmap.resources.log_flavor_5
 import com.ahmetbozkan.fartmap.resources.log_rejected
-import com.ahmetbozkan.fartmap.resources.log_success
+import com.ahmetbozkan.fartmap.resources.log_rejected_open
+import com.ahmetbozkan.fartmap.resources.log_rejected_restored
+import com.ahmetbozkan.fartmap.resources.log_visibility_followers
+import com.ahmetbozkan.fartmap.resources.log_visibility_private
+import com.ahmetbozkan.fartmap.resources.log_visibility_public
+import com.ahmetbozkan.fartmap.resources.logged_detail
+import com.ahmetbozkan.fartmap.resources.logged_line_1
+import com.ahmetbozkan.fartmap.resources.logged_line_2
+import com.ahmetbozkan.fartmap.resources.logged_line_3
+import com.ahmetbozkan.fartmap.resources.logged_line_4
+import com.ahmetbozkan.fartmap.resources.logged_line_5
+import com.ahmetbozkan.fartmap.resources.logged_line_6
+import com.ahmetbozkan.fartmap.resources.logged_line_7
+import com.ahmetbozkan.fartmap.resources.logged_line_8
+import com.ahmetbozkan.fartmap.resources.logged_line_first
+import com.ahmetbozkan.fartmap.resources.logged_line_first_sub
+import com.ahmetbozkan.fartmap.resources.logged_offline
+import com.ahmetbozkan.fartmap.resources.logged_view
 import com.ahmetbozkan.fartmap.resources.notification_prompt_body
 import com.ahmetbozkan.fartmap.resources.notification_prompt_confirm
 import com.ahmetbozkan.fartmap.resources.notification_prompt_dismiss
@@ -142,8 +167,7 @@ fun MainShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val snackbar = remember { SnackbarHostState() }
-    // Where the open log sheet came from; null while it is closed.
-    // Saved as its wire name: a String restores on every platform.
+    // Where the open log sheet came from (null while closed), saved as its wire name: a String restores everywhere.
     var logEntryWire by rememberSaveable { mutableStateOf<String?>(null) }
     val logEntry = LogEntry.entries.firstOrNull { it.wireName == logEntryWire }
     // Pushed full screens and the log sheet hide the bar (a pushed screen would un-highlight its tab).
@@ -151,14 +175,18 @@ fun MainShell(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onMapTab = destination?.hasRoute(TabRoute.Map::class) == true
     LaunchedEffect(onMapTab) { viewModel.onAction(MainShellAction.MapTabVisible(onMapTab)) }
-    ShellEffects(state, viewModel::onAction, viewModel.events, snackbar)
-    val haptics = LocalHapticFeedback.current
     val openLog: (LogEntry) -> Unit = { entry ->
         viewModel.onAction(MainShellAction.DismissIdleNudge)
+        viewModel.onAction(MainShellAction.DismissConfirmation)
         navController.switchTab(TabRoute.Map)
         logEntryWire = entry.wireName
     }
-
+    // "View" on the logged card: the map opens the fart like a link, once.
+    var loggedOpen by remember { mutableStateOf<FartLink?>(null) }
+    ShellEffects(state, viewModel::onAction, viewModel.events, snackbar, { openLog(LogEntry.REJECTED) }) { fartId ->
+        navController.switchTab(TabRoute.Map)
+        loggedOpen = FartLink(fartId, DeepLinkOrigin.LoggedCard)
+    }
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -167,10 +195,7 @@ fun MainShell(
                 TabBar(
                     destination = destination,
                     navController = navController,
-                    onLogFart = {
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        openLog(LogEntry.FAB)
-                    },
+                    onLogFart = { openLog(LogEntry.FAB) },
                 )
             }
         },
@@ -182,8 +207,10 @@ fun MainShell(
                 navController = navController,
                 onAction = viewModel::onAction,
                 deepLinks = deepLinks,
-                snackbar = snackbar,
                 log = LogSheetOpen(entry = logEntry, open = openLog, close = { logEntryWire = null }),
+                confirmation = loggedCardSlot(state, viewModel::onAction),
+                loggedOpen = loggedOpen,
+                onLoggedOpenConsume = { loggedOpen = null },
             )
             // Above 💨, inside the content so its ✕ stays tappable (the bar's bounds would cut off its touches).
             if (showTabBar && onMapTab && state.showIdleNudge) {
@@ -207,21 +234,18 @@ private fun ShellNavHost(
     navController: NavHostController,
     onAction: (MainShellAction) -> Unit,
     deepLinks: DeepLinkInbox,
-    snackbar: SnackbarHostState,
     log: LogSheetOpen,
+    confirmation: (@Composable (Modifier) -> Unit)?,
+    loggedOpen: FartLink?,
+    onLoggedOpenConsume: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
     var mapFocus by remember { mutableStateOf<MapCamera?>(null) }
     var mapOpen by rememberDeepLinkHandOff(deepLinks, navController, logOpen = log.entry != null)
     val onLogged: (LoggedFart) -> Unit = { logged ->
         lastLogged = logged
         log.close()
-        onAction(MainShellAction.LogHandedOff(logged.queuedOffline))
-        scope.launch {
-            val message = if (logged.queuedOffline) Res.string.log_offline else Res.string.log_success
-            snackbar.showSnackbar(getString(message))
-        }
+        onAction(MainShellAction.LogHandedOff(logged))
     }
     NavHost(
         navController = navController,
@@ -241,8 +265,13 @@ private fun ShellNavHost(
                     onLoggedConsume = { lastLogged = null },
                     focus = mapFocus,
                     onFocusConsume = { mapFocus = null },
-                    openFart = mapOpen,
-                    onOpenFartConsume = { mapOpen = null },
+                    openFart = mapOpen ?: loggedOpen,
+                    onOpenFartConsume = {
+                        mapOpen = null
+                        onLoggedOpenConsume()
+                    },
+                    bottomCard = confirmation,
+                    onMapTap = { onAction(MainShellAction.DismissConfirmation) },
                     leash = adjust?.leash,
                     leashStart = adjust?.start,
                     onLeashCamera = onAdjustMove,
@@ -321,41 +350,153 @@ private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
     composable<ComponentGalleryRoute> { ComponentGalleryScreen(onBack = { navController.popBackStack() }) }
 }
 
-/** The consent dialog, else the link nudge, else the notification soft-ask; and the snackbars for shell events. */
+/**
+ * The consent dialog, and the shell events: snackbars, "View" on the logged card ([onViewFart]) and "Open" on a
+ * restored log's snackbar ([onOpenRestoredLog]).
+ */
 @Composable
 private fun ShellEffects(
     state: MainShellState,
     onAction: (MainShellAction) -> Unit,
     events: Flow<MainShellEvent>,
     snackbar: SnackbarHostState,
+    onOpenRestoredLog: () -> Unit,
+    onViewFart: (fartId: String) -> Unit,
 ) {
     if (state.consentPrompt) {
         ConsentDialog(
             onAccept = { onAction(MainShellAction.AnswerConsent(granted = true)) },
             onDecline = { onAction(MainShellAction.AnswerConsent(granted = false)) },
         )
-    } else if (state.showLinkNudge) {
-        LinkNudgeDialog(
-            linking = state.linkNudge == LinkNudge.LINKING,
-            onAccept = { onAction(MainShellAction.AcceptLinkNudge) },
-            onDismiss = { onAction(MainShellAction.DismissLinkNudge) },
-        )
-    } else if (state.showNotificationPrompt) {
-        NotificationPromptDialog(
-            onAccept = { onAction(MainShellAction.AcceptNotificationPrompt) },
-            onDismiss = { onAction(MainShellAction.DismissNotificationPrompt) },
-        )
     }
+    val currentOnOpenLogged by rememberUpdatedState(onViewFart)
+    val currentOnOpenRestoredLog by rememberUpdatedState(onOpenRestoredLog)
     LaunchedEffect(events) {
         events.collect { event ->
             // Launched, so a showing snackbar never holds back the collector (the host queues the messages).
-            launch { snackbar.showSnackbar(getString(event.messageResource())) }
+            when (event) {
+                is MainShellEvent.OpenLogged -> currentOnOpenLogged(event.fartId)
+                MainShellEvent.FartRejectedRestored -> launch {
+                    val result = snackbar.showSnackbar(
+                        message = getString(Res.string.log_rejected_restored),
+                        actionLabel = getString(Res.string.log_rejected_open),
+                    )
+                    if (result == SnackbarResult.ActionPerformed) currentOnOpenRestoredLog()
+                }
+                else -> event.messageResource()?.let { message -> launch { snackbar.showSnackbar(getString(message)) } }
+            }
         }
     }
 }
 
-private fun MainShellEvent.messageResource(): StringResource = when (this) {
+/** The logged card as the map's bottom-slot content, or null while there is none. */
+private fun loggedCardSlot(
+    state: MainShellState,
+    onAction: (MainShellAction) -> Unit,
+): (@Composable (Modifier) -> Unit)? = if (state.confirmation == null) {
+    null
+} else {
+    { cardModifier -> LoggedConfirmationCard(state, onAction, cardModifier) }
+}
+
+/**
+ * The logged card over the map's bottom slot (`10-log-fart/screens/logged-confirmation.md`): the voice line, and the
+ * one question that may grow out of it. Drawn only while [MainShellState.confirmation] is set.
+ */
+@Composable
+private fun LoggedConfirmationCard(
+    state: MainShellState,
+    onAction: (MainShellAction) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val confirmation = state.confirmation ?: return
+    val logged = confirmation.logged
+    val first = confirmation.line == LoggedConfirmation.FIRST_LINE
+    val line = when {
+        logged.queuedOffline -> stringResource(Res.string.logged_offline)
+        first -> stringResource(Res.string.logged_line_first)
+        else -> stringResource(loggedLines[(confirmation.line - 1).mod(loggedLines.size)])
+    }
+    val detail = if (first && !logged.queuedOffline) {
+        stringResource(Res.string.logged_line_first_sub)
+    } else {
+        stringResource(
+            Res.string.logged_detail,
+            stringResource(flavorNames[(logged.flavorStep - 1).coerceIn(flavorNames.indices)]),
+            stringResource(visibilityNames.getValue(logged.visibility)),
+        )
+    }
+    val question = when {
+        state.showNotificationPrompt -> LoggedCardQuestion(
+            emoji = "🔔", // strings-ok: decorative emoji
+            title = stringResource(Res.string.notification_prompt_title),
+            body = stringResource(Res.string.notification_prompt_body),
+            confirm = stringResource(Res.string.notification_prompt_confirm),
+            dismiss = stringResource(Res.string.notification_prompt_dismiss),
+            busy = state.notificationPrompt == NotificationPrompt.ASKING,
+        )
+        state.showLinkNudge -> LoggedCardQuestion(
+            emoji = "🔗", // strings-ok: decorative emoji
+            title = stringResource(Res.string.link_nudge_title),
+            body = stringResource(Res.string.link_nudge_body),
+            confirm = stringResource(Res.string.link_nudge_confirm),
+            dismiss = stringResource(Res.string.link_nudge_dismiss),
+            busy = state.linkNudge == LinkNudge.LINKING,
+        )
+        else -> null
+    }
+    LoggedCard(
+        avatar = avatarGlyph(logged.avatarId),
+        line = line,
+        detail = detail,
+        viewLabel = stringResource(Res.string.logged_view),
+        onView = { onAction(MainShellAction.ViewLogged) },
+        onDismiss = { onAction(MainShellAction.DismissConfirmation) },
+        modifier = modifier,
+        offline = logged.queuedOffline,
+        autoHideMs = LoggedConfirmation.AUTO_HIDE_MS,
+        question = question,
+        onConfirm = {
+            onAction(
+                if (state.showNotificationPrompt) {
+                    MainShellAction.AcceptNotificationPrompt
+                } else {
+                    MainShellAction.AcceptLinkNudge
+                },
+            )
+        },
+    )
+}
+
+private val loggedLines = listOf(
+    Res.string.logged_line_1,
+    Res.string.logged_line_2,
+    Res.string.logged_line_3,
+    Res.string.logged_line_4,
+    Res.string.logged_line_5,
+    Res.string.logged_line_6,
+    Res.string.logged_line_7,
+    Res.string.logged_line_8,
+)
+
+private val flavorNames = listOf(
+    Res.string.log_flavor_1,
+    Res.string.log_flavor_2,
+    Res.string.log_flavor_3,
+    Res.string.log_flavor_4,
+    Res.string.log_flavor_5,
+)
+
+private val visibilityNames = mapOf(
+    VisibilityMode.PUBLIC to Res.string.log_visibility_public,
+    VisibilityMode.FOLLOWERS to Res.string.log_visibility_followers,
+    VisibilityMode.PRIVATE to Res.string.log_visibility_private,
+)
+
+/** The plain snackbar for an event; null for the ones handled above (they open something or carry an action). */
+private fun MainShellEvent.messageResource(): StringResource? = when (this) {
     MainShellEvent.FartRejected -> Res.string.log_rejected
+    MainShellEvent.FartRejectedRestored, is MainShellEvent.OpenLogged -> null
     MainShellEvent.AvatarRejected -> Res.string.avatar_rejected
     MainShellEvent.LinkNudgeLinked -> Res.string.link_card_success
     MainShellEvent.LinkNudgeConflict -> Res.string.link_card_conflict
@@ -382,65 +523,27 @@ private fun ConsentDialog(onAccept: () -> Unit, onDecline: () -> Unit) {
 @Composable
 private fun ConsentDialogPreview() = FartMapTheme { ConsentDialog(onAccept = {}, onDecline = {}) }
 
-/** The one-time "link your account" offer (ADR-0018 §3). Dismissible; while linking, the buttons are disabled. */
-@Composable
-private fun LinkNudgeDialog(linking: Boolean, onAccept: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = { if (!linking) onDismiss() },
-        title = { Text(stringResource(Res.string.link_nudge_title)) },
-        text = { Text(stringResource(Res.string.link_nudge_body)) },
-        confirmButton = {
-            TextButton(onClick = onAccept, enabled = !linking) { Text(stringResource(Res.string.link_nudge_confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !linking) { Text(stringResource(Res.string.link_nudge_dismiss)) }
-        },
-    )
-}
-
-@Preview
-@Composable
-private fun LinkNudgeDialogPreview() = FartMapTheme { LinkNudgeDialog(linking = false, onAccept = {}, onDismiss = {}) }
-
-@Preview
-@Composable
-private fun LinkNudgeDialogLinkingPreview() =
-    FartMapTheme { LinkNudgeDialog(linking = true, onAccept = {}, onDismiss = {}) }
-
-/** The soft-ask before the OS notification prompt (ADR-0023). "Not now" and dismiss leave the OS prompt unused. */
-@Composable
-private fun NotificationPromptDialog(onAccept: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(Res.string.notification_prompt_title)) },
-        text = { Text(stringResource(Res.string.notification_prompt_body)) },
-        confirmButton = {
-            TextButton(onClick = onAccept) { Text(stringResource(Res.string.notification_prompt_confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.notification_prompt_dismiss)) }
-        },
-    )
-}
-
-@Preview
-@Composable
-private fun NotificationPromptDialogPreview() =
-    FartMapTheme { NotificationPromptDialog(onAccept = {}, onDismiss = {}) }
-
 /**
  * The design-system bar (`FartNavBar`, ADR-0031) with 💨 docked in the middle. Tabs are
  * flat destinations, so the selected one is the current destination's tab.
  */
 @Composable
 private fun TabBar(destination: NavDestination?, navController: NavHostController, onLogFart: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
     val items = tabItems.map { NavItem(label = stringResource(it.label), icon = it.glyph) }
     val selected = tabItems.indexOfFirst { destination?.hasRoute(it.route::class) == true }
     FartNavBar(
         items = items,
         selectedIndex = selected,
         onSelect = { index -> navController.switchTab(tabItems[index].route) },
-        centerAction = { LogFartAction(onClick = onLogFart) },
+        centerAction = {
+            LogFartAction(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onLogFart()
+                },
+            )
+        },
     )
 }
 

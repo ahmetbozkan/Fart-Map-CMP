@@ -2,11 +2,16 @@ package com.ahmetbozkan.fartmap.core.navigation
 
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 
-/** Where a link came from: a tapped push (with its payload type) or a plain `fartmap://` URL. */
+/**
+ * Where a link came from: a tapped push (with its payload type), a plain `fartmap://` URL, or "View" on the logged
+ * card (the user's own just-logged fart, `10-log-fart/screens/logged-confirmation.md`).
+ */
 sealed interface DeepLinkOrigin {
     data class Push(val type: AnalyticsEvent.NotificationType) : DeepLinkOrigin
 
     data object Link : DeepLinkOrigin
+
+    data object LoggedCard : DeepLinkOrigin
 }
 
 /** `fartmap://fart/{fartId}` (Architecture.md "Deep links"); [fartId] is already validated. */

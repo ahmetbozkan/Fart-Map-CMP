@@ -169,4 +169,62 @@ class DataStoreLogDraftRepositoryTest {
         override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
             throw IOException("disk gone")
     }
+
+    // ---- the sent copy (log-fart chunk 5, logged-confirmation decision 5) ----
+
+    @Test
+    fun aRefusedLogComesBackAsTheDraftOnce() = runTest {
+        val repo = DataStoreLogDraftRepository(newStore(), logger)
+        repo.keepSent("f1", full)
+
+        assertTrue(repo.restore("f1"))
+        assertEquals(full, repo.load())
+        repo.clear()
+        assertFalse(repo.restore("f1"), "the copy is spent")
+    }
+
+    @Test
+    fun anotherFartsRefusalLeavesTheCopy() = runTest {
+        val repo = DataStoreLogDraftRepository(newStore(), logger)
+        repo.keepSent("f2", full)
+
+        assertFalse(repo.restore("f1"))
+        assertNull(repo.load())
+        assertTrue(repo.restore("f2"))
+    }
+
+    @Test
+    fun aNewerDraftIsNeverOverwrittenAndTheCopyIsDropped() = runTest {
+        val repo = DataStoreLogDraftRepository(newStore(), logger)
+        val newer = full.copy(description = "a newer one")
+        repo.keepSent("f1", full)
+        repo.save(newer)
+
+        assertFalse(repo.restore("f1"))
+        assertEquals(newer, repo.load())
+        repo.clear()
+        assertFalse(repo.restore("f1"))
+    }
+
+    @Test
+    fun signOutClearingRemovesTheSentCopy() = runTest {
+        val store = newStore()
+        val repo = DataStoreLogDraftRepository(store, logger)
+        repo.keepSent("f1", full)
+
+        DataStorePreferencesRepository(store, logger).clearUserScoped()
+
+        assertFalse(repo.restore("f1"))
+    }
+
+    @Test
+    fun aCorruptCopyIsLoggedWithoutItsContentAndIgnored() = runTest {
+        val store = newStore()
+        store.edit { it[stringPreferencesKey("log_sent_copy")] = "{ \"fart_id\": \"f1\", \"draft\": [secret" }
+        val repo = DataStoreLogDraftRepository(store, logger)
+
+        assertFalse(repo.restore("f1"))
+        assertTrue(logs.any { it.eventName == "log_sent_copy_corrupt" })
+        assertTrue(logs.none { log -> log.attributes.values.any { "secret" in it.toString() } })
+    }
 }

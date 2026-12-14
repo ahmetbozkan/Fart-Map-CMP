@@ -35,7 +35,7 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 | 2 | Backend: 60 s spam throttle, server banned-term check (list editable without a release), future-time bound, rules + tests | backend | M | In review |
 | 3 | Screen: log sheet ([screen file](screens/log-sheet.md)) | screen | L | In review |
 | 4 | Screen: "All" avatar/sound picker sheet ([screen file](screens/picker-sheet.md)) | screen | S | In review |
-| 5 | Screen: logged confirmation (marker drop + card) and post-log prompts | screen | M | Not started |
+| 5 | Screen: logged confirmation (marker drop + card) and post-log prompts ([screen file](screens/logged-confirmation.md)) | screen | M | In review |
 | 6 | Journey close | close | — | Not started |
 
 ## Journey decisions

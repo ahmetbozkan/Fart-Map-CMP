@@ -17,9 +17,19 @@ val DRAFT_SAVE_DELAY = 500.milliseconds
  */
 internal fun LogFartState.toDraftOrNull(uid: String): LogDraft? {
     if (!isDirty || (status != LogStatus.DRAFT && status != LogStatus.FAILED)) return null
+    return toLogDraft(uid, timestampEpochMs.takeIf { timePicked })
+}
+
+/**
+ * The log just handed off, kept in case the server refuses it (logged-confirmation decision 5). Its time is kept
+ * as sent, so a restore shows when it happened (a time older than 24 h by then falls back to the open's time).
+ */
+internal fun LogFartState.toSentDraft(uid: String): LogDraft = toLogDraft(uid, timestampEpochMs)
+
+private fun LogFartState.toLogDraft(uid: String, timestamp: Long?): LogDraft {
     return LogDraft(
         ownerUid = uid,
-        timestampEpochMs = timestampEpochMs.takeIf { timePicked },
+        timestampEpochMs = timestamp,
         avatarId = pendingAvatarId ?: avatarId,
         soundId = pendingSoundId ?: soundId,
         flavor = flavor,

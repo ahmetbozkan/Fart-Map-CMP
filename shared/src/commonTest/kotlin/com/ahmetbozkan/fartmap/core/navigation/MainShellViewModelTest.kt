@@ -1,13 +1,16 @@
 package com.ahmetbozkan.fartmap.core.navigation
 
+import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
+import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.domain.write.PendingWriteMonitor
 import com.ahmetbozkan.fartmap.core.domain.write.WriteRejected
+import com.ahmetbozkan.fartmap.core.fakes.FakeLogDraftRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -38,11 +41,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * STORY-01-04-02 acceptance 11 (fart rejections are surfaced, others stay log-only) and STORY-01-04-06 (the one-time
- * account-link nudge).
+ * STORY-01-04-02 acceptance 11 (fart rejections are surfaced, others stay log-only), STORY-01-04-06 (the one-time
+ * account-link nudge) and log-fart chunk 5's question order. The card itself: [MainShellLoggedCardTest].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainShellViewModelTest {
@@ -58,13 +62,40 @@ class MainShellViewModelTest {
     private val notifications = FakeNotificationPermissionProvider()
     private val prompted = FakeNotificationPromptMarker()
     private val tracked = mutableListOf<AnalyticsEvent>()
+    private val drafts = FakeLogDraftRepository()
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() =
-        MainShellViewModel(monitor, sessions, prefs, notifications, prompted, AnalyticsTracker { tracked += it })
+    private fun viewModel() = MainShellViewModel(
+        monitor,
+        sessions,
+        prefs,
+        notifications,
+        prompted,
+        AnalyticsTracker { tracked += it },
+        drafts,
+    )
+
+    private fun logged(id: String = "f1", offline: Boolean = false) = LoggedFart(
+        fartId = id,
+        publicLat = 41.0,
+        publicLng = 29.0,
+        visibility = VisibilityMode.PUBLIC,
+        queuedOffline = offline,
+        avatarId = "avatar_free_bean",
+        flavorStep = 3,
+    )
+
+    /** A hand-off, then past the 1.5 s before a question grows out of the card. */
+    private fun TestScope.handOff(vm: MainShellViewModel, offline: Boolean = false, id: String = "f1") {
+        // The card lives on the Map tab, and its questions only grow there.
+        vm.onAction(MainShellAction.MapTabVisible(true))
+        vm.onAction(MainShellAction.LogHandedOff(logged(id, offline)))
+        advanceTimeBy(QUESTION_WAIT)
+        runCurrent()
+    }
 
     private fun TestScope.collect(vm: MainShellViewModel): List<MainShellEvent> {
         val events = mutableListOf<MainShellEvent>()
@@ -89,7 +120,7 @@ class MainShellViewModelTest {
     fun nudgeShowsOnceForAGuestAfterAnOnlineLog() = runTest {
         val vm = viewModel()
 
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
 
         assertEquals(LinkNudge.VISIBLE, vm.state.value.linkNudge)
         assertEquals(
@@ -97,8 +128,8 @@ class MainShellViewModelTest {
             tracked,
         )
 
-        vm.onAction(MainShellAction.DismissLinkNudge)
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        vm.onAction(MainShellAction.DismissConfirmation)
+        handOff(vm)
 
         assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
         assertEquals(1, tracked.size)
@@ -109,7 +140,7 @@ class MainShellViewModelTest {
         prefs.nudgeConsumed = true
 
         val vm = viewModel()
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
 
         assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
         assertTrue(tracked.isEmpty())
@@ -126,7 +157,7 @@ class MainShellViewModelTest {
         for (state in states) {
             sessions.set(state)
             val vm = viewModel()
-            vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+            handOff(vm)
             assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge, "state $state")
         }
         assertFalse(prefs.nudgeConsumed)
@@ -136,11 +167,11 @@ class MainShellViewModelTest {
     fun anOfflineLogDoesNotSpendTheNudge() = runTest {
         val vm = viewModel()
 
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = true))
+        handOff(vm, offline = true)
         assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
         assertEquals(false, prefs.nudgeConsumed)
 
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
         assertEquals(LinkNudge.VISIBLE, vm.state.value.linkNudge)
     }
 
@@ -148,7 +179,7 @@ class MainShellViewModelTest {
     fun acceptingLinksOnceAndReportsSuccess() = runTest {
         val vm = viewModel()
         val events = collect(vm)
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
         val gate = CompletableDeferred<Unit>()
         sessions.linkGate = gate
 
@@ -167,11 +198,11 @@ class MainShellViewModelTest {
     fun aCancelledSheetIsSilentAndTheNudgeStaysGone() = runTest {
         val vm = viewModel()
         val events = collect(vm)
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
         sessions.linkResult = AppResult.Success(LinkOutcome.CANCELLED)
 
         vm.onAction(MainShellAction.AcceptLinkNudge)
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
 
         assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
         assertTrue(events.isEmpty())
@@ -181,11 +212,11 @@ class MainShellViewModelTest {
     private fun TestScope.failedLink(error: AppError, expected: MainShellEvent) {
         val vm = viewModel()
         val events = collect(vm)
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
         sessions.linkResult = AppResult.Failure(error)
 
         vm.onAction(MainShellAction.AcceptLinkNudge)
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
 
         assertEquals(listOf(expected), events)
         assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge, "never re-shown")
@@ -207,7 +238,7 @@ class MainShellViewModelTest {
         val gate = CompletableDeferred<Unit>()
         prefs.nudgeGate = gate
 
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
         sessions.set(SessionState.SignedOut)
         gate.complete(Unit)
 
@@ -218,9 +249,9 @@ class MainShellViewModelTest {
     @Test
     fun dismissingHidesWithoutLinking() = runTest {
         val vm = viewModel()
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
 
-        vm.onAction(MainShellAction.DismissLinkNudge)
+        vm.onAction(MainShellAction.DismissConfirmation)
 
         assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
         assertEquals(0, sessions.linkRequests)
@@ -229,7 +260,7 @@ class MainShellViewModelTest {
     @Test
     fun aSessionThatLeavesGuestHidesTheNudgeAndBlocksAccept() = runTest {
         val vm = viewModel()
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
 
         sessions.set(SessionState.SignedOut)
         assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
@@ -284,14 +315,14 @@ class MainShellViewModelTest {
         prefs.consent.value = TelemetryConsent.UNDECIDED
         val vm = viewModel()
 
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
 
         assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
         assertFalse(prefs.nudgeConsumed)
         assertTrue(tracked.isEmpty())
 
         vm.onAction(MainShellAction.AnswerConsent(granted = false))
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
 
         assertTrue(vm.state.value.showLinkNudge)
         assertEquals(1, tracked.size)
@@ -303,7 +334,7 @@ class MainShellViewModelTest {
         val gate = CompletableDeferred<Unit>()
         prefs.nudgeGate = gate
 
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
         prefs.consent.value = TelemetryConsent.UNDECIDED
         gate.complete(Unit)
 
@@ -318,21 +349,21 @@ class MainShellViewModelTest {
         prefs.consentGate = gate
         val vm = viewModel()
 
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
         gate.complete(Unit)
 
         assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
         assertFalse(prefs.nudgeConsumed)
         assertTrue(tracked.isEmpty())
 
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
         assertTrue(vm.state.value.showLinkNudge)
     }
 
     @Test
     fun aVisibleNudgeWaitsBehindALaterConsentPrompt() = runTest {
         val vm = viewModel()
-        vm.onAction(MainShellAction.LogHandedOff(queuedOffline = false))
+        handOff(vm)
         assertTrue(vm.state.value.showLinkNudge)
 
         prefs.consent.value = TelemetryConsent.UNDECIDED
@@ -351,9 +382,6 @@ class MainShellViewModelTest {
         return viewModel()
     }
 
-    private fun MainShellViewModel.handOff(queuedOffline: Boolean = false) =
-        onAction(MainShellAction.LogHandedOff(queuedOffline))
-
     private fun assertSoftAskShownOnce(vm: MainShellViewModel) {
         assertTrue(vm.state.value.showNotificationPrompt)
         assertTrue(prompted.consumed)
@@ -364,7 +392,7 @@ class MainShellViewModelTest {
     fun theSoftAskShowsAfterAnOnlineLog() = runTest {
         val vm = askableViewModel()
 
-        vm.handOff()
+        handOff(vm)
 
         assertSoftAskShownOnce(vm)
     }
@@ -373,7 +401,7 @@ class MainShellViewModelTest {
     fun theSoftAskShowsAfterAnOfflineLog() = runTest {
         val vm = askableViewModel()
 
-        vm.handOff(queuedOffline = true)
+        handOff(vm, offline = true)
 
         assertSoftAskShownOnce(vm)
     }
@@ -382,7 +410,7 @@ class MainShellViewModelTest {
     fun aGuestsOfflineLogShowsTheSoftAskAndKeepsTheNudge() = runTest {
         val vm = askableViewModel(SessionState.Kind.ANONYMOUS)
 
-        vm.handOff(queuedOffline = true)
+        handOff(vm, offline = true)
 
         assertSoftAskShownOnce(vm)
         assertFalse(prefs.nudgeConsumed)
@@ -396,11 +424,11 @@ class MainShellViewModelTest {
             val gate = CompletableDeferred<Unit>()
             notifications.requestGate = gate
             val vm = askableViewModel()
-            vm.handOff()
+            handOff(vm)
 
             vm.onAction(MainShellAction.AcceptNotificationPrompt)
             assertEquals(NotificationPrompt.ASKING, vm.state.value.notificationPrompt)
-            assertFalse(vm.state.value.showNotificationPrompt)
+            assertTrue(vm.state.value.questionBusy, "the card stays, busy, while the OS asks")
             gate.complete(Unit)
 
             assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
@@ -413,11 +441,11 @@ class MainShellViewModelTest {
     fun pingMeTwiceAsksOnce() = runTest {
         notifications.requestGate = CompletableDeferred()
         val vm = askableViewModel()
-        vm.handOff()
+        handOff(vm)
 
         vm.onAction(MainShellAction.AcceptNotificationPrompt)
         vm.onAction(MainShellAction.AcceptNotificationPrompt)
-        vm.onAction(MainShellAction.DismissNotificationPrompt)
+        vm.onAction(MainShellAction.DismissConfirmation)
 
         assertEquals(1, notifications.requests)
         assertEquals(NotificationPrompt.ASKING, vm.state.value.notificationPrompt)
@@ -426,9 +454,9 @@ class MainShellViewModelTest {
     @Test
     fun notNowLeavesTheOsPromptUnused() = runTest {
         val vm = askableViewModel()
-        vm.handOff()
+        handOff(vm)
 
-        vm.onAction(MainShellAction.DismissNotificationPrompt)
+        vm.onAction(MainShellAction.DismissConfirmation)
 
         assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
         assertEquals(AnalyticsEvent.NotificationPermissionResult(granted = false), tracked.last())
@@ -438,32 +466,33 @@ class MainShellViewModelTest {
     @Test
     fun theSoftAskShowsOncePerInstall() = runTest {
         val vm = askableViewModel()
-        vm.handOff()
-        vm.onAction(MainShellAction.DismissNotificationPrompt)
+        handOff(vm)
+        vm.onAction(MainShellAction.DismissConfirmation)
 
-        vm.handOff()
+        handOff(vm)
         sessions.set(SessionState.SignedOut)
         prefs.clearUserScoped()
         sessions.set(SessionState.Active("u2", SessionState.Kind.LINKED, AgeBand.ADULT))
-        vm.handOff()
+        handOff(vm)
 
         assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
         assertEquals(1, tracked.count { it == AnalyticsEvent.NotificationPermissionPrompted })
     }
 
     @Test
-    fun theLinkNudgeGoesFirstAndTheSoftAskFollowsOnTheNextHandOff() = runTest {
+    fun theSoftAskGoesFirstAndTheLinkQuestionFollowsOnTheNextHandOff() = runTest {
         val vm = askableViewModel(SessionState.Kind.ANONYMOUS)
 
-        vm.handOff()
-        assertEquals(LinkNudge.VISIBLE, vm.state.value.linkNudge)
-        assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
-        assertFalse(prompted.consumed)
-
-        vm.onAction(MainShellAction.DismissLinkNudge)
-        vm.handOff()
-
+        handOff(vm)
         assertTrue(vm.state.value.showNotificationPrompt)
+        assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
+        assertFalse(prefs.nudgeConsumed)
+
+        vm.onAction(MainShellAction.DismissConfirmation)
+        handOff(vm)
+
+        assertTrue(vm.state.value.showLinkNudge)
+        assertFalse(vm.state.value.showNotificationPrompt)
     }
 
     @Test
@@ -471,7 +500,7 @@ class MainShellViewModelTest {
         prefs.consent.value = TelemetryConsent.UNDECIDED
         val vm = askableViewModel()
 
-        vm.handOff()
+        handOff(vm)
 
         assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
         assertEquals(0, prompted.calls)
@@ -483,7 +512,7 @@ class MainShellViewModelTest {
         prefs.consentGate = gate
         val vm = askableViewModel()
 
-        vm.handOff()
+        handOff(vm)
         gate.complete(Unit)
 
         assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
@@ -496,7 +525,7 @@ class MainShellViewModelTest {
         prompted.gate = gate
         val vm = askableViewModel()
 
-        vm.handOff()
+        handOff(vm)
         prefs.consent.value = TelemetryConsent.UNDECIDED
         gate.complete(Unit)
 
@@ -510,7 +539,7 @@ class MainShellViewModelTest {
             val vm = askableViewModel()
             notifications.status = status
 
-            vm.handOff()
+            handOff(vm)
 
             assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt, "status $status")
         }
@@ -630,5 +659,9 @@ class MainShellViewModelTest {
         assertFalse(vm.state.value.showIdleNudge)
         wait(5)
         assertTrue(vm.state.value.showIdleNudge)
+    }
+
+    private companion object {
+        val QUESTION_WAIT = 1_600.milliseconds
     }
 }

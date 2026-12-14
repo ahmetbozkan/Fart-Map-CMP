@@ -63,6 +63,8 @@ import com.ahmetbozkan.fartmap.core.design.components.IntensityGauge
 import com.ahmetbozkan.fartmap.core.design.components.IntensityMeter
 import com.ahmetbozkan.fartmap.core.design.components.IntensitySlider
 import com.ahmetbozkan.fartmap.core.design.components.LogFartAction
+import com.ahmetbozkan.fartmap.core.design.components.LoggedCard
+import com.ahmetbozkan.fartmap.core.design.components.LoggedCardQuestion
 import com.ahmetbozkan.fartmap.core.design.components.MapHudBar
 import com.ahmetbozkan.fartmap.core.design.components.NavItem
 import com.ahmetbozkan.fartmap.core.design.components.NearbyFartCard
@@ -172,6 +174,24 @@ private fun CardsSection() = Section("Cards & stats") {
         StatCard("📍", "Nearby", "24", accent = true, modifier = Modifier.weight(1f))
         StatCard("😂", "Reactions", "2.4k", modifier = Modifier.weight(1f))
     }
+    LoggedCard(
+        avatar = "🫘",
+        line = "Dropped. Nature is healing.",
+        detail = "Stinky · Public",
+        viewLabel = "View",
+        onView = {},
+        onDismiss = {},
+        autoHideMs = 5_000,
+    )
+    LoggedCard(
+        avatar = "🫘",
+        line = "Logged. The world felt it.",
+        detail = "Your first one. Welcome to the map.",
+        viewLabel = "View",
+        onView = {},
+        onDismiss = {},
+        question = LoggedCardQuestion("🔔", "Want to know when someone reacts?", "No spam.", "Ping me", "Not now"),
+    )
 }
 
 @Composable

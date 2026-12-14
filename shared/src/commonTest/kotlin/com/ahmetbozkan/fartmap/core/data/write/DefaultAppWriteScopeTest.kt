@@ -51,10 +51,10 @@ class DefaultAppWriteScopeTest {
     @Test
     fun rejectionIsBufferedUntilCollectedAndLogged() = runTest {
         val writes = writes()
-        writes.launchWrite("fart.create") { throw IllegalStateException("PERMISSION_DENIED") }
+        writes.launchWrite("fart.create", key = "fart-1") { throw IllegalStateException("PERMISSION_DENIED") }
         advanceUntilIdle() // nobody is collecting yet (the screen is gone)
 
-        assertEquals(WriteRejected("fart.create", AppError.PermissionDenied), writes.rejections.first())
+        assertEquals(WriteRejected("fart.create", AppError.PermissionDenied, "fart-1"), writes.rejections.first())
         val log = logs.single()
         assertEquals(Severity.ERROR, log.severity)
         assertEquals("write_rejected", log.eventName)

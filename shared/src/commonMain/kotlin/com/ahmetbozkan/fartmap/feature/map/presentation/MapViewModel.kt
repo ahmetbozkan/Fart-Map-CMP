@@ -127,6 +127,7 @@ class MapViewModel(
     private var pinned: Pinned? = null
     private var openJob: Job? = null
     private var offlineJob: Job? = null
+    private var dropJob: Job? = null
 
     init {
         viewModelScope.launch { preferences.playMarkerSounds.collect { playOnTap = it } }
@@ -167,10 +168,17 @@ class MapViewModel(
             is MapAction.LocationAction -> onLocationAction(action)
             is MapAction.HudAction -> onHudAction(action)
             MapAction.LogFartTapped -> sendEvent(MapEvent.OpenLogFart)
-            is MapAction.FocusLogged -> onFocusLogged(action.logged)
-            is MapAction.FocusFart -> onFocusFart(action.camera)
+            is MapAction.HandOffAction -> onHandOffAction(action)
             is MapAction.SheetAction -> onSheetAction(action)
             is MapAction.OpenAction -> onOpenAction(action)
+        }
+    }
+
+    private fun onHandOffAction(action: MapAction.HandOffAction) {
+        when (action) {
+            is MapAction.FocusLogged -> onFocusLogged(action.logged)
+            MapAction.DropLanded -> setState { copy(dropping = null) }
+            is MapAction.FocusFart -> onFocusFart(action.camera)
         }
     }
 
@@ -269,7 +277,11 @@ class MapViewModel(
             restoredFilter.value = target
         }
         sendEvent(MapEvent.MoveCamera(MapCamera(fart.lat, fart.lng, MapState.CENTER_ZOOM)))
-        val source = if (origin is DeepLinkOrigin.Push) MarkerSource.PUSH else MarkerSource.LINK
+        val source = when (origin) {
+            is DeepLinkOrigin.Push -> MarkerSource.PUSH
+            DeepLinkOrigin.Link -> MarkerSource.LINK
+            DeepLinkOrigin.LoggedCard -> MarkerSource.LOGGED_CARD
+        }
         analytics.track(AnalyticsEvent.MarkerOpened(isOwn = isOwn, source = source))
     }
 
@@ -377,7 +389,33 @@ class MapViewModel(
             setState { copy(filter = MapFilter.MINE) }
             restoredFilter.value = MapFilter.MINE
         }
-        sendEvent(MapEvent.MoveCamera(MapCamera(logged.publicLat, logged.publicLng, MapState.CENTER_ZOOM)))
+        val target = MapCamera(logged.publicLat, logged.publicLng, MapState.CENTER_ZOOM)
+        sendEvent(MapEvent.MoveCamera(target))
+        watchDrop(logged, target)
+    }
+
+    /**
+     * The marker drop (logged-confirmation decision 1): once the camera rests on the new fart and its marker is among
+     * the drawn singles, the overlay drops it in at the map's centre. Not within [DROP_WAIT] (a slow first answer, a
+     * cluster, the user panned away): no drop, the marker just appears.
+     */
+    private fun watchDrop(logged: LoggedFart, target: MapCamera) {
+        dropJob?.cancel()
+        val start = clock.now()
+        setState { copy(dropping = null) }
+        dropJob = viewModelScope.launch {
+            withTimeoutOrNull(DROP_WAIT) {
+                state.first { s -> s.camera.isNear(target) && s.clustered.singles.any { it.id == logged.fartId } }
+            } ?: return@launch
+            val drop = DroppingFart(logged.fartId, logged.avatarId, logged.flavorStep, pending = logged.queuedOffline)
+            setState { copy(dropping = drop) }
+            val waited = (clock.now() - start).inWholeMilliseconds
+            analytics.track(AnalyticsEvent.MarkerAppeared(AnalyticsEvent.DelayBucket.of(waited), logged.queuedOffline))
+            // The overlay normally hands back on landing; if it never draws (tab left, adjust mode), the real marker
+            // returns anyway, and a later visit never replays a stale drop.
+            delay(DROP_LIFETIME)
+            setState { if (dropping?.fartId == drop.fartId) copy(dropping = null) else this }
+        }
     }
 
     /**
@@ -764,5 +802,9 @@ class MapViewModel(
 
         /** How far below a tapped fart the camera centers, as a share of the view's height (the sheet's half). */
         const val SHEET_CLEARANCE = 0.22
+
+        /** How long a log's marker drop waits for the camera to land and the marker to load. */
+        val DROP_WAIT = 5.seconds
+        val DROP_LIFETIME = 2.seconds
     }
 }

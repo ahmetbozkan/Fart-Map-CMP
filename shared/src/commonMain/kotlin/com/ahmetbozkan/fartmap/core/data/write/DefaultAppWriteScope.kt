@@ -43,7 +43,7 @@ class DefaultAppWriteScope(
     private val rejectionChannel = Channel<WriteRejected>(Channel.BUFFERED)
     override val rejections: Flow<WriteRejected> = rejectionChannel.receiveAsFlow()
 
-    override fun launchWrite(op: String, block: suspend () -> Unit) {
+    override fun launchWrite(op: String, key: String?, block: suspend () -> Unit) {
         generation.launch {
             try {
                 block()
@@ -61,7 +61,7 @@ class DefaultAppWriteScope(
                     error = error,
                     throwable = failure
                 )
-                rejectionChannel.trySend(WriteRejected(op, error))
+                rejectionChannel.trySend(WriteRejected(op, error, key))
             }
         }
     }
