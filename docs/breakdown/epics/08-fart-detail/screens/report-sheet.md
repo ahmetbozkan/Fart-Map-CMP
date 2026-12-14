@@ -5,7 +5,7 @@
 | Epic / chunk | `fart-detail` / 4 |
 | Size | S |
 | Mockup | `mockups/report-sheet.html` (approved 2026-12-14) |
-| Status | In review |
+| Status | Done (#88) |
 
 ## Purpose
 Flag a fart that hurts someone, fast and privately (MOD-01, `ContentSafety.md`: Block + Report are the floor). Opened from ⋯ → Report on someone else's fart or an official landmark. Clear first, joke last (VoiceGuide §3).

@@ -9,7 +9,7 @@
 | Depends on | `explore-map` |
 | Unlocks | `push-ios`, `share-fart`, `my-profile`, `feed` |
 | Launch bar | Core loop, no dead ends; Monetization and safety live |
-| Status | Building |
+| Status | Owner test |
 
 ## Goal
 Full fart detail screen opened from the preview sheet: author, avatar, flavor, intensity, story, sound playback, reactions with counts, supporter badge slot, report sheet, delete own.
@@ -31,9 +31,9 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
 | 2 | Backend: reaction push batching per fart, `is_supporter` on the public profile (server-only), rules + tests | backend | M | Done (#86) |
-| 3 | Screen: full-height fart detail ([screen file](screens/fart-detail.md)) | screen | M | In review |
-| 4 | Screen: report sheet | screen | S | In review |
-| 5 | Journey close | close | — | Not started |
+| 3 | Screen: full-height fart detail ([screen file](screens/fart-detail.md)) | screen | M | Done (#87) |
+| 4 | Screen: report sheet ([screen file](screens/report-sheet.md)) | screen | S | Done (#88) |
+| 5 | Journey close ([test plan](test-plan.md)) | close | — | In review |
 
 ## Journey decisions
 Agreed with the owner on 2026-12-13.
@@ -56,6 +56,10 @@ Agreed with the owner on 2026-12-13.
 14. **Window state is server-only:** `reaction_push_windows/{fartId}` (`opened_at`, `extra_count`, `expire_at` with a Firestore TTL like `function_runs`); rules deny all client access. What counts toward N is what pushes today: not self, not blocked, not hidden or removed, once per reactor per fart (`runOnce`). A failed buzz send rolls the window back and retries as today; a failed quiet update is logged, not retried (the next update carries the right number).
 15. **`is_supporter`** is an optional Boolean on the public profile `users/{uid}` (absent = false). Only the Admin SDK writes it: it is outside the client create and update allowlists. The client maps it into the public profile model. The `store` epic sets it from the entitlement; until then it is set by hand in the console for testing.
 
+## Launch bar check (close, 2026-12-14)
+- **Core loop, no dead ends:** this epic's part is met: open → full detail → react → the author gets the push (Android, batched) → tapping it returns to the fart. No placeholder in the detail itself. Still open elsewhere: the iOS push (`push-ios`), and the Store tag lands on today's Wardrobe until `store`.
+- **Monetization and safety live:** this epic's part is met: report (rebuilt) and block on every fart sheet (map and Feed), reporter identity never shown, auto-hide at 3 reporters with the author's banner, the supporter badge slot driven by a server-only flag. Still open elsewhere: the subscription that sets the flag (`store`), moderation tooling and appeals (`settings-safety`).
+
 ## Builds on
 - `reactions` + `onReactionWritten` counters, `onReactionCreated` push (Android), `moderation_reports` + `onReportCreated`, `SoundPlayer`
 
@@ -76,5 +80,4 @@ Agreed with the owner on 2026-12-13.
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the chunk sessions
-- Wording of the "approximate area" line (place name vs distance) (chunk 3)
-- Report reason copy (chunk 4)
+- None open. The area line (distance + blur joke) was decided in chunk 3, the report reason copy in chunk 4.
