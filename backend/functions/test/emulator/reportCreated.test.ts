@@ -126,3 +126,21 @@ describe("onReportCreated: official landmark markers (explore-map decision 12)",
     expect(await fart("f-fake")).toMatchObject({ is_hidden: true });
   });
 });
+
+describe("onReportCreated: system reports (log-fart decision 19)", () => {
+  it("neither counts nor hides on system reports, however many there are", async () => {
+    await seedFart("f-sys");
+    for (let i = 0; i < 4; i++) {
+      expect(await handleReportCreated(db, `evt-sys${i}`, report("system", "f-sys"))).toBe("skipped_system");
+    }
+    expect(await fart("f-sys")).toMatchObject({ report_count: 0, is_hidden: false });
+  });
+
+  it("still counts real reporters next to a system report", async () => {
+    await seedFart("f-mix");
+    await handleReportCreated(db, "evt-m0", report("system", "f-mix"));
+    await handleReportCreated(db, "evt-m1", report("bob", "f-mix"));
+    await handleReportCreated(db, "evt-m2", report("carol", "f-mix"));
+    expect(await fart("f-mix")).toMatchObject({ report_count: 2, is_hidden: false });
+  });
+});

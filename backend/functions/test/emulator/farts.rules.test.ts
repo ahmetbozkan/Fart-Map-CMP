@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
-import type firebase from "firebase/compat/app";
+import firebase from "firebase/compat/app";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import {
   ALICE, BOB, CAROL, FREE_SOUND, PAID_AVATAR, PAID_SOUND, PRECISE, anonymous, catalog, createEnv, createFart, newFart,
@@ -159,6 +159,148 @@ describe("farts: create", () => {
 
     await seed(env, { [`user_entitlements/${ALICE}`]: { user_id: ALICE, items: { [retired]: { source: "PURCHASE" } } } });
     await assertSucceeds(createFart(db, "f1", newFart("f1", ALICE, { avatar_id: retired })));
+  });
+});
+
+const ago = (ms: number) => firebase.firestore.Timestamp.fromMillis(Date.now() - ms);
+const guardPath = (uid: string) => `users/${uid}/private/log_guard`;
+
+// The 60 s log throttle and the future-time bound (log-fart decisions 16-17).
+describe("farts: log throttle and time bound", () => {
+  it("allows a create whose batch stamps the guard, and writes the stamp", async () => {
+    await assertSucceeds(createFart(user(env, ALICE), "f1", newFart("f1", ALICE)));
+    await assertSucceeds(user(env, ALICE).doc(guardPath(ALICE)).get());
+  });
+
+  it("denies a create without the guard stamp in the same batch", async () => {
+    await assertFails(createFart(user(env, ALICE), "f1", newFart("f1", ALICE), PRECISE, { stampGuard: false }));
+  });
+
+  it("denies a create without a stamp even when an old guard exists", async () => {
+    await seed(env, { [guardPath(ALICE)]: { last_fart_at: ago(10 * 60_000), last_fart_id: "old" } });
+    await assertFails(createFart(user(env, ALICE), "f1", newFart("f1", ALICE), PRECISE,
+      { stampGuard: false, resetGuard: false }));
+  });
+
+  it("denies a second fart when the previous guard is under 60 s old", async () => {
+    await seed(env, { [guardPath(ALICE)]: { last_fart_at: ago(10_000), last_fart_id: "old" } });
+    await assertFails(createFart(user(env, ALICE), "f1", newFart("f1", ALICE), PRECISE, { resetGuard: false }));
+  });
+
+  it("allows a fart when the previous guard is at least 60 s old", async () => {
+    await seed(env, { [guardPath(ALICE)]: { last_fart_at: ago(61_000), last_fart_id: "old" } });
+    await assertSucceeds(createFart(user(env, ALICE), "f1", newFart("f1", ALICE), PRECISE, { resetGuard: false }));
+  });
+
+  it("denies two logs in a row, then allows once the stamp ages", async () => {
+    const db = user(env, ALICE);
+    await assertSucceeds(createFart(db, "f1", newFart("f1", ALICE)));
+    await assertFails(createFart(db, "f2", newFart("f2", ALICE), PRECISE, { resetGuard: false }));
+    await seed(env, { [guardPath(ALICE)]: { last_fart_at: ago(2 * 60_000), last_fart_id: "old" } });
+    await assertSucceeds(createFart(db, "f3", newFart("f3", ALICE), PRECISE, { resetGuard: false }));
+  });
+
+  it("throttles each author on their own guard", async () => {
+    await seed(env, { [guardPath(ALICE)]: { last_fart_at: ago(1_000), last_fart_id: "old" } });
+    await assertSucceeds(createFart(user(env, BOB), "f1", newFart("f1", BOB, { visibility_mode: "PRIVATE" }), PRECISE, { resetGuard: false }));
+  });
+
+  it("denies stamping another user's guard to log", async () => {
+    const db = user(env, BOB);
+    const batch = db.batch();
+    batch.set(db.doc("farts/f1"), newFart("f1", BOB, { visibility_mode: "PRIVATE" }));
+    batch.set(db.doc("farts/f1/private/location"), { ...PRECISE, updated_at: serverNow() });
+    batch.set(db.doc(guardPath(ALICE)), { last_fart_at: serverNow(), last_fart_id: "f1" });
+    await assertFails(batch.commit());
+  });
+
+  it("denies a batch of two farts with one guard stamp, and a stamp naming another fart", async () => {
+    const db = user(env, ALICE);
+    const batch = db.batch();
+    for (const id of ["f1", "f2"]) {
+      batch.set(db.doc(`farts/${id}`), newFart(id, ALICE));
+      batch.set(db.doc(`farts/${id}/private/location`), { ...PRECISE, updated_at: serverNow() });
+    }
+    batch.set(db.doc(guardPath(ALICE)), { last_fart_at: serverNow(), last_fart_id: "f1" });
+    await assertFails(batch.commit());
+
+    const other = db.batch();
+    other.set(db.doc("farts/f3"), newFart("f3", ALICE));
+    other.set(db.doc("farts/f3/private/location"), { ...PRECISE, updated_at: serverNow() });
+    other.set(db.doc(guardPath(ALICE)), { last_fart_at: serverNow(), last_fart_id: "f9" });
+    await assertFails(other.commit());
+  });
+
+  it("lets the owner stamp and read the guard; denies other users, anonymous, signed-out", async () => {
+    await assertSucceeds(user(env, ALICE).doc(guardPath(ALICE)).set({ last_fart_at: serverNow(), last_fart_id: "f1" }));
+    await assertSucceeds(user(env, ALICE).doc(guardPath(ALICE)).set({ last_fart_at: serverNow(), last_fart_id: "f1" })); // update
+    await assertSucceeds(user(env, ALICE).doc(guardPath(ALICE)).get());
+    for (const db of [user(env, BOB), anonymous(env), signedOut(env)]) {
+      await assertFails(db.doc(guardPath(ALICE)).get());
+      await assertFails(db.doc(guardPath(ALICE)).set({ last_fart_at: serverNow(), last_fart_id: "f1" }));
+    }
+  });
+
+  it("denies a guard with a client time, extra keys, or a delete", async () => {
+    const db = user(env, ALICE);
+    await assertFails(db.doc(guardPath(ALICE)).set({ last_fart_at: new Date(0), last_fart_id: "f1" }));
+    await assertFails(db.doc(guardPath(ALICE)).set({ last_fart_at: serverNow(), last_fart_id: "f1", note: "x" }));
+    await assertFails(db.doc(guardPath(ALICE)).set({}));
+    await assertFails(db.doc(guardPath(ALICE)).set({ last_fart_at: serverNow() })); // no fart id
+    await assertFails(db.doc(guardPath(ALICE)).set({ last_fart_at: serverNow(), last_fart_id: "" }));
+    await assertFails(db.doc(guardPath(ALICE)).set({ last_fart_at: serverNow(), last_fart_id: 5 }));
+    await seed(env, { [guardPath(ALICE)]: { last_fart_at: ago(1_000), last_fart_id: "old" } });
+    await assertFails(db.doc(guardPath(ALICE)).delete());
+    await assertFails(db.doc(`users/${ALICE}/private/other`).set({ last_fart_at: serverNow(), last_fart_id: "f1" }));
+  });
+
+  it("denies a timestamp more than 10 minutes ahead of the server and allows 5 minutes ahead", async () => {
+    const db = user(env, ALICE);
+    await assertFails(createFart(db, "f1", newFart("f1", ALICE, { timestamp_epoch_ms: Date.now() + 11 * 60_000 })));
+    await assertSucceeds(createFart(db, "f2", newFart("f2", ALICE, { timestamp_epoch_ms: Date.now() + 5 * 60_000 })));
+  });
+
+  it("has no past bound on the timestamp", async () => {
+    await assertSucceeds(createFart(user(env, ALICE), "f1", newFart("f1", ALICE, { timestamp_epoch_ms: 1_000 })));
+  });
+});
+
+// `hidden_reason` is server-only (banned-term check, log-fart decision 19).
+describe("farts: server-only hidden_reason", () => {
+  it("denies a client create or update that sets it", async () => {
+    await assertFails(createFart(user(env, ALICE), "f1", newFart("f1", ALICE, { hidden_reason: "BANNED_TERM" })));
+    await seed(env, { "farts/f2": storedFart("f2", ALICE, { is_hidden: true, hidden_reason: "BANNED_TERM" }) });
+    await assertFails(user(env, ALICE).doc("farts/f2").update({ hidden_reason: null, updated_at: serverNow() }));
+    await assertFails(user(env, ALICE).doc("farts/f2").update({ is_hidden: false, updated_at: serverNow() }));
+    await assertSucceeds(user(env, ALICE).doc("farts/f2").update({ description_text: "Clean now", updated_at: serverNow() }));
+  });
+});
+
+// The banned-term list (log-fart decision 18): signed-in read, server-only write.
+describe("app_config", () => {
+  beforeEach(async () => {
+    await seed(env, { "app_config/banned_terms": { version: 1, terms: ["x"] } });
+  });
+
+  it("is readable by any signed-in user, anonymous included; not by signed-out", async () => {
+    await assertSucceeds(user(env, BOB).doc("app_config/banned_terms").get());
+    await assertSucceeds(anonymous(env).doc("app_config/banned_terms").get());
+    await assertFails(signedOut(env).doc("app_config/banned_terms").get());
+  });
+
+  it("denies reading any other app_config doc", async () => {
+    await seed(env, { "app_config/other": { a: 1 } });
+    await assertFails(user(env, BOB).doc("app_config/other").get());
+    await assertFails(user(env, BOB).collection("app_config").get());
+  });
+
+  it("denies every client write", async () => {
+    for (const db of [user(env, ALICE), anonymous(env), signedOut(env)]) {
+      await assertFails(db.doc("app_config/banned_terms").set({ version: 2, terms: [] }));
+      await assertFails(db.doc("app_config/banned_terms").update({ version: 2 }));
+      await assertFails(db.doc("app_config/banned_terms").delete());
+      await assertFails(db.doc("app_config/other").set({ a: 1 }));
+    }
   });
 });
 

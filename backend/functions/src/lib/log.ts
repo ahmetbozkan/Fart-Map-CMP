@@ -4,7 +4,7 @@ import { logger } from "firebase-functions";
 const FORBIDDEN_KEYS = new Set([
   "lat", "lng", "latitude", "longitude", "private_lat", "private_lng", "public_lat", "public_lng",
   "token", "fcm_token", "idToken", "accessToken", "refreshToken", "api_key", "apiKey",
-  "description_text", "body",
+  "description_text", "body", "terms",
 ]);
 
 export type LogContext = Record<string, unknown>;

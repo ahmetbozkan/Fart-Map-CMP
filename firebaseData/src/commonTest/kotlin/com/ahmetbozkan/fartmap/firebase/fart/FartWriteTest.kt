@@ -44,11 +44,16 @@ class FartWriteTest {
             names(NewFartDto.serializer().descriptor),
         )
         assertEquals(setOf("lat", "lng", "updated_at"), names(PrivateLocationDto.serializer().descriptor))
+        assertEquals(setOf("last_fart_at", "last_fart_id"), names(LogGuardDto.serializer().descriptor))
     }
 
     @Test
     fun noFieldReliesOnADefault() {
-        listOf(NewFartDto.serializer().descriptor, PrivateLocationDto.serializer().descriptor).forEach { d ->
+        listOf(
+            NewFartDto.serializer().descriptor,
+            PrivateLocationDto.serializer().descriptor,
+            LogGuardDto.serializer().descriptor,
+        ).forEach { d ->
             assertEquals(emptyList(), (0 until d.elementsCount).filter(d::isElementOptional).map(d::getElementName))
         }
     }
@@ -125,5 +130,12 @@ class FartWriteTest {
         assertNull(dto.descriptionText)
         assertNull(dto.soundId)
         assertTrue(buildFartWrite("f", "u", fart.copy(descriptionText = null)).public.descriptionText == null)
+    }
+
+    @Test
+    fun guardIsStampedByTheServerClockWithTheNewFartId() {
+        val guard = buildFartWrite("fart-9", "u", fart).guard
+        assertEquals(Timestamp.ServerTimestamp, guard.lastFartAt)
+        assertEquals("fart-9", guard.lastFartId)
     }
 }

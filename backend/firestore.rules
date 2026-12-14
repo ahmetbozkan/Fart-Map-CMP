@@ -112,16 +112,28 @@ service cloud.firestore {
       allow delete: if false;
 
       // Owner-only account facts: age band (self-declared once, immutable), providers, anonymity, suspension.
+      // `log_guard` is the 60 s log throttle (log-fart decision 16): the batch that creates a fart stamps it, and the
+      // fart create rule reads it. A guard write on its own only throttles its own author.
       match /private/{docId} {
-        allow read: if isUser(userId) && docId == 'account';
-        allow create: if isUser(userId) && docId == 'account'
-          && hasExactly(['age_band', 'linked_providers', 'is_anonymous', 'is_suspended', 'created_at', 'updated_at'], [])
-          && incoming().age_band in ['AGE_13_17', 'AGE_18_PLUS']
-          && incoming().linked_providers == []
-          && incoming().is_anonymous == (request.auth.token.firebase.sign_in_provider == 'anonymous')
-          && incoming().is_suspended == false
-          && isNow('created_at') && isNow('updated_at');
-        allow update, delete: if false; // server-managed (linking, moderation)
+        function validLogGuard() {
+          return docId == 'log_guard' && hasExactly(['last_fart_at', 'last_fart_id'], []) && isNow('last_fart_at')
+            && isText(incoming().last_fart_id, 1, 128);
+        }
+
+        allow read: if isUser(userId) && (docId == 'account' || docId == 'log_guard');
+        allow create: if isUser(userId) && (
+          (docId == 'account'
+            && hasExactly(['age_band', 'linked_providers', 'is_anonymous', 'is_suspended', 'created_at', 'updated_at'], [])
+            && incoming().age_band in ['AGE_13_17', 'AGE_18_PLUS']
+            && incoming().linked_providers == []
+            && incoming().is_anonymous == (request.auth.token.firebase.sign_in_provider == 'anonymous')
+            && incoming().is_suspended == false
+            && isNow('created_at') && isNow('updated_at'))
+          || validLogGuard());
+        // The account doc is server-managed (linking, moderation); only the guard stamp is client-updated. Never deleted
+        // by a client (account deletion removes it server-side).
+        allow update: if isUser(userId) && validLogGuard();
+        allow delete: if false;
       }
 
       // Push tokens: owner only.
@@ -164,6 +176,18 @@ service cloud.firestore {
         return optionalText('description_text', 500);
       }
 
+      // The 60 s log throttle (log-fart decision 16, server time): the creating batch must stamp the author's
+      // `log_guard` with this request's time, and the stamp it replaces must be absent or at least 60 s old.
+      // Get-budget on the create path (distinct documents): location (existsAfter), guard (get + getAfter, 2), account
+      // (PUBLIC only), avatar item, sound item, entitlements = at most 7, within the 10-per-document limit.
+      function throttleOk() {
+        let guard = /databases/$(database)/documents/users/$(uid())/private/log_guard;
+        // The stamp names this fart, so a batch with several farts and one guard lets only one of them through.
+        return getAfter(guard).data.last_fart_at == request.time
+          && getAfter(guard).data.last_fart_id == fartId
+          && (!exists(guard) || request.time >= get(guard).data.last_fart_at + duration.value(60, 's'));
+      }
+
       // Single document reads apply the full visibility rule.
       allow get: if canReadFart(resource.data);
 
@@ -195,6 +219,8 @@ service cloud.firestore {
         && incoming().public_lng is number && incoming().public_lng >= -180 && incoming().public_lng <= 180
         && incoming().coarse_location_key is string && incoming().coarse_location_key.matches('^[0-9b-hjkmnp-z]{6}$')
         && incoming().timestamp_epoch_ms is int
+        && incoming().timestamp_epoch_ms <= request.time.toMillis() + 600000 // at most 10 min ahead of the server clock
+        && throttleOk()
         && cosmeticAllowed(incoming().avatar_id, 'AVATAR')
         && (!('sound_id' in incoming()) || incoming().sound_id == null || cosmeticAllowed(incoming().sound_id, 'SOUND'))
         && incoming().flavor_level is int && incoming().flavor_level >= 1 && incoming().flavor_level <= 5
@@ -311,6 +337,14 @@ service cloud.firestore {
     // Aggregates of PUBLIC farts only, no uids or points; written by onFartWrittenRegionCount and the prune job.
     match /region_counts/{cell} {
       allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // ---------- remote config (server-written) ----------
+
+    // The banned-term list (log-fart decision 18), seeded by `npm run seed:bannedTerms`; the app checks as you type.
+    match /app_config/{docId} {
+      allow read: if signedIn() && docId == 'banned_terms';
       allow write: if false;
     }
 

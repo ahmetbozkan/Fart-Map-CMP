@@ -11,6 +11,7 @@ import type { PushSender } from "./lib/push";
 import { REGION } from "./region";
 import { handleAccountDeletionExpired } from "./triggers/accountDeletionExpired";
 import { handleDeviceWritten } from "./triggers/deviceWritten";
+import { handleFartBannedTerm } from "./triggers/fartBannedTerm";
 import { handleFartCreated } from "./triggers/fartCreated";
 import { handleFartRemoved } from "./triggers/fartRemoved";
 import { handleReactionCreated } from "./triggers/reactionPush";
@@ -96,6 +97,24 @@ export const onReactionWritten = onDocumentWritten(
       event.id,
       event.params.fartId,
       event.params.userId,
+      event.data?.before.data(),
+      event.data?.after.data(),
+    );
+  },
+);
+
+/**
+ * Hides a fart whose story contains a banned term and files a system moderation report (log-fart decision 19,
+ * triggers/fartBannedTerm.ts). Runs on create and when `description_text` changes; the list is `app_config/banned_terms`
+ * (bundled copy as fallback). `retry: true` with `runOnce` keyed on the event; the report is created only if absent.
+ */
+export const onFartBannedTerm = onDocumentWritten(
+  { document: "farts/{fartId}", region: REGION, retry: true },
+  async (event) => {
+    await handleFartBannedTerm(
+      getFirestore(),
+      event.id,
+      event.params.fartId,
       event.data?.before.data(),
       event.data?.after.data(),
     );

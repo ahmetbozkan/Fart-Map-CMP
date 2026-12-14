@@ -14,8 +14,8 @@ export const BOB = "bob";
 export const CAROL = "carol";
 
 /** One environment per test file; files run sequentially (see the test:emulator script). */
-export function createEnv(): Promise<RulesTestEnvironment> {
-  return initializeTestEnvironment({
+export async function createEnv(): Promise<RulesTestEnvironment> {
+  const env = await initializeTestEnvironment({
     projectId: "demo-fartmap",
     firestore: {
       rules: readFileSync(resolve(__dirname, "../../../firestore.rules"), "utf8"),
@@ -23,7 +23,11 @@ export function createEnv(): Promise<RulesTestEnvironment> {
       port: 8080,
     },
   });
+  firestoreEnv = env;
+  return env;
 }
+
+let firestoreEnv: RulesTestEnvironment | undefined;
 
 /** Storage rules environment (Storage emulator, port 9199 in firebase.json). Separate from createEnv on purpose. */
 export function createStorageEnv(): Promise<RulesTestEnvironment> {
@@ -101,14 +105,39 @@ export function newFart(fartId: string, author: string, overrides: Data = {}): D
 /** The precise point of a test fart (owner-only `private/location`, ADR-0019). */
 export const PRECISE = { lat: 41.008234, lng: 28.978359 };
 
+export interface CreateFartOptions {
+  /** Stamp `users/{author}/private/log_guard` in the batch, as the client does (default true). */
+  stampGuard?: boolean;
+  /**
+   * Delete the author's existing guard first so a test can log several farts in a row without waiting 60 s
+   * (default true). Pass false to exercise the throttle against the guard as it stands.
+   */
+  resetGuard?: boolean;
+}
+
 /**
- * Creates a fart the way the client does (FirestoreFartRepository): one batch with the public doc and its
- * `private/location`. The rules deny a fart without its private location in the same batch.
+ * Creates a fart the way the client does (FirestoreFartRepository): one batch with the public doc, its
+ * `private/location` and the author's `log_guard` stamp (the 60 s throttle, log-fart decision 16). The rules deny a
+ * fart without its private location or its guard stamp in the same batch.
  */
-export function createFart(db: Db, fartId: string, fart: Data, location: Data = PRECISE): Promise<void> {
+export async function createFart(
+  db: Db,
+  fartId: string,
+  fart: Data,
+  location: Data = PRECISE,
+  options: CreateFartOptions = {},
+): Promise<void> {
+  const author = String(fart.author_user_id);
+  const guardPath = `users/${author}/private/log_guard`;
+  if ((options.resetGuard ?? true) && firestoreEnv) {
+    await firestoreEnv.withSecurityRulesDisabled(async (ctx) => {
+      await ctx.firestore().doc(guardPath).delete();
+    });
+  }
   const batch = db.batch();
   batch.set(db.doc(`farts/${fartId}`), fart);
   batch.set(db.doc(`farts/${fartId}/private/location`), { ...location, updated_at: serverNow() });
+  if (options.stampGuard ?? true) batch.set(db.doc(guardPath), { last_fart_at: serverNow(), last_fart_id: fartId });
   return batch.commit();
 }
 
