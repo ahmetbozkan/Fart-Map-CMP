@@ -5,7 +5,7 @@
 | Epic / chunk | `log-fart` / 3 |
 | Size | L |
 | Mockup | `mockups/log-sheet.html` (approved 2026-12-14) |
-| Status | In review |
+| Status | Done |
 
 ## Purpose
 Log a fart without leaving the map. 💨 (or the map/Feed empty-state CTA) opens the sheet over the Map tab; "Let It Rip" hands the new fart to the map's confirmation (chunk 5); swiping away keeps the draft.

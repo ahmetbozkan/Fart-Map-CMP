@@ -5,7 +5,7 @@
 | Epic / chunk | `log-fart` / 5 |
 | Size | M |
 | Mockup | `mockups/logged-confirmation.html` (approved 2026-12-14) |
-| Status | In review |
+| Status | Done |
 
 ## Purpose
 The moment after "Let It Rip": the log sheet hands the new fart to the Map tab → the marker drops and a card celebrates it → at most one follow-up question → back to the map (or "View" opens the fart's sheet).

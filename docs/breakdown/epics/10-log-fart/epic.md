@@ -9,7 +9,7 @@
 | Depends on | `explore-map` |
 | Unlocks | `store` |
 | Launch bar | Core loop, no dead ends |
-| Status | Building |
+| Status | Owner test |
 
 ## Goal
 The log flow rebuilt from the map CTA: quick log and the detailed form (time, avatar/type, story, flavor, intensity, visibility), the avatar/sound picker sheet with locked items, the logged confirmation and the notification primer after the first log.
@@ -31,12 +31,12 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
-| 1 | Framing | frame | S | In review |
-| 2 | Backend: 60 s spam throttle, server banned-term check (list editable without a release), future-time bound, rules + tests | backend | M | In review |
-| 3 | Screen: log sheet ([screen file](screens/log-sheet.md)) | screen | L | In review |
-| 4 | Screen: "All" avatar/sound picker sheet ([screen file](screens/picker-sheet.md)) | screen | S | In review |
-| 5 | Screen: logged confirmation (marker drop + card) and post-log prompts ([screen file](screens/logged-confirmation.md)) | screen | M | In review |
-| 6 | Journey close | close | — | Not started |
+| 1 | Framing | frame | S | Done |
+| 2 | Backend: 60 s spam throttle, server banned-term check (list editable without a release), future-time bound, rules + tests | backend | M | Done |
+| 3 | Screen: log sheet ([screen file](screens/log-sheet.md)) | screen | L | Done |
+| 4 | Screen: "All" avatar/sound picker sheet ([screen file](screens/picker-sheet.md)) | screen | S | Done |
+| 5 | Screen: logged confirmation (marker drop + card) and post-log prompts ([screen file](screens/logged-confirmation.md)) | screen | M | Done |
+| 6 | Journey close ([test plan](test-plan.md)) | close | — | In review |
 
 ## Journey decisions
 Agreed with the owner on 2026-12-14.
@@ -64,6 +64,13 @@ Agreed with the owner on 2026-12-14.
 19. **Server check on create and on any story change:** a match sets `is_hidden: true` and server-only `hidden_reason: 'BANNED_TERM'`, and files a system moderation report (`system_banned_term_{fartId}`) for human review. A system report does not count toward the 3-reporter auto-hide. **PRIVATE farts are skipped** (owner, 2026-12-14: nobody else sees them, and a report would show private text to moderators); the check runs when a fart is created or switched to Followers/Public. Account deletion also removes `log_guard`.
 
 Entry points stay: the 💨 tab button and the map/Feed empty-state CTAs. Visibility follows the launch rule (adults PUBLIC, 13–17 FOLLOWERS, last-used wins; PUBLIC adults-only in rules).
+
+## Launch bar check (close, 2026-12-14)
+- **Core loop, no dead ends:** this epic's part is met: from 💨, the map's or the Feed's empty state → the log sheet → the fart on the map with the chosen avatar → the notification question once → View opens it. Every sheet state (locating, blocked, approximate, cooldown, banned word, offline, failed, restored draft) has its own UI, back never strands the user, and a refused log comes back as the draft. No placeholder in the journey. Still open elsewhere: Buy on the unlock sheet (`store`), Share on the card (`share-fart`), the starter-pack question (`store`).
+- **Rules that apply:** logging stays free; location is asked in context, foreground only, precise point owner-only (the card and the drop use the fuzzed point); banned-term filter as you type and on the server; visibility default adults PUBLIC, 13–17 FOLLOWERS, last-used wins; notification permission asked after the first log. All met.
+- **Known edges (accepted):** tapping **Open** on a refused log while the sheet is already open keeps the open sheet (the copy only restores when there's no draft); `marker_appeared` counts only drops that play (documented in Observability.md).
+
+Device test plan: [`test-plan.md`](test-plan.md).
 
 ## Builds on
 - LogFart ViewModel/domain (draft autosave, location states), `onFartCreated` projection + stats, cosmetic catalog
