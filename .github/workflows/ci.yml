@@ -80,7 +80,7 @@ jobs:
           if-no-files-found: ignore
 
   # Path gate for the two iOS jobs. They always run and report (the merge hook requires both by name), but
-  # skip their work when only iOS-irrelevant paths changed (skip list and fail-safe rules: the script).
+  # skip their work, on a Linux runner, when only iOS-irrelevant paths changed (skip list and fail-safe rules: the script).
   changes:
     name: Detect iOS-relevant changes
     runs-on: ubuntu-latest
@@ -103,7 +103,9 @@ jobs:
   ios-tests:
     name: iOS shared tests
     needs: changes
-    runs-on: macos-26
+    # Without iOS-relevant changes the job only runs its "Skipped" step, so it takes a Linux runner instead of
+    # queueing for a macOS one; it still reports SUCCESS under the same name (the merge hook requires it).
+    runs-on: ${{ needs.changes.outputs.ios == 'true' && 'macos-26' || 'ubuntu-latest' }}
     env:
       RUN: ${{ needs.changes.outputs.ios }}
     steps:
@@ -148,7 +150,9 @@ jobs:
   ios-app:
     name: iOS app build
     needs: changes
-    runs-on: macos-26
+    # Without iOS-relevant changes the job only runs its "Skipped" step, so it takes a Linux runner instead of
+    # queueing for a macOS one; it still reports SUCCESS under the same name (the merge hook requires it).
+    runs-on: ${{ needs.changes.outputs.ios == 'true' && 'macos-26' || 'ubuntu-latest' }}
     env:
       RUN: ${{ needs.changes.outputs.ios }}
       DERIVED_DATA: ${{ github.workspace }}/.derived-data
