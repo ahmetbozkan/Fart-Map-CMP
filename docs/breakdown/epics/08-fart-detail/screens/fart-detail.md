@@ -5,7 +5,7 @@
 | Epic / chunk | `fart-detail` / 3 |
 | Size | M |
 | Mockup | `mockups/fart-detail.html` (approved 2026-12-13) |
-| Status | In review |
+| Status | Done (#87) |
 
 ## Purpose
 The whole fart: the sheet dragged up from the half-height preview (journey decision 1). It comes from a marker, a carousel card, a push, a link or the Feed list. You react, play its sound, report, block or delete, then drag down to the preview or the map.
