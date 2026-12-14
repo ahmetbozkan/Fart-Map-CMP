@@ -285,6 +285,19 @@ class LogFartDraftTest {
     }
 
     @Test
+    fun aRestoredPendingAvatarLandingLeavesAnOpenAvatarPickerOpen() = runTest {
+        cosmetics = FakeCosmeticRepository(catalog = StarterCosmetics.items + king, owned = null)
+        drafts.stored = stored.copy(avatarId = "avatar_paid_king")
+        val vm = viewModel()
+        vm.onAction(LogFartAction.OpenPicker(CosmeticType.AVATAR))
+
+        cosmetics.owned.value = setOf("avatar_paid_king")
+
+        assertEquals("avatar_paid_king", vm.state.value.avatarId)
+        assertEquals(CosmeticType.AVATAR, vm.state.value.picker)
+    }
+
+    @Test
     fun aPendingAvatarNeverOwnedIsDroppedOnceTheOptionsLoad() = runTest {
         cosmetics = FakeCosmeticRepository(catalog = StarterCosmetics.items + king, owned = null)
         drafts.stored = stored.copy(avatarId = "avatar_paid_king")

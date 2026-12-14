@@ -172,7 +172,8 @@ private fun BoxScope.LogSheetOverlays(
 
 /**
  * One open sheet: its ViewModel in [owner] (released when the sheet closes), the ViewModel's state lifted through
- * [onSheet], and its events: the rip moment, the hand-off, close, sound previews and the unlock sheet.
+ * [onSheet], and its events: the rip moment, the hand-off, close, sound previews and the unlock sheet, plus the
+ * "All" picker sheet.
  */
 @Composable
 private fun LogSheetSession(
@@ -207,6 +208,8 @@ private fun LogSheetSession(
             }
         }
     }
+    // The picker first, so the unlock sheet opens on top of it (picker-sheet decision 6).
+    LogPickerSheet(state = state, onAction = viewModel::onAction)
     unlockTarget?.let { target ->
         CosmeticUnlockSheet(
             target = target,

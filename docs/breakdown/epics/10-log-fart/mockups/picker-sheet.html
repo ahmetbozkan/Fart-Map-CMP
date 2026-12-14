@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log a fart · "All" picker sheet</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .map-bg { position: absolute; inset: 0; overflow: hidden; background:
+    linear-gradient(#1a221a 2px, transparent 2px) 0 0/58px 58px, linear-gradient(90deg, #1a221a 2px, transparent 2px) 0 0/58px 58px, #0B0D0B; }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.45); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; }
+  .sheet .c-sheet { height: 100%; padding: 10px 16px 30px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .title { display: flex; justify-content: space-between; align-items: center; }
+  .title b { font: var(--type-headline-small); text-transform: uppercase; letter-spacing: .02em; }
+  .sec { font: var(--type-label-small); letter-spacing: .1em; text-transform: uppercase; color: var(--on-surface-variant); margin-top: 4px; }
+  .rowhead { display: flex; justify-content: space-between; align-items: center; font: var(--type-label-small); letter-spacing: .1em; text-transform: uppercase; color: var(--on-surface-variant); margin-bottom: 8px; }
+  .rowhead a { color: var(--primary); font-weight: 800; text-decoration: none; }
+  .strip { display: flex; gap: 10px; overflow: hidden; }
+  .snd { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 40px; padding: 0 12px; border-radius: 999px; background: var(--surface-container-high); border: 1px solid var(--outline-variant); font: var(--type-label-large); color: var(--on-surface); white-space: nowrap; }
+  .snd.is-selected { background: var(--primary-container); border-color: var(--primary); color: var(--on-primary-container); }
+  .snd.locked { opacity: .55; }
+  .c-avatar .c-avatar__art { display: grid; place-items: center; }
+
+  /* avatar grid */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; border-radius: 14px; }
+  .cell .n { font: var(--type-label-medium); color: var(--on-surface); text-align: center; }
+  .cell.locked .n { color: var(--on-surface-variant); }
+  .cell.is-selected { background: var(--primary-container); }
+
+  /* sound list */
+  .srow { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px 8px; border-radius: 14px; }
+  .srow.is-selected { background: var(--primary-container); }
+  .srow .play { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--surface-container-high); border: 1px solid var(--outline-variant); color: var(--on-surface); font-size: 14px; }
+  .srow .play.on { background: var(--secondary); color: var(--on-secondary); border-color: var(--secondary); box-shadow: var(--glow-sm); }
+  .srow .play.none { opacity: .5; }
+  .srow .nm { flex: 1; font: var(--type-title-small); }
+  .srow.locked .nm { color: var(--on-surface-variant); }
+  .srow .end { font-size: 16px; color: var(--primary); width: 24px; text-align: center; }
+  .srow.locked .end { color: var(--secondary); font-size: 13px; }
+
+  /* unlock sheet stand-in */
+  .unlock { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+  .unlock .art { width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 40px; background: var(--surface-container-high); border: 2px solid var(--secondary); }
+  .stand { font: 600 10.5px var(--font-numeric); color: var(--warning); letter-spacing: .06em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<h1>"All" picker sheet · all states</h1>
+<p class="sub">log-fart chunk 4 · 2026-12-14 · screen file <code>screens/picker-sheet.md</code>. One sheet per row, over the log sheet. Copy is a proposal. Emoji are stand-ins for catalog art; frames 2, 4–6 use future paid items to show the locked section (today's catalog is 2 free avatars + 3 free sounds, frame 3).</p>
+<div class="frames" id="frames"></div>
+
+<script>
+const AV_YOURS = [['🫘','Bean Bandit'],['☁️','Cloud Nine'],['🌶️','Chili Chad']];
+const AV_LOCKED = [['👻','Ghost Toot'],['🦨','Skunk Lord'],['🤖','Gas Bot'],['🦄','Unicorn Puff'],['🐉','Dragon Breath']];
+
+const phone = (inner) => `<div class="phone"><div class="status"><span>9:41</span><span>●●● 100%</span></div>${inner}<div class="home-ind"></div></div>`;
+const behind = () => `<div class="map-bg"></div><div class="sheet" style="top:150px"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="title"><b>Log a fart</b></div></div></div><div class="dim"></div>`;
+const sheet = (top, inner) => `<div class="sheet" style="top:${top}px"><div class="c-sheet"><div class="c-sheet__grab"></div>${inner}</div></div>`;
+const head = (t, done=false) => `<div class="title"><b>${t}</b>${done?'<button class="c-btn c-btn--text c-btn--sm">Done</button>':''}</div>`;
+
+const cell = (a, sel, locked) => `<div class="cell ${sel?'is-selected':''} ${locked?'locked':''}"><div class="c-avatar ${sel?'is-selected':''} ${locked?'is-locked':''}"><span class="c-avatar__art">${a[0]}</span>${locked?'<span class="c-lock">🔒</span>':''}</div><span class="n">${a[1]}</span></div>`;
+const avatarPicker = (yours, locked, sel=0) =>
+  head('Pick your avatar') +
+  `<div class="sec">Yours</div><div class="grid">${yours.map((a,i)=>cell(a,i===sel,false)).join('')}</div>` +
+  (locked.length ? `<div class="sec">Unlock more</div><div class="grid">${locked.map(a=>cell(a,false,true)).join('')}</div>` : '');
+
+// [name, kind: none|free|locked, playing, previewable]
+const srow = (s, sel) => {
+  const [name, kind, playing, prev=true] = s;
+  const play = kind==='none' ? '<span class="play none">🔇</span>' : (prev ? `<span class="play ${playing?'on':''}">${playing?'◼':'▶'}</span>` : '<span class="play none"></span>');
+  const end = kind==='locked' ? '🔒' : (sel ? '✓' : '');
+  return `<div class="srow ${sel?'is-selected':''} ${kind==='locked'?'locked':''}">${play}<span class="nm">${name}</span><span class="end">${end}</span></div>`;
+};
+const soundPicker = (yours, locked, sel) =>
+  head('Pick your sound', true) +
+  `<div class="sec">Yours</div><div>${yours.map((s,i)=>srow(s,i===sel)).join('')}</div>` +
+  (locked.length ? `<div class="sec">Unlock more</div><div>${locked.map(s=>srow(s,false)).join('')}</div>` : '');
+
+const SND_YOURS = [['No sound','none'],['The Classic','free'],['Polite Squeak','free'],['Rolling Thunder','free']];
+const SND_LOCKED = [['Tuba Solo','locked'],['Wet One','locked'],['Opera Diva','locked',false,false]];
+
+const F = [];
+const add = (label, html, note) => F.push(`<div><div class="frame-label">${label}</div>${phone(html)}<div class="note">${note}</div></div>`);
+
+add('1 · Log sheet rows with "All ›"', `<div class="map-bg"></div>` + sheet(330,
+  `<div class="title"><b>Log a fart</b></div>
+   <div><div class="rowhead"><span>Avatar</span><a>All ›</a></div><div class="strip">${[...AV_YOURS.slice(0,2)].map((a,i)=>`<div class="c-avatar c-avatar--sm ${i===0?'is-selected':''}"><span class="c-avatar__art">${a[0]}</span></div>`).join('')}</div></div>
+   <div><div class="rowhead"><span>Sound</span><a>All ›</a></div><div class="strip"><span class="snd">No sound</span><span class="snd is-selected">▶ The Classic</span><span class="snd">▶ Polite Squeak</span><span class="snd">▶ Rolling Thunder</span></div></div>`),
+ '"All ›" is always drawn on both rows, even with today\'s 2 avatars and 3 sounds. Disabled while the log is submitting. Opens the matching picker over the log sheet (fires cosmetic_picker_opened).');
+
+add('2 · Avatar picker', behind() + sheet(170, avatarPicker(AV_YOURS, AV_LOCKED, 0)),
+ 'Yours (free + owned, catalog order), then Unlock more (locked, lock badge). Tap a usable avatar: selected, the sheet closes, the log sheet row shows it. Tap a locked one: frame 5. Swipe down / back closes without change. Scrolls when long.');
+
+add('3 · Avatar picker, nothing locked (today)', behind() + sheet(470, avatarPicker(AV_YOURS.slice(0,2), [], 1)),
+ 'Today\'s starter catalog, or catalog not loaded / offline first run (bundled starters). No "Unlock more" header when nothing is locked.');
+
+add('4 · Sound picker, a sound playing', behind() + sheet(170, soundPicker([SND_YOURS[0], SND_YOURS[1], ['Polite Squeak','free',true], SND_YOURS[3]], SND_LOCKED, 2)),
+ 'Tap a usable row: selected (✓) and plays once (silent mode respected); the sheet stays open to audition others. "Done", swipe or back closes. Locked rows: ▶ previews once (free, grants nothing); the row itself opens the unlock sheet. No ▶ when the clip isn\'t bundled (Opera Diva).');
+
+add('5 · Locked tap: unlock sheet over the picker', behind() + `<div class="sheet" style="top:170px"><div class="c-sheet"><div class="c-sheet__grab"></div>${avatarPicker(AV_YOURS, AV_LOCKED, 0)}</div></div><div class="dim"></div>` + sheet(440,
+  `<div class="unlock"><span class="stand">Stand-in · today's CosmeticUnlockSheet, unchanged</span><div class="art">👻</div><b class="t-title-large">Ghost Toot</b><span class="muted t-body-medium">Haunts the elevator long after you've left.</span><button class="c-btn c-btn--primary c-btn--block" disabled>Buy</button><span class="muted t-body-small">The till opens soon. Look all you like.</span><button class="c-btn c-btn--text c-btn--sm">Close</button></div>`),
+ 'Today\'s unlock sheet opens on top; the picker stays underneath. Dismiss returns to the picker with the selection unchanged. Buy is a placeholder until store; ads arrive with monetization-plumbing.');
+
+add('6 · After the unlock arrives (sound)', behind() + sheet(170, soundPicker([SND_YOURS[0], SND_YOURS[1], SND_YOURS[2], SND_YOURS[3], ['Tuba Solo','free']], SND_LOCKED.slice(1), 4)),
+ 'Only the server-mirrored unlock changes anything: the item moves to Yours and is selected. A sound keeps the picker open (shown); an avatar selects and closes the picker, back on the log sheet.');
+
+document.getElementById('frames').innerHTML = F.join('');
+</script>
+</body>
+</html>

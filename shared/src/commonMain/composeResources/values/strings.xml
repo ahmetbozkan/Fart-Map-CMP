@@ -369,6 +369,19 @@
     <string name="log_description_blocked">Keep it funny, not foul. Swap that word.</string>
     <string name="log_sound_title">Sound</string>
     <string name="log_sound_none">No sound</string>
+    <!-- translator: link on the avatar and sound rows that opens the full list. -->
+    <string name="log_picker_all">All ›</string>
+    <string name="log_picker_all_avatars">See all avatars</string>
+    <string name="log_picker_all_sounds">See all sounds</string>
+    <string name="log_picker_avatar_title">Pick your avatar</string>
+    <string name="log_picker_sound_title">Pick your sound</string>
+    <!-- translator: section of items the user can use right now (free or bought). -->
+    <string name="log_picker_yours">Yours</string>
+    <!-- translator: section of locked items; tapping one shows how to unlock it. -->
+    <string name="log_picker_unlock_more">Unlock more</string>
+    <string name="log_picker_done">Done</string>
+    <!-- translator: screen-reader label of the play button on a sound; %1$s is the sound name. -->
+    <string name="log_picker_preview">Preview %1$s</string>
     <string name="log_sound_play_on_tap">Play sounds on tap</string>
     <string name="log_visibility_title">Who sees it</string>
     <string name="log_visibility_public">Public</string>

@@ -230,6 +230,12 @@ sealed interface AnalyticsEvent {
         override val params: Map<String, Any> get() = emptyMap()
     }
 
+    /** "All ›" opened the avatar or sound picker sheet on the log sheet (log-fart chunk 4). */
+    data class CosmeticPickerOpened(val type: CosmeticType) : AnalyticsEvent {
+        override val name = "cosmetic_picker_opened"
+        override val params: Map<String, Any> get() = mapOf("type" to type.wireName.lowercase())
+    }
+
     /**
      * The unlock sheet was shown for a locked target. [itemType] null is a pack. [options] says which unlock paths
      * the sheet could offer: `none` until purchases (STORY-01-06-03), then `buy`, then `buy_ad` (STORY-01-06-04).
