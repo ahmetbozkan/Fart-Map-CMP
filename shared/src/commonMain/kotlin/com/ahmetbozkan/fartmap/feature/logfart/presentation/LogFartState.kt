@@ -24,6 +24,8 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
  * [restoredDraft] shows "Picked up where you left off" on the next open. [pendingAvatarId] / [pendingSoundId] hold a
  * restored pick that isn't usable yet.
  *
+ * [picker] is the open "All" picker sheet (`screens/picker-sheet.md`), null when none is open.
+ *
  * Guards: [cooldownSeconds] counts down the 60 s throttle from this device's last log (ADR-0033, the server stays
  * authoritative); [storyFlags] are banned terms found in the story (decision 10); both keep "Let It Rip" off.
  */
@@ -56,6 +58,7 @@ data class LogFartState(
     val pendingSoundId: String? = null,
     val cooldownSeconds: Int = 0,
     val isOffline: Boolean = false,
+    val picker: CosmeticType? = null,
 ) {
     val canSubmit: Boolean
         get() = location is LocationStep.Resolved && visibility != null && adjust == null &&
@@ -159,6 +162,15 @@ sealed interface LogFartAction {
     data class IntensityChanged(val value: Float) : FieldEdit
 
     data class DescriptionChanged(val text: String) : FieldEdit
+
+    /** "All ›" on the avatar or sound row: opens that row's picker sheet. */
+    data class OpenPicker(val type: CosmeticType) : LogFartAction
+
+    /** "Done", swipe down or back on the picker sheet. */
+    data object ClosePicker : LogFartAction
+
+    /** ▶ on a locked sound in the picker: plays it once without selecting it (picker-sheet decision 5). */
+    data class PreviewSound(val soundId: String) : LogFartAction
 
     /** The unlock sheet reported [target] usable (server mirror only): select it, or hold it as pending. */
     data class UnlockedFromSheet(val target: UnlockTarget) : LogFartAction

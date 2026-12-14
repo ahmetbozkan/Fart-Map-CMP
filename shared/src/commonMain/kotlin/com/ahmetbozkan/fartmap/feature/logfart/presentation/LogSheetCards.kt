@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.feature.logfart.presentation
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -25,6 +26,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.Avatar
 import com.ahmetbozkan.fartmap.core.design.components.ButtonSize
@@ -37,6 +44,7 @@ import com.ahmetbozkan.fartmap.core.design.components.SegmentedControl
 import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.presentation.fart.IntensityWord
@@ -48,6 +56,9 @@ import com.ahmetbozkan.fartmap.resources.log_flavor_title
 import com.ahmetbozkan.fartmap.resources.log_intensity_header
 import com.ahmetbozkan.fartmap.resources.log_intensity_title
 import com.ahmetbozkan.fartmap.resources.log_locked
+import com.ahmetbozkan.fartmap.resources.log_picker_all
+import com.ahmetbozkan.fartmap.resources.log_picker_all_avatars
+import com.ahmetbozkan.fartmap.resources.log_picker_all_sounds
 import com.ahmetbozkan.fartmap.resources.log_restored
 import com.ahmetbozkan.fartmap.resources.log_restored_discard
 import com.ahmetbozkan.fartmap.resources.log_sound_none
@@ -76,12 +87,52 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
-/** One block of the sheet: a small title, then its content. */
+/** One block of the sheet: a small title (with an optional [trailing] link), then its content. */
 @Composable
-internal fun SheetSection(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+internal fun SheetSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Text(text = title, style = MaterialTheme.typography.titleSmall)
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(text = title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            trailing?.invoke()
+        }
         content()
+    }
+}
+
+/** "All ›" on the avatar and sound rows (picker-sheet decision 1): opens that row's picker sheet. */
+@Composable
+private fun AllLink(type: CosmeticType, state: LogFartState, onAction: (LogFartAction) -> Unit) {
+    val description = stringResource(
+        if (type == CosmeticType.AVATAR) Res.string.log_picker_all_avatars else Res.string.log_picker_all_sounds,
+    )
+    val open = { onAction(LogFartAction.OpenPicker(type)) }
+    // One node for screen readers: "See all avatars", not the arrow glyph's text.
+    Box(
+        modifier = Modifier.clearAndSetSemantics {
+            contentDescription = description
+            role = Role.Button
+            if (state.isEditable) {
+                onClick {
+                    open()
+                    true
+                }
+            } else {
+                disabled()
+            }
+        },
+    ) {
+        FartButton(
+            text = stringResource(Res.string.log_picker_all),
+            onClick = open,
+            variant = ButtonVariant.Text,
+            size = ButtonSize.Small,
+            enabled = state.isEditable,
+        )
     }
 }
 
@@ -134,11 +185,14 @@ private fun List<CosmeticOption>.rowOrder(): List<CosmeticOption> = sortedBy { i
 
 /**
  * The avatar row: a tap on a locked avatar opens the unlock sheet (the ViewModel decides). Its "All ›" link opens the
- * picker sheet of log-fart chunk 4; until that exists the link is not drawn (a dead end otherwise). Same for sounds.
+ * avatar picker sheet (`screens/picker-sheet.md`). Same for sounds.
  */
 @Composable
 internal fun AvatarRow(state: LogFartState, onAction: (LogFartAction) -> Unit) {
-    SheetSection(title = stringResource(Res.string.log_avatar_title)) {
+    SheetSection(
+        title = stringResource(Res.string.log_avatar_title),
+        trailing = { AllLink(CosmeticType.AVATAR, state, onAction) },
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
@@ -239,7 +293,10 @@ private val whenLabels: Map<WhenChip, StringResource> = mapOf(
 /** "No sound" first, then sounds (log-sheet decision 7); a tap selects and plays it once, a locked one unlocks. */
 @Composable
 internal fun SoundRow(state: LogFartState, onAction: (LogFartAction) -> Unit) {
-    SheetSection(title = stringResource(Res.string.log_sound_title)) {
+    SheetSection(
+        title = stringResource(Res.string.log_sound_title),
+        trailing = { AllLink(CosmeticType.SOUND, state, onAction) },
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(Spacing.sm),

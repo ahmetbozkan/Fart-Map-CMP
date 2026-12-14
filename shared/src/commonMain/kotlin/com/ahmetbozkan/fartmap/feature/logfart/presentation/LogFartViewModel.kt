@@ -30,6 +30,7 @@ import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
 import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
+import com.ahmetbozkan.fartmap.core.platform.hasBundledSound
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import com.ahmetbozkan.fartmap.feature.logfart.domain.LogDraftRepository
 import kotlinx.coroutines.delay
@@ -84,6 +85,12 @@ class LogFartViewModel(
     private var matcher: BannedTermMatcher? = null
     private var storyBlockedTracked = false
 
+    /**
+     * An avatar the unlock sheet reported before this sheet's options showed it usable. Only this pending pick closes
+     * the avatar picker when it lands; a restored draft's pending avatar doesn't (picker-sheet decision 6).
+     */
+    private var sheetUnlockedAvatarId: String? = null
+
     /** The visibility a fresh form starts with (age band + last used), for "Discard". */
     private var freshVisibility: VisibilityMode? = null
 
@@ -109,6 +116,9 @@ class LogFartViewModel(
             is LogFartAction.VisibilitySelected -> onVisibilitySelected(action.visibility)
             is LogFartAction.FieldEdit -> onFieldEdit(action)
             is LogFartAction.UnlockedFromSheet -> onUnlockedFromSheet(action.target)
+            is LogFartAction.OpenPicker -> onOpenPicker(action.type)
+            LogFartAction.ClosePicker -> setState { copy(picker = null) }
+            is LogFartAction.PreviewSound -> onPreviewSound(action.soundId)
             LogFartAction.DiscardDraft -> onDiscardDraft()
             LogFartAction.Submit -> onSubmit()
             LogFartAction.Close -> onClose()
@@ -123,7 +133,8 @@ class LogFartViewModel(
 
     /**
      * Applies a field edit while editable. A pick of a usable sound previews it, re-taps included. A locked avatar or
-     * sound opens the unlock sheet and leaves the selection as it is.
+     * sound opens the unlock sheet and leaves the selection as it is. A usable avatar pick closes the avatar picker; a
+     * sound pick keeps its picker open (picker-sheet decision 3).
      */
     private fun onFieldEdit(edit: LogFartAction.FieldEdit) {
         if (!state.value.isEditable) return
@@ -132,7 +143,11 @@ class LogFartViewModel(
             sendEvent(LogFartEvent.OpenUnlock(locked))
             return
         }
-        setState { reduce(edit, zone) }
+        setState {
+            val next = reduce(edit, zone)
+            val avatarPicked = edit is LogFartAction.AvatarSelected && avatars.isUsable(edit.id)
+            if (avatarPicked && picker == CosmeticType.AVATAR) next.copy(picker = null) else next
+        }
         if (edit is LogFartAction.DescriptionChanged) refreshStoryFlags()
         val soundId = (edit as? LogFartAction.SoundSelected)?.id
         if (soundId != null && state.value.sounds.isUsable(soundId)) sendEvent(LogFartEvent.PlaySound(soundId))
@@ -164,6 +179,20 @@ class LogFartViewModel(
         setState { copy(cooldownSeconds = 0) }
     }
 
+    /** "All ›": opens that row's picker sheet, `cosmetic_picker_opened` on every open. Not while uploading. */
+    private fun onOpenPicker(type: CosmeticType) {
+        if (!state.value.isEditable) return
+        setState { copy(picker = type) }
+        analytics.track(AnalyticsEvent.CosmeticPickerOpened(type))
+    }
+
+    /** ▶ on a picker sound, locked ones included: plays it once, selects nothing, grants nothing. */
+    private fun onPreviewSound(soundId: String) {
+        if (state.value.sounds.any { it.id == soundId } && hasBundledSound(soundId)) {
+            sendEvent(LogFartEvent.PlaySound(soundId))
+        }
+    }
+
     private fun lockedTarget(edit: LogFartAction.FieldEdit): UnlockTarget? {
         val current = state.value
         val id = when (edit) {
@@ -182,9 +211,11 @@ class LogFartViewModel(
         val current = state.value
         if (!current.isEditable || target !is UnlockTarget.Item) return
         val id = target.id
+        if (!current.avatars.isUsable(id) && current.avatars.any { it.id == id }) sheetUnlockedAvatarId = id
         setState {
             when {
-                avatars.isUsable(id) -> copy(avatarId = id, pendingAvatarId = null, isDirty = true)
+                avatars.isUsable(id) ->
+                    copy(avatarId = id, pendingAvatarId = null, isDirty = true).closingAvatarPicker()
                 sounds.isUsable(id) -> copy(soundId = id, pendingSoundId = null, isDirty = true)
                 avatars.any { it.id == id } -> copy(pendingAvatarId = id, isDirty = true)
                 sounds.any { it.id == id } -> copy(pendingSoundId = id, isDirty = true)
@@ -212,7 +243,12 @@ class LogFartViewModel(
                 loaded = catalogLoaded && ownedLoaded,
             )
         }.collect { options ->
-            setState { withOptions(options.avatars, options.sounds).applyPending(options.loaded) }
+            setState {
+                val next = withOptions(options.avatars, options.sounds).applyPending(options.loaded)
+                val unlocked = sheetUnlockedAvatarId
+                val unlockLanded = unlocked != null && pendingAvatarId == unlocked && next.avatarId == unlocked
+                if (unlockLanded) next.closingAvatarPicker() else next
+            }
         }
     }
 
@@ -505,3 +541,7 @@ private data class OptionsUpdate(
     val sounds: List<CosmeticOption>,
     val loaded: Boolean,
 )
+
+/** The unlocked avatar is now selected: an open avatar picker closes (picker-sheet decision 6). */
+private fun LogFartState.closingAvatarPicker(): LogFartState =
+    if (picker == CosmeticType.AVATAR) copy(picker = null) else this

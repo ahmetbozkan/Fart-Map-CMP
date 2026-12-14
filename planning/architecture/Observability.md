@@ -183,6 +183,7 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `notification_permission_prompted` / `notification_permission_result` | in-context prompt | `granted` (false also for "Not now") | Notification trust |
 | `location_permission_result` | a foreground location request ("center on me") ended with a decision; not sent when already granted, already blocked, or undecided | `result` (granted/denied/blocked) | Location trust, map activation |
 | `notification_opened` | a tapped push opened into the app (any outcome; plain links don't count) | `type` (`reaction`/`unknown`) | Retention via social trigger |
+| `cosmetic_picker_opened` | "All ›" opened the avatar or sound picker sheet on the log sheet | `type` (`avatar`/`sound`) | Monetization funnel |
 | `cosmetic_sheet_shown` | the unlock sheet shown for a locked item or pack (once per open; not sent when the target is already usable) | `item_type` (avatar/sound/pack), `options` (`none` while no unlock path works, STORY-01-06-02; `buy` from -03; `buy_ad` from -04) | Monetization funnel |
 | `purchase_started` / `purchase_completed` / `purchase_failed` | store flow | `item_type`, `result_category` | Conversion |
 | `rewarded_ad_requested` / `rewarded_ad_completed` / `rewarded_unlock_consumed` | ad flow | `item_type` | Ad funnel, cap monitoring |
