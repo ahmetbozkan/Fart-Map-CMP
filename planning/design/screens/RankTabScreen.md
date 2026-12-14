@@ -1,7 +1,7 @@
 # Rank Tab (Phase 1 variant)
 
 ## Ownership
-- Status: active
+- Status: superseded. The Rank tab was dropped (breakdown decision 11); streak and stats live on Profile (`docs/breakdown/epics/16-my-profile/epic.md`), read from `user_stats` (ADR-0027)
 - Owner concern: design/screen behavior
 - Upstream dependencies: `planning/design/DesignSpecification.md` (11.10), `planning/product/Scope.md` §3 (leaderboards are Phase 3), `planning/product/Monetization.md` §6 (no purchase prompt), ADR-0018, ADR-0020
 - Downstream consumers: UI stories/tasks for the Rank tab; Phase 3 leaderboard stories replace the teaser

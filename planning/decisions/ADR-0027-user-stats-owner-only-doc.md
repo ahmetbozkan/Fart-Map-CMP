@@ -1,5 +1,5 @@
 # ADR-0027: Activity counters in an owner-only `user_stats/{uid}` doc
-- Status: Proposed
+- Status: Accepted (owner, 2026-12-14, `my-profile` framing; the epic extends the doc with streak, best streak and countries)
 - Date: 2026-11-29
 - Supersedes / affects: the data source named in `design/screens/RankTabScreen.md` ("numbers come from `users/{uid}` counters"); `Scope.md` §3 "basic public profile: … fart count" (PROFILE-02 light); DataContracts §3.1
 
@@ -9,7 +9,7 @@
 - `users/{uid}` is readable by every signed-in user. A public `fart_count` goes up when someone logs a PRIVATE fart, so others could watch it. A public `days_active` shows when someone is active.
 - Phase 1 has no screen that shows another user's profile or stats. Scope's "public profile with fart count" is visible only to the owner today.
 
-## Decision (proposed)
+## Decision
 1. The counters live in `user_stats/{uid}` (`fart_count`, `reactions_received_count`, `days_active_count`, `last_active_day`, `updated_at`). Only the existing triggers write it, through the Admin SDK.
 2. Only the owner can read it in Phase 1. Clients can't write it.
 3. When a screen that shows another user's profile ships (full PROFILE-02, Phase 2), that story decides which counters others may see. It can open reads on this doc, or copy selected counters to a public doc. Either way it is a rules change, not a migration.

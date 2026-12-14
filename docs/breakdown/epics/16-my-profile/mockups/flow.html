@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My profile · journey flow</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font-family: system-ui, sans-serif; margin: 0; padding: 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 24px; font-size: 14px; }
+  svg { width: 100%; max-width: 1180px; height: auto; display: block; }
+  .box { fill: var(--surface-container-high); stroke: var(--outline); stroke-width: 1.5; }
+  .box.main { stroke: var(--primary); stroke-width: 2; }
+  .box.ext { fill: none; stroke: var(--outline-variant); stroke-dasharray: 5 4; }
+  .box.srv { fill: none; stroke: var(--tertiary); stroke-width: 1.5; }
+  .t { fill: var(--on-surface); font: 600 14px system-ui, sans-serif; }
+  .s { fill: var(--on-surface-variant); font: 12px system-ui, sans-serif; }
+  .e { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .e.alt { stroke: var(--tertiary); marker-end: url(#b); }
+  .l { fill: var(--secondary); font: 11px ui-monospace, monospace; }
+  ul { color: var(--on-surface-variant); font-size: 13px; line-height: 1.6; max-width: 1180px; }
+  b { color: var(--on-surface); }
+</style>
+</head>
+<body>
+<h1>My profile: journey flow</h1>
+<p class="sub">Epic 16 · framing, 2026-12-14. Boxes are screens or sheets; arrows carry the state passed. Dashed = owned by another epic; cyan = server.</p>
+
+<svg viewBox="0 0 1180 640" role="img" aria-label="Journey flow diagram">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7CFF3A"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5BE4FF"/></marker>
+  </defs>
+
+  <!-- Entry points -->
+  <rect class="box ext" x="20" y="40" width="200" height="70" rx="12"/>
+  <text class="t" x="34" y="68">😎 Profile tab</text><text class="s" x="34" y="88">bottom bar (MainShell)</text>
+  <rect class="box ext" x="20" y="140" width="200" height="70" rx="12"/>
+  <text class="t" x="34" y="168">Map HUD avatar</text><text class="s" x="34" y="188">explore-map (07) · shows 🔥 streak</text>
+
+  <!-- My profile -->
+  <rect class="box main" x="290" y="40" width="380" height="330" rx="16"/>
+  <text class="t" x="308" y="68">My profile (tab root)</text>
+  <text class="s" x="308" y="92">identity: avatar · display name · Edit profile</text>
+  <text class="s" x="308" y="114">🔥 current streak (local day) · best streak</text>
+  <text class="s" x="308" y="132">  shown as 0 if last log day &lt; yesterday</text>
+  <text class="s" x="308" y="154">totals: farts · reactions received · days active</text>
+  <text class="s" x="308" y="172">countries marked (count + list)</text>
+  <text class="s" x="308" y="196">my farts: all non-deleted, newest first, paged</text>
+  <text class="s" x="308" y="214">  visibility tag · "hidden" badge if moderated</text>
+  <text class="s" x="308" y="238">kept: guest link card · Wardrobe · Settings</text>
+  <text class="s" x="308" y="262">reads: users/{uid} · user_stats/{uid} (owner-only)</text>
+  <text class="s" x="308" y="280">      farts where author == me, !removed</text>
+  <text class="s" x="308" y="304">states: loading · stats failed (retry) · empty</text>
+  <text class="s" x="308" y="322">  history (CTA → log) · offline (cached)</text>
+  <text class="s" x="308" y="346">scroll position kept across tab switches</text>
+
+  <!-- Edit profile sheet -->
+  <rect class="box main" x="740" y="40" width="250" height="120" rx="14"/>
+  <text class="t" x="756" y="68">Edit profile sheet</text>
+  <text class="s" x="756" y="90">display name 1–50, not unique</text>
+  <text class="s" x="756" y="108">avatar row → picker</text>
+  <text class="s" x="756" y="126">writes users/{uid}: display_name,</text>
+  <text class="s" x="756" y="144">avatar_id (rules re-check)</text>
+
+  <!-- Picker + unlock -->
+  <rect class="box" x="740" y="190" width="250" height="70" rx="14"/>
+  <text class="t" x="756" y="218">Avatar picker (kept)</text>
+  <text class="s" x="756" y="240">locked → unlock sheet</text>
+  <rect class="box ext" x="1020" y="190" width="150" height="70" rx="14"/>
+  <text class="t" x="1034" y="218">Unlock sheet</text>
+  <text class="s" x="1034" y="240">store (20)</text>
+
+  <!-- Map + sheet -->
+  <rect class="box ext" x="740" y="300" width="250" height="90" rx="14"/>
+  <text class="t" x="756" y="328">Map tab · fart sheet</text>
+  <text class="s" x="756" y="350">fart-detail (08) · back/close</text>
+  <text class="s" x="756" y="368">stays on Map</text>
+
+  <!-- Server -->
+  <rect class="box srv" x="290" y="440" width="700" height="170" rx="16"/>
+  <text class="t" x="308" y="468">Server (backend chunk 2)</text>
+  <text class="s" x="308" y="492">onFartCreated → user_stats: fart_count +1 · local day from server event time + tz on users/{uid}/private/account</text>
+  <text class="s" x="308" y="512">  streak: same day = no-op · yesterday = +1 · older = 1 · best_streak = max · streak_extended event</text>
+  <text class="s" x="308" y="532">  country: bundled borders lookup on the fuzzed point → countries set (no outside API)</text>
+  <text class="s" x="308" y="552">onFartRemoved → fart_count −1 only (streak, best, countries kept)</text>
+  <text class="s" x="308" y="572">rules: user_stats owner-read, write false · index author_user_id + is_removed + timestamp desc</text>
+  <text class="s" x="308" y="592">deleteUserData covers the new fields · DataContracts §3.1/§3.1a updated</text>
+
+  <!-- Edges -->
+  <path class="e" d="M220,75 L290,75"/><text class="l" x="226" y="68">tab</text>
+  <path class="e" d="M220,175 L290,175"/><text class="l" x="226" y="168">switchTab</text>
+  <path class="e" d="M670,90 L740,90"/><text class="l" x="676" y="82">profile</text>
+  <path class="e" d="M865,160 L865,190"/><text class="l" x="872" y="180">current avatar</text>
+  <path class="e" d="M990,225 L1020,225"/><text class="l" x="992" y="216">itemId</text>
+  <path class="e" d="M670,205 C705,205 705,345 740,345"/><text class="l" x="676" y="290">FartLink(id,</text><text class="l" x="676" y="304">origin=Profile)</text>
+  <path class="e alt" d="M640,440 L640,370"/><text class="l" x="648" y="410">stats listener</text>
+</svg>
+
+<ul>
+  <li><b>Open a fart:</b> history tap switches to Map and opens the existing sheet (same hand-off as push/link); close stays on Map.</li>
+  <li><b>Editable:</b> display name and avatar only; bio and @handle are post-launch.</li>
+  <li><b>Analytics:</b> marker_opened(source=profile), profile_edited(field), streak_extended(length bucket, server).</li>
+  <li><b>Out of scope:</b> leaderboards, achievements/collections, XP; Settings screen; store entry and supporter badge (store 20); others seeing my stats (other-profiles 18).</li>
+</ul>
+</body>
+</html>
