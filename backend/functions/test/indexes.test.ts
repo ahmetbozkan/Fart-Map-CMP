@@ -76,3 +76,13 @@ describe("firestore.indexes.json: region counts (explore-map decision 13)", () =
     expect(override("region_counts", "days")?.indexes).toEqual([]);
   });
 });
+
+describe("firestore.indexes.json: my farts history (my-profile decision 20)", () => {
+  it("has the author's farts, newest first index", () => {
+    const expected = ["author_user_id:ASCENDING", "is_removed:ASCENDING", "timestamp_epoch_ms:DESCENDING"];
+    const match = indexes.find((index) =>
+      index.collectionGroup === "farts" && index.queryScope === "COLLECTION"
+      && JSON.stringify(shape(index)) === JSON.stringify(expected));
+    expect(match, "missing my-farts history index").toBeDefined();
+  });
+});

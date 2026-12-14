@@ -23,6 +23,7 @@ class FartWriteTest {
         descriptionText = "Any casualties? 💨",
         soundId = "sound_starter_2",
         visibility = VisibilityMode.FOLLOWERS,
+        timeZoneId = "Europe/Istanbul",
     )
 
     private fun names(descriptor: SerialDescriptor) =
@@ -43,7 +44,8 @@ class FartWriteTest {
             ),
             names(NewFartDto.serializer().descriptor),
         )
-        assertEquals(setOf("lat", "lng", "updated_at"), names(PrivateLocationDto.serializer().descriptor))
+        // `time_zone` is the rules' one optional key on the private location (my-profile decision 16).
+        assertEquals(setOf("lat", "lng", "time_zone", "updated_at"), names(PrivateLocationDto.serializer().descriptor))
         assertEquals(setOf("last_fart_at", "last_fart_id"), names(LogGuardDto.serializer().descriptor))
     }
 
@@ -101,6 +103,18 @@ class FartWriteTest {
         assertEquals(fart.lng, private.lng)
         assertEquals(Timestamp.ServerTimestamp, private.updatedAt)
         assertFalse("41.008234" in private.toString())
+        assertEquals("Europe/Istanbul", private.timeZone)
+    }
+
+    @Test
+    fun aMissingOrOddZoneIsSentAsNull() {
+        assertNull(buildFartWrite("f", "u", fart.copy(timeZoneId = null)).private.timeZone)
+        listOf("", "GMT+03:00", "has space", "/Europe", "x".repeat(65)).forEach { zone ->
+            assertNull(buildFartWrite("f", "u", fart.copy(timeZoneId = zone)).private.timeZone, zone)
+        }
+        listOf("UTC", "America/Argentina/Buenos_Aires", "Etc/GMT+5").forEach { zone ->
+            assertEquals(zone, buildFartWrite("f", "u", fart.copy(timeZoneId = zone)).private.timeZone)
+        }
     }
 
     /** Regression for the PoC failure where every fart was stored PRIVATE (CREATE-03.3). */

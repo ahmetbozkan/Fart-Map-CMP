@@ -82,7 +82,7 @@ Readable by the owner only; never readable by other users (it reveals whether a 
 
 Written by the client in every fart-create batch (the rules require it there, stamped with the request time); the fart create is denied when the stamp before the batch is under 60 s old. Owner read and write only, never deleted by clients; a guard written alone only throttles its own author. Removed with the user tree on account deletion.
 
-### 3.1a `user_stats/{userId}` (server-written, owner-read; STORY-01-07-04, Proposed ADR-0027)
+### 3.1a `user_stats/{userId}` (server-written, owner-read; STORY-01-07-04, ADR-0027; streak and countries: `my-profile` decisions 16–18)
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
@@ -91,9 +91,14 @@ Written by the client in every fart-create batch (the rules require it there, st
 | `reactions_received_count` | Int | Yes | Other users' reaction docs on this user's farts (own reactions excluded; a type change isn't a new reaction; an unreact lowers it; removing the fart doesn't) |
 | `days_active_count` | Int | Yes | Distinct UTC days on which the server saw this user log a fart (trigger event time, never the client-picked fart time) |
 | `last_active_day` | String | Yes | `YYYY-MM-DD` (UTC) of the latest counted day |
+| `current_streak` | Int | No | Consecutive local days with a logged fart, as of `last_streak_day`. The server only changes it on a log (same day: no change; the next day: +1; later: 1), so clients show 0 once `last_streak_day` is before yesterday in the user's local date. Removal never lowers it |
+| `best_streak` | Int | No | Highest `current_streak` ever reached |
+| `last_streak_day` | String | No | `YYYY-MM-DD` in the zone sent with that fart (§3.2.1 `time_zone`, UTC when missing or unknown), of the fart's `timestamp_epoch_ms` clamped to the 48 h before the trigger event time (an offline log counts on its own day, `my-profile` decision 23) |
+| `countries` | Array<String> | No | ISO 3166-1 alpha-2 codes of the countries the user's farts were logged in, each once (`arrayUnion`). From the fuzzed public point and the bundled Natural Earth borders (`functions/src/lib/countries.ts`): a point within 20 km of a coast takes the nearest country; open sea or a breakaway/disputed area adds none. Removal never takes one back |
+| `country_count` | Int | No | Size of `countries` |
 | `updated_at` | Timestamp | Yes | Server timestamp |
 
-Written only by `onFartCreated` (+1 fart, maybe +1 day), `onFartRemoved` (−1 fart) and `onReactionWritten` (±1 received), through `backend/functions/src/lib/userStats.ts`, and only while `users/{uid}/private/account` exists, so nothing is re-created after an account deletion. Readable by the owner only; no client writes. A missing doc means all zeros. Repair or backfill (dev): `npm run backfill:stats -- --project fart-map-dev`.
+Written only by `onFartCreated` (+1 fart, maybe +1 day, the streak, maybe a country), `onFartRemoved` (−1 fart) and `onReactionWritten` (±1 received), through `backend/functions/src/lib/userStats.ts`, and only while `users/{uid}/private/account` exists, so nothing is re-created after an account deletion. Readable by the owner only; no client writes. A missing doc means all zeros. Repair or backfill (dev): `npm run backfill:stats -- --project fart-map-dev`.
 
 ---
 
@@ -134,6 +139,7 @@ Written only by `onFartCreated` (+1 fart, maybe +1 day), `onFartRemoved` (−1 f
 |---|---|---|---|
 | `lat` | Double | Yes | Precise coordinate |
 | `lng` | Double | Yes | Precise coordinate |
+| `time_zone` | String | No | The device's IANA zone at log time (or null), for the local-day streak (`my-profile` decision 16). Rules: 1–64 chars, zone-shaped; the server re-checks it and falls back to UTC |
 | `updated_at` | Timestamp | Yes | Server set |
 
 Readable by the author only (ADR-0019). The client reads it once per own fart on the map, to draw the author's own markers at their precise point for the author alone (explore-map decision 14); it is never shown to anyone else or logged, and it lives only in memory and in the Firestore local cache, which sign-out wipes. The author writes it exactly once, in the same batch that creates the fart. Rules require it there, and it can't be created later or updated (STORY-01-04-01; moving a fart is not in Phase 1). The `onFartCreated` trigger recomputes `public_lat`/`public_lng`/`coarse_location_key` from this document and overwrites the public fields on mismatch (`backend/functions/src/triggers/fartCreated.ts`; a fart that is already removed is skipped quietly). When the author soft-deletes the fart (`is_removed = true`, `removed_reason = USER_DELETED`), the `onFartRemoved` trigger deletes this document through the Admin SDK (`triggers/fartRemoved.ts`, STORY-01-04-05); clients never delete it.
@@ -474,7 +480,7 @@ This section defines required behavior; exact rule code lives in implementation.
 
 **Writing PUBLIC:** only authors in the 18+ band (from `users/{uid}/private/account`) may create a PUBLIC fart or switch one to PUBLIC (ADR-0023 amendment, 2026-11-23).
 
-**Queries (implemented in STORY-01-01-04):** rules can only authorize a query from its constraints, so list reads are allowed for exactly two shapes: `visibility_mode == PUBLIC && is_hidden == false && is_removed == false` (the map, plus the geohash range of EPIC-01-03) and `author_user_id == auth.uid` (own profile). Hidden or removed farts are visible to their author only. FOLLOWERS content is fetched per author once follows exist (SOCIAL-03, Phase 2). PUBLIC reads are not block-filtered by rules; the client hides blocked authors.
+**Queries (implemented in STORY-01-01-04):** rules can only authorize a query from its constraints, so list reads are allowed for exactly two shapes: `visibility_mode == PUBLIC && is_hidden == false && is_removed == false` (the map, plus the geohash range of EPIC-01-03) and `author_user_id == auth.uid` (own profile; the Profile history orders it `timestamp_epoch_ms desc, __name__ desc` with `is_removed == false`, `my-profile` decision 20). Hidden or removed farts are visible to their author only. FOLLOWERS content is fetched per author once follows exist (SOCIAL-03, Phase 2). PUBLIC reads are not block-filtered by rules; the client hides blocked authors.
 
 ### 5.3 Follow and block constraints
 

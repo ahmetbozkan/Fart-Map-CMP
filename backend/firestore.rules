@@ -261,9 +261,13 @@ service cloud.firestore {
           && !exists(fartPath(fartId))
           && getAfter(fartPath(fartId)).data.author_user_id == uid()
           && getAfter(fartPath(fartId)).data.is_removed == false
-          && hasExactly(['lat', 'lng', 'updated_at'], [])
+          && hasExactly(['lat', 'lng', 'updated_at'], ['time_zone'])
           && incoming().lat is number && incoming().lat >= -90 && incoming().lat <= 90
           && incoming().lng is number && incoming().lng >= -180 && incoming().lng <= 180
+          // The device's IANA zone for the local-day streak (my-profile decision 16); the server re-checks it.
+          && (!('time_zone' in incoming()) || incoming().time_zone == null
+            || (isText(incoming().time_zone, 1, 64)
+              && incoming().time_zone.matches('^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$')))
           && isNow('updated_at');
         allow update, delete: if false;
       }

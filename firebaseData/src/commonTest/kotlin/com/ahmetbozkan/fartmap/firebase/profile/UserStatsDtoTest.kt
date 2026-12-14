@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.firebase.profile
 
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStats
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,6 +22,31 @@ class UserStatsDtoTest {
              "last_active_day": "2026-11-29", "updated_at": {"seconds": 1}}
         """
         assertEquals(UserStats(fartsLogged = 12, reactionsReceived = 34, daysActive = 5), stats(raw))
+    }
+
+    @Test
+    fun streakAndCountriesMap() {
+        val raw = """
+            {"fart_count": 3, "current_streak": 2, "best_streak": 5, "last_streak_day": "2026-12-14",
+             "countries": ["FR", "DE"], "country_count": 2}
+        """
+        val stats = stats(raw)
+        assertEquals(2, stats.currentStreak)
+        assertEquals(5, stats.bestStreak)
+        assertEquals(LocalDate(2026, 12, 14), stats.lastStreakDay)
+        assertEquals(listOf("FR", "DE"), stats.countries)
+        assertEquals(2, stats.countryCount)
+    }
+
+    @Test
+    fun aDocFromBeforeStreaksHasNoneAndAMalformedDayIsIgnored() {
+        val old = stats("""{"fart_count": 1}""")
+        assertEquals(0, old.currentStreak)
+        assertNull(old.lastStreakDay)
+        assertEquals(emptyList(), old.countries)
+        val odd = stats("""{"last_streak_day": "14/12/2026", "countries": ["FR", "France", "FR"]}""")
+        assertNull(odd.lastStreakDay)
+        assertEquals(listOf("FR"), odd.countries)
     }
 
     @Test

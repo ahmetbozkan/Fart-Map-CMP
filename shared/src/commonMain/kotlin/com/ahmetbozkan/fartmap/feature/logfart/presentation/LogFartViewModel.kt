@@ -477,6 +477,7 @@ class LogFartViewModel(
         descriptionText = descriptionOrNull(state.description),
         soundId = state.soundId,
         visibility = visibility,
+        timeZoneId = zone.id,
     )
 
     private fun onHandedOff(

@@ -17,6 +17,8 @@ data class NewFart(
     val descriptionText: String?,
     val soundId: String?,
     val visibility: VisibilityMode,
+    /** The device's IANA zone at log time, for the server's local-day streak (my-profile decision 16); null = UTC. */
+    val timeZoneId: String? = null,
 ) {
     /** Never prints the precise point or the caption, so an accidental log can't leak them. */
     override fun toString(): String =
