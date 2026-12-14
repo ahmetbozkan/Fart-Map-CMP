@@ -8,10 +8,11 @@
     "node": "22"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && node scripts/copyModeration.js",
     "lint": "eslint src test",
     "seed:catalog": "npm run build && node lib/admin/seedCatalog.js",
     "seed:farts": "npm run build && node lib/admin/seedFarts.js",
+    "seed:bannedTerms": "npm run build && node lib/admin/seedBannedTerms.js",
     "seed:official": "npm run build && node lib/admin/seedOfficial.js",
     "backfill:stats": "npm run build && node lib/admin/backfillStats.js",
     "backfill:regionCounts": "npm run build && node lib/admin/backfillRegionCounts.js",

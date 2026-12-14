@@ -57,8 +57,20 @@ internal data class PrivateLocationDto(
     override fun toString(): String = "PrivateLocationDto(updatedAt=$updatedAt)"
 }
 
-/** The two documents of one fart create; they always go in the same batch (rules require it). */
-internal data class FartWrite(val public: NewFartDto, val private: PrivateLocationDto)
+/**
+ * `users/{uid}/private/log_guard`: the author's last log, stamped in every fart-create batch with the server clock and
+ * the new fart's id (so one batch can't carry two farts). The rules reject a fart within 60 s of the previous stamp
+ * (ADR-0033, log-fart decision 16).
+ */
+@Serializable
+internal data class LogGuardDto(
+    @SerialName("last_fart_at") @Serializable(with = BaseTimestampSerializer::class)
+    val lastFartAt: BaseTimestamp,
+    @SerialName("last_fart_id") val lastFartId: String,
+)
+
+/** The three documents of one fart create; they always go in the same batch (rules require it). */
+internal data class FartWrite(val public: NewFartDto, val private: PrivateLocationDto, val guard: LogGuardDto)
 
 /** Pure: builds both documents; the public point is the shared fuzzer's projection of the precise one. */
 internal fun buildFartWrite(fartId: String, uid: String, fart: NewFart): FartWrite {
@@ -87,6 +99,7 @@ internal fun buildFartWrite(fartId: String, uid: String, fart: NewFart): FartWri
             updatedAt = Timestamp.ServerTimestamp,
         ),
         private = PrivateLocationDto(lat = fart.lat, lng = fart.lng, updatedAt = Timestamp.ServerTimestamp),
+        guard = LogGuardDto(lastFartAt = Timestamp.ServerTimestamp, lastFartId = fartId),
     )
 }
 
@@ -117,11 +130,13 @@ class FirestoreFartRepository(
         val db = firestore.get()
         val fartRef = db.collection("farts").document
         val locationRef = fartRef.collection("private").document("location")
+        val guardRef = db.collection("users").document(uid).collection("private").document("log_guard")
         val write = buildFartWrite(fartRef.id, uid, fart)
         writes.launchWrite(op = "fart.create") {
             db.batch()
                 .set(fartRef, NewFartDto.serializer(), write.public)
                 .set(locationRef, PrivateLocationDto.serializer(), write.private)
+                .set(guardRef, LogGuardDto.serializer(), write.guard)
                 .commit()
         }
         return AppResult.Success(fartRef.id)

@@ -73,6 +73,15 @@ It does not set `bio` or `signature_style_id`. The create is tried once per uid 
 
 Readable by the owner only; never readable by other users (it reveals whether a user is a minor).
 
+### 3.1.2 `users/{userId}/private/log_guard` (owner-only; ADR-0033, log-fart decision 16)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `last_fart_at` | Timestamp | Yes | Request time of the author's last fart create |
+| `last_fart_id` | String | Yes | Id of that fart; the create rule requires it to match, so one batch can't carry two farts |
+
+Written by the client in every fart-create batch (the rules require it there, stamped with the request time); the fart create is denied when the stamp before the batch is under 60 s old. Owner read and write only, never deleted by clients; a guard written alone only throttles its own author. Removed with the user tree on account deletion.
+
 ### 3.1a `user_stats/{userId}` (server-written, owner-read; STORY-01-07-04, Proposed ADR-0027)
 
 | Field | Type | Required | Notes |
@@ -111,6 +120,7 @@ Written only by `onFartCreated` (+1 fart, maybe +1 day), `onFartRemoved` (−1 f
 | `report_count` | Int | Yes | Backend-written |
 | `is_hidden` | Boolean | Yes | Backend-written; true after 3 distinct reports pending review |
 | `is_removed` | Boolean | Yes | moderation/user delete |
+| `hidden_reason` | String? | No | Server-only: `BANNED_TERM` when the banned-term check hid it (log-fart decision 19); absent for report auto-hide |
 | `removed_reason` | String? | No | audit reason: `USER_DELETED` (client), `OFFICIAL_RETIRED` (seed script) |
 | `is_official` | Boolean? | No | Server-only (Admin SDK); absent = false. True only on "Fart Map Official" landmark markers, together with `author_user_id == fart_map_official` (see below) |
 | `created_at` | Timestamp | Yes | server set |
@@ -301,6 +311,8 @@ Restricted moderation collection. The document id is `{reporter_user_id}_{target
 
 **Auto-hide (`onReportCreated`, ADR-0015):** each created FART report increments the fart's `report_count`; at 3 the fart gets `is_hidden = true` and leaves public reads (its author still sees it). Reports by the fart's author, and reports on PRIVATE, removed or missing farts, aren't counted. The rules accept only the listed `reason_code` values. Only moderation (Admin SDK) un-hides, and then also resets `report_count` to 0, or the next report hides it again. Official landmark markers (§3.2) are counted but never auto-hidden; the owner reviews their reports and retires one with the seed script.
 
+**System reports (log-fart decision 19):** when the banned-term check hides a fart it files `system_banned_term_{fartId}` with `reporter_user_id = system` and `reason_code = BANNED_TERM` (server-only; clients can't file it). It queues human review and is never counted toward `report_count` or auto-hide.
+
 ---
 
 ## 3.13 `cosmetic_items/{itemId}` (catalog, backend-managed)
@@ -402,6 +414,10 @@ Written by the `deleteAccount` callable after the data pass and before the Auth 
 
 `windowId` is a SHA-256 prefix of the fart id; the doc carries no uid. `onReactionCreated` (`triggers/reactionPush.ts`) opens a window with the push that buzzes; every later counted reaction on that fart within 1 h increments `extra_count` and sends a quiet update that replaces the push in the tray (Backend.md §6b rule 4). Counted = what would push at all: not the author, not across a block, not on a hidden or removed fart, once per reactor per fart. A failed buzz frees the alert (`alert_lease_until` = null) and keeps the window and its count, so its retry, or the next reaction, buzzes; a crashed sender's 60 s lease runs out the same way. A failed quiet update is logged and not retried; contention on the window skips that push (logged). Clients have no access (catch-all deny). It holds no per-user data, so account deletion needs nothing here.
 
+### 3.17b `app_config/banned_terms` (server-written, signed-in read; log-fart decision 18)
+
+`version` (Int), `terms` (Array<String>, normalized), `updated_at`. Only this doc id is readable. Seeded from `backend/moderation/banned-terms.json` by `npm run seed:bannedTerms`; the app checks the story against it as you type, and the banned-term trigger re-checks every created fart and every story change (whole words and phrases, after normalizing case, accents, leetspeak and stretched letters). A match sets `is_hidden` and `hidden_reason = BANNED_TERM` and files a system report (§3.12). PRIVATE farts are skipped (nobody else sees them, and a report would show private text to moderators); the check runs when a fart becomes non-PRIVATE. A later edit never un-hides; moderation does.
+
 ### 3.18 Account deletion coverage
 
 `deleteUserData` in `backend/functions/src/callables/deleteAccount.ts` lists every collection that holds per-user data (§3.1–§3.3 with §3.1a stats, §3.6, §3.12 filed reports, §3.14–§3.16). **A story that adds a per-user collection or field outside these (comments, follows, progress, XP, achievements, challenges, leaderboards) extends `deleteUserData` and its emulator test in the same PR.** The caller's reactions are found through a collection-group query on `reactions.user_id` (field override in `firestore.indexes.json`). The same applies outside Firestore: the story that sends the uid to a third party (RevenueCat app user id, an Analytics user id, push providers) adds its delete call to the `deleteAccount` callable, or clears it at sign-out where the processor has no delete API. Today no uid leaves Firebase.
@@ -434,7 +450,8 @@ Aggregates for the zoomed-out map: a fart counts while it is PUBLIC, not hidden,
 10. `public_lat`/`public_lng` must lie inside the `coarse_location_key` cell; a function re-validates from the private location (ADR-0019).
 11. `description_text` is rejected above 500 characters (`features/` CREATE-03.1 Step 6). The rules count UTF-16 code units, so an emoji counts 2. The client validates with the same unit (STORY-01-04-01).
 12. `visibility_mode == PUBLIC` is accepted only when the author's `users/{uid}/private/account.age_band == AGE_18_PLUS` (ADR-0023 amendment); a missing account doc means no PUBLIC.
-13. A fart is rejected within ~60 s of the same author's previous fart; no daily cap (ADR-0033). The mechanism is set in `log-fart` chunk 2.
+13. A fart is rejected within ~60 s of the same author's previous fart; no daily cap (ADR-0033). The batch stamps `users/{uid}/private/log_guard` (§3.1.2).
+14. `timestamp_epoch_ms` is rejected more than 10 min ahead of the server clock; there is no past bound in the rules (the app limits backdating to 24 h; offline queues can arrive late).
 
 ---
 
@@ -548,6 +565,7 @@ Minimum required validation suite:
 9. Private-location tests: non-authors cannot read `farts/{fartId}/private/location`; a fart without it in the creating batch is denied; it can't be created later or updated.
 10. Anonymous-session tests: anonymous uid can create and react; linking preserves ownership.
 11. Official-marker and region-count tests: clients can't set `is_official` or write `region_counts`; signed-out users can't read `region_counts`.
+12. Log throttle and time tests: a fart without the guard stamp, or within 60 s of the last one, or more than 10 min in the future is denied; clients can't set `hidden_reason`, file a system report or write `app_config`.
 
 ---
 

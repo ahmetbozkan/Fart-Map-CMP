@@ -32,7 +32,7 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | In review |
-| 2 | Backend: 60 s spam throttle, server banned-term check in `onFartCreated` (list editable without a release), future-time bound, rules + tests | backend | M | Not started |
+| 2 | Backend: 60 s spam throttle, server banned-term check (list editable without a release), future-time bound, rules + tests | backend | M | In review |
 | 3 | Screen: log sheet (location gate, clamped pin, rows, story filter, visibility, draft) | screen | L | Not started |
 | 4 | Screen: "All" avatar/sound picker sheet | screen | S | Not started |
 | 5 | Screen: logged confirmation (marker drop + card) and post-log prompts | screen | M | Not started |
@@ -56,6 +56,12 @@ Agreed with the owner on 2026-12-14.
 13. **Dismiss with content keeps the draft silently** (swipe down or back). The next 💨 restores it with "Picked up where you left off." and a Discard link. No keep/discard dialog.
 14. **Analytics:** `log_started.entry` reports the real source (`fab`, `map_empty`, `feed_empty`); add `marker_appeared` (time bucket), `log_throttled`, `story_blocked`. Kept: `location_permission_result`, `log_submitted`, `log_abandoned`, `cosmetic_sheet_shown`, `notification_permission_prompted` / `_result`, `account_link_prompted`.
 15. **Kept vs rebuilt:** kept: `LogFartViewModel` logic (draft autosave, location states, validation, visibility default), `CosmeticUnlockSheet` + `UnlockSheetViewModel`, the offline queue and `PendingWriteMonitor`, `MainShellViewModel` prompt logic (reordered), `onFartCreated`. Rebuilt: all log UI (sheet, rows, picker grid, confirmation card, primer).
+
+### Backend decisions (chunk 2, agreed 2026-12-14)
+16. **Throttle mechanism:** the fart-creating batch also writes `users/{uid}/private/log_guard` (`last_fart_at` = request time, `last_fart_id` = the new fart, so one batch can't carry two farts). Rules reject the fart unless that stamp was absent or at least 60 s old before the batch, and require it be stamped in the same batch. Server time, so an offline-queued log is checked on arrival. The doc is owner-readable; it only ever throttles its own author.
+17. **Future bound:** rules reject `timestamp_epoch_ms` more than 10 min past the server clock. The 24 h past bound stays client-only (decision 12).
+18. **Banned terms:** English list in `backend/moderation/banned-terms.json` (slurs, explicit sexual terms, threats and self-harm; mild swearing allowed), written from scratch and reviewed by the owner in the PR. A seed script copies it to `app_config/banned_terms` (signed-in read, server-only write) so the app checks as you type (chunk 3). Matching: whole words and phrases, case-insensitive, normalising leetspeak, accents and stretched letters.
+19. **Server check on create and on any story change:** a match sets `is_hidden: true` and server-only `hidden_reason: 'BANNED_TERM'`, and files a system moderation report (`system_banned_term_{fartId}`) for human review. A system report does not count toward the 3-reporter auto-hide. **PRIVATE farts are skipped** (owner, 2026-12-14: nobody else sees them, and a report would show private text to moderators); the check runs when a fart is created or switched to Followers/Public. Account deletion also removes `log_guard`.
 
 Entry points stay: the 💨 tab button and the map/Feed empty-state CTAs. Visibility follows the launch rule (adults PUBLIC, 13–17 FOLLOWERS, last-used wins; PUBLIC adults-only in rules).
 

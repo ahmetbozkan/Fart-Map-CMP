@@ -2,6 +2,7 @@ import type { Firestore } from "firebase-admin/firestore";
 import { isOfficialFart } from "../lib/official";
 import { runOnce, triggerKey } from "../lib/idempotency";
 import { logInfo } from "../lib/log";
+import { SYSTEM_REPORTER } from "../lib/moderation";
 
 /** Distinct reporters that hide a fart pending review (DataContracts §3.2 `is_hidden`, ADR-0015). */
 export const AUTO_HIDE_THRESHOLD = 3;
@@ -23,6 +24,7 @@ export type ReportOutcome =
   | "hidden"
   | "counted_official"
   | "skipped_target"
+  | "skipped_system"
   | "skipped_missing"
   | "skipped_removed"
   | "skipped_self"
@@ -39,6 +41,8 @@ export type ReportOutcome =
  *   removed fart, the author reporting their own fart, and a PRIVATE fart (no one else can read it).
  * - An official landmark marker is counted but never auto-hidden, so a report brigade can't take down launch content;
  *   the owner reviews its reports and retires it with `seed:official --remove` (explore-map decision 12).
+ * - A system report (reporter `system`, e.g. the banned-term check, log-fart decision 19) is for human review only:
+ *   it is neither counted nor does it hide the fart.
  * - Logs carry the fart id and outcome only: never the reporter (Security.md §7) or coordinates.
  */
 export async function handleReportCreated(
@@ -50,6 +54,10 @@ export async function handleReportCreated(
     typeof report.reporter_user_id !== "string") {
     logInfo("report_skipped_target", {});
     return "skipped_target";
+  }
+  if (report.reporter_user_id === SYSTEM_REPORTER) {
+    logInfo("report_skipped_system", { fartId: report.target_id });
+    return "skipped_system";
   }
   const fartId = report.target_id;
   const reporter = report.reporter_user_id;
