@@ -504,7 +504,7 @@ Any proposal touching these areas must be rejected at the hard gate stage in `Pr
 |---|---|---|
 | Push preferences | NOTIF-02 "must ship with NOTIF-01", but Phase 1 ships reaction push; Phase 1 relies on the OS permission | Phase 1 launch (owner) |
 | Streak qualifier | CoreLoops: log or react qualifies; ProgressionSystems: react does not | Phase 2 streak foundation |
-| Daily log cap | Monetization implies a log cap; ProgressionSystems has a 20/day soft XP cap; Product.md forbids log limits. Current reading: no log cap, XP soft cap only | Phase 3 |
+| Daily log cap | Settled by ADR-0033: no daily cap; a 60 s spam throttle. The XP soft cap is a separate `my-profile` question | Settled |
 | Report thresholds | Farts auto-hide at 3 reports (Phase 1); SocialSystems hides comments on 1 report | Phase 2 comments |
 | Algorithmic feed | SocialSystems plans ranking in Phase 3; §7 bans algorithmic feeds | Phase 3 |
 | Minor-safe defaults | Users aged 13–17 are permitted; minor-specific defaults are undefined | Phase 1 launch (owner) |

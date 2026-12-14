@@ -98,8 +98,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 - Empty-map problem at launch: seeded official markers, one-city soft launch or worldwide at once? (growth scan; settle in `explore-map`, confirm in `launch-readiness`).
 - Creator/short-video plan for launch week (growth scan): owner's marketing call, outside the app.
 - Block both ways vs blocker-only (first of `follow-graph` / `other-profiles` / `settings-safety` to reach it).
-- Daily log cap: no cap + 60 s spam throttle, Proposed ADR-0033 (`log-fart`). Streak qualifier still open (`my-profile`).
-- Logging requires a location fix, Android fine location on log, 500 m pin limit: Proposed ADR-0032 (`log-fart`, replaces ADR-0026).
+- Streak qualifier (`my-profile`). The daily log cap is settled by ADR-0033 (no cap, 60 s throttle).
 
 ## Viewing the graph
 Open `graph.html` in a browser. After editing `graph.json`, regenerate:

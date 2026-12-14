@@ -36,16 +36,16 @@
 
 ## Location step (quick log, STORY-01-04-02)
 - Granted: a fresh fix at open (12 s bound), the cached fix as a fallback, else "Location unavailable".
-- Not asked yet: "Location unavailable" with "Use my location" (asks on tap) and "Adjust location"; blocked adds "Open settings". Opening the screen never prompts.
+- Not asked yet: "Use my location" (asks on tap; Android asks fine location); blocked or services off: "Open settings". Opening the screen never prompts. Without a fix "Let It Rip" stays disabled; there is no manual pin (ADR-0032).
 - A resolved point shows as a non-interactive map thumbnail at neighbourhood zoom with a centre pin, never coordinate text.
-- An approximate fix (Android coarse, iOS reduced accuracy, or worse than 200 m) shows "Roughly here. Move the pin if this isn't right." and never blocks submit (ADR-0026, Proposed: the hint ships either way).
-- "Adjust location" (also while locating) opens a full-screen centre-pin picker: the user moves the map under a fixed pin, then "Use this spot" or "Cancel". It opens at the resolved point, else at the map's camera.
+- An approximate fix (Android coarse, iOS reduced accuracy, or worse than 200 m) shows "Roughly here" with a link to turn on precise location and never blocks submit (ADR-0032).
+- "Adjust location" (also while locating) opens a centre-pin picker: the user moves the map under a fixed pin, clamped to 500 m from the fix (ADR-0032), then "Use this spot" or "Cancel". It opens at the resolved point.
 - Back: closes the picker if open; does nothing while uploading; on a form the user changed it asks keep or discard (Drafts below); otherwise it leaves.
 
 ## Detailed fields (STORY-01-04-03)
 - Order: where, when, avatar, flavor, intensity, story, sound, voice, visibility; "Let It Rip" stays pinned at the bottom, so the quick log is still one tap.
 - Defaults: the screen-open time, Bean Bandit, Stinky (3 of 5), middle intensity, no caption, no sound.
-- When: shows the local date and time; "Change" opens the date picker then the time picker. No max date.
+- When: shows the local date and time; "Change" opens the date picker then the time picker. Past 24 h only, no future (`log-fart` decision 12).
 - Avatar and sound: chips of the free and owned items (sound adds "No sound"). Locked items show a lock and can't be picked yet; the tap opens the Cosmetic Unlock Sheet once EPIC-01-06 ships it. Without a reachable catalog the starter items are offered.
 - Flavor: five labelled steps (Fresh, Hmm, Stinky, Toxic, Lethal). Intensity: a slider from Whisper to Thunderclap.
 - Story: one rotating placeholder per open, a counter, stops at 280 characters (UTF-16 units, an emoji counts 2).

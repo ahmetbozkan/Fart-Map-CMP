@@ -31,11 +31,11 @@
 | [0023](ADR-0023-phase-1-growth-kernel.md) | Phase 1 growth kernel: share card + deep links, cold start, PUBLIC default in Phase 1 (18+) | Accepted 2026-11-22 (option A); default amended by 0029 |
 | [0024](ADR-0024-monetization-v2.md) | Monetization v2: shop, catalog, starter pack, Remote Config, subscription in Phase 2 | Accepted 2026-11-22 (single-use ads, no trims); item 6 superseded by 0028 |
 | [0025](ADR-0025-split-user-profile-and-private-account.md) | User doc split: public profile + owner-only `private/account` (age band, providers, suspension) | Accepted 2026-11-22 |
-| [0026](ADR-0026-log-fart-location-precision.md) | Log Fart: Android stays coarse; an approximate fix shows a "move the pin" hint | Proposed; would be superseded by 0032 |
+| [0026](ADR-0026-log-fart-location-precision.md) | Log Fart: Android stays coarse; an approximate fix shows a "move the pin" hint | Superseded by 0032 |
 | [0027](ADR-0027-user-stats-owner-only-doc.md) | Activity counters in an owner-only `user_stats/{uid}` doc (not on the public profile) | Proposed |
 | [0028](ADR-0028-subscription-at-launch.md) | Monthly all-access subscription + supporter badge at launch (supersedes 0024 item 6) | Accepted 2026-12-07 |
 | [0029](ADR-0029-visibility-default-at-launch.md) | Visibility default at launch: adults PUBLIC, 13–17 FOLLOWERS; no switch when the follow graph ships (amends 0023) | Accepted 2026-12-07 |
 | [0030](ADR-0030-neon-gas-dark-only-visual-identity.md) | Neon Gas dark-only identity: palette, type roles, caps, glow, motion, string catalogs | Accepted 2026-12-09 |
 | [0031](ADR-0031-launch-tab-bar-with-store-and-center-log.md) | Launch tab bar Map · Feed · (💨) · Store · Profile (amends 0020) | Accepted 2026-12-09 |
-| [0032](ADR-0032-log-fart-requires-location-fix.md) | Logging requires a location fix; Android fine location asked on log; pin moves within 500 m (replaces 0026) | Proposed |
-| [0033](ADR-0033-no-daily-log-cap-spam-throttle.md) | No daily log cap; server-enforced spam throttle of one log per ~60 s | Proposed |
+| [0032](ADR-0032-log-fart-requires-location-fix.md) | Logging requires a location fix; Android fine location asked on log; pin moves within 500 m (replaces 0026) | Accepted 2026-12-14 |
+| [0033](ADR-0033-no-daily-log-cap-spam-throttle.md) | No daily log cap; server-enforced spam throttle of one log per ~60 s | Accepted 2026-12-14 |

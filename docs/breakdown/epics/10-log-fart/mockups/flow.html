@@ -125,7 +125,7 @@
   <li><b>One sheet over the map</b>: no pushed screen, no "open full" step. Back / swipe down closes it and keeps the draft.</li>
   <li><b>State between steps:</b> the map camera opens the sheet; the fix seeds the pin picker, which returns a pin within 500 m; a locked item id opens the unlock sheet, which returns "unlocked" once the server mirror says so; a successful log hands <code>LoggedFart</code> (id, public point, queued flag) to the map.</li>
   <li><b>Writes:</b> one batch, <code>farts/{id}</code> (fuzzed public point) + <code>farts/{id}/private/location</code> (owner-only). Local: draft (no coordinates), last-used visibility, prompt markers.</li>
-  <li><b>Server (chunk 2):</b> 60 s throttle and future-time bound in rules; banned-term re-check in <code>onFartCreated</code> hides a match. ADR-0032 / ADR-0033 are Proposed.</li>
+  <li><b>Server (chunk 2):</b> 60 s throttle and future-time bound in rules; banned-term re-check in <code>onFartCreated</code> hides a match. ADR-0032 / ADR-0033 accepted 2026-12-14.</li>
 </ul>
 </body>
 </html>

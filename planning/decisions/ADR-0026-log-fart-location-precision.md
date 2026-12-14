@@ -1,5 +1,5 @@
 # ADR-0026: Log Fart location precision (coarse fix + pin, no fine permission)
-- Status: Proposed
+- Status: Superseded by ADR-0032
 - Date: 2026-11-27
 - Supersedes / affects: narrows how ADR-0019's "precise point" is obtained; no change to ADR-0019 itself
 

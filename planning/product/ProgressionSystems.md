@@ -335,7 +335,7 @@ ChallengeGoal {
 
 | Action | Limit |
 |---|---|
-| Farts logged | 20 per user per day (soft; above this, XP = 0 but content is still posted) |
+| Farts logged | No daily cap; one per ~60 s spam throttle (ADR-0033). XP soft cap above 20/day still proposed |
 | Reactions sent | 100 per user per day |
 | Comments sent | 50 per user per day |
 | XP earned | 150 per user per day (hard cap; excess XP events are discarded) |

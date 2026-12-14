@@ -73,15 +73,16 @@ The Log Fart screen is a **10-step sequential creation flow**. Each step is defi
 
 - Auto-detects GPS at screen open when location permission is already granted (opening the screen never prompts); displays result as a small map thumbnail (coarse only — exact lat/lng is never shown to user, PRIV-02 compliance).
 - "Adjust Location" CTA opens a full-screen map picker modal where user can drag a pin.
-- Location must resolve (GPS fix obtained or manual pin placed) before the Submit button is enabled.
-- If GPS is denied: show a text fallback ("Location unavailable") and require the user to place a pin manually before submitting.
-- If permission was never asked: the same fallback plus "Use my location", which asks in context on tap (Growth.md §2: first ask on an explicit tap, never at launch). If blocked: also "Open settings".
+- A device fix is required before the Submit button is enabled; there is no manual-pin fallback (ADR-0032).
+- "Adjust Location" moves the pin at most 500 m from the fix, clamped in the picker (ADR-0032).
+- If permission was never asked: "Use my location", which asks in context on tap (Android asks fine location here; Growth.md §2: first ask on an explicit tap, never at launch). If blocked or location services are off: "Open settings".
+- An approximate fix is allowed: "Roughly here" with a link to turn on precise location (ADR-0032).
 
 **Step 2 — Date & Time**
 
 - Defaults to the current device time at screen open.
 - User-editable via a standard date/time picker.
-- Future timestamps: not a priority for MVP but the UI must not hard-block them (do not add a max-date validation unless there is a specific abuse reason to do so).
+- Range: the past 24 h up to now; no future (`log-fart` decision 12). The server rejects future timestamps beyond a small clock skew; the 24 h bound is client-only because an offline-queued log can arrive late.
 
 **Step 3 — Avatar / Identity Selector**
 

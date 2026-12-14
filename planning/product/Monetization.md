@@ -154,7 +154,7 @@ These rules apply to every locked cosmetic item across every surface. They are n
 - Rank advantage
 - Leaderboard bonus
 - Faster challenge completion
-- Additional fart logs per day (the daily soft cap applies equally to all users)
+- Additional fart logs (there is no daily cap; the 60 s spam throttle applies equally to all users, ADR-0033)
 - Any feature that affects the core loop or social visibility
 
 ### Subscription model

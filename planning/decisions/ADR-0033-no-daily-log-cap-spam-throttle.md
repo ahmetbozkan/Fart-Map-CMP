@@ -1,5 +1,5 @@
 # ADR-0033: No daily log cap; a server-enforced spam throttle of one log per ~60 s
-- Status: Proposed
+- Status: Accepted (2026-12-14, owner)
 - Date: 2026-12-14
 - Supersedes / affects: settles the conflict between `Product.md` §3 (no daily log limits) and `Monetization.md` (implied "daily soft cap"); `ProgressionSystems.md` rate-limit proposal
 
@@ -8,7 +8,7 @@
 - The code has no cap and no throttle: one script can carpet a city in markers. Reports and auto-hide act only afterwards.
 - Logging stays free (RULES.md); no extra logs are ever sold.
 
-## Decision (proposed)
+## Decision
 1. **No daily log cap**, for anyone.
 2. **Spam throttle:** the server rejects a fart created within ~60 s of the same author's previous one. Enforced by Firestore rules (the mechanism is chosen in the `log-fart` backend chunk). The client also blocks a second log inside the window, with product-voice copy.
 3. Never sold, never part of the subscription.

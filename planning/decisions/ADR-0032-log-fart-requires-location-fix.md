@@ -1,5 +1,5 @@
 # ADR-0032: Logging requires a location fix; fine location asked on log; pin moves within 500 m
-- Status: Proposed
+- Status: Accepted (2026-12-14, owner)
 - Date: 2026-12-14
 - Supersedes / affects: replaces Proposed ADR-0026 (coarse only); amends `create.md` CREATE-03.1 (manual pin when GPS is denied)
 
@@ -9,7 +9,7 @@
 - The public map shows only a fuzzed geohash-6 point (ADR-0019); the exact point stays owner-only. That does not change here.
 - Owner, `log-fart` framing 2026-12-14: "GPS is one of the main requirements of the app"; adjusting the pin is fine, but only close to where you are.
 
-## Decision (proposed)
+## Decision
 1. **No fix, no log.** "Let It Rip" stays disabled until the device gives a location. There is no manual-pin fallback. The sheet asks in context ("Use my location"); blocked or services off shows "Open settings".
 2. **Android adds `ACCESS_FINE_LOCATION`**, asked by the log sheet's "Use my location". Map centring keeps the coarse ask. No background location. iOS is unchanged (when-in-use; the user keeps the Precise toggle).
 3. **The pin moves at most 500 m from the fix**, clamped in the picker on both platforms (camera target bounds on Google Maps, camera boundary on MapKit). A client check only: the server cannot know the true fix.

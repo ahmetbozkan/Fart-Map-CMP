@@ -42,12 +42,12 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 Agreed with the owner on 2026-12-14.
 
 1. **One log sheet over the map**, not a pushed screen. It opens partly expanded with every field reachable by scrolling and drags to full height. No "open full" step.
-2. **Location: no fix, no log** (Proposed ADR-0032). The location thumbnail card stays in the sheet. No manual-pin fallback. The pin can be moved at most **500 m** from the fix, clamped in the picker on Android and iOS.
+2. **Location: no fix, no log** (ADR-0032). The location thumbnail card stays in the sheet. No manual-pin fallback. The pin can be moved at most **500 m** from the fix, clamped in the picker on Android and iOS.
 3. **Android asks fine location** on the log sheet (ADR-0032, replaces ADR-0026); map centring keeps coarse. **An approximate fix is allowed**: "Roughly here" plus a link to turn on precise.
 4. **Permission is asked in the sheet**: the thumbnail card explains ("your exact spot stays private") with "Use my location"; Let It Rip is disabled until a fix. Blocked or services off: "Open settings". The fun fields can be filled meanwhile.
 5. **Avatars and sounds:** an inline horizontal row each, locked items visible with a lock; "All" opens a picker sheet with the grid.
 6. **Locked tap opens today's unlock sheet** unchanged (Buy shows "till opens soon" until `store`; ads arrive with `monetization-plumbing`). The selection does not change until the server-mirrored unlock arrives.
-7. **No daily log cap; a spam throttle of one log per ~60 s**, enforced by rules, with a client message in the product voice (Proposed ADR-0033). Settles the `Product.md` vs `Monetization.md` conflict.
+7. **No daily log cap; a spam throttle of one log per ~60 s**, enforced by rules, with a client message in the product voice (ADR-0033). Settles the `Product.md` vs `Monetization.md` conflict.
 8. **Confirmation:** the sheet slides away, the camera flies to the public point, the avatar marker drops with a puff and a haptic, and a small card shows a voice line with "View" (opens the fart's sheet). `share-fart` adds Share to this card later. Replaces today's snackbar (the offline variant says it will post when back online).
 9. **Post-log prompts: at most one per log, each once:** 1st log → notification primer; 2nd log → guest link nudge; a later log after `store` ships → starter pack. Never stacked on the same log. Reorders today's `MainShellViewModel` hand-off (link nudge first today).
 10. **Banned-term filter, client + server:** the sheet checks as you type and blocks Let It Rip ("Keep it funny, not foul."-style copy); `onFartCreated` re-checks and hides the fart if a match slips through. The term list lives server-side / Remote Config so it can grow without a release.
@@ -79,5 +79,5 @@ Entry points stay: the 💨 tab button and the map/Feed empty-state CTAs. Visibi
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the chunk sessions
-- ADR-0032 and ADR-0033 are Proposed: chunk 2 (throttle) and chunk 3 (location gate, fine ask) build against them once the owner accepts.
+- ADR-0032 and ADR-0033 accepted by the owner on 2026-12-14.
 - Screen-level: primer copy and timing after the marker drop (chunk 5), throttle and filter copy (chunk 3).
