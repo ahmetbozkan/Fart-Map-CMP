@@ -45,11 +45,15 @@ internal data class NewFartDto(
     val updatedAt: BaseTimestamp,
 )
 
-/** `farts/{id}/private/location` (DataContracts.md §3.2.1): the precise point, owner-only. */
+/**
+ * `farts/{id}/private/location` (DataContracts.md §3.2.1): the precise point, owner-only, plus the device's IANA zone
+ * for the server's local-day streak (my-profile decision 16; sent as null when unknown, the server then uses UTC).
+ */
 @Serializable
 internal data class PrivateLocationDto(
     @SerialName("lat") val lat: Double,
     @SerialName("lng") val lng: Double,
+    @SerialName("time_zone") val timeZone: String?,
     @SerialName("updated_at") @Serializable(with = BaseTimestampSerializer::class)
     val updatedAt: BaseTimestamp,
 ) {
@@ -98,10 +102,21 @@ internal fun buildFartWrite(fartId: String, uid: String, fart: NewFart): FartWri
             createdAt = Timestamp.ServerTimestamp,
             updatedAt = Timestamp.ServerTimestamp,
         ),
-        private = PrivateLocationDto(lat = fart.lat, lng = fart.lng, updatedAt = Timestamp.ServerTimestamp),
+        private = PrivateLocationDto(
+            lat = fart.lat,
+            lng = fart.lng,
+            timeZone = fart.timeZoneId?.takeIf(::isZoneShaped),
+            updatedAt = Timestamp.ServerTimestamp,
+        ),
         guard = LogGuardDto(lastFartAt = Timestamp.ServerTimestamp, lastFartId = fartId),
     )
 }
+
+/** Mirrors the rules' check (1–64 chars, IANA-shaped), so an odd platform id becomes null instead of failing the batch. */
+internal fun isZoneShaped(zone: String): Boolean = zone.length in 1..MAX_ZONE_LENGTH && ZONE_SHAPE.matches(zone)
+
+private const val MAX_ZONE_LENGTH = 64
+private val ZONE_SHAPE = Regex("^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+)*$")
 
 /**
  * The author's soft delete (DataContracts.md §5.8): exactly the fields the rules' update rule allows for a removal.

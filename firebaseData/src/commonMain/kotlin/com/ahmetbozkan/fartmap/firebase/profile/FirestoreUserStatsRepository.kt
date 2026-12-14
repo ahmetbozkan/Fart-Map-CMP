@@ -11,28 +11,39 @@ import dev.gitlive.firebase.firestore.DocumentSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
- * `user_stats/{uid}` as the triggers write it (DataContracts.md §3.1a, STORY-01-07-04). Read-only on the client.
- * `last_active_day` and `updated_at` are server bookkeeping and not read. Every field defaults, so a doc the server
- * created with fewer fields still decodes.
+ * `user_stats/{uid}` as the triggers write it (DataContracts.md §3.1a, STORY-01-07-04, my-profile decisions 17–18).
+ * Read-only on the client. `last_active_day` and `updated_at` are server bookkeeping and not read. Every field
+ * defaults, so a doc the server created with fewer fields (or before streaks existed) still decodes.
  */
 @Serializable
 internal data class UserStatsDto(
     @SerialName("fart_count") val fartCount: Long = 0,
     @SerialName("reactions_received_count") val reactionsReceivedCount: Long = 0,
     @SerialName("days_active_count") val daysActiveCount: Long = 0,
+    @SerialName("current_streak") val currentStreak: Long = 0,
+    @SerialName("best_streak") val bestStreak: Long = 0,
+    @SerialName("last_streak_day") val lastStreakDay: String? = null,
+    @SerialName("countries") val countries: List<String> = emptyList(),
+    @SerialName("country_count") val countryCount: Long = 0,
 )
 
-/** Negative values (an out-of-order removal, for a moment) show as 0. */
+/** Negative values (an out-of-order removal, for a moment) show as 0; a malformed day reads as no streak day. */
 internal fun UserStatsDto.toDomain() = UserStats(
     fartsLogged = fartCount.toDisplayCount(),
     reactionsReceived = reactionsReceivedCount.toDisplayCount(),
     daysActive = daysActiveCount.toDisplayCount(),
+    currentStreak = currentStreak.toDisplayCount(),
+    bestStreak = bestStreak.toDisplayCount(),
+    lastStreakDay = lastStreakDay?.let(LocalDate.Formats.ISO::parseOrNull),
+    countries = countries.filter { it.length == 2 }.distinct(),
+    countryCount = countryCount.toDisplayCount(),
 )
 
 private fun Long.toDisplayCount(): Int = coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()

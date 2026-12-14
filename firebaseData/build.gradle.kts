@@ -29,6 +29,7 @@ kotlin {
             implementation(project(":shared"))
             implementation(libs.koin.core)
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.kotlinx.datetime) // LocalDate in the shared stats model
             // implementation, not api: GitLive types must not leak into androidApp/umbrella (ADR-0021).
             implementation(libs.gitlive.firebase.auth)
             implementation(libs.gitlive.firebase.firestore)

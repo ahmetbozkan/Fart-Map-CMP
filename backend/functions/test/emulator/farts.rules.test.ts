@@ -326,6 +326,19 @@ describe("farts: private location (ADR-0019)", () => {
     await assertFails(user(env, ALICE).doc("farts/f1/private/location").update({ lat: 40, updated_at: serverNow() }));
   });
 
+  it("allows an optional IANA time zone with it, or null (my-profile decision 16)", async () => {
+    for (const [i, zone] of ["Europe/Istanbul", "America/Argentina/Buenos_Aires", "UTC", "Etc/GMT+5", null].entries()) {
+      await assertSucceeds(createFart(user(env, ALICE), `tz${i}`, newFart(`tz${i}`, ALICE), { ...PRECISE, time_zone: zone }));
+    }
+  });
+
+  it("denies a time zone that is empty, too long, not a string or not zone-shaped", async () => {
+    const bad: unknown[] = ["", "A".repeat(65), 3, true, "Europe/../x", "has space", "/Europe", "Europe/"];
+    for (const [i, zone] of bad.entries()) {
+      await assertFails(createFart(user(env, ALICE), `bz${i}`, newFart(`bz${i}`, ALICE), { ...PRECISE, time_zone: zone }));
+    }
+  });
+
   it("denies a creating batch with extra keys or another private doc id", async () => {
     const db = user(env, ALICE);
     await assertFails(createFart(db, "f1", newFart("f1", ALICE), { ...PRECISE, note: "x" }));

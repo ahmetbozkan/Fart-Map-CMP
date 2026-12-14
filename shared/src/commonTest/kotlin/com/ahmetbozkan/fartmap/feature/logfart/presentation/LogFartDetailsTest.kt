@@ -292,6 +292,7 @@ class LogFartDetailsTest {
                     descriptionText = "Silent but deadly 💨",
                     soundId = "sound_free_thunder",
                     visibility = VisibilityMode.FOLLOWERS,
+                    timeZoneId = "UTC",
                 ),
             ),
             farts.created,
@@ -317,6 +318,16 @@ class LogFartDetailsTest {
 
         assertNull(farts.created.single().second.descriptionText)
         assertEquals(false, tracked.filterIsInstance<AnalyticsEvent.LogSubmitted>().single().hasDescription)
+    }
+
+    // my-profile decision 16: the device zone travels with the fart for the server's local-day streak.
+    @Test
+    fun theDeviceZoneIsSentWithTheFart() = runTest {
+        val vm = viewModel()
+
+        vm.onAction(LogFartAction.Submit)
+
+        assertEquals("UTC", farts.created.single().second.timeZoneId)
     }
 
     // Acceptance 8: uploading freezes edits

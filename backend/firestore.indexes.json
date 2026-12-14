@@ -37,6 +37,15 @@
         { "fieldPath": "is_removed", "order": "ASCENDING" },
         { "fieldPath": "coarse_location_key", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "farts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "author_user_id", "order": "ASCENDING" },
+        { "fieldPath": "is_removed", "order": "ASCENDING" },
+        { "fieldPath": "timestamp_epoch_ms", "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

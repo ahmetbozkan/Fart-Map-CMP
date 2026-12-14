@@ -441,6 +441,7 @@ class LogFartViewModelTest {
                     descriptionText = null,
                     soundId = null,
                     visibility = VisibilityMode.PUBLIC,
+                    timeZoneId = "UTC",
                 ),
             ),
             farts.created,
