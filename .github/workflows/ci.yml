@@ -79,8 +79,8 @@ jobs:
             umbrella/build/reports/**
           if-no-files-found: ignore
 
-  # Path gate for the two iOS jobs. They always run and report (the merge hook requires both by name), but
-  # skip their work, on a Linux runner, when only iOS-irrelevant paths changed (skip list and fail-safe rules: the script).
+  # Path gate for the iOS job. Its two required check names always report (the merge hook requires both), but
+  # it skips its work, on a Linux runner, when only iOS-irrelevant paths changed (skip list and fail-safe rules: the script).
   changes:
     name: Detect iOS-relevant changes
     runs-on: ubuntu-latest
@@ -96,70 +96,34 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bash scripts/ci-ios-affected.sh
 
-  # The iOS check is split in two parallel jobs: Kotlin/Native tests, and the Xcode app build (whose Gradle
-  # build phase, embedAndSignAppleFrameworkForXcode, links the Shared framework itself).
-  # Both run on macos-26: Firebase iOS SDK 13 declares Swift tools 6.2, which the Xcode 16.4 of macos-15 can't
-  # resolve. Xcode 26.4.1 is pinned (TechStack.md §3.1) with a fallback to the newest 26.
-  ios-tests:
-    name: iOS shared tests
+  # One macOS job runs both iOS checks, so a run needs one macOS runner instead of two: GitHub's hosted
+  # macOS arm64 pool is often short, and a job it can't place is cancelled ("not acquired by Runner of type
+  # hosted even after multiple attempts"). It runs the Kotlin/Native tests, then the Xcode app build (whose
+  # Gradle build phase, embedAndSignAppleFrameworkForXcode, links the Shared framework itself); the build
+  # still runs when the tests fail, so one run reports both. The two required check names are mirrored by
+  # the cheap Linux jobs below it.
+  # It runs on macos-26: Firebase iOS SDK 13 declares Swift tools 6.2, which the default Xcode 16.4 of macos-15
+  # can't resolve, and macos-15 ships no Xcode 26.4 (macos-latest is macos-26 itself). Xcode 26.4.1 is pinned
+  # (TechStack.md §3.1) with a fallback to the newest 26.
+  ios:
+    name: iOS tests and app build (macOS)
     needs: changes
     # Without iOS-relevant changes the job only runs its "Skipped" step, so it takes a Linux runner instead of
-    # queueing for a macOS one; it still reports SUCCESS under the same name (the merge hook requires it).
-    runs-on: ${{ needs.changes.outputs.ios == 'true' && 'macos-26' || 'ubuntu-latest' }}
-    env:
-      RUN: ${{ needs.changes.outputs.ios }}
-    steps:
-      - name: Skipped, no iOS-relevant changes
-        if: env.RUN != 'true'
-        run: echo "::notice::Only iOS-irrelevant paths changed; the iOS tests were skipped (scripts/ci-ios-affected.sh)."
-      - uses: actions/checkout@v7
-        if: env.RUN == 'true'
-      - uses: actions/setup-java@v6
-        if: env.RUN == 'true'
-        with:
-          distribution: zulu
-          java-version: "21"
-      - uses: gradle/actions/setup-gradle@v5
-        if: env.RUN == 'true'
-      # Kotlin/Native compiler and its LLVM/sysroot dependencies: ~1 GB that setup-gradle doesn't cache.
-      - name: Restore Kotlin/Native toolchain
-        id: konan
-        if: env.RUN == 'true'
-        uses: actions/cache/restore@v6
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
-      - name: Inject Firebase configs
-        if: env.RUN == 'true'
-        env:
-          GOOGLE_SERVICES_JSON_DEV: ${{ secrets.GOOGLE_SERVICES_JSON_DEV }}
-          GOOGLE_SERVICES_JSON_PROD: ${{ secrets.GOOGLE_SERVICES_JSON_PROD }}
-          GOOGLE_SERVICE_INFO_PLIST_DEV: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_DEV }}
-          GOOGLE_SERVICE_INFO_PLIST_PROD: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_PROD }}
-        run: scripts/inject-config.sh --require-all
-      - name: Shared tests on the iOS simulator
-        if: env.RUN == 'true'
-        run: ./gradlew :shared:iosSimulatorArm64Test --stacktrace
-      - name: Save Kotlin/Native toolchain (main only)
-        if: env.RUN == 'true' && github.event_name == 'push' && steps.konan.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
-        with:
-          path: ~/.konan
-          key: ${{ steps.konan.outputs.cache-primary-key }}
-
-  ios-app:
-    name: iOS app build
-    needs: changes
-    # Without iOS-relevant changes the job only runs its "Skipped" step, so it takes a Linux runner instead of
-    # queueing for a macOS one; it still reports SUCCESS under the same name (the merge hook requires it).
+    # queueing for a macOS one.
     runs-on: ${{ needs.changes.outputs.ios == 'true' && 'macos-26' || 'ubuntu-latest' }}
     env:
       RUN: ${{ needs.changes.outputs.ios }}
       DERIVED_DATA: ${{ github.workspace }}/.derived-data
+    # One outcome per required check: success when the step passed, or when the path gate skipped iOS.
+    # Empty when the job never ran (gate failed, runner never acquired), which the mirrors treat as failure.
+    outputs:
+      tests: ${{ steps.skip.outcome == 'success' && 'success' || steps.tests.outcome }}
+      app: ${{ steps.skip.outcome == 'success' && 'success' || steps.app.outcome }}
     steps:
       - name: Skipped, no iOS-relevant changes
+        id: skip
         if: env.RUN != 'true'
-        run: echo "::notice::Only iOS-irrelevant paths changed; the iOS app build was skipped (scripts/ci-ios-affected.sh)."
+        run: echo "::notice::Only iOS-irrelevant paths changed; the iOS tests and app build were skipped (scripts/ci-ios-affected.sh)."
       - uses: actions/checkout@v7
         if: env.RUN == 'true'
       - name: Select Xcode 26
@@ -176,7 +140,9 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v5
         if: env.RUN == 'true'
+      # Kotlin/Native compiler and its LLVM/sysroot dependencies: ~1 GB that setup-gradle doesn't cache.
       - name: Restore Kotlin/Native toolchain
+        id: konan
         if: env.RUN == 'true'
         uses: actions/cache/restore@v6
         with:
@@ -192,6 +158,7 @@ jobs:
           path: ${{ env.DERIVED_DATA }}
           key: deriveddata-${{ runner.os }}-xcode26-${{ hashFiles('iosApp/iosApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
       - name: Inject Firebase configs
+        id: inject
         if: env.RUN == 'true'
         env:
           GOOGLE_SERVICES_JSON_DEV: ${{ secrets.GOOGLE_SERVICES_JSON_DEV }}
@@ -199,13 +166,26 @@ jobs:
           GOOGLE_SERVICE_INFO_PLIST_DEV: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_DEV }}
           GOOGLE_SERVICE_INFO_PLIST_PROD: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_PROD }}
         run: scripts/inject-config.sh --require-all
-      - name: Resolve Swift packages
+      - name: Shared tests on the iOS simulator
+        id: tests
         if: env.RUN == 'true'
+        run: ./gradlew :shared:iosSimulatorArm64Test --stacktrace
+      - name: Save Kotlin/Native toolchain (main only)
+        if: env.RUN == 'true' && github.event_name == 'push' && steps.konan.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan.outputs.cache-primary-key }}
+      # The app build steps run even when the tests failed (!cancelled), as long as the setup got that far.
+      - name: Resolve Swift packages
+        id: resolve
+        if: env.RUN == 'true' && !cancelled() && steps.inject.outcome == 'success'
         run: xcodebuild -resolvePackageDependencies -project iosApp/iosApp.xcodeproj -scheme "FartMap Dev" -derivedDataPath "$DERIVED_DATA"
       # ARCHS=arm64: the runner is Apple silicon and Kotlin only has iosSimulatorArm64, so building x86_64
       # (the default for a generic simulator destination) would compile every Swift package twice for nothing.
       - name: Build the iOS app (Debug-dev, simulator, unsigned)
-        if: env.RUN == 'true'
+        id: app
+        if: env.RUN == 'true' && !cancelled() && steps.resolve.outcome == 'success'
         run: |
           set -o pipefail
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme "FartMap Dev" -configuration Debug-dev \
@@ -217,6 +197,34 @@ jobs:
         with:
           path: ${{ env.DERIVED_DATA }}
           key: ${{ steps.derived.outputs.cache-primary-key }}
+
+  # The two required check names (.claude/hooks/merge-check.mjs), each reporting its own step of the macOS
+  # job above. always(): they report FAILURE, never SKIPPED, when that job failed or never ran.
+  ios-tests:
+    name: iOS shared tests
+    needs: ios
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror the shared tests step of the iOS job
+        env:
+          OUTCOME: ${{ needs.ios.outputs.tests }}
+        run: |
+          echo "Shared tests step: ${OUTCOME:-did not run}"
+          [ "$OUTCOME" = success ]
+
+  ios-app:
+    name: iOS app build
+    needs: ios
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror the app build step of the iOS job
+        env:
+          OUTCOME: ${{ needs.ios.outputs.app }}
+        run: |
+          echo "App build step: ${OUTCOME:-did not run}"
+          [ "$OUTCOME" = success ]
 
   backend:
     name: Backend build, lint, emulator tests
