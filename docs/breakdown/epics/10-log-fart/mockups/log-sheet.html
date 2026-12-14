@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log a fart · log sheet</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .map-bg { position: absolute; inset: 0; overflow: hidden; background:
+    radial-gradient(ellipse 120px 70px at 78% 30%, #13201a 60%, transparent 61%),
+    radial-gradient(ellipse 90px 60px at 20% 70%, #13201a 60%, transparent 61%),
+    linear-gradient(115deg, transparent 47%, #0f1b24 47%, #0f1b24 53%, transparent 53%),
+    linear-gradient(#1a221a 2px, transparent 2px) 0 0/58px 58px, linear-gradient(90deg, #1a221a 2px, transparent 2px) 0 0/58px 58px, #0B0D0B; }
+  .pin { position: absolute; transform: translate(-50%, -50%); }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+
+  /* the log sheet */
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; }
+  .sheet .c-sheet { height: 100%; padding: 10px 16px 0; display: flex; flex-direction: column; }
+  .body { flex: 1; overflow: hidden; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .body > * { min-width: 0; }
+  .dock { padding: 10px 0 30px; background: linear-gradient(transparent, rgba(18,21,18,.97) 30%); }
+  .dock .hint { text-align: center; font: 600 12px var(--font-numeric); color: var(--warning); margin-bottom: 8px; }
+  .title { display: flex; justify-content: space-between; align-items: center; }
+  .title b { font: var(--type-headline-small); text-transform: uppercase; letter-spacing: .02em; }
+
+  /* location card */
+  .loc { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 16px; background: var(--surface-container-high); border: 1px solid var(--outline-variant); }
+  .thumb { position: relative; flex: none; width: 92px; height: 68px; border-radius: 12px; overflow: hidden; border: 1px solid var(--outline-variant); }
+  .thumb .map-bg { background-size: auto, auto, auto, 22px 22px, 22px 22px, auto; }
+  .thumb .dot { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 20px; }
+  .thumb.blank { display: grid; place-items: center; font-size: 26px; background: var(--surface-container-highest); }
+  .loc .t { font: var(--type-title-small); color: var(--on-surface); }
+  .loc .s { font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 2px; }
+  .loc .a { margin-top: 6px; }
+  .loc.warn { border-color: rgba(255,165,48,.5); }
+
+  .rowhead { display: flex; justify-content: space-between; align-items: center; font: var(--type-label-small); letter-spacing: .1em; text-transform: uppercase; color: var(--on-surface-variant); margin-bottom: 8px; }
+  .rowhead a { color: var(--primary); font-weight: 800; text-decoration: none; }
+  .strip { display: flex; gap: 10px; overflow: hidden; }
+  .c-avatar .c-avatar__art { display: grid; place-items: center; }
+  .snd { display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 40px; padding: 0 12px; border-radius: 999px; background: var(--surface-container-high); border: 1px solid var(--outline-variant); font: var(--type-label-large); color: var(--on-surface); white-space: nowrap; position: relative; }
+  .snd.is-selected { background: var(--primary-container); border-color: var(--primary); color: var(--on-primary-container); box-shadow: var(--glow-sm); }
+  .snd.locked { opacity: .55; }
+  .snd .lk { font-size: 11px; color: var(--secondary); }
+  .c-stepper > * { --c: var(--primary); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .vis-help { font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 6px; }
+  .vis-help b { color: var(--on-surface); font-weight: 600; }
+  .fold { text-align: center; font: 600 11px var(--font-numeric); color: var(--on-surface-variant); letter-spacing: .08em; }
+  .restored { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--primary-container); color: var(--on-primary-container); font: var(--type-body-small); }
+  .restored a { color: var(--primary); font-weight: 800; text-decoration: none; }
+  .err-u { padding: 0 2px; border-radius: 3px; background: rgba(255,92,122,.18); border-bottom: 2px dashed var(--error); color: var(--on-error-container); }
+  .c-field__box { position: relative; }
+  .c-field__box .c-field__count { bottom: 6px; }
+  .failed { padding: 10px 12px; border-radius: 12px; background: var(--error-container); color: var(--on-error-container); display: flex; justify-content: space-between; align-items: center; font: var(--type-body-medium); }
+  .cool { opacity: .55; box-shadow: none; font-size: 16px; }
+
+  /* adjust mode */
+  .circle { position: absolute; left: 50%; top: 40%; width: 300px; height: 300px; transform: translate(-50%,-50%); border-radius: 50%; border: 2px dashed rgba(124,255,58,.55); background: rgba(124,255,58,.06); }
+  .fixdot { position: absolute; left: 50%; top: 40%; transform: translate(-50%,-50%); }
+  .cpin { position: absolute; left: 58%; top: 33%; transform: translate(-50%,-100%); font-size: 38px; filter: drop-shadow(0 0 8px rgba(124,255,58,.7)); }
+  .adjbar { position: absolute; left: 0; right: 0; bottom: 0; }
+  .adjbar .c-sheet { padding: 12px 16px 34px; }
+  .adjbar p { font: var(--type-body-small); color: var(--on-surface-variant); text-align: center; margin: 2px 0 12px; }
+  .adjbar .btns { display: flex; gap: 10px; }
+  .adjbar .btns > * { flex: 1; }
+  .edge { position: absolute; left: 50%; top: 9%; transform: translateX(-50%); }
+
+  /* fart detail banner frame */
+  .banner { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--outline); background: var(--surface-container); font: var(--type-body-medium); color: var(--on-surface); display: flex; gap: 10px; }
+</style>
+</head>
+<body>
+<h1>Log sheet · all states</h1>
+<p class="sub">log-fart chunk 3 · 2026-12-14 · screen file <code>screens/log-sheet.md</code>. One sheet over the Map tab; "Let It Rip" pinned at the bottom at every height. Copy is a proposal. Avatars/sounds are emoji stand-ins for catalog art (assets-avatars / assets-sounds).</p>
+<div class="frames" id="frames"></div>
+
+<script>
+const AV = [['🫘','Bean Bandit',1,0],['🌶️','Chili Chad',0,0],['🧀','Cheese Wiz',0,0],['👻','Ghost Toot',0,1],['🦨','Skunk Lord',0,1],['🤖','Gas Bot',0,1]];
+const SND = [['No sound',0,0],['Squeaker',1,0],['Classic',0,0],['Wet One',0,0],['Tuba',0,1],['Thunder',0,1]];
+const FL = [['🌸','Fresh','--flavor-1'],['🤔','Hmm','--flavor-2'],['🧀','Stinky','--flavor-3'],['☣️','Toxic','--flavor-4'],['💀','Lethal','--flavor-5']];
+
+const avatars = (sel=0) => `<div><div class="rowhead"><span>Avatar</span><a>All ›</a></div><div class="strip">${AV.map((a,i)=>`<div class="c-avatar c-avatar--sm ${i===sel?'is-selected':''} ${a[3]?'is-locked':''}" title="${a[1]}"><span class="c-avatar__art">${a[0]}</span>${a[3]?'<span class="c-lock">🔒</span>':''}</div>`).join('')}</div></div>`;
+const flavor = (sel=2) => `<div><div class="rowhead"><span>Flavor</span></div><div class="c-stepper">${FL.map((f,i)=>`<div class="${i===sel?'is-selected':''}" style="--c:var(${f[2]})"><span class="e">${f[0]}</span>${f[1]}</div>`).join('')}</div></div>`;
+const intensity = () => `<div><div class="rowhead"><span>Intensity</span><span style="color:var(--on-surface)">Rumble · 50</span></div><div class="c-slider"><div class="c-slider__track"></div><div class="c-slider__fill" style="width:50%"></div><div class="c-slider__thumb" style="left:50%"></div></div><div class="c-slider__labels"><span>Whisper</span><span>Window-shaker</span></div></div>`;
+const when = (sel=0, morning=true) => `<div><div class="rowhead"><span>When</span></div><div class="chips">${['Just now','1 h ago', morning?'This morning':'Last night','Pick…'].map((c,i)=>`<span class="c-chip ${i===sel?'is-selected':''}">${c}</span>`).join('')}</div></div>`;
+const story = (state='') => {
+  if (state==='bad') return `<div class="c-field is-error is-focused"><span class="c-field__label">Story</span><div class="c-field__box">Blew the doors off at the bus stop, total <span class="err-u">[that word]</span> move<span class="c-field__count">61/280</span></div><div class="c-field__help">Keep it funny, not foul. Swap that word.</div></div>`;
+  if (state==='filled') return `<div class="c-field"><span class="c-field__label">Story</span><div class="c-field__box">Silent but deadly in the elevator. Nobody suspects the guy holding a smoothie.<span class="c-field__count">78/280</span></div></div>`;
+  return `<div class="c-field"><span class="c-field__label">Story (optional)</span><div class="c-field__box is-placeholder">What happened? Spare no detail.<span class="c-field__count">0/280</span></div></div>`;
+};
+const sounds = (sel=1) => `<div><div class="rowhead"><span>Sound</span><a>All ›</a></div><div class="strip">${SND.map((s,i)=>`<span class="snd ${i===sel?'is-selected':''} ${s[2]?'locked':''}">${i?'▶ ':''}${s[0]}${s[2]?' <span class="lk">🔒</span>':''}</span>`).join('')}</div></div>`;
+const vis = (teen=false, sel=0) => {
+  const opts = teen ? ['Followers','Private'] : ['Public','Followers','Private'];
+  const help = { Public:'<b>Anyone on the map</b> can see it.', Followers:'<b>Only people who follow you</b> can see it.', Private:'<b>Just you.</b> A secret between you and the map.' };
+  return `<div><div class="rowhead"><span>Who sees it</span></div><div class="c-seg">${opts.map((o,i)=>`<div class="${i===sel?'is-selected':''}">${o}</div>`).join('')}</div><div class="vis-help">${help[opts[sel]]} Your exact spot stays private.</div></div>`;
+};
+const loc = (kind='ok') => {
+  const L = {
+    ok: ['<div class="thumb"><div class="map-bg"></div><span class="dot">📍</span></div>','Right here','Within a few metres.','<button class="c-btn c-btn--text c-btn--sm">Adjust</button>',''],
+    locating: ['<div class="thumb c-skeleton"></div>','Sniffing out your spot…','Hang tight, satellites are sniffing.','',''],
+    ask: ['<div class="thumb blank">🧭</div>','We need your spot to drop it','Your exact spot stays private.','<button class="c-btn c-btn--tonal c-btn--sm">Use my location</button>',''],
+    blocked: ['<div class="thumb blank">🚫</div>','Location is off for Fart Map','No spot, no fart. Turn it on in Settings.','<button class="c-btn c-btn--tonal c-btn--sm">Open settings</button>','warn'],
+    timeout: ['<div class="thumb blank">🛰️</div>','Can\'t find you right now','Indoors? Step closer to a window.','<button class="c-btn c-btn--tonal c-btn--sm">Try again</button>','warn'],
+    approx: ['<div class="thumb"><div class="map-bg"></div><span class="dot" style="opacity:.6">📍</span></div>','Roughly here','Precise location is off.','<button class="c-btn c-btn--text c-btn--sm">Adjust</button><button class="c-btn c-btn--text c-btn--sm">Turn on precise</button>','warn'],
+  }[kind];
+  return `<div class="loc ${L[4]}">${L[0]}<div style="flex:1;min-width:0"><div class="t">${L[1]}</div><div class="s">${L[2]}</div>${L[3]?`<div class="a">${L[3]}</div>`:''}</div></div>`;
+};
+const rip = (mode='ok') => {
+  if (mode==='off') return `<button class="c-btn c-btn--primary c-btn--block" disabled>💨 Let it rip</button>`;
+  if (mode==='cool') return `<button class="c-btn c-btn--primary c-btn--block cool" disabled>Reloading the cannon… 42s</button>`;
+  return `<button class="c-btn c-btn--primary c-btn--block">💨 Let it rip</button>`;
+};
+const mapTop = (me=true) => `<div class="map-bg"></div>${me?'<div class="pin" style="left:50%;top:22%"><div class="c-me"></div></div>':''}<div class="pin" style="left:20%;top:12%"><div class="c-marker" style="--c:var(--flavor-4)">🦨</div></div><div class="pin" style="left:82%;top:28%"><div class="c-marker" style="--c:var(--flavor-2)">🌶️</div></div>`;
+const phone = (inner) => `<div class="phone"><div class="status"><span>9:41</span><span>●●● 100%</span></div>${inner}<div class="home-ind"></div></div>`;
+const sheet = (top, parts, dock, extra='') => `<div class="sheet" style="top:${top}px"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="body">${parts.join('')}</div><div class="dock">${extra}${dock}</div></div></div>`;
+const head = (x='') => `<div class="title"><b>Log a fart</b><span class="muted t-body-small">${x}</span></div>`;
+
+const F = [];
+const add = (label, html, note) => F.push(`<div><div class="frame-label">${label}</div>${phone(html)}<div class="note">${note}</div></div>`);
+
+add('1 · Opening height (adult, fix resolved)', mapTop() + sheet(300, [head(), loc('ok'), avatars(0), flavor(2), '<div class="fold">▾ more below: intensity · when · story · sound · who sees it</div>'], rip()),
+ 'Opens at ~64 % height; the map above keeps your spot in view. Quick log = 💨 then Let It Rip. Drag the grabber up for full height. Swipe down or back: closes and keeps the draft silently.');
+
+add('2 · Full height, scrolled down', sheet(56, [intensity(), when(1), story('filled'), sounds(2), vis(false,0)], rip()),
+ 'Everything below the fold. When: "1 h ago" picked; "This morning" shows only while it is within the last 24 h ("Last night" after midnight). Pick… opens the platform time picker, clamped to the last 24 h. Sound: tap = select + play once (silent mode respected); locked tap opens the unlock sheet.');
+
+add('3 · Adjust: pin on the real map', `<div class="map-bg"></div><div class="circle"></div><div class="fixdot"><div class="c-me"></div></div><div class="cpin">📍</div><div class="edge statuschip"><span class="c-live">500 m leash</span></div>` +
+ `<div class="adjbar"><div class="c-sheet"><div class="c-sheet__grab"></div><p>Drag the map. Your fart can wander up to 500 m.</p><div class="btns"><button class="c-btn c-btn--secondary">Cancel</button><button class="c-btn c-btn--primary">Use this spot</button></div></div></div>`,
+ 'The sheet drops to this bar; the live map is the picker. Fixed centre pin, faint 500 m circle around the fix, camera target clamped to it (panning just stops at the edge). Back = Cancel. "Use this spot" returns to the previous height; the thumbnail says "Moved by you".');
+
+add('4 · Location not asked yet', mapTop(false) + sheet(300, [head(), loc('ask'), avatars(0), flavor(2)], rip('off')),
+ 'Opening the sheet never prompts. "Use my location" triggers the OS prompt (Android asks fine location here). Fields stay usable; Let It Rip is disabled until a fix arrives.');
+
+add('5 · Locating', mapTop(false) + sheet(300, [head(), loc('locating'), avatars(0), flavor(2)], rip('off')),
+ 'Fresh fix with a 12 s bound, else the cached fix. Thumbnail shimmers.');
+
+add('6 · Blocked / services off · fix timed out', mapTop(false) + sheet(300, [head(), loc('blocked'), loc('timeout'), avatars(0)], rip('off')),
+ 'Two cards shown together only for the mockup. Blocked permission or location services off → "Open settings". A fix that never came → "Try again". No manual-pin fallback (ADR-0032).');
+
+add('7 · Approximate fix', mapTop() + sheet(300, [head(), loc('approx'), avatars(0), flavor(2)], rip()),
+ 'Android "Approximate" or iOS Precise off. Logging is allowed; the 500 m leash centres on the coarse fix. "Turn on precise" opens the app\'s location settings.');
+
+add('8 · Restored draft + cooldown', mapTop() + sheet(300, [`<div class="restored"><span>Picked up where you left off.</span><a>Discard</a></div>`, loc('ok'), avatars(3), flavor(3)], rip('cool')),
+ 'Draft restored silently (never with a location). Within 60 s of the last log the button is dimmed and counts down, then lights up; fields stay editable. The server rule stays authoritative.');
+
+add('9 · Banned word in the story', sheet(56, [intensity(), when(0), story('bad'), sounds(1)], rip('off')),
+ 'Checked as you type against app_config/banned_terms (bundled fallback). The word gets an error highlight (shown as a stand-in here), one line under the field; Let It Rip stays off until it is gone. Mild swearing is fine.');
+
+add('10 · Teen (13–17) visibility + offline', sheet(56, [when(0,false), story(), sounds(0), vis(true,0)], rip(), '<div class="hint">● Offline: it\'ll post when you\'re back.</div>'),
+ 'Teens and unknown age band see only Followers · Private, with no mention of Public. Offline logging is allowed: the batch queues and the marker shows as pending.');
+
+add('11 · Failed', mapTop() + sheet(300, [head(), `<div class="failed"><span>That one didn't make it out.</span><button class="c-btn c-btn--text c-btn--sm" style="color:var(--on-error-container)">Try again</button></div>`, loc('ok'), avatars(0), flavor(2)], rip()),
+ 'A rejected or failed write: fields kept, draft saved. (A server rejection after an offline queue still arrives as today\'s snackbar.)');
+
+add('12 · Fart detail: hidden by the word filter (author only)', mapTop() + `<div class="sheet" style="top:330px"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="body"><div class="banner">🫣<span>A word in this one tripped our filter. A human will take a look.</span></div><div class="idrow" style="display:flex;gap:12px;align-items:center"><div class="c-avatar">🫘</div><div><div class="t-title-medium">You</div><div class="muted t-body-small">Stinky · 2 h ago · Public</div></div></div><div class="t-body-large">Silent but deadly in the elevator…</div></div></div></div>`,
+ 'Small change in the fart-detail sheet: when hidden_reason is BANNED_TERM the existing hidden banner uses this line instead of "Hidden after reports. Only you can see this." Delete still works.');
+
+document.getElementById('frames').innerHTML = F.join('');
+</script>
+</body>
+</html>
