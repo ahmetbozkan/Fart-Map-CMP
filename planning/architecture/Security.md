@@ -230,6 +230,7 @@ If client and backend disagree, backend state wins for canonical data and access
 ### Private location protection
 
 - Precise coordinates live only in `farts/{fartId}/private/location`, readable by the author (ADR-0019).
+- Permissions: foreground only. Android asks coarse for map centring and fine on the log screen; iOS when-in-use. Logging requires a fix (ADR-0032).
 - Public documents and query paths expose `public_lat`/`public_lng` (fuzzed) and `coarse_location_key` only.
 - No backend endpoint/query returns precise location for content not owned by the requesting user; the rule is enforceable because precise data is physically separated.
 

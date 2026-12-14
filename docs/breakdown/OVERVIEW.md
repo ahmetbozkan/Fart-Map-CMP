@@ -81,7 +81,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 | 07 | [Explore the map](epics/07-explore-map/epic.md) | Journey | M | 2 | `design-system` | `first-run`, `log-fart`, `fart-detail` | Done |
 | 08 | [View and react](epics/08-fart-detail/epic.md) | Journey | M | 3 | `explore-map` | `push-ios`, `share-fart`, `my-profile`, `feed` | Owner test |
 | 09 | [First run](epics/09-first-run/epic.md) | Journey | M | 3 | `explore-map`, `owner-apple` | `launch-readiness` | Not started |
-| 10 | [Log a fart](epics/10-log-fart/epic.md) | Journey | M | 3 | `explore-map` | `store` | Not started |
+| 10 | [Log a fart](epics/10-log-fart/epic.md) | Journey | M | 3 | `explore-map` | `store` | Building |
 | 11 | [Assets: fart avatars and pins](epics/11-assets-avatars/epic.md) | Assets | S | 3 | `art-bible` | `launch-readiness` | Not started |
 | 12 | [Assets: icon and illustrations](epics/12-assets-brand/epic.md) | Assets | S | 3 | `art-bible` | `launch-readiness` | Not started |
 | 13 | [Assets: fart sounds](epics/13-assets-sounds/epic.md) | Assets | S | 3 | `art-bible` | `launch-readiness` | Not started |
@@ -98,7 +98,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 - Empty-map problem at launch: seeded official markers, one-city soft launch or worldwide at once? (growth scan; settle in `explore-map`, confirm in `launch-readiness`).
 - Creator/short-video plan for launch week (growth scan): owner's marketing call, outside the app.
 - Block both ways vs blocker-only (first of `follow-graph` / `other-profiles` / `settings-safety` to reach it).
-- Daily log cap and streak qualifier (conflicts in `planning/`; `log-fart` / `my-profile`).
+- Streak qualifier (`my-profile`). The daily log cap is settled by ADR-0033 (no cap, 60 s throttle).
 
 ## Viewing the graph
 Open `graph.html` in a browser. After editing `graph.json`, regenerate:

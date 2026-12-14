@@ -434,6 +434,7 @@ Aggregates for the zoomed-out map: a fart counts while it is PUBLIC, not hidden,
 10. `public_lat`/`public_lng` must lie inside the `coarse_location_key` cell; a function re-validates from the private location (ADR-0019).
 11. `description_text` is rejected above 500 characters (`features/` CREATE-03.1 Step 6). The rules count UTF-16 code units, so an emoji counts 2. The client validates with the same unit (STORY-01-04-01).
 12. `visibility_mode == PUBLIC` is accepted only when the author's `users/{uid}/private/account.age_band == AGE_18_PLUS` (ADR-0023 amendment); a missing account doc means no PUBLIC.
+13. A fart is rejected within ~60 s of the same author's previous fart; no daily cap (ADR-0033). The mechanism is set in `log-fart` chunk 2.
 
 ---
 

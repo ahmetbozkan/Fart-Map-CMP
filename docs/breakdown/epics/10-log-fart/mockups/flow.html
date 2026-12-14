@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log a fart · journey flow</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font-family: system-ui, sans-serif; margin: 0; padding: 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 24px; font-size: 14px; }
+  svg { width: 100%; max-width: 1180px; height: auto; display: block; }
+  .box { fill: var(--surface-container-high); stroke: var(--outline); stroke-width: 1.5; }
+  .box.main { stroke: var(--primary); stroke-width: 2; }
+  .box.ext { fill: none; stroke: var(--outline-variant); stroke-dasharray: 5 4; }
+  .box.srv { fill: none; stroke: var(--tertiary); stroke-width: 1.5; }
+  .t { fill: var(--on-surface); font: 600 14px system-ui, sans-serif; }
+  .s { fill: var(--on-surface-variant); font: 12px system-ui, sans-serif; }
+  .e { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .e.alt { stroke: var(--tertiary); marker-end: url(#b); }
+  .l { fill: var(--secondary); font: 11px ui-monospace, monospace; }
+  ul { color: var(--on-surface-variant); font-size: 13px; line-height: 1.6; max-width: 1180px; }
+  b { color: var(--on-surface); }
+</style>
+</head>
+<body>
+<h1>Log a fart: journey flow</h1>
+<p class="sub">Epic 10 · framing, 2026-12-14. Boxes are screens or sheets; arrows carry the state passed. Dashed = owned by another epic; cyan = server.</p>
+
+<svg viewBox="0 0 1180 700" role="img" aria-label="Journey flow diagram">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7CFF3A"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5BE4FF"/></marker>
+  </defs>
+
+  <!-- Entry points -->
+  <rect class="box ext" x="20" y="40" width="200" height="70" rx="12"/>
+  <text class="t" x="34" y="68">💨 tab button</text><text class="s" x="34" y="88">explore-map (07) · entry=fab</text>
+  <rect class="box ext" x="20" y="140" width="200" height="70" rx="12"/>
+  <text class="t" x="34" y="168">Empty-state CTA</text><text class="s" x="34" y="188">map_empty · feed_empty</text>
+
+  <!-- Log sheet -->
+  <rect class="box main" x="290" y="40" width="360" height="330" rx="16"/>
+  <text class="t" x="308" y="68">Log sheet (over the map)</text>
+  <text class="s" x="308" y="90">opens partly expanded · drag to full · scrolls</text>
+  <text class="s" x="308" y="114">location thumbnail · fix required</text>
+  <text class="s" x="308" y="132">  no permission → "Use my location" (fine on Android)</text>
+  <text class="s" x="308" y="150">  blocked / services off → Open settings</text>
+  <text class="s" x="308" y="168">  approximate → "Roughly here" + turn on precise</text>
+  <text class="s" x="308" y="192">avatar row · sound row (locked visible) · All</text>
+  <text class="s" x="308" y="210">flavor · intensity · when (past 24 h, no future)</text>
+  <text class="s" x="308" y="228">story ≤280 · banned-term check as you type</text>
+  <text class="s" x="308" y="246">visibility (adults PUBLIC, teens FOLLOWERS, last-used)</text>
+  <text class="s" x="308" y="270">Let It Rip: disabled without a fix / with a blocked word</text>
+  <text class="s" x="308" y="288">  &lt;60 s since last log → throttle message</text>
+  <text class="s" x="308" y="312">draft autosaves; swipe away keeps it silently</text>
+  <text class="s" x="308" y="330">next open: "Picked up where you left off" · Discard</text>
+  <text class="s" x="308" y="354">states: locating · offline (queues) · failed (retry)</text>
+
+  <!-- Pin picker -->
+  <rect class="box" x="720" y="40" width="230" height="110" rx="14"/>
+  <text class="t" x="736" y="68">Pin picker</text>
+  <text class="s" x="736" y="90">camera clamped to 500 m</text>
+  <text class="s" x="736" y="108">around the fix (both platforms)</text>
+  <text class="s" x="736" y="128">Use this spot / Cancel</text>
+
+  <!-- All picker -->
+  <rect class="box main" x="720" y="180" width="230" height="90" rx="14"/>
+  <text class="t" x="736" y="208">"All" picker sheet</text>
+  <text class="s" x="736" y="230">avatar / sound grid · locks</text>
+  <text class="s" x="736" y="248">sound preview on tap</text>
+
+  <!-- Unlock sheet -->
+  <rect class="box" x="720" y="300" width="230" height="90" rx="14"/>
+  <text class="t" x="736" y="328">Unlock sheet (kept)</text>
+  <text class="s" x="736" y="350">Buy / Watch ad / Go Premium</text>
+  <text class="s" x="736" y="368">made real by store (20)</text>
+
+  <!-- Map + confirmation -->
+  <rect class="box main" x="290" y="440" width="360" height="130" rx="16"/>
+  <text class="t" x="308" y="468">Map · logged confirmation</text>
+  <text class="s" x="308" y="490">sheet slides away · camera flies to public point</text>
+  <text class="s" x="308" y="508">avatar marker drops + puff + haptic</text>
+  <text class="s" x="308" y="526">card: voice line · View (→ fart sheet)</text>
+  <text class="s" x="308" y="544">offline: "posts when you're back" · share-fart adds Share</text>
+
+  <!-- Post-log prompt -->
+  <rect class="box main" x="720" y="440" width="230" height="130" rx="14"/>
+  <text class="t" x="736" y="468">Post-log prompt (≤1 per log)</text>
+  <text class="s" x="736" y="490">1st log: notification primer</text>
+  <text class="s" x="736" y="508">2nd log: guest link nudge</text>
+  <text class="s" x="736" y="526">later: starter pack (store)</text>
+  <text class="s" x="736" y="544">each once, never stacked</text>
+
+  <rect class="box ext" x="290" y="610" width="200" height="70" rx="14"/>
+  <text class="t" x="306" y="638">Fart sheet</text><text class="s" x="306" y="658">fart-detail (08)</text>
+
+  <!-- Server -->
+  <rect class="box srv" x="1000" y="40" width="170" height="250" rx="14"/>
+  <text class="t" x="1014" y="68">Server</text>
+  <text class="s" x="1014" y="90">rules: fart create</text>
+  <text class="s" x="1014" y="108">  60 s throttle (new)</text>
+  <text class="s" x="1014" y="126">  no future time (new)</text>
+  <text class="s" x="1014" y="144">  cosmetics, PUBLIC 18+</text>
+  <text class="s" x="1014" y="168">onFartCreated</text>
+  <text class="s" x="1014" y="186">  projection + stats</text>
+  <text class="s" x="1014" y="204">  banned-term → hide (new)</text>
+  <text class="s" x="1014" y="228">term list editable</text>
+  <text class="s" x="1014" y="246">  without a release</text>
+
+  <!-- Edges -->
+  <path class="e" d="M220,75 L290,75"/><text class="l" x="226" y="68">camera</text>
+  <path class="e" d="M220,175 C255,175 255,120 290,120"/><text class="l" x="226" y="160">camera</text>
+  <path class="e" d="M650,95 L720,95"/><text class="l" x="656" y="88">fix</text>
+  <path class="e alt" d="M720,135 L650,135"/><text class="l" x="656" y="150">pin</text>
+  <path class="e" d="M650,215 L720,215"/><text class="l" x="656" y="208">All</text>
+  <path class="e" d="M650,330 L720,330"/><text class="l" x="656" y="322">locked id</text>
+  <path class="e alt" d="M720,370 L650,370"/><text class="l" x="656" y="386">unlocked</text>
+  <path class="e" d="M470,370 L470,440"/><text class="l" x="478" y="410">LoggedFart (id, public point, queued)</text>
+  <path class="e" d="M650,505 L720,505"/><text class="l" x="656" y="498">hand-off</text>
+  <path class="e" d="M390,570 L390,610"/><text class="l" x="398" y="596">View (fartId)</text>
+  <path class="e alt" d="M650,60 C820,20 900,20 1000,70"/><text class="l" x="820" y="22">batch: fart + private/location</text>
+</svg>
+
+<ul>
+  <li><b>One sheet over the map</b>: no pushed screen, no "open full" step. Back / swipe down closes it and keeps the draft.</li>
+  <li><b>State between steps:</b> the map camera opens the sheet; the fix seeds the pin picker, which returns a pin within 500 m; a locked item id opens the unlock sheet, which returns "unlocked" once the server mirror says so; a successful log hands <code>LoggedFart</code> (id, public point, queued flag) to the map.</li>
+  <li><b>Writes:</b> one batch, <code>farts/{id}</code> (fuzzed public point) + <code>farts/{id}/private/location</code> (owner-only). Local: draft (no coordinates), last-used visibility, prompt markers.</li>
+  <li><b>Server (chunk 2):</b> 60 s throttle and future-time bound in rules; banned-term re-check in <code>onFartCreated</code> hides a match. ADR-0032 / ADR-0033 accepted 2026-12-14.</li>
+</ul>
+</body>
+</html>

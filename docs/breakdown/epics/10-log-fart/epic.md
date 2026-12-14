@@ -9,7 +9,7 @@
 | Depends on | `explore-map` |
 | Unlocks | `store` |
 | Launch bar | Core loop, no dead ends |
-| Status | Not started |
+| Status | Building |
 
 ## Goal
 The log flow rebuilt from the map CTA: quick log and the detailed form (time, avatar/type, story, flavor, intensity, visibility), the avatar/sound picker sheet with locked items, the logged confirmation and the notification primer after the first log.
@@ -25,14 +25,39 @@ taps the log CTA on the map → quick log, or opens details (time, avatar/type, 
 - Logged confirmation
 - Notification primer (first log only)
 
-## Chunks (rough, refined in `frame`)
-| # | Chunk | Kind | Status |
-|---|---|---|---|
-| 1 | Framing | frame | Not started |
-| 2 | Screen: log screen | screen | Not started |
-| 3 | Screen: picker sheet | screen | Not started |
-| 4 | Screen: confirmation + notification primer | screen | Not started |
-| 5 | Journey close | close | Not started |
+## Chunks
+
+Flow map: [`mockups/flow.html`](mockups/flow.html).
+
+| # | Chunk | Kind | Size | Status |
+|---|---|---|---|---|
+| 1 | Framing | frame | S | In review |
+| 2 | Backend: 60 s spam throttle, server banned-term check in `onFartCreated` (list editable without a release), future-time bound, rules + tests | backend | M | Not started |
+| 3 | Screen: log sheet (location gate, clamped pin, rows, story filter, visibility, draft) | screen | L | Not started |
+| 4 | Screen: "All" avatar/sound picker sheet | screen | S | Not started |
+| 5 | Screen: logged confirmation (marker drop + card) and post-log prompts | screen | M | Not started |
+| 6 | Journey close | close | — | Not started |
+
+## Journey decisions
+Agreed with the owner on 2026-12-14.
+
+1. **One log sheet over the map**, not a pushed screen. It opens partly expanded with every field reachable by scrolling and drags to full height. No "open full" step.
+2. **Location: no fix, no log** (ADR-0032). The location thumbnail card stays in the sheet. No manual-pin fallback. The pin can be moved at most **500 m** from the fix, clamped in the picker on Android and iOS.
+3. **Android asks fine location** on the log sheet (ADR-0032, replaces ADR-0026); map centring keeps coarse. **An approximate fix is allowed**: "Roughly here" plus a link to turn on precise.
+4. **Permission is asked in the sheet**: the thumbnail card explains ("your exact spot stays private") with "Use my location"; Let It Rip is disabled until a fix. Blocked or services off: "Open settings". The fun fields can be filled meanwhile.
+5. **Avatars and sounds:** an inline horizontal row each, locked items visible with a lock; "All" opens a picker sheet with the grid.
+6. **Locked tap opens today's unlock sheet** unchanged (Buy shows "till opens soon" until `store`; ads arrive with `monetization-plumbing`). The selection does not change until the server-mirrored unlock arrives.
+7. **No daily log cap; a spam throttle of one log per ~60 s**, enforced by rules, with a client message in the product voice (ADR-0033). Settles the `Product.md` vs `Monetization.md` conflict.
+8. **Confirmation:** the sheet slides away, the camera flies to the public point, the avatar marker drops with a puff and a haptic, and a small card shows a voice line with "View" (opens the fart's sheet). `share-fart` adds Share to this card later. Replaces today's snackbar (the offline variant says it will post when back online).
+9. **Post-log prompts: at most one per log, each once:** 1st log → notification primer; 2nd log → guest link nudge; a later log after `store` ships → starter pack. Never stacked on the same log. Reorders today's `MainShellViewModel` hand-off (link nudge first today).
+10. **Banned-term filter, client + server:** the sheet checks as you type and blocks Let It Rip ("Keep it funny, not foul."-style copy); `onFartCreated` re-checks and hides the fart if a match slips through. The term list lives server-side / Remote Config so it can grow without a release.
+11. **The locked Voice row is removed** (voice is post-launch; no placeholder UI).
+12. **Time:** defaults to sheet open; backdate up to 24 h; no future. The 24 h bound is client-side (an offline-queued log can reach the server late); rules reject future timestamps beyond a small clock skew.
+13. **Dismiss with content keeps the draft silently** (swipe down or back). The next 💨 restores it with "Picked up where you left off." and a Discard link. No keep/discard dialog.
+14. **Analytics:** `log_started.entry` reports the real source (`fab`, `map_empty`, `feed_empty`); add `marker_appeared` (time bucket), `log_throttled`, `story_blocked`. Kept: `location_permission_result`, `log_submitted`, `log_abandoned`, `cosmetic_sheet_shown`, `notification_permission_prompted` / `_result`, `account_link_prompted`.
+15. **Kept vs rebuilt:** kept: `LogFartViewModel` logic (draft autosave, location states, validation, visibility default), `CosmeticUnlockSheet` + `UnlockSheetViewModel`, the offline queue and `PendingWriteMonitor`, `MainShellViewModel` prompt logic (reordered), `onFartCreated`. Rebuilt: all log UI (sheet, rows, picker grid, confirmation card, primer).
+
+Entry points stay: the 💨 tab button and the map/Feed empty-state CTAs. Visibility follows the launch rule (adults PUBLIC, 13–17 FOLLOWERS, last-used wins; PUBLIC adults-only in rules).
 
 ## Builds on
 - LogFart ViewModel/domain (draft autosave, location states), `onFartCreated` projection + stats, cosmetic catalog
@@ -43,6 +68,8 @@ taps the log CTA on the map → quick log, or opens details (time, avatar/type, 
 
 ## Rules that apply
 - Logging stays free
+- Location foreground-only, asked in context; precise point owner-only
+- UGC banned-term filter (store policy)
 - Visibility default: adults PUBLIC, 13–17 FOLLOWERS, last-used wins
 - Notification permission asked after the first log
 
@@ -51,7 +78,6 @@ taps the log CTA on the map → quick log, or opens details (time, avatar/type, 
 
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
-## Open questions for the epic session
-- Keep both quick and detailed, or one adaptive flow?
-- Daily log cap (Monetization.md vs Product.md conflict)
-- Which locked-item behavior before `store` lands
+## Open questions for the chunk sessions
+- ADR-0032 and ADR-0033 accepted by the owner on 2026-12-14.
+- Screen-level: primer copy and timing after the marker drop (chunk 5), throttle and filter copy (chunk 3).
