@@ -5,7 +5,7 @@
 | Epic / chunk | `log-fart` / 4 |
 | Size | S |
 | Mockup | `mockups/picker-sheet.html` (approved 2026-12-14) |
-| Status | In review |
+| Status | Done |
 
 ## Purpose
 The full set of avatars or sounds. "All ›" on the log sheet's avatar or sound row → this sheet over the log sheet → pick, then back to the log sheet with the choice selected.
