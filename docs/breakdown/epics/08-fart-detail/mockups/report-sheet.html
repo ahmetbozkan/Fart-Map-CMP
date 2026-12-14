@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Report a fart · report sheet</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .new { color: #7CFF3A; font-weight: 700; }
+  .map-bg { position: absolute; inset: 0; background:
+    linear-gradient(#1a221a 2px, transparent 2px) 0 0/58px 58px, linear-gradient(90deg, #1a221a 2px, transparent 2px) 0 0/58px 58px, #0B0D0B; }
+  .under { position: absolute; left: 0; right: 0; bottom: 0; top: 66px; opacity: .45; }
+  .under .c-sheet { height: 100%; box-sizing: border-box; }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+  .modal { position: absolute; left: 0; right: 0; bottom: 0; }
+  .modal .c-sheet { padding-bottom: 34px; }
+  .ttl { font: var(--type-title-large); color: var(--on-surface); font-weight: 600; margin-bottom: 4px; }
+  .body { font: var(--type-body-medium); color: var(--on-surface-variant); margin-bottom: 8px; }
+  .list { margin-bottom: 10px; }
+  .c-notice { margin-bottom: 12px; }
+  .c-btn--block + .c-btn--block { margin-top: 8px; }
+  .dialog-wrap { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.55); }
+  .ghost { color: #8a948a; font: 600 13px var(--font-body); }
+</style>
+</head>
+<body>
+<h1>Report sheet</h1>
+<p class="sub">Epic 08 · chunk 4 · screen file <code>screens/report-sheet.md</code>. Opened from ⋯ → Report on someone else's fart (or an official landmark), over the detail sheet. Clear first, joke last. <span class="new">New</span> kit pieces: <code>.c-choice</code> (radio row with hint) and <code>.c-notice</code> (plain safety line).</p>
+<div class="frames" id="frames"></div>
+<script>
+const REASONS = [
+  ["Puts a minor at risk", "Anything that could hurt a kid or teen"],
+  ["Harassment, threats or hate", "Aimed at a person or a group"],
+  ["Shares private info or location", "Someone's address, full name, number or face"],
+  ["Sexual content", ""],
+  ["Illegal stuff", ""],
+  ["Spam or scam", "Ads, sketchy links, bots"],
+  ["Something else", ""],
+];
+const under = `<div class="under"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="ghost">gassy_gatsby · Toxic · 2 h ago · ⋯</div></div></div><div class="scrim"></div>`;
+function pick(sel) {
+  const rows = REASONS.map(([l, h], i) => `<div class="c-choice ${sel === i ? "is-selected" : ""}"><span class="c-choice__radio"></span><div><div class="c-choice__label">${l}</div>${h ? `<div class="c-choice__hint">${h}</div>` : ""}</div></div>`).join("");
+  const danger = sel === 0 ? `<div class="c-notice"><span aria-hidden="true">⚠️</span><span>If someone is in danger right now, contact local emergency services first.</span></div>` : "";
+  return `<div class="modal"><div class="c-sheet"><div class="c-sheet__grab"></div>
+    <div class="ttl">What's wrong with this one?</div><div class="body">Crude is fine. Hurting people isn't. Pick what fits.</div>
+    <div class="list">${rows}</div>${danger}
+    <button class="c-btn c-btn--primary c-btn--block" ${sel == null ? "disabled" : ""}>Send report</button></div></div>`;
+}
+function thanks(person) {
+  return `<div class="modal"><div class="c-sheet"><div class="c-sheet__grab"></div>
+    <div class="ttl">Thanks. We'll take a sniff.</div><div class="body" style="font:var(--type-body-large);color:var(--on-surface);margin-bottom:16px">Your report is private. The author won't know it was you.</div>
+    <button class="c-btn c-btn--primary c-btn--block">Done</button>
+    ${person ? `<button class="c-btn c-btn--secondary c-btn--block">Also block them</button>` : ""}</div></div>`;
+}
+const block = `<div class="dialog-wrap"><div class="c-dialog"><div class="c-dialog__title">Block this person?</div>
+  <div class="c-dialog__body">You won't see their farts and they can't react to yours. They won't be told. You can unblock them in Settings.</div>
+  <div class="c-dialog__actions"><button class="c-btn c-btn--text">Never mind</button><button class="c-btn c-btn--text">Block</button></div></div></div>`;
+function phone(label, inner, note) {
+  return `<div><div class="frame-label">${label}</div><div class="phone"><div class="map-bg"></div>
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>${under}${inner}<div class="home-ind"></div></div><div class="note">${note}</div></div>`;
+}
+document.getElementById("frames").innerHTML = [
+  phone("1 · Just opened", pick(null), `From ⋯ → Report. Child safety first, then the person-hurting reasons. <span class="new">Hints</span> under the first three and spam help people pick right. Send is disabled until a reason is picked. Swipe down or back returns to the detail.`),
+  phone("2 · Reason picked", pick(1), `The whole row is the radio (48 dp+). Send turns on.`),
+  phone("3 · Minor at risk picked", pick(0), `Only for this reason, a <span class="new">plain notice</span> above Send: no joke, no link. The screen reader announces it when it appears.`),
+  phone("4 · Sent, someone's fart", thanks(true), `Same thank-you for a repeat report or one sent offline (queued). <span class="new">Also block them</span> is secondary; it never blocks without the confirm.`),
+  phone("5 · Also block them → confirm", thanks(true) + block, `Today's block dialog, unchanged. Block closes everything; the author's farts leave the map and they're never told. Never mind closes the dialog and the sheet.`),
+  phone("6 · Sent, official landmark", thanks(false), `A landmark isn't a person: no block offer. Its reports reach the owner's review; landmarks are never auto-hidden.`),
+].join("");
+</script>
+</body>
+</html>

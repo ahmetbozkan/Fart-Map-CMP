@@ -1,30 +1,33 @@
 package com.ahmetbozkan.fartmap.core.presentation.fart
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.components.ChoiceRow
+import com.ahmetbozkan.fartmap.core.design.components.Notice
 import com.ahmetbozkan.fartmap.core.domain.safety.ReportReason
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.safety_block_body
@@ -32,13 +35,19 @@ import com.ahmetbozkan.fartmap.resources.safety_block_cancel
 import com.ahmetbozkan.fartmap.resources.safety_block_confirm
 import com.ahmetbozkan.fartmap.resources.safety_block_title
 import com.ahmetbozkan.fartmap.resources.safety_reason_harassment
+import com.ahmetbozkan.fartmap.resources.safety_reason_harassment_hint
 import com.ahmetbozkan.fartmap.resources.safety_reason_illegal
 import com.ahmetbozkan.fartmap.resources.safety_reason_minor_safety
+import com.ahmetbozkan.fartmap.resources.safety_reason_minor_safety_hint
 import com.ahmetbozkan.fartmap.resources.safety_reason_other
 import com.ahmetbozkan.fartmap.resources.safety_reason_private_info
+import com.ahmetbozkan.fartmap.resources.safety_reason_private_info_hint
 import com.ahmetbozkan.fartmap.resources.safety_reason_sexual
 import com.ahmetbozkan.fartmap.resources.safety_reason_spam
+import com.ahmetbozkan.fartmap.resources.safety_reason_spam_hint
+import com.ahmetbozkan.fartmap.resources.safety_report_also_block
 import com.ahmetbozkan.fartmap.resources.safety_report_body
+import com.ahmetbozkan.fartmap.resources.safety_report_danger
 import com.ahmetbozkan.fartmap.resources.safety_report_done
 import com.ahmetbozkan.fartmap.resources.safety_report_submit
 import com.ahmetbozkan.fartmap.resources.safety_report_thanks_body
@@ -47,19 +56,40 @@ import com.ahmetbozkan.fartmap.resources.safety_report_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val reasonLabels: List<Pair<ReportReason, StringResource>> = listOf(
-    ReportReason.HARASSMENT to Res.string.safety_reason_harassment,
-    ReportReason.PRIVATE_INFO to Res.string.safety_reason_private_info,
-    ReportReason.MINOR_SAFETY to Res.string.safety_reason_minor_safety,
-    ReportReason.SEXUAL to Res.string.safety_reason_sexual,
-    ReportReason.ILLEGAL to Res.string.safety_reason_illegal,
-    ReportReason.SPAM to Res.string.safety_reason_spam,
-    ReportReason.OTHER to Res.string.safety_reason_other,
+/** One report reason as the sheet lists it: its label and an optional hint. */
+private data class ReasonOption(val reason: ReportReason, val label: StringResource, val hint: StringResource? = null)
+
+/** Child safety first, then the reasons that hurt a person (report-sheet decision 2). */
+private val reasonOptions: List<ReasonOption> = listOf(
+    ReasonOption(
+        reason = ReportReason.MINOR_SAFETY,
+        label = Res.string.safety_reason_minor_safety,
+        hint = Res.string.safety_reason_minor_safety_hint,
+    ),
+    ReasonOption(
+        reason = ReportReason.HARASSMENT,
+        label = Res.string.safety_reason_harassment,
+        hint = Res.string.safety_reason_harassment_hint,
+    ),
+    ReasonOption(
+        reason = ReportReason.PRIVATE_INFO,
+        label = Res.string.safety_reason_private_info,
+        hint = Res.string.safety_reason_private_info_hint,
+    ),
+    ReasonOption(ReportReason.SEXUAL, Res.string.safety_reason_sexual),
+    ReasonOption(ReportReason.ILLEGAL, Res.string.safety_reason_illegal),
+    ReasonOption(
+        reason = ReportReason.SPAM,
+        label = Res.string.safety_reason_spam,
+        hint = Res.string.safety_reason_spam_hint,
+    ),
+    ReasonOption(ReportReason.OTHER, Res.string.safety_reason_other),
 )
 
 /**
- * The report flow over the detail sheet (MOD-01): pick a reason, send, then a private thank-you. Shown for
- * [SafetyStep.REPORT_PICK] and [SafetyStep.REPORT_SENT]; no purchase prompt ever appears here (Monetization.md §6).
+ * The report flow over the detail sheet (MOD-01, `screens/report-sheet.md`): pick a reason, send, then a private
+ * thank-you that can offer to block the author. Shown for [SafetyStep.REPORT_PICK] and [SafetyStep.REPORT_SENT]; no
+ * purchase prompt ever appears here (Monetization.md §6).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,67 +106,75 @@ private fun ReportReasonContent(state: FartSafetyState, onAction: (FartSafetyAct
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
         if (state.step == SafetyStep.REPORT_SENT) {
-            Text(
-                text = stringResource(Res.string.safety_report_thanks_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = stringResource(Res.string.safety_report_thanks_body),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Button(
-                onClick = { onAction(FartSafetyAction.Dismiss) },
-                shape = PillShape,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget),
-            ) {
-                Text(stringResource(Res.string.safety_report_done))
-            }
+            ReportThanks(canBlock = state.canBlock, onAction = onAction)
         } else {
-            Text(
-                text = stringResource(Res.string.safety_report_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                text = stringResource(Res.string.safety_report_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Column(modifier = Modifier.selectableGroup()) {
-                reasonLabels.forEach { (reason, label) ->
-                    ReasonRow(
-                        label = stringResource(label),
-                        selected = state.reason == reason,
-                        onSelect = { onAction(FartSafetyAction.PickReason(reason)) },
-                    )
-                }
-            }
-            Button(
-                onClick = { onAction(FartSafetyAction.SubmitReport) },
-                enabled = state.reason != null,
-                shape = PillShape,
-                modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget),
-            ) {
-                Text(stringResource(Res.string.safety_report_submit))
-            }
+            ReportPick(picked = state.reason, onAction = onAction)
         }
     }
 }
 
 @Composable
-private fun ReasonRow(label: String, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = Spacing.minTouchTarget)
-            .selectable(selected = selected, onClick = onSelect, role = Role.RadioButton),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+private fun ColumnScope.ReportPick(picked: ReportReason?, onAction: (FartSafetyAction) -> Unit) {
+    Text(
+        text = stringResource(Res.string.safety_report_title),
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
+    )
+    Text(
+        text = stringResource(Res.string.safety_report_body),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Column(modifier = Modifier.selectableGroup()) {
+        reasonOptions.forEach { option ->
+            ChoiceRow(
+                label = stringResource(option.label),
+                hint = option.hint?.let { stringResource(it) },
+                selected = picked == option.reason,
+                onSelect = { onAction(FartSafetyAction.PickReason(option.reason)) },
+            )
+        }
+    }
+    // Always composed, so the danger line is announced when it appears (report-sheet decision 4).
+    Box(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+        if (picked == ReportReason.MINOR_SAFETY) Notice(text = stringResource(Res.string.safety_report_danger))
+    }
+    Button(
+        onClick = { onAction(FartSafetyAction.SubmitReport) },
+        enabled = picked != null,
+        shape = PillShape,
+        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget),
     ) {
-        // The row carries the click and the selected state; the radio is decoration for it.
-        RadioButton(selected = selected, onClick = null)
-        Text(text = label, style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(Res.string.safety_report_submit))
+    }
+}
+
+@Composable
+private fun ColumnScope.ReportThanks(canBlock: Boolean, onAction: (FartSafetyAction) -> Unit) {
+    Text(
+        text = stringResource(Res.string.safety_report_thanks_title),
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
+    )
+    Text(
+        text = stringResource(Res.string.safety_report_thanks_body),
+        style = MaterialTheme.typography.bodyLarge,
+    )
+    Button(
+        onClick = { onAction(FartSafetyAction.Dismiss) },
+        shape = PillShape,
+        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget),
+    ) {
+        Text(stringResource(Res.string.safety_report_done))
+    }
+    if (canBlock) {
+        OutlinedButton(
+            onClick = { onAction(FartSafetyAction.BlockAfterReport) },
+            shape = PillShape,
+            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget),
+        ) {
+            Text(stringResource(Res.string.safety_report_also_block))
+        }
     }
 }
 
@@ -192,9 +230,32 @@ private fun ReportReasonPickedPreview() = FartMapTheme {
 
 @Preview
 @Composable
+private fun ReportReasonMinorPreview() = FartMapTheme {
+    ReportReasonContent(
+        state = FartSafetyState(
+            step = SafetyStep.REPORT_PICK,
+            fartId = "f",
+            authorUid = "a",
+            reason = ReportReason.MINOR_SAFETY,
+        ),
+        onAction = {},
+    )
+}
+
+@Preview
+@Composable
 private fun ReportReasonSentPreview() = FartMapTheme {
     ReportReasonContent(
-        state = FartSafetyState(step = SafetyStep.REPORT_SENT, fartId = "f", authorUid = "a"),
+        state = FartSafetyState(step = SafetyStep.REPORT_SENT, fartId = "f", authorUid = "a", canBlock = true),
+        onAction = {},
+    )
+}
+
+@Preview
+@Composable
+private fun ReportReasonSentOfficialPreview() = FartMapTheme {
+    ReportReasonContent(
+        state = FartSafetyState(step = SafetyStep.REPORT_SENT, fartId = "f", authorUid = "a", canBlock = false),
         onAction = {},
     )
 }

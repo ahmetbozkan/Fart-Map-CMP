@@ -41,8 +41,8 @@ class FartSafetyViewModelTest {
     fun aReportIsSentOnceWithThePickedReasonAndThenThanked() {
         val vm = viewModel()
 
-        vm.onAction(FartSafetyAction.OpenReport("f1", "bob"))
-        assertEquals(FartSafetyState(SafetyStep.REPORT_PICK, "f1", "bob"), vm.state.value)
+        vm.onAction(FartSafetyAction.OpenReport("f1", "bob", canBlock = true))
+        assertEquals(FartSafetyState(SafetyStep.REPORT_PICK, "f1", "bob", canBlock = true), vm.state.value)
         vm.onAction(FartSafetyAction.PickReason(ReportReason.HARASSMENT))
         vm.onAction(FartSafetyAction.PickReason(ReportReason.SPAM))
         vm.onAction(FartSafetyAction.SubmitReport)
@@ -63,7 +63,7 @@ class FartSafetyViewModelTest {
     @Test
     fun submitWithoutAReasonSendsNothing() {
         val vm = viewModel()
-        vm.onAction(FartSafetyAction.OpenReport("f1", "bob"))
+        vm.onAction(FartSafetyAction.OpenReport("f1", "bob", canBlock = true))
 
         vm.onAction(FartSafetyAction.SubmitReport)
 
@@ -75,7 +75,7 @@ class FartSafetyViewModelTest {
     fun ownFartsAreNeitherReportedNorBlocked() {
         val vm = viewModel()
 
-        vm.onAction(FartSafetyAction.OpenReport("f1", "me"))
+        vm.onAction(FartSafetyAction.OpenReport("f1", "me", canBlock = true))
         vm.onAction(FartSafetyAction.OpenBlock("f1", "me"))
 
         assertEquals(FartSafetyState(), vm.state.value)
@@ -86,7 +86,7 @@ class FartSafetyViewModelTest {
         sessions.set(SessionState.SignedOut)
         val vm = viewModel()
 
-        vm.onAction(FartSafetyAction.OpenReport("f1", "bob"))
+        vm.onAction(FartSafetyAction.OpenReport("f1", "bob", canBlock = true))
 
         assertEquals(FartSafetyState(), vm.state.value)
     }
@@ -131,7 +131,7 @@ class FartSafetyViewModelTest {
     fun aWriteRefusedLocallyIsLoggedWithoutIdsAndClosesTheFlow() {
         safety.result = AppResult.Failure(AppError.ValidationFailed("target_id"))
         val vm = viewModel()
-        vm.onAction(FartSafetyAction.OpenReport("f1", "bob"))
+        vm.onAction(FartSafetyAction.OpenReport("f1", "bob", canBlock = true))
         vm.onAction(FartSafetyAction.PickReason(ReportReason.OTHER))
 
         vm.onAction(FartSafetyAction.SubmitReport)
@@ -140,5 +140,55 @@ class FartSafetyViewModelTest {
         assertTrue(tracked.isEmpty())
         val record = logs.single { it.eventName == "safety_rejected_locally" }
         assertTrue("f1" !in record.toString() && "bob" !in record.toString(), "no ids in the log")
+    }
+
+    @Test
+    fun alsoBlockThemAfterAReportOpensTheBlockConfirmForThatAuthor() {
+        val vm = viewModel()
+        vm.onAction(FartSafetyAction.OpenReport("f1", "bob", canBlock = true))
+        vm.onAction(FartSafetyAction.PickReason(ReportReason.HARASSMENT))
+        vm.onAction(FartSafetyAction.SubmitReport)
+
+        vm.onAction(FartSafetyAction.BlockAfterReport)
+        assertEquals(SafetyStep.BLOCK_CONFIRM, vm.state.value.step)
+        assertTrue(safety.blocks.isEmpty(), "nothing is blocked before the confirm")
+        vm.onAction(FartSafetyAction.ConfirmBlock)
+
+        assertEquals(listOf("bob"), safety.blocks)
+        assertEquals(FartSafetyState(), vm.state.value)
+    }
+
+    @Test
+    fun anOfficialLandmarkReportOffersNoBlock() {
+        val vm = viewModel()
+        vm.onAction(FartSafetyAction.OpenReport("landmark", "official", canBlock = false))
+        vm.onAction(FartSafetyAction.PickReason(ReportReason.SPAM))
+        vm.onAction(FartSafetyAction.SubmitReport)
+        assertEquals(false, vm.state.value.canBlock)
+
+        vm.onAction(FartSafetyAction.BlockAfterReport)
+
+        assertEquals(SafetyStep.REPORT_SENT, vm.state.value.step)
+    }
+
+    @Test
+    fun alsoBlockThemDoesNothingBeforeTheReportIsSent() {
+        val vm = viewModel()
+        vm.onAction(FartSafetyAction.OpenReport("f1", "bob", canBlock = true))
+
+        vm.onAction(FartSafetyAction.BlockAfterReport)
+
+        assertEquals(SafetyStep.REPORT_PICK, vm.state.value.step)
+    }
+
+    @Test
+    fun aPersonsReportAfterALandmarksOffersTheBlockAgain() {
+        val vm = viewModel()
+        vm.onAction(FartSafetyAction.OpenReport("landmark", "official", canBlock = false))
+        vm.onAction(FartSafetyAction.Dismiss)
+
+        vm.onAction(FartSafetyAction.OpenReport("f1", "bob", canBlock = true))
+
+        assertEquals(true, vm.state.value.canBlock)
     }
 }

@@ -38,7 +38,7 @@
   <a href="#buttons">Buttons</a><a href="#chips">Chips &amp; segmented</a><a href="#cards">Cards &amp; stats</a>
   <a href="#bars">Top bars</a><a href="#nav">Tab bar &amp; 💨</a><a href="#avatar">Avatar &amp; collection</a>
   <a href="#flavor">Flavor &amp; intensity</a><a href="#field">Text field</a><a href="#reacts">Reactions &amp; player</a>
-  <a href="#rows">Rows &amp; nearby card</a><a href="#markers">Map markers</a><a href="#sheet">Sheet, dialog, snackbar</a>
+  <a href="#choices">Choice rows &amp; notice</a><a href="#rows">Rows &amp; nearby card</a><a href="#markers">Map markers</a><a href="#sheet">Sheet, dialog, snackbar</a>
   <a href="#states">Loading, empty, error, offline</a><a href="#context">In context</a>
 </nav>
 <main>
@@ -180,6 +180,20 @@
     <div class="col"><span class="cap">supporter badge</span><span class="c-supporter">⭐ Supporter</span></div>
   </div>
   <p class="a11y"><b>A11y:</b> each card reads as one sentence ("Intensity 72 percent, Rattler"); the dots and gauge are decorative. Grid cells read like the row ("Toxic, 12 reactions, you reacted").</p>
+</section>
+
+<section id="choices">
+  <h2>Choice rows &amp; notice <code>ChoiceRow</code> <code>Notice</code></h2>
+  <p class="why">Single-choice lists in sheets (report reasons, fart-detail chunk 4): the whole row is the radio; an optional grey hint explains the choice. The notice is plain help text for safety moments: no joke, no link.</p>
+  <div class="stage">
+    <div class="col" style="width:330px"><span class="cap">choice rows · second selected</span>
+      <div class="c-choice"><span class="c-choice__radio"></span><div><div class="c-choice__label">Puts a minor at risk</div><div class="c-choice__hint">Anything that could hurt a kid or teen</div></div></div>
+      <div class="c-choice is-selected"><span class="c-choice__radio"></span><div><div class="c-choice__label">Harassment, threats or hate</div><div class="c-choice__hint">Aimed at a person or a group</div></div></div>
+      <div class="c-choice"><span class="c-choice__radio"></span><div><div class="c-choice__label">Something else</div></div></div>
+    </div>
+    <div class="col" style="width:330px"><span class="cap">notice</span><div class="c-notice"><span>⚠️</span><span>If someone is in danger right now, contact local emergency services first.</span></div></div>
+  </div>
+  <p class="a11y"><b>A11y:</b> each row is one radio ("Harassment, threats or hate, Aimed at a person or a group, selected"); 48 dp minimum. The notice is announced when it appears; the icon is decorative.</p>
 </section>
 
 <section id="rows">

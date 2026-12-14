@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -37,6 +38,7 @@ import com.ahmetbozkan.fartmap.core.design.components.Avatar
 import com.ahmetbozkan.fartmap.core.design.components.AvatarScale
 import com.ahmetbozkan.fartmap.core.design.components.ButtonSize
 import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
+import com.ahmetbozkan.fartmap.core.design.components.ChoiceRow
 import com.ahmetbozkan.fartmap.core.design.components.ClusterMarker
 import com.ahmetbozkan.fartmap.core.design.components.CollectionState
 import com.ahmetbozkan.fartmap.core.design.components.CollectionTile
@@ -64,6 +66,7 @@ import com.ahmetbozkan.fartmap.core.design.components.LogFartAction
 import com.ahmetbozkan.fartmap.core.design.components.MapHudBar
 import com.ahmetbozkan.fartmap.core.design.components.NavItem
 import com.ahmetbozkan.fartmap.core.design.components.NearbyFartCard
+import com.ahmetbozkan.fartmap.core.design.components.Notice
 import com.ahmetbozkan.fartmap.core.design.components.OfflineBanner
 import com.ahmetbozkan.fartmap.core.design.components.ReactionGrid
 import com.ahmetbozkan.fartmap.core.design.components.ReactionItem
@@ -106,6 +109,7 @@ fun ComponentGalleryScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 AvatarsSection()
                 FlavorSection()
                 InputsSection()
+                ChoicesSection()
                 ListsSection()
                 MarkersSection()
                 StatesSection()
@@ -238,6 +242,17 @@ private fun FlavorSection() = Section("Flavor & intensity") {
         }
     }
     SupporterChip(text = "⭐ Supporter", description = "Supporter")
+}
+
+@Composable
+private fun ChoicesSection() = Section("Choice rows & notice") {
+    var picked by remember { mutableIntStateOf(1) }
+    Column(Modifier.selectableGroup()) {
+        ChoiceRow("Puts a minor at risk", picked == 0, { picked = 0 }, hint = "Anything that could hurt a kid or teen")
+        ChoiceRow("Harassment, threats or hate", picked == 1, { picked = 1 }, hint = "Aimed at a person or a group")
+        ChoiceRow("Something else", picked == 2, { picked = 2 })
+    }
+    Notice(text = "If someone is in danger right now, contact local emergency services first.")
 }
 
 @Composable

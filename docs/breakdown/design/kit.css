@@ -411,3 +411,15 @@ body { background: #2b2b30; color: #eee; font: var(--type-body-medium); padding:
 .c-reactgrid .c-react span { font: 600 11px var(--font-body); color: var(--on-surface-variant); }
 .c-reactgrid .c-react b { font-size: 13px; }
 .c-reactgrid .c-react.is-mine span { color: var(--on-surface); }
+
+/* Choice rows (report reasons): radio + label + optional hint; the whole row is the target */
+.c-choice { display: flex; gap: 12px; align-items: flex-start; min-height: 48px; padding: 10px 4px; border-radius: 12px; }
+.c-choice__radio { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--on-surface-variant); box-sizing: border-box; display: grid; place-items: center; }
+.c-choice.is-selected { background: var(--surface-container-high); }
+.c-choice.is-selected .c-choice__radio { border-color: var(--primary); }
+.c-choice.is-selected .c-choice__radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); }
+.c-choice__label { font: var(--type-body-large); color: var(--on-surface); }
+.c-choice__hint { font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 1px; }
+
+/* Plain notice: safety help text, no joke; an outlined box with an icon */
+.c-notice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--outline); background: var(--surface-container); font: var(--type-body-medium); color: var(--on-surface); }

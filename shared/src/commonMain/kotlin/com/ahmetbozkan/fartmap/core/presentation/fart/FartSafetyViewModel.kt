@@ -21,29 +21,35 @@ enum class SafetyStep {
     /** The report was handed off; the sheet shows the thank-you. */
     REPORT_SENT,
 
-    /** The block confirmation is open. */
+    /** The block confirmation is open (from ⋯ → Block, or "Also block them" after a report). */
     BLOCK_CONFIRM,
 }
 
 /**
  * Report and Block for one open fart (MOD-01, STORY-01-05-03). [fartId] / [authorUid] identify the fart the flow was
  * opened on; the screen shows the flow only while that fart's sheet is open. [reason] is the picked report reason.
+ * [canBlock] is false for an official landmark: the thank-you then offers no block (a landmark isn't a person).
  */
 data class FartSafetyState(
     val step: SafetyStep = SafetyStep.NONE,
     val fartId: String? = null,
     val authorUid: String? = null,
     val reason: ReportReason? = null,
+    val canBlock: Boolean = false,
 )
 
 sealed interface FartSafetyAction {
-    data class OpenReport(val fartId: String, val authorUid: String) : FartSafetyAction
+    /** [canBlock]: false for an official landmark (no block offer after the report). */
+    data class OpenReport(val fartId: String, val authorUid: String, val canBlock: Boolean) : FartSafetyAction
 
     data class PickReason(val reason: ReportReason) : FartSafetyAction
 
     data object SubmitReport : FartSafetyAction
 
     data class OpenBlock(val fartId: String, val authorUid: String) : FartSafetyAction
+
+    /** "Also block them" on the thank-you: opens the same block confirmation for the reported author. */
+    data object BlockAfterReport : FartSafetyAction
 
     data object ConfirmBlock : FartSafetyAction
 
@@ -68,8 +74,10 @@ class FartSafetyViewModel(
 
     override fun onAction(action: FartSafetyAction) {
         when (action) {
-            is FartSafetyAction.OpenReport -> open(SafetyStep.REPORT_PICK, action.fartId, action.authorUid)
+            is FartSafetyAction.OpenReport ->
+                open(SafetyStep.REPORT_PICK, action.fartId, action.authorUid, canBlock = action.canBlock)
             is FartSafetyAction.OpenBlock -> open(SafetyStep.BLOCK_CONFIRM, action.fartId, action.authorUid)
+            FartSafetyAction.BlockAfterReport -> blockAfterReport()
             is FartSafetyAction.PickReason -> if (state.value.step == SafetyStep.REPORT_PICK) {
                 setState { copy(reason = action.reason) }
             }
@@ -81,10 +89,10 @@ class FartSafetyViewModel(
 
     private fun currentUid(): String? = (sessions.session.value as? SessionState.Active)?.uid
 
-    private fun open(step: SafetyStep, fartId: String, authorUid: String) {
+    private fun open(step: SafetyStep, fartId: String, authorUid: String, canBlock: Boolean = true) {
         val uid = currentUid() ?: return
         if (authorUid == uid) return
-        setState { FartSafetyState(step = step, fartId = fartId, authorUid = authorUid) }
+        setState { FartSafetyState(step = step, fartId = fartId, authorUid = authorUid, canBlock = canBlock) }
     }
 
     /** Sends only from the reason sheet, with a reason picked and an Active session. */
@@ -98,6 +106,13 @@ class FartSafetyViewModel(
             }
             is AppResult.Failure -> failed("report_fart", result.error)
         }
+    }
+
+    /** "Also block them": only from the thank-you of a person's fart. */
+    private fun blockAfterReport() {
+        val current = state.value
+        if (current.step != SafetyStep.REPORT_SENT || !current.canBlock) return
+        setState { copy(step = SafetyStep.BLOCK_CONFIRM) }
     }
 
     /** The fart and reason to report, when the reason sheet is open with a reason picked. */
