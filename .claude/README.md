@@ -52,7 +52,7 @@ Subagents are not a "team of roles" handing work to each other. Each one starts 
   - ask for `spec-scout` instead of "read the planning docs".
 - **Parallel work:** one interactive session plus at most one background session that needs no input (e.g. a backend-only epic), in its own worktree, never touching the same files.
 - **Models:** the main session uses your default; `spec-scout` runs on Haiku (cheap reading); the reviewers and `backend-engineer` run on Sonnet.
-- **iOS on Windows:** not buildable locally. The draft PR's macOS CI jobs (`iOS shared tests`, `iOS app build`) are the check, and the session hook reminds the agent of that.
+- **iOS on Windows:** not buildable locally. The draft PR's macOS CI job (reported as `iOS shared tests` and `iOS app build`) is the check, and the session hook reminds the agent of that.
 
 ## MCP servers (optional, per machine)
 
