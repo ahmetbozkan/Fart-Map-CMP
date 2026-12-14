@@ -376,7 +376,8 @@ class LogFartViewModel(
     private fun onClose() {
         val current = state.value
         when {
-            current.status == LogStatus.UPLOADING || isLeaving -> Unit
+            // Mid hand-off or after it (until Finished): the hand-off closes the sheet itself.
+            current.status in HANDING_OFF || isLeaving -> Unit
             current.adjust != null -> setState { copy(adjust = null) }
             else -> {
                 isLeaving = true
@@ -493,6 +494,7 @@ class LogFartViewModel(
 
         /** ADR-0033: one log per ~60 s, enforced by rules; this is the client's countdown. */
         val COOLDOWN = 60.seconds
+        private val HANDING_OFF = setOf(LogStatus.UPLOADING, LogStatus.SUCCESS, LogStatus.OFFLINE)
         private const val FEATURE = "log_fart"
     }
 }

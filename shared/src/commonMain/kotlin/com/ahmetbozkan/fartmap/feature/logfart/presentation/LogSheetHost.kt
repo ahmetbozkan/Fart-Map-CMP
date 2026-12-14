@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmetbozkan.fartmap.core.design.SheetShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
@@ -38,14 +39,18 @@ import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.platform.MapHost
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
-import com.ahmetbozkan.fartmap.core.presentation.rememberSheetViewModelStoreOwner
+import com.ahmetbozkan.fartmap.core.presentation.rememberSheetViewModelStores
 import com.ahmetbozkan.fartmap.core.presentation.unlock.CosmeticUnlockSheet
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /** One open sheet's state and its action sink, lifted out of the session so the sheet can slide away after it ends. */
-private data class OpenSheet(val state: LogFartState, val onAction: (LogFartAction) -> Unit)
+private data class OpenSheet(
+    val owner: ViewModelStoreOwner,
+    val state: LogFartState,
+    val onAction: (LogFartAction) -> Unit,
+)
 
 /**
  * The log sheet over [content] (the Map tab's map), `screens/log-sheet.md`. A non-null [entry] opens it at the peek
@@ -55,7 +60,8 @@ private data class OpenSheet(val state: LogFartState, val onAction: (LogFartActi
  *
  * Adjust mode (decision 3): the sheet hides and [AdjustBar] shows; [content] gets a [LogMapAdjust] to leash the map and
  * reports where its camera settles through the second parameter. The centre pin and the "500 m leash" chip are drawn
- * here, centred over the map. "Use this spot" or "Cancel" brings the sheet back at the height it had.
+ * here, centred over the map. "Use this spot" or "Cancel" brings the sheet back at the height it had. A swipe can't
+ * hide the sheet mid hand-off (the close would be refused and the sheet would stay hidden).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,14 +73,21 @@ fun LogSheetHost(
     mapHost: MapHost = koinInject(),
     content: @Composable (adjust: LogMapAdjust?, onAdjustMove: (lat: Double, lng: Double) -> Unit) -> Unit,
 ) {
-    var sheet by remember { mutableStateOf<OpenSheet?>(null) }
-    if (entry != null) LogSheetSession(entry, onSheet = { sheet = it }, onClose = onClose, onFinish = onFinish)
     val live = entry != null
-    val open = sheet
+    val owner = rememberOpenSheetOwner(open = live)
+    var sheet by remember { mutableStateOf<OpenSheet?>(null) }
+    if (entry != null && owner != null) LogSheetSession(entry, owner, { sheet = it }, onClose, onFinish)
+    // While sliding away the last state stays drawn; a reopen never shows (or acts on) the previous open's state.
+    val open = sheet?.takeIf { !live || it.owner === owner }
     val state = open?.state
     val onAction: (LogFartAction) -> Unit = { action -> if (live) open?.onAction?.invoke(action) }
     val adjust = state?.adjust?.takeIf { live }
-    val sheetState = rememberStandardBottomSheetState(initialValue = SheetValue.Hidden, skipHiddenState = false)
+    val uploading by rememberUpdatedState(state?.status == LogStatus.UPLOADING)
+    val sheetState = rememberStandardBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        confirmValueChange = { it != SheetValue.Hidden || !uploading },
+        skipHiddenState = false,
+    )
     var dockPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -121,6 +134,17 @@ fun LogSheetHost(
     )
 }
 
+/**
+ * The open sheet's ViewModel owner: kept in the Map tab's own store, so a rotation keeps the form (and a hand-off in
+ * flight); released when the sheet closes. Null while closed.
+ */
+@Composable
+private fun rememberOpenSheetOwner(open: Boolean): ViewModelStoreOwner? {
+    val stores = rememberSheetViewModelStores()
+    LaunchedEffect(open) { if (!open) stores.release() }
+    return if (open) stores.acquire() else null
+}
+
 /** Adjust mode's pin, chip and bar over the map; otherwise the pinned dock while the sheet is open. */
 @Composable
 private fun BoxScope.LogSheetOverlays(
@@ -147,27 +171,27 @@ private fun BoxScope.LogSheetOverlays(
 }
 
 /**
- * One open sheet: its own ViewModel store (cleared when the sheet closes), the ViewModel's state lifted through
+ * One open sheet: its ViewModel in [owner] (released when the sheet closes), the ViewModel's state lifted through
  * [onSheet], and its events: the rip moment, the hand-off, close, sound previews and the unlock sheet.
  */
 @Composable
 private fun LogSheetSession(
     entry: AnalyticsEvent.LogEntry,
+    owner: ViewModelStoreOwner,
     onSheet: (OpenSheet) -> Unit,
     onClose: () -> Unit,
     onFinish: (LoggedFart) -> Unit,
     soundPlayer: SoundPlayer = koinInject(),
 ) {
-    val owner = rememberSheetViewModelStoreOwner()
     val viewModel: LogFartViewModel = koinViewModel(viewModelStoreOwner = owner) { parametersOf(entry) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnSheet by rememberUpdatedState(onSheet)
-    LaunchedEffect(state) { currentOnSheet(OpenSheet(state, viewModel::onAction)) }
+    LaunchedEffect(state) { currentOnSheet(OpenSheet(owner, state, viewModel::onAction)) }
     val haptics = LocalHapticFeedback.current
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnFinish by rememberUpdatedState(onFinish)
     val currentSoundPlayer by rememberUpdatedState(soundPlayer)
-    // Plain `remember`: a rotation closes the unlock sheet (one tap reopens it); the form itself survives.
+    // Plain `remember`: a rotation closes the unlock sheet (one tap reopens it); the form survives in the ViewModel.
     var unlockTarget by remember { mutableStateOf<UnlockTarget?>(null) }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->

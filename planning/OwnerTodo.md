@@ -49,6 +49,8 @@
   3. Retire one: `... seed:official -- --project fart-map-dev --remove <slug>`. Reports on official markers never auto-hide them, so check them in the weekly report review.
   4. Prod comes in `launch-readiness`: the same command with `--project fart-map-1a558 --confirm-prod`.
 
+- [ ] **Play Data Safety: precise location (log-fart chunk 3).** The app now asks for Android precise (fine) location on the log sheet. Play Console → App content → Data safety → Location: tick **Precise location** as well as Approximate (collected, not shared, used for app functionality, optional). Do it before the next Play release.
+
 - [ ] **Only if reaction pushes don't arrive on dev (STORY-01-08-03).** Google Cloud console → project `fart-map-dev` → APIs & Services → enable "Firebase Cloud Messaging API" (V1), if the `onReactionCreated` logs show `reaction_push_undelivered` or `push_send_failed` with a permission-type error code. It is normally on already.
 
 ## B. On the Mac: iOS has only been checked by CI

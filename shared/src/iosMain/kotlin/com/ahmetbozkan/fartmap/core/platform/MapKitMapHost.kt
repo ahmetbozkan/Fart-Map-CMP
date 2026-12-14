@@ -4,6 +4,7 @@ package com.ahmetbozkan.fartmap.core.platform
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -96,7 +97,9 @@ internal class MapKitMapHost(private val logger: Logger) : MapHost {
 
         LaunchedEffect(markers) { mapView.sync(annotations, markers) }
         LaunchedEffect(cameraMoves) { cameraMoves.collect { mapView.moveTo(it) } }
-        LaunchedEffect(leash) { mapView.applyLeash(leash) }
+        // Applied at composition, before any camera move queued with the same change runs: a boundary left over from
+        // adjust mode would clamp the move back to where the map was.
+        SideEffect { mapView.applyLeash(leash) }
 
         UIKitView(
             factory = { mapView },
@@ -139,7 +142,11 @@ private class FartMapView(private var pendingCamera: MapCamera) : MKMapView(fram
      * The log sheet's adjust mode: the 500 m circle as an overlay, and the camera's centre kept inside its bounding
      * box (`cameraBoundary`, iOS 13+). Null removes both.
      */
+    private var appliedLeash: MapLeash? = null
+
     fun applyLeash(leash: MapLeash?) {
+        if (leash == appliedLeash) return
+        appliedLeash = leash
         leashOverlay?.let { removeOverlay(it) }
         leashOverlay = null
         if (leash == null) {

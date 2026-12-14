@@ -143,7 +143,9 @@ fun MainShell(
     val destination = backStackEntry?.destination
     val snackbar = remember { SnackbarHostState() }
     // Where the open log sheet came from; null while it is closed.
-    var logEntry by rememberSaveable { mutableStateOf<LogEntry?>(null) }
+    // Saved as its wire name: a String restores on every platform.
+    var logEntryWire by rememberSaveable { mutableStateOf<String?>(null) }
+    val logEntry = LogEntry.entries.firstOrNull { it.wireName == logEntryWire }
     // Pushed full screens and the log sheet hide the bar (a pushed screen would un-highlight its tab).
     val showTabBar = pushedRoutes.none { destination?.hasRoute(it) == true } && logEntry == null
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -154,7 +156,7 @@ fun MainShell(
     val openLog: (LogEntry) -> Unit = { entry ->
         viewModel.onAction(MainShellAction.DismissIdleNudge)
         navController.switchTab(TabRoute.Map)
-        logEntry = entry
+        logEntryWire = entry.wireName
     }
 
     Scaffold(
@@ -181,7 +183,7 @@ fun MainShell(
                 onAction = viewModel::onAction,
                 deepLinks = deepLinks,
                 snackbar = snackbar,
-                log = LogSheetOpen(entry = logEntry, open = openLog, close = { logEntry = null }),
+                log = LogSheetOpen(entry = logEntry, open = openLog, close = { logEntryWire = null }),
             )
             // Above 💨, inside the content so its ✕ stays tappable (the bar's bounds would cut off its touches).
             if (showTabBar && onMapTab && state.showIdleNudge) {

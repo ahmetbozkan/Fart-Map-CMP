@@ -477,6 +477,23 @@ class LogFartDraftTest {
     }
 
     @Test
+    fun closeAfterTheHandOffButBeforeFinishedIsIgnored() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        preferences.visibilitySaveGate = gate
+        val vm = viewModel()
+        val events = events(vm)
+        vm.onAction(LogFartAction.Submit)
+        assertEquals(LogStatus.SUCCESS, vm.state.value.status)
+
+        vm.onAction(LogFartAction.Close)
+        gate.complete(Unit)
+
+        assertTrue(events.none { it == LogFartEvent.Closed })
+        assertTrue(events.last() is LogFartEvent.Finished)
+        assertTrue(abandoned.isEmpty())
+    }
+
+    @Test
     fun discardResetsTheFormButKeepsTheLocationAndClearsTheDraft() = runTest {
         drafts.stored = stored
         val vm = viewModel()
