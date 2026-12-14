@@ -16,6 +16,7 @@ import kotlin.test.assertTrue
 class LogFartDraftMappingTest {
     private val openedAt = 1_764_000_000_000L
     private val base = LogFartState(
+        openedAtEpochMs = openedAt,
         timestampEpochMs = openedAt,
         visibility = VisibilityMode.PUBLIC,
         allowedVisibilities = VisibilityMode.entries.toList(),
@@ -25,7 +26,7 @@ class LogFartDraftMappingTest {
 
     private val draft = LogDraft(
         ownerUid = "me",
-        timestampEpochMs = 1_763_000_000_000L,
+        timestampEpochMs = 1_763_996_400_000L,
         avatarId = "avatar_free_cloud",
         soundId = "sound_free_thunder",
         flavor = 5,
@@ -56,7 +57,7 @@ class LogFartDraftMappingTest {
     fun theDraftCarriesEveryFieldButNoLocation() {
         val state = base.copy(
             location = pinned,
-            timestampEpochMs = 1_763_000_000_000L,
+            timestampEpochMs = 1_763_996_400_000L,
             timePicked = true,
             avatarId = "avatar_free_cloud",
             soundId = "sound_free_thunder",
@@ -91,7 +92,7 @@ class LogFartDraftMappingTest {
     fun restoreFillsEveryStoredField() {
         val restored = base.restore(draft, VisibilityMode.PUBLIC)
 
-        assertEquals(1_763_000_000_000L, restored.timestampEpochMs)
+        assertEquals(1_763_996_400_000L, restored.timestampEpochMs)
         assertTrue(restored.timePicked)
         assertEquals("avatar_free_cloud", restored.avatarId)
         assertEquals("sound_free_thunder", restored.soundId)
@@ -104,6 +105,15 @@ class LogFartDraftMappingTest {
         assertNull(restored.pendingAvatarId)
         assertNull(restored.pendingSoundId)
         assertEquals(base.location, restored.location, "the location step is untouched")
+    }
+
+    @Test
+    fun aPickedTimeOutsideTheLast24HoursIsDropped() {
+        val restored = base.restore(draft.copy(timestampEpochMs = openedAt - 25 * 3_600_000L), VisibilityMode.PUBLIC)
+
+        assertEquals(openedAt, restored.timestampEpochMs)
+        assertFalse(restored.timePicked)
+        assertEquals(WhenChip.JUST_NOW, restored.whenChip)
     }
 
     @Test

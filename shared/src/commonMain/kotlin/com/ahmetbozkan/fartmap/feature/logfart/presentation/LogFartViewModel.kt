@@ -14,7 +14,9 @@ import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.location.LocationFuzzer
 import com.ahmetbozkan.fartmap.core.domain.location.LocationLookup
 import com.ahmetbozkan.fartmap.core.domain.location.LocationPermission
-import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.location.MapLeash
+import com.ahmetbozkan.fartmap.core.domain.moderation.BannedTermMatcher
+import com.ahmetbozkan.fartmap.core.domain.moderation.BannedTermsRepository
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
@@ -30,6 +32,7 @@ import com.ahmetbozkan.fartmap.core.platform.LocationProvider
 import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import com.ahmetbozkan.fartmap.feature.logfart.domain.LogDraftRepository
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
@@ -37,23 +40,27 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
 /**
- * Quick log (STORY-01-04-02). Opening the screen never prompts for location: with permission it looks up the fix,
- * without it the user taps "Use my location" (the same in-context ask as "center on me", Growth.md §2) or places a
- * pin. The precise point stays here and in the owner-only write; the map only gets the public projection.
- * [startCamera] is the map's camera, where the picker opens when nothing is resolved yet.
+ * The log sheet (`screens/log-sheet.md`, one ViewModel per open). Opening never prompts for location: with permission
+ * it looks up the fix, without it "Use my location" asks in context (Android: fine, ADR-0032). No fix, no log; the
+ * pin moves at most 500 m from the fix in adjust mode. The precise point stays here and in the owner-only write; the
+ * map gets only the public projection.
  *
- * Drafts (STORY-01-04-04): a dirty form is autosaved through [drafts], restored on the next open of the same account,
- * cleared on hand-off and kept on failure; back on a dirty form asks keep or discard.
+ * Drafts: a dirty form autosaves through [drafts], comes back on the next open of the same account, is cleared on
+ * hand-off and kept on failure; closing keeps it silently (journey decision 13).
+ *
+ * Guards that keep "Let It Rip" off, both UX only (the server enforces): the 60 s cooldown from this device's last
+ * log ([PreferencesRepository.lastLogAtEpochMs], ADR-0033) and banned terms in the story ([bannedTerms], decision 10).
  */
 @OptIn(ExperimentalTime::class)
-@Suppress("LongParameterList") // one dependency per collaborator the screen really has
+@Suppress("LongParameterList", "TooManyFunctions") // one dependency per collaborator; one handler per action
 class LogFartViewModel(
-    private val startCamera: MapCamera,
+    entry: AnalyticsEvent.LogEntry,
     private val sessions: SessionRepository,
     private val preferences: PreferencesRepository,
     private val location: LocationProvider,
@@ -61,61 +68,100 @@ class LogFartViewModel(
     private val farts: FartRepository,
     private val cosmetics: CosmeticRepository,
     private val drafts: LogDraftRepository,
+    private val bannedTerms: BannedTermsRepository,
     private val analytics: AnalyticsTracker,
     private val logger: Logger,
-    clock: Clock,
-) : StateViewModel<LogFartState, LogFartAction, LogFartEvent>(initialState(clock.now().toEpochMilliseconds())) {
+    private val clock: Clock,
+    private val zone: TimeZone = TimeZone.currentSystemDefault(),
+) : StateViewModel<LogFartState, LogFartAction, LogFartEvent>(initialState(clock.now().toEpochMilliseconds(), zone)) {
 
+    private val openedAtMs = state.value.openedAtEpochMs
     private var isLocating = false
 
-    /** Keep or Discard is running: a second tap must not close the screen twice. */
+    /** Close is running: a second swipe or back must not close twice. */
     private var isLeaving = false
     private val autosave = DraftAutosave(viewModelScope, drafts)
+    private var matcher: BannedTermMatcher? = null
+    private var storyBlockedTracked = false
 
-    /** The user flipped "Play sounds on tap": the stored value loading late must not undo it. */
-    private var soundToggleTouched = false
+    /** The visibility a fresh form starts with (age band + last used), for "Discard". */
+    private var freshVisibility: VisibilityMode? = null
 
     init {
-        analytics.track(AnalyticsEvent.LogStarted(AnalyticsEvent.LogEntry.FAB))
-        viewModelScope.launch {
-            val stored = preferences.playMarkerSounds.first()
-            if (!soundToggleTouched) setState { copy(playSoundsOnTap = stored) }
-        }
+        analytics.track(AnalyticsEvent.LogStarted(entry))
+        setState { copy(isOffline = !network.isOnline()) }
         viewModelScope.launch { loadSessionData() }
+        viewModelScope.launch { runCooldown() }
+        viewModelScope.launch {
+            matcher = bannedTerms.matcher()
+            refreshStoryFlags()
+        }
         locate { locateAtOpen() }
     }
 
     override fun onAction(action: LogFartAction) {
+        refreshOffline()
         when (action) {
             LogFartAction.UseMyLocation -> onUseMyLocation()
             LogFartAction.OpenSettings -> location.openAppSettings()
-            is LogFartAction.PickerAction -> onPickerAction(action)
+            LogFartAction.TurnOnPrecise -> onTurnOnPrecise()
+            is LogFartAction.AdjustAction -> onAdjustAction(action)
             is LogFartAction.VisibilitySelected -> onVisibilitySelected(action.visibility)
             is LogFartAction.FieldEdit -> onFieldEdit(action)
-            is LogFartAction.PlaySoundsOnTapChanged -> onPlaySoundsOnTap(action.enabled)
             is LogFartAction.UnlockedFromSheet -> onUnlockedFromSheet(action.target)
-            LogFartAction.VoiceRowTapped -> sendEvent(LogFartEvent.ShowVoiceInfo)
+            LogFartAction.DiscardDraft -> onDiscardDraft()
             LogFartAction.Submit -> onSubmit()
             LogFartAction.Close -> onClose()
-            is LogFartAction.LeaveChoice -> onLeaveChoice(action)
         }
     }
 
+    /** Best effort (journey decision 8's offline line): checked on open and on every action, never polled. */
+    private fun refreshOffline() {
+        val offline = !network.isOnline()
+        if (offline != state.value.isOffline) setState { copy(isOffline = offline) }
+    }
+
     /**
-     * Applies a field edit while editable. A pick of a usable sound previews it (STORY-01-05-04), re-taps of the selected
-     * chip included: the preview follows the tap, not a state change. "No sound" stays silent. A locked avatar or
-     * sound chip opens the unlock sheet and leaves the selection as it is (STORY-01-06-02).
+     * Applies a field edit while editable. A pick of a usable sound previews it, re-taps included. A locked avatar or
+     * sound opens the unlock sheet and leaves the selection as it is.
      */
     private fun onFieldEdit(edit: LogFartAction.FieldEdit) {
         if (!state.value.isEditable) return
         val locked = lockedTarget(edit)
         if (locked != null) {
             sendEvent(LogFartEvent.OpenUnlock(locked))
-        } else {
-            setState { reduce(edit) }
-            val soundId = (edit as? LogFartAction.SoundSelected)?.id
-            if (soundId != null && state.value.sounds.isUsable(soundId)) sendEvent(LogFartEvent.PlaySound(soundId))
+            return
         }
+        setState { reduce(edit, zone) }
+        if (edit is LogFartAction.DescriptionChanged) refreshStoryFlags()
+        val soundId = (edit as? LogFartAction.SoundSelected)?.id
+        if (soundId != null && state.value.sounds.isUsable(soundId)) sendEvent(LogFartEvent.PlaySound(soundId))
+    }
+
+    /** Re-checks the story; `story_blocked` once per open, the first time a term blocks it (never the term). */
+    private fun refreshStoryFlags() {
+        val flags = matcher?.findAll(state.value.description).orEmpty()
+        if (flags != state.value.storyFlags) setState { copy(storyFlags = flags) }
+        if (flags.isNotEmpty() && !storyBlockedTracked) {
+            storyBlockedTracked = true
+            analytics.track(AnalyticsEvent.StoryBlocked)
+        }
+    }
+
+    /** Counts down from the last local hand-off; `log_throttled` when the sheet opens inside the window. */
+    private suspend fun runCooldown() {
+        val last = preferences.lastLogAtEpochMs() ?: return
+        val remainingMs = last + COOLDOWN.inWholeMilliseconds - openedAtMs
+        if (remainingMs <= 0) return
+        analytics.track(AnalyticsEvent.LogThrottled)
+        var seconds = ((remainingMs + MS_PER_SECOND - 1) / MS_PER_SECOND).toInt()
+            .coerceAtMost(COOLDOWN.inWholeSeconds.toInt())
+        while (seconds > 0) {
+            setState { copy(cooldownSeconds = seconds) }
+            delay(1.seconds)
+            seconds--
+        }
+        setState { copy(cooldownSeconds = 0) }
     }
 
     private fun lockedTarget(edit: LogFartAction.FieldEdit): UnlockTarget? {
@@ -129,7 +175,7 @@ class LogFartViewModel(
     }
 
     /**
-     * The sheet saw the item usable in the server mirror. Selected at once when this screen's options agree, else held
+     * The sheet saw the item usable in the server mirror. Selected at once when this sheet's options agree, else held
      * as pending and picked by [applyPending] on the next options update. Either way it's a user pick (dirty).
      */
     private fun onUnlockedFromSheet(target: UnlockTarget) {
@@ -147,20 +193,11 @@ class LogFartViewModel(
         }
     }
 
-    /**
-     * A device preference, not form data: it applies while uploading. A failed save is logged by the repository
-     * (`write_marker_sounds`); the switch keeps the choice while this screen is open, but the map keeps the stored value.
-     */
-    private fun onPlaySoundsOnTap(enabled: Boolean) {
-        soundToggleTouched = true
-        setState { copy(playSoundsOnTap = enabled) }
-        viewModelScope.launch { preferences.setPlayMarkerSounds(enabled) }
-    }
-
     private suspend fun loadSessionData() {
         val active = sessions.session.filterIsInstance<SessionState.Active>().first()
         val lastUsed = preferences.lastVisibilityMode()
         val fallback = defaultVisibility(lastUsed, active.ageBand)
+        freshVisibility = fallback
         setState { copy(allowedVisibilities = allowedVisibilities(active.ageBand), visibility = fallback) }
         restoreDraft(active.uid, fallback)
         // Its own job: the options collect below never completes.
@@ -181,7 +218,7 @@ class LogFartViewModel(
 
     /**
      * A draft of this account fills the form unless the user already started typing. Another account's draft, or one
-     * holding nothing but defaults (a pin-only form: the pin isn't stored), is removed instead.
+     * holding nothing but defaults, is removed instead.
      */
     private suspend fun restoreDraft(uid: String, fallback: VisibilityMode) {
         val draft = drafts.load() ?: return
@@ -190,6 +227,34 @@ class LogFartViewModel(
             return
         }
         setState { if (isDirty) this else restore(draft, fallback) }
+        refreshStoryFlags()
+    }
+
+    /** "Discard" on the restored note: the stored draft goes, the form starts over, the location stays. */
+    private fun onDiscardDraft() {
+        val current = state.value
+        if (!current.isEditable) return
+        val uid = activeUid()
+        viewModelScope.launch {
+            // Clear stops autosave; it starts again on the same snapshots (a fresh form saves nothing until edited).
+            autosave.clear()
+            if (uid != null) autosave.start(state.map { it.toDraftOrNull(uid) })
+        }
+        val fresh = initialState(openedAtMs, zone)
+        setState {
+            fresh.copy(
+                location = location,
+                deviceFix = deviceFix,
+                adjust = adjust,
+                visibility = freshVisibility ?: visibility,
+                allowedVisibilities = allowedVisibilities,
+                avatars = avatars,
+                sounds = sounds,
+                cooldownSeconds = cooldownSeconds,
+                isOffline = isOffline,
+            ).withOptions(avatars, sounds)
+        }
+        refreshStoryFlags()
     }
 
     private suspend fun locateAtOpen() {
@@ -200,8 +265,7 @@ class LogFartViewModel(
         }
     }
 
-    /** One location flow at a time (open, "Use my location"), from the permission check to the fix, so a tap never
-     *  starts a second permission prompt or lookup while one is running. */
+    /** One location flow at a time (open, "Use my location", "Turn on precise"). */
     private fun locate(block: suspend () -> Unit) {
         if (isLocating) return
         isLocating = true
@@ -223,7 +287,7 @@ class LogFartViewModel(
     }
 
     private suspend fun askThenLookUp() {
-        val result = location.requestPermission()
+        val result = location.requestPermission(precise = true)
         trackPermissionResult(result)
         when (result) {
             LocationPermission.GRANTED -> lookUp()
@@ -232,10 +296,16 @@ class LogFartViewModel(
         }
     }
 
-    /** A fresh fix within [FIX_TIMEOUT], else the cached fix, else Missing. A placed pin is never overwritten. */
+    /** The OS upgrade prompt or the settings; a precise grant looks the fix up again. */
+    private fun onTurnOnPrecise() = locate {
+        if (location.upgradeToPrecise()) lookUp()
+    }
+
+    /** A fresh fix within [FIX_TIMEOUT], else the cached fix, else Missing. A moved pin is never overwritten. */
     private suspend fun lookUp() {
-        if (state.value.location !is LocationStep.Resolved) setState { copy(location = LocationStep.Locating) }
-        val lookup = withTimeoutOrNull(FIX_TIMEOUT) { location.currentLocation() }
+        val current = state.value.location
+        if (current !is LocationStep.Resolved) setState { copy(location = LocationStep.Locating) }
+        val lookup = withTimeoutOrNull(FIX_TIMEOUT) { location.currentLocation(precise = true) }
         val found = (lookup as? LocationLookup.Found)?.location ?: location.lastKnownLocation()
         when {
             found != null -> resolveFromDevice(found)
@@ -248,7 +318,7 @@ class LogFartViewModel(
     private fun resolveFromDevice(found: DeviceLocation) {
         val current = state.value.location
         if (current is LocationStep.Resolved && current.source == LocationSource.PIN) return
-        setState { copy(location = LocationStep.Resolved(found, LocationSource.DEVICE)) }
+        setState { copy(location = LocationStep.Resolved(found, LocationSource.DEVICE), deviceFix = found) }
     }
 
     private fun missing(reason: MissingReason) {
@@ -266,30 +336,31 @@ class LogFartViewModel(
         if (wire != null) analytics.track(AnalyticsEvent.LocationPermissionResult(wire))
     }
 
-    private fun onPickerAction(action: LogFartAction.PickerAction) {
-        when (action) {
-            LogFartAction.OpenPicker -> onOpenPicker()
-            is LogFartAction.PickerMoved -> setState { copy(picker = picker?.copy(center = action.camera)) }
-            LogFartAction.ConfirmPin -> onConfirmPin()
-            LogFartAction.CancelPicker -> setState { copy(picker = null) }
-        }
-    }
-
-    private fun onOpenPicker() {
+    private fun onAdjustAction(action: LogFartAction.AdjustAction) {
         val current = state.value
-        if (current.status == LogStatus.UPLOADING) return
-        val resolved = current.location as? LocationStep.Resolved
-        val center = resolved?.let { MapCamera(it.point.lat, it.point.lng, PIN_ZOOM) } ?: startCamera
-        setState { copy(picker = PinPicker(center)) }
+        when (action) {
+            LogFartAction.StartAdjust -> startAdjust(current)
+            is LogFartAction.AdjustMoved -> current.adjust?.let { adjust ->
+                setState { copy(adjust = adjust.copy(center = adjust.leash.clamp(action.lat, action.lng))) }
+            }
+            LogFartAction.ConfirmAdjust -> onConfirmAdjust()
+            LogFartAction.CancelAdjust -> setState { copy(adjust = null) }
+        }
     }
 
-    private fun onConfirmPin() {
-        val picker = state.value.picker ?: return
-        val point = DeviceLocation(picker.center.lat, picker.center.lng, isApproximate = false)
-        // A placed pin is user work (back asks before dropping it), though the draft never stores coordinates.
-        setState {
-            copy(location = LocationStep.Resolved(point, LocationSource.PIN), picker = null, isDirty = true)
-        }
+    /** "Adjust": only with a fix, around the fix (never around a moved pin), starting at the current point. */
+    private fun startAdjust(current: LogFartState) {
+        val point = (current.location as? LocationStep.Resolved)?.point
+        val fix = current.deviceFix
+        if (point == null || fix == null || !current.isEditable) return
+        setState { copy(adjust = PinAdjust(MapLeash(fix.lat, fix.lng), point)) }
+    }
+
+    /** "Use this spot": the clamped centre becomes the point ("Moved by you"); a later fix never overwrites it. */
+    private fun onConfirmAdjust() {
+        val adjust = state.value.adjust ?: return
+        val point = adjust.leash.clamp(adjust.center.lat, adjust.center.lng)
+        setState { copy(location = LocationStep.Resolved(point, LocationSource.PIN), adjust = null, isDirty = true) }
     }
 
     private fun onVisibilitySelected(visibility: VisibilityMode) {
@@ -298,31 +369,24 @@ class LogFartViewModel(
         if (visibility != current.visibility) setState { copy(visibility = visibility, isDirty = true) }
     }
 
+    /**
+     * Back leaves adjust mode first. Otherwise the sheet closes; a dirty form is saved now (not after the autosave
+     * delay) before `Closed`, which ends this ViewModel. A failed write is logged by the repository.
+     */
     private fun onClose() {
         val current = state.value
         when {
-            current.status == LogStatus.UPLOADING -> Unit
-            current.picker != null -> setState { copy(picker = null) }
-            current.isDirty && current.isLeavable -> sendEvent(LogFartEvent.ConfirmLeave)
-            else -> leave()
-        }
-    }
-
-    /**
-     * "Keep draft" saves now, not after the autosave delay; "Discard" removes it. The store write is awaited before
-     * `Closed` (which cancels this scope); a failed write is logged by the repository and the screen still closes.
-     */
-    private fun onLeaveChoice(choice: LogFartAction.LeaveChoice) {
-        val current = state.value
-        if (!current.isLeavable || isLeaving) return
-        isLeaving = true
-        val draft = activeUid()?.let { current.toDraftOrNull(it) }
-        viewModelScope.launch {
-            when (choice) {
-                LogFartAction.KeepDraftAndLeave -> if (draft != null) autosave.saveNow(draft)
-                LogFartAction.DiscardDraftAndLeave -> autosave.clear()
+            // Mid hand-off or after it (until Finished): the hand-off closes the sheet itself.
+            current.status in HANDING_OFF || isLeaving -> Unit
+            current.adjust != null -> setState { copy(adjust = null) }
+            else -> {
+                isLeaving = true
+                val draft = activeUid()?.let { current.toDraftOrNull(it) }
+                viewModelScope.launch {
+                    if (draft != null && current.isLeavable) autosave.saveNow(draft)
+                    leave()
+                }
             }
-            leave()
         }
     }
 
@@ -361,12 +425,12 @@ class LogFartViewModel(
             farts.createFart(uid, fart)
         }
         when (result) {
-            is AppResult.Success -> onHandedOff(result.value, point, visibility, offline)
+            is AppResult.Success -> onHandedOff(result.value, point, visibility, offline, fart.soundId)
             is AppResult.Failure -> onFailed(result.error)
         }
     }
 
-    /** Every field exactly as chosen (CREATE-03.3); the caption is trimmed and blank becomes null. */
+    /** Every field exactly as chosen; the caption is trimmed and blank becomes null. */
     private fun newFart(state: LogFartState, point: DeviceLocation, visibility: VisibilityMode) = NewFart(
         lat = point.lat,
         lng = point.lng,
@@ -379,7 +443,13 @@ class LogFartViewModel(
         visibility = visibility,
     )
 
-    private fun onHandedOff(fartId: String, point: DeviceLocation, visibility: VisibilityMode, offline: Boolean) {
+    private fun onHandedOff(
+        fartId: String,
+        point: DeviceLocation,
+        visibility: VisibilityMode,
+        offline: Boolean,
+        soundId: String?,
+    ) {
         val public = LocationFuzzer.project(fartId, point.lat, point.lng)
         setState { copy(status = if (offline) LogStatus.OFFLINE else LogStatus.SUCCESS) }
         val logged = LoggedFart(
@@ -389,16 +459,18 @@ class LogFartViewModel(
             visibility = visibility,
             queuedOffline = offline,
         )
+        sendEvent(LogFartEvent.Ripped(soundId))
         viewModelScope.launch {
-            // Local DataStore writes, awaited before Finished: the shell pops this screen on Finished, which cancels
-            // viewModelScope. A failed write is logged by the repository; the log still went out with this visibility.
+            // Local DataStore writes, awaited before Finished: the shell closes the sheet on Finished, which ends this
+            // ViewModel. A failed write is logged by the repository; the log still went out.
             autosave.clear()
             preferences.setLastVisibilityMode(visibility)
+            preferences.setLastLogAtEpochMs(clock.now().toEpochMilliseconds())
             sendEvent(LogFartEvent.Finished(logged))
         }
     }
 
-    /** Every field stays, and the draft is saved at once so a process death doesn't lose them (CREATE-03 step 10). */
+    /** Every field stays, and the draft is saved at once so a process death doesn't lose them. */
     private fun onFailed(error: AppError) {
         logger.warn(feature = FEATURE, operation = "submit", event = "log_submit_failed", error = error)
         setState { copy(status = LogStatus.FAILED, error = error) }
@@ -408,24 +480,26 @@ class LogFartViewModel(
 
     companion object {
         /**
-         * CREATE-03.1 step 2: the time defaults to when the screen opened; the placeholder prompt is picked from it too
-         * (one per screen open, deterministic in tests).
+         * The time defaults to when the sheet opened ("Just now"); the placeholder prompt is picked from it too (one per
+         * open, deterministic in tests).
          */
-        private fun initialState(openedAtMs: Long) = LogFartState(
+        private fun initialState(openedAtMs: Long, zone: TimeZone) = LogFartState(
+            openedAtEpochMs = openedAtMs,
             timestampEpochMs = openedAtMs,
+            dayPart = dayPartChip(openedAtMs, zone),
             placeholderIndex = ((openedAtMs / MS_PER_SECOND) % PLACEHOLDER_COUNT).toInt(),
         )
-
         private const val MS_PER_SECOND = 1_000L
-
-        /** Street level, where a pin can be placed precisely. */
-        const val PIN_ZOOM = 16f
         val FIX_TIMEOUT = 12.seconds
+
+        /** ADR-0033: one log per ~60 s, enforced by rules; this is the client's countdown. */
+        val COOLDOWN = 60.seconds
+        private val HANDING_OFF = setOf(LogStatus.UPLOADING, LogStatus.SUCCESS, LogStatus.OFFLINE)
         private const val FEATURE = "log_fart"
     }
 }
 
-/** New picker options; [loaded] once the catalog and the owned set have both delivered real values. */
+/** New row options; [loaded] once the catalog and the owned set have both delivered real values. */
 private data class OptionsUpdate(
     val avatars: List<CosmeticOption>,
     val sounds: List<CosmeticOption>,

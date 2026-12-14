@@ -7,10 +7,10 @@ import com.ahmetbozkan.fartmap.core.domain.fart.NewFart
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.location.LocationLookup
 import com.ahmetbozkan.fartmap.core.domain.location.LocationPermission
-import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.fakes.FakeBannedTermsRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
@@ -30,6 +30,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -60,12 +61,14 @@ class LogFartDetailsTest {
     private val tuba = CosmeticItem("sound_paid_tuba", CosmeticType.SOUND, "Tuba Solo", false, true, 40)
     private val cosmetics = FakeCosmeticRepository(catalog = StarterCosmetics.items + king + tuba)
 
+    private var bannedTerms = FakeBannedTermsRepository()
+
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
     private fun viewModel() = LogFartViewModel(
-        startCamera = MapCamera(41.0, 29.0, 12f),
+        entry = AnalyticsEvent.LogEntry.FAB,
         sessions = sessions,
         preferences = FakePreferencesRepository(),
         location = location,
@@ -73,9 +76,11 @@ class LogFartDetailsTest {
         farts = farts,
         cosmetics = cosmetics,
         drafts = FakeLogDraftRepository(),
+        bannedTerms = bannedTerms,
         analytics = AnalyticsTracker { tracked += it },
         logger = Logger(sinks = emptyList()),
         clock = clock,
+        zone = TimeZone.UTC,
     )
 
     private fun TestScope.events(vm: LogFartViewModel): List<LogFartEvent> {
@@ -263,10 +268,10 @@ class LogFartDetailsTest {
     @Test
     fun everyChangedFieldReachesTheRepositoryAndAnalytics() = runTest {
         cosmetics.owned.value = setOf("avatar_paid_king")
-        val picked = 1_800_000_000_000L
+        val picked = now - 3_600_000L
         val vm = viewModel()
 
-        vm.onAction(LogFartAction.DateTimePicked(picked))
+        vm.onAction(LogFartAction.WhenSelected(WhenChip.HOUR_AGO))
         vm.onAction(LogFartAction.AvatarSelected("avatar_paid_king"))
         vm.onAction(LogFartAction.FlavorSelected(5))
         vm.onAction(LogFartAction.IntensityChanged(0.9f))
@@ -321,7 +326,7 @@ class LogFartDetailsTest {
         val vm = viewModel()
         lateinit var during: LogFartState
         farts.onCreate = {
-            vm.onAction(LogFartAction.DateTimePicked(1L))
+            vm.onAction(LogFartAction.WhenSelected(WhenChip.HOUR_AGO))
             vm.onAction(LogFartAction.AvatarSelected("avatar_free_cloud"))
             vm.onAction(LogFartAction.SoundSelected("sound_free_squeak"))
             vm.onAction(LogFartAction.FlavorSelected(1))
@@ -339,17 +344,5 @@ class LogFartDetailsTest {
         assertEquals(3, during.flavor)
         assertEquals(0.5, during.intensity)
         assertEquals("", during.description)
-    }
-
-    // Acceptance 9: the locked voice row
-
-    @Test
-    fun theVoiceRowOpensTheInfoSheetOnce() = runTest {
-        val vm = viewModel()
-        val events = events(vm)
-
-        vm.onAction(LogFartAction.VoiceRowTapped)
-
-        assertEquals(listOf<LogFartEvent>(LogFartEvent.ShowVoiceInfo), events)
     }
 }

@@ -254,6 +254,8 @@
     <!-- translator: banner on the author's own fart after it was hidden by reports. Calm, not scolding. -->
     <string name="fart_detail_hidden_title">Hidden after reports.</string>
     <string name="fart_detail_hidden_body">Only you can see this. You can still delete it.</string>
+    <!-- translator: banner on the author's own fart after the word filter hid it (log-sheet decision 13). Calm, not scolding; never quote the word. -->
+    <string name="fart_detail_hidden_filter">A word in this one tripped our filter. A human will take a look.</string>
     <!-- translator: footer with the rough distance from the reader in whole km; the location is blurred on purpose. -->
     <plurals name="fart_detail_area_km">
         <item quantity="one">📍 About %1$d km from you. The blur is on purpose.</item>
@@ -297,34 +299,41 @@
 
     <string name="log_title">Log a fart</string>
     <string name="log_close">Close</string>
-    <string name="log_where_title">Where did it happen?</string>
-    <string name="log_locating">Sniffing out where you are…</string>
-    <string name="log_location_found">Right about here.</string>
-    <string name="log_location_pinned">Pinned. That's the spot.</string>
-    <string name="log_location_approximate">Roughly here. Move the pin if this isn't right.</string>
-    <string name="log_location_unavailable">Location unavailable. Drop a pin where it happened.</string>
-    <string name="log_location_blocked">Location is switched off for Fart Map. Turn it on in Settings, or drop a pin.</string>
-    <string name="log_location_off">Your phone's location is off. Switch it on, or drop a pin.</string>
-    <string name="log_location_lost">Couldn't sniff you out. Try again, or drop a pin.</string>
-    <string name="log_use_my_location">Use my location</string>
-    <string name="log_adjust_location">Adjust location</string>
-    <string name="log_open_settings">Open settings</string>
+    <!-- translator: note at the top of the log sheet when an unfinished log came back. Warm, short. -->
+    <string name="log_restored">Picked up where you left off.</string>
+    <string name="log_restored_discard">Discard</string>
     <string name="log_thumbnail">Map preview of where this fart lands</string>
-    <string name="log_picker_hint">Move the map until the pin sits on the spot.</string>
-    <string name="log_picker_confirm">Use this spot</string>
-    <string name="log_picker_cancel">Cancel</string>
-    <string name="log_visibility_title">Who gets a whiff?</string>
-    <string name="log_visibility_public">Public</string>
-    <string name="log_visibility_followers">Followers</string>
-    <string name="log_visibility_private">Private</string>
-    <string name="log_visibility_note">Your exact spot stays private.</string>
-    <string name="log_when_title">When did it happen?</string>
-    <string name="log_when_change">Change</string>
-    <string name="log_when_change_description">Change when it happened, now %1$s</string>
-    <string name="log_when_confirm">OK</string>
-    <string name="log_when_cancel">Cancel</string>
-    <string name="log_when_time_title">What time?</string>
-    <string name="log_avatar_title">Who let it go?</string>
+    <string name="log_loc_found_title">Right here</string>
+    <string name="log_loc_found_body">Within a few metres.</string>
+    <string name="log_loc_moved_title">Moved by you</string>
+    <string name="log_loc_moved_body">Within 500 m of where you are.</string>
+    <!-- translator: while the phone looks up its location. Playful "sniffing" = searching; keep it short. -->
+    <string name="log_loc_locating_title">Sniffing out your spot…</string>
+    <string name="log_loc_locating_body">Hang tight, the satellites are sniffing.</string>
+    <!-- translator: location not shared yet. Clear first: the exact spot is never shown to others. -->
+    <string name="log_loc_ask_title">We need your spot to drop it</string>
+    <string name="log_loc_ask_body">Your exact spot stays private.</string>
+    <string name="log_loc_blocked_title">Location is off for Fart Map</string>
+    <!-- translator: "No spot, no fart" = a fart can't be logged without a location. Keep the rhythm if you can. -->
+    <string name="log_loc_blocked_body">No spot, no fart. Turn it on in Settings.</string>
+    <string name="log_loc_services_off_title">Your phone's location is off</string>
+    <string name="log_loc_services_off_body">No spot, no fart. Switch it on in Settings.</string>
+    <string name="log_loc_timeout_title">Can't find you right now</string>
+    <string name="log_loc_timeout_body">Indoors? Step closer to a window.</string>
+    <string name="log_loc_approx_title">Roughly here</string>
+    <string name="log_loc_approx_body">Precise location is off.</string>
+    <string name="log_use_my_location">Use my location</string>
+    <string name="log_open_settings">Open settings</string>
+    <string name="log_try_again">Try again</string>
+    <string name="log_adjust">Adjust</string>
+    <string name="log_turn_on_precise">Turn on precise</string>
+    <string name="log_adjust_hint">Drag the map. Your fart can wander up to 500 m.</string>
+    <!-- translator: chip on the map while moving the pin: the pin is "on a leash" of 500 metres. -->
+    <string name="log_adjust_leash">500 m leash</string>
+    <string name="log_adjust_pin">Where your fart lands</string>
+    <string name="log_adjust_confirm">Use this spot</string>
+    <string name="log_adjust_cancel">Cancel</string>
+    <string name="log_avatar_title">Avatar</string>
     <string name="log_locked">%1$s, locked</string>
     <string name="log_flavor_title">Flavor</string>
     <string name="log_flavor_1">Fresh</string>
@@ -333,36 +342,55 @@
     <string name="log_flavor_4">Toxic</string>
     <string name="log_flavor_5">Lethal</string>
     <string name="log_intensity_title">Intensity</string>
+    <!-- translator: intensity row header: the intensity word, then the value 0–100, e.g. "Rumble · 50". -->
+    <string name="log_intensity_header">%1$s · %2$d</string>
     <!-- translator: Quiet end of the fart loudness scale. Pairs with log_intensity_max. -->
     <string name="log_intensity_min">Whisper</string>
-    <!-- translator: Loud end of the fart loudness scale. Pairs with log_intensity_min. -->
-    <string name="log_intensity_max">Thunderclap</string>
-    <string name="log_intensity_value">%1$d percent, from whisper to thunderclap</string>
-    <string name="log_description_title">The story</string>
+    <!-- translator: Loud end of the fart loudness scale (so loud it rattles windows). Pairs with log_intensity_min. -->
+    <string name="log_intensity_max">Window-shaker</string>
+    <string name="log_intensity_value">%1$d percent, from whisper to window-shaker</string>
+    <string name="log_when_title">When</string>
+    <string name="log_when_now">Just now</string>
+    <string name="log_when_hour">1 h ago</string>
+    <string name="log_when_morning">This morning</string>
+    <string name="log_when_night">Last night</string>
+    <string name="log_when_pick">Pick…</string>
+    <!-- translator: the "When" chip after a time was picked; %1$s is the time of day, e.g. "At 14:05". -->
+    <string name="log_when_picked">At %1$s</string>
+    <string name="log_when_time_title">What time? (last 24 hours)</string>
+    <string name="log_when_confirm">OK</string>
+    <string name="log_when_cancel">Cancel</string>
+    <string name="log_description_title">Story (optional)</string>
     <string name="log_description_placeholder_1">Was it loud?</string>
     <string name="log_description_placeholder_2">Silent but deadly?</string>
     <string name="log_description_placeholder_3">Any casualties?</string>
-    <string name="log_description_placeholder_4">What happened?</string>
-    <string name="log_description_counter">%1$d/%2$d</string>
-    <string name="log_sound_title">Soundtrack</string>
+    <string name="log_description_placeholder_4">What happened? Spare no detail.</string>
+    <!-- translator: shown under the story when a word is on the banned list. Light, not preachy; PG-13. -->
+    <string name="log_description_blocked">Keep it funny, not foul. Swap that word.</string>
+    <string name="log_sound_title">Sound</string>
     <string name="log_sound_none">No sound</string>
     <string name="log_sound_play_on_tap">Play sounds on tap</string>
-    <string name="log_voice_title">Voice note</string>
-    <string name="log_voice_locked">Premium — coming later</string>
-    <string name="log_voice_sheet_title">Voice notes are still warming up</string>
-    <string name="log_voice_sheet_body">Recording your own 10-second masterpiece comes with Premium, later. Everything else here is free, today and always.</string>
-    <string name="log_voice_sheet_ok">Got it</string>
+    <string name="log_visibility_title">Who sees it</string>
+    <string name="log_visibility_public">Public</string>
+    <string name="log_visibility_followers">Followers</string>
+    <string name="log_visibility_private">Private</string>
+    <string name="log_visibility_public_help">Anyone on the map can see it.</string>
+    <string name="log_visibility_followers_help">Only people who follow you can see it.</string>
+    <!-- translator: Private = only the author sees it. "A secret between you and the map" is the joke; adapt freely. -->
+    <string name="log_visibility_private_help">Just you. A secret between you and the map.</string>
+    <string name="log_visibility_note">Your exact spot stays private.</string>
     <string name="log_submit">Let It Rip</string>
     <string name="log_submitting">Releasing…</string>
+    <!-- translator: shown on the dimmed log button during the 60-second wait after a log ("the cannon" is the user). -->
+    <plurals name="log_cooldown">
+        <item quantity="one">Reloading the cannon… %1$d s</item>
+        <item quantity="other">Reloading the cannon… %1$d s</item>
+    </plurals>
+    <string name="log_offline_hint">Offline: it'll post when you're back.</string>
     <string name="log_failed_title">That one didn't make it out.</string>
     <string name="log_success">Logged. The world felt it.</string>
     <string name="log_offline">Saved locally — will post when you're back online.</string>
     <string name="log_rejected">We couldn't post that one. The wind changed.</string>
-    <string name="log_draft_restored">Picked up where you left off. We kept it warm.</string>
-    <string name="log_leave_title">Save this masterpiece for later?</string>
-    <string name="log_leave_body">Keep the draft and finish it next time, or let it drift away forever.</string>
-    <string name="log_leave_keep">Keep draft</string>
-    <string name="log_leave_discard">Discard</string>
 
     <string name="state_loading">Loading</string>
     <string name="state_retry">Try again</string>

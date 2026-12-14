@@ -111,14 +111,30 @@ sealed interface AnalyticsEvent {
         enum class Result(val wireName: String) { GRANTED("granted"), DENIED("denied"), BLOCKED("blocked") }
     }
 
-    /** The Log Fart screen opened (L1 funnel start). */
+    /** The log sheet opened (L1 funnel start); [entry] is where it was opened from (log-fart decision 14). */
     data class LogStarted(val entry: LogEntry) : AnalyticsEvent {
         override val name = "log_started"
         override val params: Map<String, Any>
             get() = mapOf("entry" to entry.wireName)
     }
 
-    enum class LogEntry(val wireName: String) { FAB("fab") }
+    /** 💨, the map's "be the first" card, the Feed's empty state. */
+    enum class LogEntry(val wireName: String) { FAB("fab"), MAP_EMPTY("map_empty"), FEED_EMPTY("feed_empty") }
+
+    /** The 60 s throttle showed its countdown on the log sheet (ADR-0033); at most once per open. No params. */
+    data object LogThrottled : AnalyticsEvent {
+        override val name = "log_throttled"
+        override val params: Map<String, Any> get() = emptyMap()
+    }
+
+    /**
+     * The story hit the banned-term filter and "Let It Rip" was blocked (log-fart decision 10); at most once per open.
+     * Never the term or the text.
+     */
+    data object StoryBlocked : AnalyticsEvent {
+        override val name = "story_blocked"
+        override val params: Map<String, Any> get() = emptyMap()
+    }
 
     /** Log Fart left without a hand-off (L1 leak rate); [step] is how far the user got, never what they typed. */
     data class LogAbandoned(val step: LogStep) : AnalyticsEvent {

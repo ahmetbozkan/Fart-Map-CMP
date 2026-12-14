@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.core.platform
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import com.ahmetbozkan.fartmap.core.design.components.ClusterMarker
 import com.ahmetbozkan.fartmap.core.design.components.FartMarker
 import com.ahmetbozkan.fartmap.core.design.components.MapMarkerGeometry
@@ -20,14 +22,20 @@ import com.ahmetbozkan.fartmap.core.design.components.OfficialMarker
 import com.ahmetbozkan.fartmap.core.design.components.RegionBubble
 import com.ahmetbozkan.fartmap.core.design.components.YouAreHere
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.location.MapLeash
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.Dash
+import com.google.android.gms.maps.model.Gap
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.maps.android.compose.CameraPositionState
+import com.google.maps.android.compose.Circle
 import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.GoogleMapComposable
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.MarkerComposable
@@ -51,6 +59,7 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
         onMapTap: () -> Unit,
         onCameraIdle: (viewport: MapViewport, camera: MapCamera) -> Unit,
         interactive: Boolean,
+        leash: MapLeash?,
         modifier: Modifier,
     ) {
         val currentOnMarkerTap by rememberUpdatedState(onMarkerTap)
@@ -69,14 +78,21 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
             cameraMoves.collect { camera -> animateTo(cameraPositionState, camera) }
         }
 
+        val leashColor = MaterialTheme.colorScheme.primary
+        val properties = remember(leash) {
+            leash?.let { MAP_PROPERTIES.copy(latLngBoundsForCameraTarget = it.bounds.toLatLngBounds()) }
+                ?: MAP_PROPERTIES
+        }
+
         GoogleMap(
             modifier = modifier,
             cameraPositionState = cameraPositionState,
-            properties = MAP_PROPERTIES,
+            properties = properties,
             uiSettings = if (interactive) UI_SETTINGS else STATIC_UI_SETTINGS,
             onMapLoaded = { mapLoaded = true },
             onMapClick = { if (interactive) currentOnMapTap() },
         ) {
+            leash?.let { LeashCircle(it, leashColor) }
             markers.forEach { marker ->
                 key(marker.id) {
                     val markerState = remember(marker.lat, marker.lng) { MarkerState(LatLng(marker.lat, marker.lng)) }
@@ -98,6 +114,22 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
             }
         }
     }
+
+    /** The log sheet's 500 m circle: a faint dashed ring in the primary color (mockup frame 3). */
+    @Composable
+    @GoogleMapComposable
+    private fun LeashCircle(leash: MapLeash, color: Color) {
+        Circle(
+            center = LatLng(leash.centerLat, leash.centerLng),
+            radius = leash.radiusMeters,
+            strokeColor = color.copy(alpha = LEASH_STROKE_ALPHA),
+            strokeWidth = LEASH_STROKE_WIDTH,
+            strokePattern = LEASH_DASHES,
+            fillColor = color.copy(alpha = LEASH_FILL_ALPHA),
+        )
+    }
+
+    private fun MapViewport.toLatLngBounds() = LatLngBounds(LatLng(south, west), LatLng(north, east))
 
     /** Reports the visible area once the map has loaded and every time the camera comes to rest. */
     @Composable
@@ -185,6 +217,10 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
 
     private companion object {
         val CENTER = Offset(0.5f, 0.5f)
+        const val LEASH_STROKE_ALPHA = 0.55f
+        const val LEASH_FILL_ALPHA = 0.06f
+        const val LEASH_STROKE_WIDTH = 4f
+        val LEASH_DASHES = listOf(Dash(24f), Gap(16f))
         const val Z_OFFICIAL = 1f
         const val Z_ME = 2f
 

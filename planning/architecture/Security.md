@@ -233,6 +233,7 @@ If client and backend disagree, backend state wins for canonical data and access
 - Permissions: foreground only. Android asks coarse for map centring and fine on the log screen; iOS when-in-use. Logging requires a fix (ADR-0032).
 - Public documents and query paths expose `public_lat`/`public_lng` (fuzzed) and `coarse_location_key` only.
 - No backend endpoint/query returns precise location for content not owned by the requesting user; the rule is enforceable because precise data is physically separated.
+- Known limit: the 500 m adjust leash (ADR-0032) is a client check only. The server can't know the true fix, so a modified client can place a fart anywhere; the throttle, reports and moderation are the mitigation.
 
 ---
 

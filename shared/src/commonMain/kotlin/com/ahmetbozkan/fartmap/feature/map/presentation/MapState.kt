@@ -227,8 +227,8 @@ sealed interface MapEvent {
     /** Animate the map to [camera] (the user's location). The host reports the result through `CameraIdle`. */
     data class MoveCamera(val camera: MapCamera) : MapEvent
 
-    /** Open Log Fart; [camera] is where its pin picker starts when there is no device fix. */
-    data class OpenLogFart(val camera: MapCamera) : MapEvent
+    /** Open the log sheet from the "be the first" card (`log_started` entry `map_empty`). */
+    data object OpenLogFart : MapEvent
 
     /** Delete the user's own fart [fartId] (confirmed in the dialog); the route calls `OwnFartDeleter`. */
     data class DeleteFart(val fartId: String) : MapEvent

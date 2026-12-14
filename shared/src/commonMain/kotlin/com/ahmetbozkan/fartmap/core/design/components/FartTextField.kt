@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.ahmetbozkan.fartmap.core.design.NumericFamily
 import com.ahmetbozkan.fartmap.resources.Res
@@ -36,6 +37,7 @@ fun FartTextField(
     error: String? = null,
     helper: String? = null,
     singleLine: Boolean = false,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
     val colors = MaterialTheme.colorScheme
     val over = ComponentMath.isOverLimit(value.length, maxLength)
@@ -58,6 +60,7 @@ fun FartTextField(
         label = label?.let { { Text(it) } },
         placeholder = placeholder?.let { { Text(it) } },
         singleLine = singleLine,
+        visualTransformation = visualTransformation,
         isError = over || error != null,
         shape = MaterialTheme.shapes.medium,
         textStyle = MaterialTheme.typography.bodyLarge,

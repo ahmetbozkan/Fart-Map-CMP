@@ -3,13 +3,15 @@ package com.ahmetbozkan.fartmap.feature.logfart.presentation
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.fart.NewFart
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
+import com.ahmetbozkan.fartmap.core.domain.location.Distance
 import com.ahmetbozkan.fartmap.core.domain.location.LocationFuzzer
 import com.ahmetbozkan.fartmap.core.domain.location.LocationLookup
 import com.ahmetbozkan.fartmap.core.domain.location.LocationPermission
-import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.location.MapLeash
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.fakes.FakeBannedTermsRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
@@ -35,6 +37,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -54,7 +57,6 @@ class LogFartViewModelTest {
     private val clock = object : Clock {
         override fun now(): Instant = Instant.fromEpochMilliseconds(now)
     }
-    private val startCamera = MapCamera(41.0082, 28.9784, 12f)
     private val here = DeviceLocation(41.05, 29.02)
     private val roughly = DeviceLocation(41.06, 29.03, isApproximate = true)
     private val cached = DeviceLocation(40.99, 29.10)
@@ -68,6 +70,8 @@ class LogFartViewModelTest {
     private val tracked = mutableListOf<AnalyticsEvent>()
     private val logs = mutableListOf<LogRecord>()
 
+    private var bannedTerms = FakeBannedTermsRepository()
+
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
@@ -76,8 +80,8 @@ class LogFartViewModelTest {
 
     private fun teen() = SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.TEEN)
 
-    private fun viewModel() = LogFartViewModel(
-        startCamera = startCamera,
+    private fun viewModel(entry: AnalyticsEvent.LogEntry = AnalyticsEvent.LogEntry.FAB) = LogFartViewModel(
+        entry = entry,
         sessions = sessions,
         preferences = preferences,
         location = location,
@@ -85,9 +89,11 @@ class LogFartViewModelTest {
         farts = farts,
         cosmetics = FakeCosmeticRepository(),
         drafts = FakeLogDraftRepository(),
+        bannedTerms = bannedTerms,
         analytics = AnalyticsTracker { tracked += it },
         logger = Logger(sinks = listOf(LogSink { logs += it })),
         clock = clock,
+        zone = TimeZone.UTC,
     )
 
     private fun TestScope.events(vm: LogFartViewModel): List<LogFartEvent> {
@@ -152,14 +158,31 @@ class LogFartViewModelTest {
 
         assertEquals(LocationStep.Resolved(here, LocationSource.DEVICE), state.location)
         assertEquals(0, location.requests)
-        assertFalse(state.showApproximateHint)
+        assertFalse(state.isApproximate)
     }
 
     @Test
-    fun anApproximateFixShowsTheMoveThePinHint() = runTest {
+    fun anApproximateFixIsRoughlyHereAndStillLogs() = runTest {
         location.lookup = LocationLookup.Found(roughly)
 
-        assertTrue(viewModel().state.value.showApproximateHint)
+        val state = viewModel().state.value
+
+        assertTrue(state.isApproximate)
+        assertTrue(state.canSubmit)
+    }
+
+    @Test
+    fun turnOnPreciseUpgradesThenLooksUpAgain() = runTest {
+        location.lookup = LocationLookup.Found(roughly)
+        val vm = viewModel()
+        location.lookup = LocationLookup.Found(here)
+        location.upgradeResult = true
+
+        vm.onAction(LogFartAction.TurnOnPrecise)
+
+        assertEquals(1, location.upgrades)
+        assertEquals(LocationStep.Resolved(here, LocationSource.DEVICE), vm.state.value.location)
+        assertFalse(vm.state.value.isApproximate)
     }
 
     @Test
@@ -217,6 +240,7 @@ class LogFartViewModelTest {
         vm.onAction(LogFartAction.UseMyLocation)
 
         assertEquals(1, location.requests)
+        assertEquals(listOf(true), location.requestedPrecise, "the sheet asks for precise (Android: fine)")
         assertEquals(LocationStep.Resolved(here, LocationSource.DEVICE), vm.state.value.location)
         assertEquals(
             listOf(AnalyticsEvent.LocationPermissionResult(AnalyticsEvent.LocationPermissionResult.Result.GRANTED)),
@@ -241,7 +265,7 @@ class LogFartViewModelTest {
     }
 
     @Test
-    fun aDeniedAskKeepsThePinRoute() = runTest {
+    fun aDeniedAskStaysMissingWithNoFallback() = runTest {
         location.status = LocationPermission.NOT_DETERMINED
         location.requestResult = LocationPermission.DENIED
         val vm = viewModel()
@@ -276,67 +300,80 @@ class LogFartViewModelTest {
         assertEquals(0, location.requests)
     }
 
-    // Acceptance 4: pin picker
+    // Adjust within the 500 m leash (ADR-0032, log-sheet decision 3)
 
     @Test
-    fun thePickerOpensAtTheResolvedPointAtPinZoom() = runTest {
+    fun adjustStartsAtThePointWithALeashAroundTheFix() = runTest {
         val vm = viewModel()
 
-        vm.onAction(LogFartAction.OpenPicker)
+        vm.onAction(LogFartAction.StartAdjust)
 
-        assertEquals(PinPicker(MapCamera(here.lat, here.lng, LogFartViewModel.PIN_ZOOM)), vm.state.value.picker)
+        val adjust = vm.state.value.adjust
+        assertEquals(MapLeash(here.lat, here.lng), adjust?.leash)
+        assertEquals(here, adjust?.center)
+        assertFalse(vm.state.value.canSubmit, "no log while adjusting")
     }
 
     @Test
-    fun withoutAPointThePickerOpensAtTheMapCameraEvenWhileLocating() = runTest {
-        location.lookupGate = CompletableDeferred()
+    fun adjustIsUnavailableWithoutAFix() = runTest {
+        location.status = LocationPermission.NOT_DETERMINED
         val vm = viewModel()
 
-        vm.onAction(LogFartAction.OpenPicker)
+        vm.onAction(LogFartAction.StartAdjust)
 
-        assertEquals(PinPicker(startCamera), vm.state.value.picker)
+        assertNull(vm.state.value.adjust)
     }
 
     @Test
-    fun confirmingThePinResolvesToTheMapCentreWithoutTheHint() = runTest {
-        location.lookup = LocationLookup.Found(roughly)
+    fun aSpotInsideTheLeashIsUsedAsIs() = runTest {
         val vm = viewModel()
-        val spot = MapCamera(41.10, 29.05, 17f)
 
-        vm.onAction(LogFartAction.OpenPicker)
-        vm.onAction(LogFartAction.PickerMoved(spot))
-        vm.onAction(LogFartAction.ConfirmPin)
+        vm.onAction(LogFartAction.StartAdjust)
+        vm.onAction(LogFartAction.AdjustMoved(41.051, 29.021))
+        vm.onAction(LogFartAction.ConfirmAdjust)
 
         val state = vm.state.value
-        assertEquals(LocationStep.Resolved(DeviceLocation(41.10, 29.05), LocationSource.PIN), state.location)
-        assertNull(state.picker)
-        assertFalse(state.showApproximateHint)
+        assertEquals(LocationStep.Resolved(DeviceLocation(41.051, 29.021), LocationSource.PIN), state.location)
+        assertNull(state.adjust)
+        assertTrue(state.isDirty)
+    }
+
+    @Test
+    fun aSpotPastTheLeashIsPulledBackToWithin500Metres() = runTest {
+        val vm = viewModel()
+
+        vm.onAction(LogFartAction.StartAdjust)
+        vm.onAction(LogFartAction.AdjustMoved(41.10, 29.10))
+        vm.onAction(LogFartAction.ConfirmAdjust)
+
+        val point = (vm.state.value.location as LocationStep.Resolved).point
+        val meters = Distance.meters(here.lat, here.lng, point.lat, point.lng)
+        assertTrue(meters <= MapLeash.DEFAULT_RADIUS_METERS + 1.0, "$meters m")
+        assertTrue(meters >= MapLeash.DEFAULT_RADIUS_METERS - 5.0, "on the edge, $meters m")
     }
 
     @Test
     fun aLateDeviceFixNeverOverwritesAPlacedPin() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        location.lookupGate = gate
         val vm = viewModel()
+        vm.onAction(LogFartAction.StartAdjust)
+        vm.onAction(LogFartAction.AdjustMoved(41.051, 29.021))
+        vm.onAction(LogFartAction.ConfirmAdjust)
 
-        vm.onAction(LogFartAction.OpenPicker)
-        vm.onAction(LogFartAction.PickerMoved(MapCamera(41.10, 29.05, 17f)))
-        vm.onAction(LogFartAction.ConfirmPin)
-        gate.complete(Unit)
+        vm.onAction(LogFartAction.UseMyLocation)
 
         assertEquals(LocationSource.PIN, (vm.state.value.location as LocationStep.Resolved).source)
     }
 
     @Test
-    fun cancellingThePickerKeepsThePreviousStep() = runTest {
+    fun cancellingAdjustKeepsThePreviousPoint() = runTest {
         val vm = viewModel()
 
-        vm.onAction(LogFartAction.OpenPicker)
-        vm.onAction(LogFartAction.PickerMoved(MapCamera(41.10, 29.05, 17f)))
-        vm.onAction(LogFartAction.CancelPicker)
+        vm.onAction(LogFartAction.StartAdjust)
+        vm.onAction(LogFartAction.AdjustMoved(41.051, 29.021))
+        vm.onAction(LogFartAction.CancelAdjust)
 
         assertEquals(LocationStep.Resolved(here, LocationSource.DEVICE), vm.state.value.location)
-        assertNull(vm.state.value.picker)
+        assertNull(vm.state.value.adjust)
     }
 
     // Acceptance 5: submit gate and back
@@ -354,26 +391,14 @@ class LogFartViewModelTest {
     }
 
     @Test
-    fun backWithThePickerOpenClosesOnlyThePicker() = runTest {
-        val vm = viewModel()
-        val events = events(vm)
-
-        vm.onAction(LogFartAction.OpenPicker)
-        vm.onAction(LogFartAction.Close)
-
-        assertNull(vm.state.value.picker)
-        assertTrue(events.isEmpty())
-    }
-
-    @Test
-    fun whileUploadingBackTheSecondTapAndThePickerDoNothing() = runTest {
+    fun whileUploadingBackTheSecondTapAndAdjustDoNothing() = runTest {
         val vm = viewModel()
         val events = events(vm)
         val seen = mutableListOf<LogStatus>()
         farts.onCreate = {
             seen += vm.state.value.status
             vm.onAction(LogFartAction.Close)
-            vm.onAction(LogFartAction.OpenPicker)
+            vm.onAction(LogFartAction.StartAdjust)
             vm.onAction(LogFartAction.Submit)
         }
 
@@ -381,9 +406,8 @@ class LogFartViewModelTest {
 
         assertEquals(listOf(LogStatus.UPLOADING), seen)
         assertEquals(1, farts.created.size)
-        assertNull(vm.state.value.picker)
-        assertEquals(1, events.size)
-        assertTrue(events.single() is LogFartEvent.Finished)
+        assertNull(vm.state.value.adjust)
+        assertEquals(listOf(LogFartEvent.Ripped::class, LogFartEvent.Finished::class), events.map { it::class })
     }
 
     @Test
@@ -431,7 +455,7 @@ class LogFartViewModelTest {
 
         val public = LocationFuzzer.project("fart-1", here.lat, here.lng)
         val logged = LoggedFart("fart-1", public.publicLat, public.publicLng, VisibilityMode.PUBLIC, false)
-        assertEquals(listOf<LogFartEvent>(LogFartEvent.Finished(logged)), events)
+        assertEquals(listOf(LogFartEvent.Ripped(null), LogFartEvent.Finished(logged)), events)
         assertNotEquals(here.lat, logged.publicLat)
         assertEquals(LogStatus.SUCCESS, vm.state.value.status)
         assertEquals(VisibilityMode.PUBLIC, preferences.lastVisibility)
@@ -445,12 +469,12 @@ class LogFartViewModelTest {
         val events = events(vm)
 
         vm.onAction(LogFartAction.Submit)
-        assertTrue(events.isEmpty())
+        assertTrue(events.none { it is LogFartEvent.Finished })
         assertNull(preferences.lastVisibility)
 
         save.complete(Unit)
         assertEquals(VisibilityMode.PUBLIC, preferences.lastVisibility)
-        assertTrue(events.single() is LogFartEvent.Finished)
+        assertTrue(events.last() is LogFartEvent.Finished)
     }
 
     @Test
@@ -462,7 +486,7 @@ class LogFartViewModelTest {
         vm.onAction(LogFartAction.Submit)
 
         assertEquals(LogStatus.OFFLINE, vm.state.value.status)
-        assertTrue((events.single() as LogFartEvent.Finished).logged.queuedOffline)
+        assertTrue(events.filterIsInstance<LogFartEvent.Finished>().single().logged.queuedOffline)
         assertEquals(true, submitted.single().params["offline"])
     }
 
@@ -470,6 +494,7 @@ class LogFartViewModelTest {
     fun theSelectedVisibilityIsWhatIsHandedOff() = runTest {
         // Mandatory regression (PoC failure): every selection round-trips to the write.
         VisibilityMode.entries.forEach { mode ->
+            preferences.lastLogAt = null // each open is its own first log, not inside the cooldown
             val vm = viewModel()
             vm.onAction(LogFartAction.VisibilitySelected(mode))
             vm.onAction(LogFartAction.Submit)
@@ -538,5 +563,117 @@ class LogFartViewModelTest {
 
         assertTrue(farts.created.isEmpty())
         assertEquals(AppError.AuthExpired, vm.state.value.error)
+    }
+
+    // Where it was opened from (log_started.entry)
+
+    @Test
+    fun logStartedCarriesTheEntry() = runTest {
+        viewModel(AnalyticsEvent.LogEntry.FEED_EMPTY)
+
+        assertEquals(AnalyticsEvent.LogStarted(AnalyticsEvent.LogEntry.FEED_EMPTY), tracked.first())
+        assertEquals("feed_empty", tracked.first().params["entry"])
+    }
+
+    // The rip moment (log-sheet decision 11)
+
+    @Test
+    fun theRipCarriesTheChosenSoundAndStampsTheLastLogTime() = runTest {
+        val vm = viewModel()
+        val events = events(vm)
+        vm.onAction(LogFartAction.SoundSelected("sound_free_thunder"))
+
+        vm.onAction(LogFartAction.Submit)
+
+        assertEquals(LogFartEvent.Ripped("sound_free_thunder"), events.filterIsInstance<LogFartEvent.Ripped>().single())
+        assertEquals(now, preferences.lastLogAt)
+    }
+
+    @Test
+    fun aFailedHandOffNeitherRipsNorStartsTheCooldown() = runTest {
+        farts.result = AppResult.Failure(AppError.Unknown)
+        val vm = viewModel()
+        val events = events(vm)
+
+        vm.onAction(LogFartAction.Submit)
+
+        assertTrue(events.none { it is LogFartEvent.Ripped })
+        assertNull(preferences.lastLogAt)
+    }
+
+    // Cooldown (ADR-0033, log-sheet decision 4)
+
+    @Test
+    fun withinAMinuteOfTheLastLogTheButtonCountsDown() = runTest {
+        preferences.lastLogAt = now - 18_000
+        val vm = viewModel()
+
+        assertEquals(42, vm.state.value.cooldownSeconds)
+        assertFalse(vm.state.value.canSubmit)
+        vm.onAction(LogFartAction.FlavorSelected(5))
+        assertEquals(5, vm.state.value.flavor, "fields stay editable")
+        vm.onAction(LogFartAction.Submit)
+        assertTrue(farts.created.isEmpty())
+
+        advanceTimeBy(41_001)
+        assertEquals(1, vm.state.value.cooldownSeconds)
+        advanceTimeBy(1_000)
+        assertEquals(0, vm.state.value.cooldownSeconds)
+        assertTrue(vm.state.value.canSubmit)
+        assertEquals(1, tracked.count { it == AnalyticsEvent.LogThrottled })
+    }
+
+    @Test
+    fun anOldLastLogHasNoCooldownAndNoThrottleEvent() = runTest {
+        preferences.lastLogAt = now - 61_000
+
+        val state = viewModel().state.value
+
+        assertEquals(0, state.cooldownSeconds)
+        assertTrue(tracked.none { it == AnalyticsEvent.LogThrottled })
+    }
+
+    // The story check (log-sheet decision 9)
+
+    @Test
+    fun aBannedTermBlocksTheLogUntilItIsGone() = runTest {
+        bannedTerms = FakeBannedTermsRepository(listOf("badword"))
+        val vm = viewModel()
+
+        vm.onAction(LogFartAction.DescriptionChanged("such a BADWORD moment"))
+
+        val flagged = vm.state.value
+        assertEquals(1, flagged.storyFlags.size)
+        assertEquals("BADWORD", flagged.description.substring(flagged.storyFlags[0].start, flagged.storyFlags[0].end))
+        assertFalse(flagged.canSubmit)
+        vm.onAction(LogFartAction.Submit)
+        assertTrue(farts.created.isEmpty())
+
+        vm.onAction(LogFartAction.DescriptionChanged("such a lovely moment"))
+        assertTrue(vm.state.value.storyFlags.isEmpty())
+        assertTrue(vm.state.value.canSubmit)
+    }
+
+    @Test
+    fun storyBlockedIsTrackedOncePerOpenWithoutTheText() = runTest {
+        bannedTerms = FakeBannedTermsRepository(listOf("badword"))
+        val vm = viewModel()
+
+        vm.onAction(LogFartAction.DescriptionChanged("badword"))
+        vm.onAction(LogFartAction.DescriptionChanged("fine"))
+        vm.onAction(LogFartAction.DescriptionChanged("badword again"))
+
+        val blocked = tracked.filter { it == AnalyticsEvent.StoryBlocked }
+        assertEquals(1, blocked.size)
+        assertTrue(blocked.single().params.isEmpty())
+    }
+
+    // Offline line above the button
+
+    @Test
+    fun offlineAtOpenShowsTheLine() = runTest {
+        network.online = false
+
+        assertTrue(viewModel().state.value.isOffline)
     }
 }

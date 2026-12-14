@@ -32,7 +32,8 @@ internal fun LogFartState.toDraftOrNull(uid: String): LogDraft? {
 /**
  * Fills the form from [draft], each value checked like user input: an out-of-range flavor or intensity is ignored, the
  * caption is limited, a visibility not allowed for the age band becomes [fallbackVisibility], and an avatar or sound
- * that isn't usable yet waits as pending. A null time keeps this open's time. The location step is untouched.
+ * that isn't usable yet waits as pending. A null time, or one older than 24 h by now, keeps this open's time. The
+ * location step is untouched.
  */
 internal fun LogFartState.restore(draft: LogDraft, fallbackVisibility: VisibilityMode): LogFartState {
     val base = withFlavor(draft.flavor)
@@ -41,9 +42,12 @@ internal fun LogFartState.restore(draft: LogDraft, fallbackVisibility: Visibilit
     val avatarUsable = avatars.isUsable(draft.avatarId)
     val sound = draft.soundId
     val soundUsable = sound != null && sounds.isUsable(sound)
+    // A picked time that left the 24 h window since (decision 12) falls back to this open's time.
+    val time = draft.timestampEpochMs?.takeIf { it == clampToWindow(it, openedAtEpochMs) }
     return base.copy(
-        timestampEpochMs = draft.timestampEpochMs ?: timestampEpochMs,
-        timePicked = draft.timestampEpochMs != null,
+        timestampEpochMs = time ?: timestampEpochMs,
+        timePicked = time != null,
+        whenChip = if (time != null) WhenChip.PICKED else WhenChip.JUST_NOW,
         visibility = draft.visibility?.takeIf { it in allowedVisibilities } ?: fallbackVisibility,
         avatarId = if (avatarUsable) draft.avatarId else avatarId,
         pendingAvatarId = draft.avatarId.takeIf { !avatarUsable && it.isNotBlank() },
@@ -96,6 +100,6 @@ internal fun LogFartState.abandonStep(): AnalyticsEvent.LogStep = when {
     else -> AnalyticsEvent.LogStep.LOCATION
 }
 
-/** Keep-or-discard applies only while the form can still be edited or retried. */
+/** Closing keeps a draft only while the form can still be edited or retried. */
 internal val LogFartState.isLeavable: Boolean
     get() = status == LogStatus.DRAFT || status == LogStatus.FAILED

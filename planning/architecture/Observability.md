@@ -166,8 +166,10 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `app_open` | cold/warm start | `session_kind` (anonymous/linked), `is_first_open` | Activation funnel |
 | `onboarding_completed` | first-launch flow finished | `duration_bucket` | Activation |
 | `map_viewed` | Map tab shown, after its first result | `marker_count_bucket` (`0`/`1_9`/`10_49`/`50_plus`, markers in view), `filter` (mine/followers/everyone) | L1/L3 health |
-| `log_started` | Log Fart opened | `entry` (fab/quick) | L1 |
-| `log_abandoned` | Log Fart dismissed without a hand-off (a clean close, Keep draft, Discard) | `step_reached` (`location`: no point yet / `details`: a point is resolved / `failed`: the last submit failed) | L1 leak rate |
+| `log_started` | Log sheet opened | `entry` (`fab` / `map_empty` / `feed_empty`) | L1 |
+| `log_abandoned` | Log sheet closed without a hand-off (swipe down or back; the draft is kept silently) | `step_reached` (`location`: no point yet / `details`: a point is resolved / `failed`: the last submit failed) | L1 leak rate |
+| `log_throttled` | The 60 s throttle countdown showed on the log sheet (ADR-0033); once per open | none | L1 friction |
+| `story_blocked` | The story's banned-term check blocked "Let It Rip" (log-fart decision 10); once per open | none (never the term or the text) | Safety |
 | `log_submitted` | submit tapped | `visibility`, `has_description`, `has_sound`, `avatar_is_free`, `offline` | Activation, L1 |
 | `marker_appeared` | own marker rendered after submit | `time_to_marker_bucket` | Time-to-first-log |
 | `marker_opened` | marker tapped / detail sheet opened (the same tap once the sheet exists, EPIC-01-05; tracked once) | `is_own`, `source` (map/social_tab/push/link/carousel; `link` = a `fartmap://` URL that isn't a push; `carousel` = a nearby carousel card on the map) | L2/L3 |

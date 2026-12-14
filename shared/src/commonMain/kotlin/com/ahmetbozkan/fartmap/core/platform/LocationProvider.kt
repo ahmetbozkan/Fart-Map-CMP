@@ -15,12 +15,24 @@ interface LocationProvider {
 
     /**
      * Shows the OS prompt when the OS still allows it and returns the decision. NOT_DETERMINED means the request
-     * ended without a decision (the Android Activity was recreated under the prompt).
+     * ended without a decision (the Android Activity was recreated under the prompt). [precise] is the log sheet's ask
+     * (ADR-0032): Android asks fine location as well (the user may still pick "Approximate"); map centring keeps the
+     * coarse ask. iOS asks when-in-use either way (the user owns the Precise toggle).
      */
-    suspend fun requestPermission(): LocationPermission
+    suspend fun requestPermission(precise: Boolean = false): LocationPermission
 
-    /** A fresh foreground fix at about hundred-metre accuracy. */
-    suspend fun currentLocation(): LocationLookup
+    /**
+     * A fresh foreground fix: about hundred-metre accuracy, or the best the permission allows when [precise] (logging
+     * a fart). A fix under reduced accuracy is marked approximate.
+     */
+    suspend fun currentLocation(precise: Boolean = false): LocationLookup
+
+    /**
+     * "Turn on precise" on an approximate fix (ADR-0032 decision 4). Android shows the OS prompt for precise location
+     * while it still may, else opens this app's settings; iOS opens the settings (the Precise toggle lives there).
+     * Returns whether precise location is held afterwards.
+     */
+    suspend fun upgradeToPrecise(): Boolean
 
     /** The platform's cached fix, if any and if permitted; null otherwise. Doesn't wait for a new fix. */
     suspend fun lastKnownLocation(): DeviceLocation?

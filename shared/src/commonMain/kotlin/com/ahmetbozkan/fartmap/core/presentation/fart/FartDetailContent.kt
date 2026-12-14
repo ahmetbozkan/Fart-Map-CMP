@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.presentation.fart
 
+import com.ahmetbozkan.fartmap.core.domain.fart.HiddenReason
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
@@ -31,6 +32,8 @@ data class FartDetailContent(
     val soundId: String? = null,
     /** The author's own fart was hidden after reports: the sheet shows the hidden banner (fart-detail decision 9). */
     val isHidden: Boolean = false,
+    /** Hidden by the banned-term check, not by reports: the banner says so (log-sheet decision 13). */
+    val hiddenByFilter: Boolean = false,
 ) {
     /** The intensity card's word (fart-detail screen decision 4). */
     val intensityWord: IntensityWord get() = IntensityWord.of(intensityPercent)
@@ -66,6 +69,7 @@ fun MapFart.toDetailContent(uid: String?, nowEpochMs: Long, me: DeviceLocation? 
         hasSound = hasBundledSound(soundId),
         soundId = soundId?.takeIf { hasBundledSound(it) },
         isHidden = own && isHidden,
+        hiddenByFilter = own && isHidden && hiddenReason == HiddenReason.BANNED_TERM,
         isOfficial = isOfficial,
         avatarId = avatarId,
         distance = distanceFrom(me),

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.ahmetbozkan.fartmap.core.design.components.BubbleSize
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.location.MapLeash
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import kotlinx.coroutines.flow.Flow
 
@@ -19,8 +20,10 @@ interface MapHost {
      * map has a size is applied when it does. [onCameraIdle] fires whenever the camera comes to rest (including after
      * the first layout and after a move) with the visible area and the camera, so the caller can restore the same
      * view when the map is recreated (a tab switch). [onMapTap] fires on a tap that hits no marker (it closes the open
-     * fart's sheet). [interactive] false turns every gesture off (the Log Fart
-     * location thumbnail); the camera still follows [cameraMoves].
+     * fart's sheet). [interactive] false turns every gesture off (the log sheet's location thumbnail); the camera
+     * still follows [cameraMoves]. [leash] non-null is the log sheet's adjust mode (ADR-0032): the host draws the
+     * circle faintly and keeps the camera target inside [MapLeash.bounds] (Google Maps target bounds, MapKit camera
+     * boundary); null lifts both.
      */
     @Composable
     fun Content(
@@ -31,6 +34,7 @@ interface MapHost {
         onMapTap: () -> Unit,
         onCameraIdle: (viewport: MapViewport, camera: MapCamera) -> Unit,
         interactive: Boolean,
+        leash: MapLeash?,
         modifier: Modifier,
     )
 }

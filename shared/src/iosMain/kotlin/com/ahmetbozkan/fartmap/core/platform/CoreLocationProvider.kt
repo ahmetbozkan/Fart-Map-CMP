@@ -26,6 +26,7 @@ import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
 import platform.CoreLocation.kCLAuthorizationStatusRestricted
 import platform.CoreLocation.kCLErrorDenied
 import platform.CoreLocation.kCLLocationAccuracyHundredMeters
+import platform.CoreLocation.kCLLocationAccuracyNearestTenMeters
 import platform.Foundation.NSError
 import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
@@ -48,7 +49,7 @@ internal class CoreLocationProvider(private val logger: Logger) : LocationProvid
     override suspend fun permission(): LocationPermission =
         withContext(Dispatchers.Main) { CLLocationManager().authorizationStatus.toPermission() }
 
-    override suspend fun requestPermission(): LocationPermission = withContext(Dispatchers.Main) {
+    override suspend fun requestPermission(precise: Boolean): LocationPermission = withContext(Dispatchers.Main) {
         val manager = CLLocationManager()
         val status = manager.authorizationStatus
         if (status != kCLAuthorizationStatusNotDetermined) return@withContext status.toPermission()
@@ -67,7 +68,7 @@ internal class CoreLocationProvider(private val logger: Logger) : LocationProvid
         }
     }
 
-    override suspend fun currentLocation(): LocationLookup {
+    override suspend fun currentLocation(precise: Boolean): LocationLookup {
         // Apple warns against asking this on the main thread (it can block).
         val servicesOn = withContext(Dispatchers.Default) { CLLocationManager.locationServicesEnabled() }
         if (!servicesOn) return LocationLookup.ServicesOff
@@ -76,14 +77,14 @@ internal class CoreLocationProvider(private val logger: Logger) : LocationProvid
             if (manager.authorizationStatus.toPermission() != LocationPermission.GRANTED) {
                 LocationLookup.NotAllowed
             } else {
-                withTimeoutOrNull(FIX_TIMEOUT) { fix(manager) } ?: LocationLookup.Unavailable.also {
+                withTimeoutOrNull(FIX_TIMEOUT) { fix(manager, precise) } ?: LocationLookup.Unavailable.also {
                     warn(operation = "current_location", reason = "timeout")
                 }
             }
         }
     }
 
-    private suspend fun fix(manager: CLLocationManager): LocationLookup {
+    private suspend fun fix(manager: CLLocationManager, precise: Boolean): LocationLookup {
         lateinit var delegate: FixDelegate
         return try {
             suspendCancellableCoroutine { continuation ->
@@ -95,7 +96,8 @@ internal class CoreLocationProvider(private val logger: Logger) : LocationProvid
                 )
                 hold(manager, delegate)
                 manager.delegate = delegate
-                manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+                manager.desiredAccuracy =
+                    if (precise) kCLLocationAccuracyNearestTenMeters else kCLLocationAccuracyHundredMeters
                 manager.requestLocation()
             }
         } finally {
@@ -111,6 +113,13 @@ internal class CoreLocationProvider(private val logger: Logger) : LocationProvid
         } else {
             manager.location?.toDeviceLocation(manager.isReduced())
         }
+    }
+
+    /** iOS has no in-app prompt for full accuracy without a temporary-usage purpose string: the settings it is. */
+    override suspend fun upgradeToPrecise(): Boolean {
+        val reduced = withContext(Dispatchers.Main) { CLLocationManager().isReduced() }
+        if (reduced) withContext(Dispatchers.Main) { openAppSettings() }
+        return !reduced
     }
 
     override fun openAppSettings() {

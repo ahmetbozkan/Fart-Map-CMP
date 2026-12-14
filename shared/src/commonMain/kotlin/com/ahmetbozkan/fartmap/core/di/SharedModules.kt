@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.di
 
 import com.ahmetbozkan.fartmap.core.data.consent.TelemetryConsentGate
+import com.ahmetbozkan.fartmap.core.data.moderation.DefaultBannedTermsRepository
 import com.ahmetbozkan.fartmap.core.data.notifications.DefaultPushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStoreLocalResetMarker
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStoreNotificationPromptMarker
@@ -14,7 +15,7 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
 import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
-import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.moderation.BannedTermsRepository
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceIdStore
 import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceRegistration
@@ -30,6 +31,7 @@ import com.ahmetbozkan.fartmap.core.domain.write.PendingWriteMonitor
 import com.ahmetbozkan.fartmap.core.navigation.DeepLinkInbox
 import com.ahmetbozkan.fartmap.core.navigation.MainShellViewModel
 import com.ahmetbozkan.fartmap.core.navigation.RootViewModel
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.ConsoleLogSink
 import com.ahmetbozkan.fartmap.core.observability.LogSink
 import com.ahmetbozkan.fartmap.core.observability.Logger
@@ -142,6 +144,7 @@ private val dataModule = module {
         ).also { it.start(CoroutineScope(SupervisorJob() + Dispatchers.Default)) }
     } bind PushDeviceRegistration::class
     single<PreferencesRepository> { DataStorePreferencesRepository(store = get(), logger = get()) }
+    single<BannedTermsRepository> { DefaultBannedTermsRepository(source = get(), logger = get()) }
     single<LocalResetMarker> { DataStoreLocalResetMarker(store = get(), logger = get()) }
     single<NotificationPromptMarker> { DataStoreNotificationPromptMarker(store = get(), logger = get()) }
     single { DataStoreLogDraftRepository(store = get(), logger = get()) } binds
@@ -183,9 +186,9 @@ private val featureModule = module {
     viewModel { (authorUid: String) -> FartAuthorViewModel(authorUid, get()) }
     viewModelOf(::MainShellViewModel)
     viewModel { (target: UnlockTarget) -> UnlockSheetViewModel(target, get(), get(), get(), get()) }
-    viewModel { (startCamera: MapCamera) ->
+    viewModel { (entry: AnalyticsEvent.LogEntry) ->
         LogFartViewModel(
-            startCamera = startCamera,
+            entry = entry,
             sessions = get(),
             preferences = get(),
             location = get(),
@@ -193,6 +196,7 @@ private val featureModule = module {
             farts = get(),
             cosmetics = get(),
             drafts = get(),
+            bannedTerms = get(),
             analytics = get(),
             logger = get(),
             clock = Clock.System,

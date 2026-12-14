@@ -6,10 +6,10 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.StarterCosmetics
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.location.LocationLookup
 import com.ahmetbozkan.fartmap.core.domain.location.LocationPermission
-import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.fakes.FakeBannedTermsRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
@@ -34,6 +34,7 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -75,6 +76,8 @@ class LogFartDraftTest {
         visibility = VisibilityMode.FOLLOWERS,
     )
 
+    private var bannedTerms = FakeBannedTermsRepository()
+
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
@@ -82,7 +85,7 @@ class LogFartDraftTest {
     private fun adult() = SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.ADULT)
 
     private fun viewModel() = LogFartViewModel(
-        startCamera = MapCamera(41.0, 29.0, 12f),
+        entry = AnalyticsEvent.LogEntry.FAB,
         sessions = sessions,
         preferences = preferences,
         location = location,
@@ -90,9 +93,11 @@ class LogFartDraftTest {
         farts = farts,
         cosmetics = cosmetics,
         drafts = drafts,
+        bannedTerms = bannedTerms,
         analytics = AnalyticsTracker { tracked += it },
         logger = Logger(sinks = emptyList()),
         clock = clock,
+        zone = TimeZone.UTC,
     )
 
     private fun TestScope.events(vm: LogFartViewModel): List<LogFartEvent> {
@@ -153,14 +158,14 @@ class LogFartDraftTest {
     @Test
     fun everyKindOfChangeDirtiesTheForm() = runTest {
         val changes: List<List<LogFartAction>> = listOf(
-            listOf(LogFartAction.DateTimePicked(now - 60_000)),
+            listOf(LogFartAction.WhenSelected(WhenChip.HOUR_AGO)),
             listOf(LogFartAction.AvatarSelected("avatar_free_cloud")),
             listOf(LogFartAction.SoundSelected("sound_free_thunder")),
             listOf(LogFartAction.FlavorSelected(5)),
             listOf(LogFartAction.IntensityChanged(0.9f)),
             listOf(LogFartAction.DescriptionChanged("x")),
             listOf(LogFartAction.VisibilitySelected(VisibilityMode.PRIVATE)),
-            listOf(LogFartAction.OpenPicker, LogFartAction.ConfirmPin),
+            listOf(LogFartAction.StartAdjust, LogFartAction.AdjustMoved(41.051, 29.021), LogFartAction.ConfirmAdjust),
         )
         changes.forEach { actions ->
             drafts.stored = null
@@ -224,14 +229,14 @@ class LogFartDraftTest {
     fun aPinDirtiesTheFormButTheDraftHasNoTimeUnlessPicked() = runTest {
         val vm = viewModel()
 
-        vm.onAction(LogFartAction.OpenPicker)
-        vm.onAction(LogFartAction.ConfirmPin)
+        vm.onAction(LogFartAction.StartAdjust)
+        vm.onAction(LogFartAction.ConfirmAdjust)
         settle()
         assertNull(drafts.stored?.timestampEpochMs)
 
-        vm.onAction(LogFartAction.DateTimePicked(now - 60_000))
+        vm.onAction(LogFartAction.WhenSelected(WhenChip.HOUR_AGO))
         settle()
-        assertEquals(now - 60_000, drafts.stored?.timestampEpochMs)
+        assertEquals(now - 3_600_000, drafts.stored?.timestampEpochMs)
     }
 
     // Acceptance 4: restore
@@ -340,8 +345,8 @@ class LogFartDraftTest {
     @Test
     fun aPinOnlyDraftIsNotRestoredButCleared() = runTest {
         val first = viewModel()
-        first.onAction(LogFartAction.OpenPicker)
-        first.onAction(LogFartAction.ConfirmPin)
+        first.onAction(LogFartAction.StartAdjust)
+        first.onAction(LogFartAction.ConfirmAdjust)
         settle()
         assertEquals("me", drafts.stored?.ownerUid, "a pinned form is dirty, so it autosaves")
 
@@ -390,40 +395,15 @@ class LogFartDraftTest {
         assertEquals(5, reopened.flavor)
     }
 
-    // Acceptance 9: keep or discard
+    // Close keeps the draft silently (log-sheet decision 12); "Discard" on the restored note
 
     @Test
-    fun backOnADirtyFormAsksInsteadOfClosing() = runTest {
-        val vm = viewModel()
-        val events = events(vm)
-        vm.onAction(LogFartAction.FlavorSelected(4))
-
-        vm.onAction(LogFartAction.Close)
-
-        assertEquals(listOf<LogFartEvent>(LogFartEvent.ConfirmLeave), events)
-        assertTrue(abandoned.isEmpty())
-    }
-
-    @Test
-    fun backWithThePickerOpenOnlyClosesThePicker() = runTest {
-        val vm = viewModel()
-        val events = events(vm)
-        vm.onAction(LogFartAction.FlavorSelected(4))
-        vm.onAction(LogFartAction.OpenPicker)
-
-        vm.onAction(LogFartAction.Close)
-
-        assertNull(vm.state.value.picker)
-        assertTrue(events.isEmpty())
-    }
-
-    @Test
-    fun keepSavesRightAwayThenCloses() = runTest {
+    fun closingADirtyFormSavesRightAwayThenCloses() = runTest {
         val vm = viewModel()
         val events = events(vm)
         vm.onAction(LogFartAction.DescriptionChanged("For later"))
 
-        vm.onAction(LogFartAction.KeepDraftAndLeave)
+        vm.onAction(LogFartAction.Close)
 
         assertEquals("For later", drafts.stored?.description)
         assertEquals(listOf<LogFartEvent>(LogFartEvent.Closed), events)
@@ -433,61 +413,108 @@ class LogFartDraftTest {
     }
 
     @Test
-    fun keepStillClosesWhenTheSaveFails() = runTest {
+    fun closingAnUntouchedFormSavesNothing() = runTest {
+        val vm = viewModel()
+        val events = events(vm)
+
+        vm.onAction(LogFartAction.Close)
+        settle()
+
+        assertTrue(drafts.saves.isEmpty())
+        assertEquals(listOf<LogFartEvent>(LogFartEvent.Closed), events)
+    }
+
+    @Test
+    fun closeStillClosesWhenTheSaveFails() = runTest {
         drafts.failWrites = true
         val vm = viewModel()
         val events = events(vm)
         vm.onAction(LogFartAction.DescriptionChanged("For later"))
 
-        vm.onAction(LogFartAction.KeepDraftAndLeave)
+        vm.onAction(LogFartAction.Close)
 
         assertEquals(listOf<LogFartEvent>(LogFartEvent.Closed), events)
     }
 
     @Test
-    fun discardClearsThenCloses() = runTest {
-        drafts.stored = stored
+    fun closeWhileAdjustingOnlyLeavesAdjustMode() = runTest {
         val vm = viewModel()
         val events = events(vm)
+        vm.onAction(LogFartAction.FlavorSelected(4))
+        vm.onAction(LogFartAction.StartAdjust)
 
-        vm.onAction(LogFartAction.DiscardDraftAndLeave)
-        settle()
+        vm.onAction(LogFartAction.Close)
 
-        assertNull(drafts.stored)
-        assertTrue(drafts.saves.isEmpty(), "no autosave after a discard")
-        assertEquals(listOf<LogFartEvent>(LogFartEvent.Closed), events)
-        assertEquals(1, abandoned.size)
+        assertNull(vm.state.value.adjust)
+        assertTrue(events.isEmpty())
     }
 
     @Test
-    fun aSecondTapClosesOnlyOnce() = runTest {
+    fun aSecondCloseClosesOnlyOnce() = runTest {
         val vm = viewModel()
         val events = events(vm)
         vm.onAction(LogFartAction.FlavorSelected(4))
 
-        vm.onAction(LogFartAction.KeepDraftAndLeave)
-        vm.onAction(LogFartAction.DiscardDraftAndLeave)
+        vm.onAction(LogFartAction.Close)
+        vm.onAction(LogFartAction.Close)
 
         assertEquals(listOf<LogFartEvent>(LogFartEvent.Closed), events)
         assertEquals(4, drafts.stored?.flavor)
     }
 
     @Test
-    fun keepAndDiscardAreIgnoredWhileUploading() = runTest {
+    fun closeIsIgnoredWhileUploading() = runTest {
         val vm = viewModel()
         val events = events(vm)
         vm.onAction(LogFartAction.FlavorSelected(4))
-        farts.onCreate = {
-            vm.onAction(LogFartAction.KeepDraftAndLeave)
-            vm.onAction(LogFartAction.DiscardDraftAndLeave)
-            vm.onAction(LogFartAction.Close)
-        }
+        farts.onCreate = { vm.onAction(LogFartAction.Close) }
 
         vm.onAction(LogFartAction.Submit)
 
-        assertEquals(1, events.size)
-        assertTrue(events.single() is LogFartEvent.Finished)
+        assertTrue(events.none { it == LogFartEvent.Closed })
+        assertTrue(events.last() is LogFartEvent.Finished)
         assertTrue(abandoned.isEmpty())
+    }
+
+    @Test
+    fun closeAfterTheHandOffButBeforeFinishedIsIgnored() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        preferences.visibilitySaveGate = gate
+        val vm = viewModel()
+        val events = events(vm)
+        vm.onAction(LogFartAction.Submit)
+        assertEquals(LogStatus.SUCCESS, vm.state.value.status)
+
+        vm.onAction(LogFartAction.Close)
+        gate.complete(Unit)
+
+        assertTrue(events.none { it == LogFartEvent.Closed })
+        assertTrue(events.last() is LogFartEvent.Finished)
+        assertTrue(abandoned.isEmpty())
+    }
+
+    @Test
+    fun discardResetsTheFormButKeepsTheLocationAndClearsTheDraft() = runTest {
+        drafts.stored = stored
+        val vm = viewModel()
+        settle()
+        val savesBefore = drafts.saves.size
+
+        vm.onAction(LogFartAction.DiscardDraft)
+        settle()
+
+        val state = vm.state.value
+        assertNull(drafts.stored)
+        assertEquals(savesBefore, drafts.saves.size, "no autosave after a discard")
+        assertFalse(state.restoredDraft)
+        assertFalse(state.isDirty)
+        assertEquals(DEFAULT_FLAVOR, state.flavor)
+        assertEquals("", state.description)
+        assertEquals(LocationStep.Resolved(here, LocationSource.DEVICE), state.location)
+
+        vm.onAction(LogFartAction.FlavorSelected(1))
+        settle()
+        assertEquals(1, drafts.stored?.flavor, "autosave runs again after an edit")
     }
 
     // Acceptance 10: log_abandoned

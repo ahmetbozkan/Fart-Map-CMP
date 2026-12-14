@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.firebase.map
 
+import com.ahmetbozkan.fartmap.core.domain.fart.HiddenReason
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
@@ -176,5 +177,17 @@ class MapFartDtoTest {
         assertTrue(decode("""{"author_user_id": "u1", "is_hidden": true}""").toDomain("f").isHidden)
         assertFalse(decode("""{"author_user_id": "u1", "is_hidden": false}""").toDomain("f").isHidden)
         assertFalse(decode("""{"author_user_id": "u1"}""").toDomain("f").isHidden)
+    }
+
+    /** log-sheet decision 13: the reason maps for a hidden fart; unknown is OTHER; ignored when not hidden. */
+    @Test
+    fun theHiddenReasonMapsOnlyForHiddenFarts() {
+        val filter = """{"author_user_id": "u1", "is_hidden": true, "hidden_reason": "BANNED_TERM"}"""
+        assertEquals(HiddenReason.BANNED_TERM, decode(filter).toDomain("f").hiddenReason)
+        val other = """{"author_user_id": "u1", "is_hidden": true, "hidden_reason": "SOMETHING_NEW"}"""
+        assertEquals(HiddenReason.OTHER, decode(other).toDomain("f").hiddenReason)
+        assertNull(decode("""{"author_user_id": "u1", "is_hidden": true}""").toDomain("f").hiddenReason)
+        val shown = """{"author_user_id": "u1", "is_hidden": false, "hidden_reason": "BANNED_TERM"}"""
+        assertNull(decode(shown).toDomain("f").hiddenReason)
     }
 }

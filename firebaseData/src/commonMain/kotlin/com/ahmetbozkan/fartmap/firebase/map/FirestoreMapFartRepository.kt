@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.firebase.map
 
 import com.ahmetbozkan.fartmap.core.domain.fart.FartFetch
 import com.ahmetbozkan.fartmap.core.domain.fart.FartPoint
+import com.ahmetbozkan.fartmap.core.domain.fart.HiddenReason
 import com.ahmetbozkan.fartmap.core.domain.fart.MapArea
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
@@ -51,6 +52,8 @@ internal data class MapFartDto(
     @SerialName("is_official") val isOfficial: Boolean = false,
     // Only own farts can be read while hidden (public reads exclude them); a missing flag is not hidden.
     @SerialName("is_hidden") val isHidden: Boolean = false,
+    // Server-only; read for the author's own hidden fart (log-fart decision 19).
+    @SerialName("hidden_reason") val hiddenReason: String? = null,
 )
 
 /**
@@ -103,6 +106,7 @@ internal fun MapFartDto.toDomain(id: String, isPending: Boolean = false) = MapFa
     // Both the flag and the reserved author, so a doc can't dress up as official by one field alone (fail closed).
     isOfficial = isOfficial && authorUserId == MapFart.OFFICIAL_AUTHOR_UID,
     isHidden = isHidden,
+    hiddenReason = HiddenReason.fromWire(hiddenReason).takeIf { isHidden },
 )
 
 /**
