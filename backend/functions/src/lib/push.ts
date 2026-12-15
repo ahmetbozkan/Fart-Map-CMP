@@ -15,6 +15,10 @@ export const REACTIONS_CHANNEL_ID = "reactions";
 /** The app's low-importance channel for the quiet "+N more" update (fart-detail decision 13): no sound, no peek. */
 export const REACTIONS_QUIET_CHANNEL_ID = "reactions_quiet";
 
+/** The app's channels for follow pushes (follow-graph decision 5); the quiet one carries the "and N others" update. */
+export const FOLLOWS_CHANNEL_ID = "follows";
+export const FOLLOWS_QUIET_CHANNEL_ID = "follows_quiet";
+
 /** After the push that buzzes, later reactions on the same fart only update it quietly for this long. */
 export const PUSH_WINDOW_MS = 60 * 60 * 1000;
 
@@ -33,10 +37,24 @@ export interface ReactionMessage {
   };
 }
 
+/** A follow push (follow-graph decision 5): like [ReactionMessage], with a profile or followers link, no fart id. */
+export interface FollowMessage {
+  tokens: string[];
+  notification: { title: string; body: string };
+  data: { notification_type: "new_follower" | "follow_request" | "follow_accepted"; link: string };
+  android: { collapseKey: string; ttl: number; notification: { channelId: string; tag: string } };
+  apns: {
+    headers: { "apns-collapse-id": string; "apns-expiration": string };
+    payload: { aps: { sound: string } | { "interruption-level": "passive" } };
+  };
+}
+
+export type PushMessage = ReactionMessage | FollowMessage;
+
 /** One per token, in token order (firebase-admin `SendResponse`, reduced). */
 export interface PushSendResult { success: boolean; errorCode?: string }
 
-export type PushSender = (message: ReactionMessage) => Promise<PushSendResult[]>;
+export type PushSender<M extends PushMessage = ReactionMessage> = (message: M) => Promise<PushSendResult[]>;
 
 // gRPC status codes carried by firebase-admin Firestore errors.
 const GRPC_NOT_FOUND = 5;

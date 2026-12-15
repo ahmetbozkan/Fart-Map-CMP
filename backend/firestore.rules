@@ -164,6 +164,13 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // The Friends list (follow-graph decision 11): copies of followed people's PUBLIC / FOLLOWERS farts with fuzzed
+      // fields only, kept by onFartWrittenFriends / onFollowWrittenFriends. Owner reads; only functions write.
+      match /friend_farts/{fartId} {
+        allow read: if isUser(userId);
+        allow write: if false;
+      }
+
       // Push tokens: owner only.
       match /devices/{deviceId} {
         allow read, delete: if isUser(userId);
@@ -340,16 +347,22 @@ service cloud.firestore {
           && (ageBand(from) == 'AGE_18_PLUS' || (ageBand(from) == 'AGE_13_17' && ageBand(uid()) == 'AGE_13_17'));
       }
 
-      // Either side reads the edge; anyone reads an APPROVED edge of an opted-in following list. Queries must
-      // constrain `from_user_id` (or `to_user_id` to themselves) so the rule is provable from the query alone.
+      // The follower reads their edge. The target reads it too, except that an adult never sees a 13–17 follower
+      // (`from_minor`, follow-graph decision 14: teen fans are anonymous to adults; they still count). Anyone reads an
+      // APPROVED edge of an opted-in following list. Queries must constrain `from_user_id`, or `to_user_id` to
+      // themselves (an adult's followers query adds `from_minor == false`), so the rule is provable from the query.
       allow read: if signedIn() && (
         resource.data.from_user_id == uid()
-        || resource.data.to_user_id == uid()
+        || (resource.data.to_user_id == uid()
+          && (resource.data.from_minor == false || ageBand(uid()) == 'AGE_13_17'))
         || (resource.data.status == 'APPROVED' && followingListOpen(resource.data.from_user_id)));
 
-      // Get-budget: profile, 2 blocks, 2 accounts = 5.
+      // Get-budget: profile, 2 blocks, 2 accounts = 5. `from_minor` is the requester's band, checked here; a requester
+      // without a known band can't follow at all (fails closed: they might be 13–17).
       allow create: if signedIn()
-        && hasExactly(['from_user_id', 'to_user_id', 'status', 'requested_at'], [])
+        && hasExactly(['from_user_id', 'to_user_id', 'status', 'from_minor', 'requested_at'], [])
+        && ageBand(uid()) in ['AGE_13_17', 'AGE_18_PLUS']
+        && incoming().from_minor == (ageBand(uid()) == 'AGE_13_17')
         && incoming().from_user_id == uid()
         && isText(incoming().to_user_id, 1, 128)
         && incoming().to_user_id != uid()
@@ -365,14 +378,18 @@ service cloud.firestore {
       allow update: if signedIn()
         && resource.data.to_user_id == uid()
         && resource.data.status == 'PENDING'
-        && hasExactly(['from_user_id', 'to_user_id', 'status', 'requested_at', 'resolved_at'], [])
+        && hasExactly(['from_user_id', 'to_user_id', 'status', 'from_minor', 'requested_at', 'resolved_at'], [])
         && changedOnly(['status', 'resolved_at'])
         && incoming().status == 'APPROVED'
         && isNow('resolved_at')
         && !blockedEitherWay(resource.data.from_user_id, uid());
 
-      // Unfollow / cancel (the follower) or remove follower (the target). Silent either way.
-      allow delete: if signedIn() && (resource.data.from_user_id == uid() || resource.data.to_user_id == uid());
+      // Unfollow / cancel (the follower) or remove follower (the target). Silent either way. Like reads, an adult can't
+      // touch a 13–17 follower's edge (decision 14: no probing for who an anonymous fan is); blocking removes it.
+      allow delete: if signedIn() && (
+        resource.data.from_user_id == uid()
+        || (resource.data.to_user_id == uid()
+          && (resource.data.from_minor == false || ageBand(uid()) == 'AGE_13_17')));
     }
 
     // A silent decline (follow-graph decision 3): the target's own marker, never readable by the requester. The
@@ -478,9 +495,8 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Everything else (comments, users/{uid}/friend_farts until follow-graph chunk 3, progression, leaderboards,
-    // function_runs, the server-only account_deletions sweep markers of STORY-01-07-03) stays closed until the story
-    // that owns it opens it. Allows are OR-ed, so this never narrows a rule above; it documents intent.
+    // Everything else (comments, progression, leaderboards, function_runs, follow_push_windows, the server-only
+    // account_deletions sweep markers of STORY-01-07-03) stays closed until the story that owns it opens it. Allows are OR-ed, so this never narrows a rule above; it documents intent.
     match /{document=**} {
       allow read, write: if false;
     }

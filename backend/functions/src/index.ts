@@ -7,7 +7,7 @@ import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWrit
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { deleteUserData, handleDeleteAccount, scheduleSweep } from "./callables/deleteAccount";
 import { handleSyncAccountProviders, syncAccountProviders as writeAccountProviders } from "./callables/syncAccountProviders";
-import type { PushSender } from "./lib/push";
+import type { FollowMessage, PushSender } from "./lib/push";
 import { REGION } from "./region";
 import { handleAccountDeletionExpired } from "./triggers/accountDeletionExpired";
 import { handleBlockCreated } from "./triggers/blockCreated";
@@ -17,7 +17,9 @@ import { handleProfileName } from "./triggers/profileName";
 import { handleFartCreated } from "./triggers/fartCreated";
 import { handleFartRemoved } from "./triggers/fartRemoved";
 import { handleSweepFollowDeclines } from "./triggers/followDeclineSweep";
+import { handleFollowPush } from "./triggers/followPush";
 import { handleFollowWritten } from "./triggers/followWritten";
+import { handleFartWrittenFriends, handleFollowWrittenFriends } from "./triggers/friendFarts";
 import { handleReactionCreated } from "./triggers/reactionPush";
 import { handleReactionWritten } from "./triggers/reactionWritten";
 import { handlePruneRegionCounts } from "./triggers/regionCountPrune";
@@ -269,5 +271,57 @@ export const sweepFollowDeclines = onSchedule(
   { schedule: "every 60 minutes", region: REGION },
   async () => {
     await handleSweepFollowDeclines(getFirestore(), Date.now());
+  },
+);
+
+/**
+ * Keeps every follower's copy of a fart in `users/{uid}/friend_farts` in step with it: written for PUBLIC/FOLLOWERS,
+ * deleted when removed, hidden or PRIVATE (follow-graph decision 11, triggers/friendFarts.ts). `retry: true` with
+ * `runOnce` keyed on the event; writes that change no copied field do nothing.
+ */
+export const onFartWrittenFriends = onDocumentWritten(
+  // maxInstances caps the write burst of many fan-outs at once; events queue and retry meanwhile.
+  { document: "farts/{fartId}", region: REGION, retry: true, timeoutSeconds: 300, maxInstances: 20 },
+  async (event) => {
+    await handleFartWrittenFriends(
+      getFirestore(), event.id, event.params.fartId, event.data?.before.data(), event.data?.after.data(),
+    );
+  },
+);
+
+/**
+ * A new follow copies the author's newest farts into the follower's Friends list; an ended one removes them
+ * (triggers/friendFarts.ts). `retry: true` with `runOnce` keyed on the event.
+ */
+export const onFollowWrittenFriends = onDocumentWritten(
+  { document: "follow_relationships/{relId}", region: REGION, retry: true, timeoutSeconds: 300, maxInstances: 20 },
+  async (event) => {
+    await handleFollowWrittenFriends(getFirestore(), event.id, event.data?.before.data(), event.data?.after.data());
+  },
+);
+
+/** FCM adapter for the follow pushes: one result per token, in token order. */
+const sendFollowPush: PushSender<FollowMessage> = async (message) =>
+  (await getMessaging().sendEachForMulticast(message)).responses
+    .map((response) => ({ success: response.success, errorCode: response.error?.code }));
+
+/**
+ * New follower, follow request and request accepted pushes (follow-graph decision 5, triggers/followPush.ts).
+ * `retry: true` with `runOnce` per type, recipient, actor and day; new-follower pushes are batched per hour.
+ */
+// maxInstances caps spend until App Check enforcement lands (STORY-01-02-05, Security.md §6).
+export const onFollowPush = onDocumentWritten(
+  { document: "follow_relationships/{relId}", region: REGION, retry: true, maxInstances: 10 },
+  async (event) => {
+    const eventTimeMs = Date.parse(event.time);
+    const now = Date.now();
+    await handleFollowPush(
+      getFirestore(),
+      sendFollowPush,
+      event.data?.before.data(),
+      event.data?.after.data(),
+      Number.isNaN(eventTimeMs) ? now : eventTimeMs,
+      now,
+    );
   },
 );

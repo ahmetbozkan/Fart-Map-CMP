@@ -1,6 +1,26 @@
 {
   "indexes": [
     {
+      "collectionGroup": "follow_relationships",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "to_user_id", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "from_user_id", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "farts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "author_user_id", "order": "ASCENDING" },
+        { "fieldPath": "is_hidden", "order": "ASCENDING" },
+        { "fieldPath": "is_removed", "order": "ASCENDING" },
+        { "fieldPath": "visibility_mode", "order": "ASCENDING" },
+        { "fieldPath": "timestamp_epoch_ms", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "region_counts",
       "queryScope": "COLLECTION",
       "fields": [
@@ -49,6 +69,20 @@
     }
   ],
   "fieldOverrides": [
+    {
+      "collectionGroup": "follow_push_windows",
+      "fieldPath": "expire_at",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "friend_farts",
+      "fieldPath": "fart_id",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
     {
       "collectionGroup": "function_runs",
       "fieldPath": "expire_at",

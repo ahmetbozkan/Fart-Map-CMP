@@ -10,7 +10,7 @@ const owned = { user_id: ALICE };
 
 const CLOSED: Array<{ collection: string; id: string; data: Data }> = [
   { collection: "farts/f1/comments", id: "c1", data: { author_user_id: ALICE, text: "hi" } },
-  { collection: `users/${ALICE}/friend_farts`, id: "f1", data: { author_user_id: BOB } },
+  { collection: "follow_push_windows", id: "w1", data: { extra_count: 0 } },
   { collection: "user_progress", id: ALICE, data: owned },
   { collection: "xp_events", id: "e1", data: owned },
   { collection: "achievements", id: "a1", data: { title: "First blast" } },

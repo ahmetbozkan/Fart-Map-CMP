@@ -56,4 +56,5 @@ taps an author on detail or feed → their profile → follows → sees them on 
 ## From follow-graph framing (2026-12-15)
 - This epic also builds: your own Followers / Following lists (Remove follower, Unfollow) and the teen request inbox (Approve / Decline) on top of Followers.
 - The Follow button follows the model in ADR-0034: instant for an 18+ target, "Request" for a teen viewing a teen, and no button when an adult views a teen. A declined request still shows "Requested" for 7 days.
-- Push taps land here: new follower / request accepted → that person's profile; teen request → Followers with requests.
+- Push taps land here: new follower / request accepted → that person's profile; teen request → Followers with requests; an anonymous new follower → Followers.
+- Teen fans of an adult are anonymous (follow-graph decision 14): the adult's Followers query adds `from_minor == false`, and the gap between `follower_count` and the listed followers shows as "+N young fans" with no names or links. A teen sees their own followers normally.

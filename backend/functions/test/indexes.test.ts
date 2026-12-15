@@ -86,3 +86,31 @@ describe("firestore.indexes.json: my farts history (my-profile decision 20)", ()
     expect(match, "missing my-farts history index").toBeDefined();
   });
 });
+
+describe("firestore.indexes.json: follow graph (follow-graph chunk 3)", () => {
+  it("has the followers fan-out index (to_user_id, status, from_user_id)", () => {
+    const expected = ["to_user_id:ASCENDING", "status:ASCENDING", "from_user_id:ASCENDING"];
+    const match = indexes.find((index) => index.collectionGroup === "follow_relationships"
+      && JSON.stringify(shape(index)) === JSON.stringify(expected));
+    expect(match, "missing follow_relationships followers index").toBeDefined();
+  });
+
+  it("has the Friends backfill index (an author's eligible farts, newest first)", () => {
+    const expected = [
+      "author_user_id:ASCENDING", "is_hidden:ASCENDING", "is_removed:ASCENDING", "visibility_mode:ASCENDING",
+      "timestamp_epoch_ms:DESCENDING",
+    ];
+    const match = indexes.find((index) => index.collectionGroup === "farts"
+      && JSON.stringify(shape(index)) === JSON.stringify(expected));
+    expect(match, "missing farts backfill index").toBeDefined();
+  });
+
+  it("indexes friend_farts.fart_id for the collection-group cleanup", () => {
+    expect(override("friend_farts", "fart_id")?.indexes)
+      .toContainEqual({ order: "ASCENDING", queryScope: "COLLECTION_GROUP" });
+  });
+
+  it("expires follow push windows by TTL", () => {
+    expect(override("follow_push_windows", "expire_at")?.ttl).toBe(true);
+  });
+});
