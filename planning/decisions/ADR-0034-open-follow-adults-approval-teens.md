@@ -23,6 +23,6 @@ ADR-0009 requires every follow to be approved by the target. The launch breakdow
 - **Anyone may request a teen, the teen approves:** the request itself still lets an adult reach a minor.
 
 ## Consequences
-- The data contract changes. `follow_relationships` stays, with status `APPROVED` (instant follows are written as `APPROVED` directly; the name is kept so the existing rule helper and tests stay valid) or `PENDING`. A decline is stored as a `declined_at` timestamp on the pending doc, so the requester's view doesn't change and the retry window can be checked. REJECTED, REVOKED and BLOCKED become deletions. Update DataContracts §3.5 and §5.3, and the rules `approvedFollower` helper.
+- The data contract changes. `follow_relationships` stays, with status `APPROVED` (instant follows are written as `APPROVED` directly; the name is kept so the existing rule helper and tests stay valid) or `PENDING`. A decline is stored as a target-only marker (`follow_declines`, DataContracts §3.5a; built as a separate doc so the requester can't read it), and a sweep clears it with the pending request after 7 days. REJECTED, REVOKED and BLOCKED become deletions. Update DataContracts §3.5 and §5.3, and the rules `approvedFollower` helper.
 - Docs to update on acceptance: `SocialSystems.md` §4 and §8, `features/social.md` (SOCIAL-03 is in launch scope, model per this ADR), `ContentSafety.md` (the minors note), and ADR-0009 marked "Amended by 0034".
 - Revisit when spam follows show up (add limits), or when the owner defines more minor-safe defaults.

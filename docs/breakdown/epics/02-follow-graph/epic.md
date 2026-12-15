@@ -31,7 +31,7 @@ other-profiles: Follow (or Request) on someone's profile → instant follow for 
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
-| 2 | Follows collection + rules (open / teen request / decline + 7-day retry / cancel / remove / unfollow), server-kept counters, block and account-deletion cleanup, emulator rules tests | backend | M | Not started |
+| 2 | Follows collection + rules (open / teen request / decline + 7-day retry / cancel / remove / unfollow), server-kept counters, block and account-deletion cleanup, emulator rules tests | backend | M | In review |
 | 3 | Three pushes (new follower batched, teen request, request accepted) + per-user Friends list (fan-out on write, backfill on follow, cleanup on unfollow/block/remove/visibility change) + its query and index | backend | M | Not started |
 | 4 | Shared `FollowRepository` contract + fake, firebaseData implementation, Friends source in `MapFartRepository`, analytics events, push types in `DeepLink` / `NotificationType` | shared | S | Not started |
 | 5 | Map Friends tab: show the tab, wire the Friends query, "Find farters" empty state | screen | S | Not started |
@@ -79,4 +79,4 @@ other-profiles: Follow (or Request) on someone's profile → instant follow for 
 10. **Limits.** No follow-rate or following caps at launch (ADR-0034 §7). Revisit if spam shows up.
 11. **How Friends reads work (implementation).** List rules can't check a follow per document, so a function fans each PUBLIC/FOLLOWERS fart out to `users/{uid}/friend_farts/{fartId}` for each active follower. Each copy holds fuzzed fields only and is read-only for the owner. The function also backfills recent farts on a new follow, and deletes copies on unfollow, removal, block, account deletion, fart removal or hiding, and visibility change to PRIVATE. The Feed's followed part reuses this list. Single FOLLOWERS fart reads keep the existing per-doc rule.
 12. **Analytics (no ids).** `follow_created` (`path`: open/request), `follow_request_resolved` (`result`: approved/declined/cancelled), `unfollowed`, `follower_removed`. `map_viewed` already carries `filter`.
-13. **Data contract.** `follow_relationships/{from}_{to}`: `status` is APPROVED (instant or approved) or PENDING, plus `created_at` and an optional `declined_at`. REJECTED, REVOKED and BLOCKED become deletions (ADR-0034 consequences).
+13. **Data contract.** `follow_relationships/{from}_{to}`: `status` is APPROVED (instant or approved) or PENDING, plus `requested_at` and `resolved_at`. A decline is a target-only `follow_declines` marker that an hourly sweep clears with the pending request after 7 days (DataContracts §3.5a). REJECTED, REVOKED and BLOCKED become deletions (ADR-0034 consequences).

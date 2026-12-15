@@ -10,11 +10,14 @@ import { handleSyncAccountProviders, syncAccountProviders as writeAccountProvide
 import type { PushSender } from "./lib/push";
 import { REGION } from "./region";
 import { handleAccountDeletionExpired } from "./triggers/accountDeletionExpired";
+import { handleBlockCreated } from "./triggers/blockCreated";
 import { handleDeviceWritten } from "./triggers/deviceWritten";
 import { handleFartBannedTerm } from "./triggers/fartBannedTerm";
 import { handleProfileName } from "./triggers/profileName";
 import { handleFartCreated } from "./triggers/fartCreated";
 import { handleFartRemoved } from "./triggers/fartRemoved";
+import { handleSweepFollowDeclines } from "./triggers/followDeclineSweep";
+import { handleFollowWritten } from "./triggers/followWritten";
 import { handleReactionCreated } from "./triggers/reactionPush";
 import { handleReactionWritten } from "./triggers/reactionWritten";
 import { handlePruneRegionCounts } from "./triggers/regionCountPrune";
@@ -233,5 +236,38 @@ export const onAccountDeletionExpired = onDocumentDeleted(
   { document: "account_deletions/{uid}", region: REGION, retry: true },
   async (event) => {
     await handleAccountDeletionExpired(getFirestore(), event.id, event.params.uid);
+  },
+);
+
+/**
+ * Keeps `follower_count` / `following_count` equal to the active (APPROVED) follows (follow-graph decision 8,
+ * triggers/followWritten.ts). `retry: true` with `runOnce` keyed on the event, so a redelivery never counts twice.
+ */
+export const onFollowWritten = onDocumentWritten(
+  { document: "follow_relationships/{relId}", region: REGION, retry: true },
+  async (event) => {
+    await handleFollowWritten(getFirestore(), event.id, event.data?.before.data(), event.data?.after.data());
+  },
+);
+
+/**
+ * A block deletes follows and requests in both directions (follow-graph decision 4, ADR-0034;
+ * triggers/blockCreated.ts). `retry: true` with `runOnce` keyed on the event.
+ */
+export const onBlockCreated = onDocumentCreated(
+  { document: "blocks/{blockId}", region: REGION, retry: true },
+  async (event) => {
+    await handleBlockCreated(getFirestore(), event.id, event.data?.data());
+  },
+);
+
+/**
+ * Hourly: a silent decline 7 days old is cleared with its still-pending request, so the requester may ask again
+ * (follow-graph decision 3, triggers/followDeclineSweep.ts). Idempotent.
+ */
+export const sweepFollowDeclines = onSchedule(
+  { schedule: "every 60 minutes", region: REGION },
+  async () => {
+    await handleSweepFollowDeclines(getFirestore(), Date.now());
   },
 );

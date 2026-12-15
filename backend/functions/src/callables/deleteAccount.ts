@@ -19,6 +19,7 @@ export interface DeletionCounts {
   farts: number;
   reactions: number;
   blocks: number;
+  follows: number;
   reports: number;
   monetization: number;
   profile: number;
@@ -27,8 +28,9 @@ export interface DeletionCounts {
 /**
  * Deletes everything Fart Map stores about [uid] (STORY-01-07-03 Decisions): the user's farts with their
  * subcollections, the user's reactions on other farts (`onReactionWritten` then fixes those counts), blocks in both
- * directions, the reports the user filed, entitlements and unlock tokens, the profile with its subcollections, and
- * the activity counters (`user_stats`, STORY-01-07-04).
+ * directions, follows and follow requests in both directions with their decline markers (`onFollowWritten` then fixes
+ * the other side's counts, follow-graph decision 8), the reports the user filed, entitlements and unlock tokens, the
+ * profile with its subcollections, and the activity counters (`user_stats`, STORY-01-07-04).
  * Reports others filed about the user's farts stay. Idempotent: a second run finds nothing and returns zeros.
  * Any failed delete fails the whole pass (after the rest has been attempted), so a partial pass is never "done".
  */
@@ -52,6 +54,13 @@ export async function deleteUserData(db: Firestore, uid: string): Promise<Deleti
       ...await refs(db.collection("blocks").where("blocked_id", "==", uid)),
     ];
     blocks.forEach(del);
+    const follows = [
+      ...await refs(db.collection("follow_relationships").where("from_user_id", "==", uid)),
+      ...await refs(db.collection("follow_relationships").where("to_user_id", "==", uid)),
+      ...await refs(db.collection("follow_declines").where("from_user_id", "==", uid)),
+      ...await refs(db.collection("follow_declines").where("to_user_id", "==", uid)),
+    ];
+    follows.forEach(del);
     const reports = await refs(db.collection("moderation_reports").where("reporter_user_id", "==", uid));
     reports.forEach(del);
     // `rewarded_unlocks/{uid}` is only a path to its tokens (no doc of its own), so the tokens are counted.
@@ -75,6 +84,7 @@ export async function deleteUserData(db: Firestore, uid: string): Promise<Deleti
       farts: farts.length,
       reactions: reactions.length,
       blocks: blocks.length,
+      follows: follows.length,
       reports: reports.length,
       monetization,
       profile: profile + stats,

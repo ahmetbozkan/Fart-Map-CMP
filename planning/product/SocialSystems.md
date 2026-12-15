@@ -51,7 +51,7 @@ FollowRelationship {
 | Status | Meaning | Content access granted? |
 |---|---|---|
 | `APPROVED` | Instant follow of an 18+ user, or an approved teen request | Yes — follower-scoped content visible |
-| `PENDING` | Teen-to-teen request awaiting approval (may carry a silent `declined_at`) | No — treated as stranger |
+| `PENDING` | Teen-to-teen request awaiting approval (may be silently declined: `follow_declines`, DataContracts §3.5a) | No — treated as stranger |
 
 Unfollow, cancel, remove follower, block and account deletion delete the record (ADR-0034); there are no REJECTED / REVOKED / BLOCKED records.
 
@@ -193,7 +193,7 @@ Comment {
 Target 18+ :  [Follow] ──► APPROVED ──► (unfollow / remove / block / deletion) ──► deleted
 Target 13–17, requester 13–17 :
    [Request] ──► PENDING ──► APPROVED (target approves) ──► … ──► deleted
-                   │  └──► declined_at set (silent) ──► requester may re-request after 7 days
+                   │  └──► declined (silent marker) ──► after 7 days the request is cleared; requester may ask again
                    └──► deleted (requester cancels)
 Target 13–17, requester 18+ : not allowed (no button; server denies)
 ```
@@ -202,7 +202,7 @@ Target 13–17, requester 18+ : not allowed (no button; server denies)
 
 - **APPROVED:** content access is granted immediately. Push: "X is now following you" to the target (batched per hour, at most one per follower per day); for an approved request, "X accepted your request" to the requester.
 - **PENDING:** appears in the target's request inbox ("X wants to follow you" push). The requester sees "Requested" and cannot send a second request. No content access.
-- **Decline:** silent. The requester still sees "Requested" for 7 days after `declined_at`, then can request again. No notification.
+- **Decline:** silent. The requester still sees "Requested" for 7 days after the decline, then the request is cleared and they can ask again. No notification.
 - **Cancel / unfollow / remove follower:** delete the record at once; nobody is notified.
 - **Block:** mutual in effect. It deletes follows and requests in both directions, and neither side can follow or see the other's follower-scoped content. Unblocking restores nothing. The blocked user is not told. Blocks are a separate entity (`DataContracts.md` §3.6).
 

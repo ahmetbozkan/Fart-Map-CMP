@@ -7,7 +7,7 @@ import {
   type DeletionCounts,
 } from "../src/callables/deleteAccount";
 
-const COUNTS: DeletionCounts = { farts: 2, reactions: 1, blocks: 1, reports: 0, monetization: 0, profile: 1 };
+const COUNTS: DeletionCounts = { farts: 2, reactions: 1, blocks: 1, follows: 0, reports: 0, monetization: 0, profile: 1 };
 
 function deps(overrides: Partial<DeleteDeps> = {}): DeleteDeps & { calls: string[] } {
   const calls: string[] = [];

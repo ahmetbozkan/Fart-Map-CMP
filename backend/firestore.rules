@@ -220,7 +220,7 @@ service cloud.firestore {
       allow get: if canReadFart(resource.data);
 
       // Queries must be provably safe from their constraints alone: public, visible farts (the map, EPIC-01-03)
-      // or the caller's own farts (profile). Follower feeds arrive with SOCIAL-03 (Phase 2).
+      // or the caller's own farts (profile). Follower lists read users/{uid}/friend_farts (follow-graph decision 11).
       allow list: if signedIn() && (
         resource.data.author_user_id == uid()
         || (resource.data.visibility_mode == 'PUBLIC'
@@ -321,6 +321,81 @@ service cloud.firestore {
       }
     }
 
+    // ---------- follow graph (ADR-0034, follow-graph decisions 1–8) ----------
+
+    function ageBand(userId) {
+      let account = /databases/$(database)/documents/users/$(userId)/private/account;
+      return exists(account) ? get(account).data.age_band : null;
+    }
+
+    // `{from}_{to}`. An 18+ target is followed at once (APPROVED); a 13–17 target only by another 13–17 user, as a
+    // PENDING request the target approves. Adults never follow a 13–17 user. Counters are kept by onFollowWritten.
+    match /follow_relationships/{relId} {
+      // The following list is private unless its owner opts in (ADR-0012); the follower list never is. A 13–17
+      // owner's opened list (it can name other teens) is readable by 13–17 users only: minors never appear in
+      // discovery for adults (RULES.md, ADR-0034).
+      function followingListOpen(from) {
+        return get(/databases/$(database)/documents/users/$(from)).data.is_following_list_public == true
+          && !blockedEitherWay(uid(), from)
+          && (ageBand(from) == 'AGE_18_PLUS' || (ageBand(from) == 'AGE_13_17' && ageBand(uid()) == 'AGE_13_17'));
+      }
+
+      // Either side reads the edge; anyone reads an APPROVED edge of an opted-in following list. Queries must
+      // constrain `from_user_id` (or `to_user_id` to themselves) so the rule is provable from the query alone.
+      allow read: if signedIn() && (
+        resource.data.from_user_id == uid()
+        || resource.data.to_user_id == uid()
+        || (resource.data.status == 'APPROVED' && followingListOpen(resource.data.from_user_id)));
+
+      // Get-budget: profile, 2 blocks, 2 accounts = 5.
+      allow create: if signedIn()
+        && hasExactly(['from_user_id', 'to_user_id', 'status', 'requested_at'], [])
+        && incoming().from_user_id == uid()
+        && isText(incoming().to_user_id, 1, 128)
+        && incoming().to_user_id != uid()
+        && relId == uid() + '_' + incoming().to_user_id
+        && exists(/databases/$(database)/documents/users/$(incoming().to_user_id))
+        && !blockedEitherWay(uid(), incoming().to_user_id)
+        && isNow('requested_at')
+        && ((ageBand(incoming().to_user_id) == 'AGE_18_PLUS' && incoming().status == 'APPROVED')
+          || (ageBand(incoming().to_user_id) == 'AGE_13_17' && ageBand(uid()) == 'AGE_13_17'
+            && incoming().status == 'PENDING'));
+
+      // Only the target approves a pending request, and not across a block.
+      allow update: if signedIn()
+        && resource.data.to_user_id == uid()
+        && resource.data.status == 'PENDING'
+        && hasExactly(['from_user_id', 'to_user_id', 'status', 'requested_at', 'resolved_at'], [])
+        && changedOnly(['status', 'resolved_at'])
+        && incoming().status == 'APPROVED'
+        && isNow('resolved_at')
+        && !blockedEitherWay(resource.data.from_user_id, uid());
+
+      // Unfollow / cancel (the follower) or remove follower (the target). Silent either way.
+      allow delete: if signedIn() && (resource.data.from_user_id == uid() || resource.data.to_user_id == uid());
+    }
+
+    // A silent decline (follow-graph decision 3): the target's own marker, never readable by the requester. The
+    // target's inbox hides a request with a marker and no request push goes out while it lives. The hourly
+    // sweepFollowDeclines job deletes markers 7 days old together with a still-pending request, so the requester's
+    // "Requested" resets and they may ask again.
+    match /follow_declines/{relId} {
+      function pendingToMe() {
+        let rel = /databases/$(database)/documents/follow_relationships/$(relId);
+        return exists(rel) && get(rel).data.to_user_id == uid() && get(rel).data.status == 'PENDING'
+          && relId == get(rel).data.from_user_id + '_' + uid();
+      }
+
+      allow read: if signedIn() && resource.data.to_user_id == uid();
+      allow create: if signedIn()
+        && hasExactly(['from_user_id', 'to_user_id', 'declined_at'], [])
+        && incoming().to_user_id == uid()
+        && relId == incoming().from_user_id + '_' + uid()
+        && pendingToMe()
+        && isNow('declined_at');
+      allow update, delete: if false;
+    }
+
     // ---------- safety ----------
 
     match /blocks/{blockId} {
@@ -403,9 +478,9 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Everything else (comments, follow writes, progression, leaderboards, function_runs, and the server-only
-    // account_deletions sweep markers of STORY-01-07-03) stays closed until
-    // the story that owns it opens it. Allows are OR-ed, so this never narrows a rule above; it documents intent.
+    // Everything else (comments, users/{uid}/friend_farts until follow-graph chunk 3, progression, leaderboards,
+    // function_runs, the server-only account_deletions sweep markers of STORY-01-07-03) stays closed until the story
+    // that owns it opens it. Allows are OR-ed, so this never narrows a rule above; it documents intent.
     match /{document=**} {
       allow read, write: if false;
     }

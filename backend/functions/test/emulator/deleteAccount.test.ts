@@ -15,7 +15,7 @@ let db: Firestore;
 
 const NOW = Timestamp.fromMillis(1_700_000_000_000);
 const COLLECTIONS = [
-  "farts", "blocks", "moderation_reports", "user_entitlements", "rewarded_unlocks", "users", "account_deletions",
+  "farts", "blocks", "follow_relationships", "follow_declines", "moderation_reports", "user_entitlements", "rewarded_unlocks", "users", "account_deletions",
   "function_runs", "user_stats",
 ];
 
@@ -59,6 +59,12 @@ async function seedWorld(): Promise<void> {
     "blocks/alice_bob": { blocker_id: "alice", blocked_id: "bob", created_at: NOW },
     "blocks/bob_alice": { blocker_id: "bob", blocked_id: "alice", created_at: NOW },
     "blocks/bob_carol": { blocker_id: "bob", blocked_id: "carol", created_at: NOW },
+    // Alice follows bob, bob follows alice, carol's request to alice was declined; bob follows carol (stays).
+    "follow_relationships/alice_bob": { from_user_id: "alice", to_user_id: "bob", status: "APPROVED" },
+    "follow_relationships/bob_alice": { from_user_id: "bob", to_user_id: "alice", status: "APPROVED" },
+    "follow_relationships/carol_alice": { from_user_id: "carol", to_user_id: "alice", status: "PENDING" },
+    "follow_declines/carol_alice": { from_user_id: "carol", to_user_id: "alice", declined_at: NOW },
+    "follow_relationships/bob_carol": { from_user_id: "bob", to_user_id: "carol", status: "APPROVED" },
     // Alice reported bob's fart; carol reported alice's fart (stays: it isn't alice's data).
     "moderation_reports/alice_FART_b-hidden": {
       report_id: "alice_FART_b-hidden", reporter_user_id: "alice", target_type: "FART", target_id: "b-hidden",
@@ -100,13 +106,15 @@ describe("deleteUserData", () => {
   it("deletes every doc of the user", async () => {
     const counts = await deleteUserData(db, "alice");
 
-    expect(counts).toEqual({ farts: 3, reactions: 1, blocks: 2, reports: 1, monetization: 2, profile: 2 });
+    expect(counts).toEqual({ farts: 3, reactions: 1, blocks: 2, follows: 4, reports: 1, monetization: 2, profile: 2 });
     for (const path of [
       "farts/a-public", "farts/a-public/private/location", "farts/a-public/reactions/bob",
       "farts/a-private", "farts/a-private/private/location",
       "farts/a-removed", "farts/a-removed/private/location",
       "farts/b-public/reactions/alice",
       "blocks/alice_bob", "blocks/bob_alice",
+      "follow_relationships/alice_bob", "follow_relationships/bob_alice", "follow_relationships/carol_alice",
+      "follow_declines/carol_alice",
       "moderation_reports/alice_FART_b-hidden",
       "user_entitlements/alice", "rewarded_unlocks/alice/tokens/t1",
       "users/alice", "users/alice/private/account", "users/alice/private/log_guard", "users/alice/devices/d1",
@@ -122,7 +130,7 @@ describe("deleteUserData", () => {
     for (const path of [
       "farts/b-public", "farts/b-public/private/location", "farts/b-public/reactions/carol",
       "farts/b-hidden", "farts/b-hidden/private/location",
-      "blocks/bob_carol",
+      "blocks/bob_carol", "follow_relationships/bob_carol",
       "moderation_reports/carol_FART_a-public",
       "user_entitlements/bob", "rewarded_unlocks/bob/tokens/t1",
       "users/bob", "users/bob/private/account", "users/bob/private/log_guard", "users/bob/devices/d1",
@@ -142,7 +150,7 @@ describe("deleteUserData", () => {
     await deleteUserData(db, "alice");
 
     expect(await deleteUserData(db, "alice"))
-      .toEqual({ farts: 0, reactions: 0, blocks: 0, reports: 0, monetization: 0, profile: 0 });
+      .toEqual({ farts: 0, reactions: 0, blocks: 0, follows: 0, reports: 0, monetization: 0, profile: 0 });
     expect(await exists("users/bob")).toBe(true);
     expect(await exists("farts/b-public/reactions/carol")).toBe(true);
   });
