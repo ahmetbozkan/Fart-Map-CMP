@@ -9,6 +9,8 @@ import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
 import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
 import com.ahmetbozkan.fartmap.core.domain.fart.MapSource
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
+import com.ahmetbozkan.fartmap.core.domain.follow.FollowCounts
+import com.ahmetbozkan.fartmap.core.domain.follow.FollowRepository
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.location.Geohash
 import com.ahmetbozkan.fartmap.core.domain.location.GeohashCover
@@ -70,7 +72,8 @@ import kotlin.time.ExperimentalTime
  *   and a new cover, filter or user re-subscribes. A filter or user change clears the markers first, so one filter's
  *   markers never show under another.
  * - Nothing is queried before the saved filter is restored, an Active session exists and the map reported a viewport.
- * - FOLLOWERS runs no query until SOCIAL-03 (ADR-0020); the screen shows its humorous card.
+ * - FOLLOWERS (the Friends tab, follow-graph chunk 5) reads the caller's Friends list at every zoom, like MINE. Its
+ *   copies carry no reaction counts, so an open friend fart takes its counts from the live doc ([liveCounts]).
  * - Only farts inside the viewport reach State: a cover cell can be larger than the view.
  *
  * "Center on me" (STORY-01-03-04, owner decision on issue #25): location is asked on the first tap, never at launch,
@@ -94,6 +97,7 @@ class MapViewModel(
     private val regionCounts: RegionCountRepository,
     private val userStats: UserStatsRepository,
     private val profiles: ProfileRepository,
+    private val follows: FollowRepository,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : StateViewModel<MapState, MapAction, MapEvent>(MapState()) {
 
@@ -130,13 +134,18 @@ class MapViewModel(
     private var offlineJob: Job? = null
     private var dropJob: Job? = null
 
+    /** The open Friends fart as read live (its reaction counts), until another fart opens; see [withLiveCounts]. */
+    private var liveCounts: MapFart? = null
+    private var liveJob: Job? = null
+
     init {
         viewModelScope.launch { preferences.playMarkerSounds.collect { playOnTap = it } }
         viewModelScope.launch { moveToStartLocation() }
         viewModelScope.launch { observeHud() }
+        viewModelScope.launch { observeFollowing() }
         viewModelScope.launch {
-            // Friends is hidden until follow-graph (journey decision 3): a stored FOLLOWERS opens Global.
-            val saved = preferences.mapFilter().takeIf { it != MapFilter.FOLLOWERS } ?: MapFilter.EVERYONE
+            // The last tab the user picked, Friends included (follow-graph decision 9).
+            val saved = preferences.mapFilter()
             if (restoredFilter.value == null) {
                 restoredFilter.value = saved
                 setState { copy(filter = saved) }
@@ -172,6 +181,7 @@ class MapViewModel(
             is MapAction.HandOffAction -> onHandOffAction(action)
             is MapAction.SheetAction -> onSheetAction(action)
             is MapAction.OpenAction -> onOpenAction(action)
+            is MapAction.FriendsAction -> onFriendsAction(action)
         }
     }
 
@@ -258,6 +268,8 @@ class MapViewModel(
         val fart = opened.fart
         userMovedCamera = true
         pinned = Pinned(fart, uid)
+        liveJob?.cancel()
+        liveCounts = null
         setState {
             copy(
                 selectedMarkerId = fart.id,
@@ -266,13 +278,9 @@ class MapViewModel(
             ).showing(withPinned(loaded))
         }
         val isOwn = fart.authorUid == uid
-        val current = restoredFilter.value ?: state.value.filter
-        val everyoneShowsIt = fart.visibility == VisibilityMode.PUBLIC && !opened.isHidden
-        val target = when {
-            !isOwn -> MapFilter.EVERYONE
-            current == MapFilter.MINE || (current == MapFilter.EVERYONE && everyoneShowsIt) -> current
-            else -> MapFilter.MINE
-        }
+        val target = filterShowing(opened, isOwn)
+        // The lookup read the live doc: its counts outlive the Friends copy (no counts) that replaces the pin.
+        if (target == MapFilter.FOLLOWERS) liveCounts = fart
         if (restoredFilter.value != target) {
             setState { copy(filter = target) }
             restoredFilter.value = target
@@ -285,6 +293,22 @@ class MapViewModel(
             DeepLinkOrigin.Profile -> MarkerSource.PROFILE
         }
         analytics.track(AnalyticsEvent.MarkerOpened(isOwn = isOwn, source = source))
+    }
+
+    /**
+     * The tab that shows an opened fart: someone else's followers-only fart only shows under Friends (follow-graph
+     * chunk 5), their public one under Global; the user's own stays under My, or Global when it shows there.
+     */
+    private fun filterShowing(opened: FartLookup.Visible, isOwn: Boolean): MapFilter {
+        val fart = opened.fart
+        val current = restoredFilter.value ?: state.value.filter
+        val everyoneShowsIt = fart.visibility == VisibilityMode.PUBLIC && !opened.isHidden
+        return when {
+            !isOwn && fart.visibility == VisibilityMode.FOLLOWERS -> MapFilter.FOLLOWERS
+            !isOwn -> MapFilter.EVERYONE
+            current == MapFilter.MINE || (current == MapFilter.EVERYONE && everyoneShowsIt) -> current
+            else -> MapFilter.MINE
+        }
     }
 
     /** [list] plus the pinned fart while the loaded data doesn't have it yet. */
@@ -378,8 +402,8 @@ class MapViewModel(
     }
 
     /**
-     * Moves to the new marker's public point. When the filter can't show it (Everyone lists PUBLIC only; Followers
-     * runs no query until SOCIAL-03), switches to Mine for this session without saving the preference.
+     * Moves to the new marker's public point. When the filter can't show it (Everyone lists PUBLIC only; Friends never
+     * shows the user's own farts), switches to Mine for this session without saving the preference.
      */
     private fun onFocusLogged(logged: LoggedFart) {
         openJob?.cancel()
@@ -558,11 +582,12 @@ class MapViewModel(
         return when {
             uid == null || target == null -> emptyFlow()
             level != null -> regionCounts.observeRegionCounts(RegionQuery(level, target.area)).map(Update::Regions)
-            subscription.filter == MapFilter.FOLLOWERS -> flowOf(
-                Update.Farts(MapFartsUpdate.Loaded(emptyList(), isFromCache = false)),
-            )
             else -> {
-                val source = if (subscription.filter == MapFilter.MINE) MapSource.Mine(uid) else MapSource.Public
+                val source = when (subscription.filter) {
+                    MapFilter.MINE -> MapSource.Mine(uid)
+                    MapFilter.FOLLOWERS -> MapSource.Friends(uid)
+                    MapFilter.EVERYONE -> MapSource.Public
+                }
                 // Farts by users the caller blocked never reach State (STORY-01-05-03); an open sheet on one closes.
                 visibleFarts(MapQuery(source, target.area), uid).map(Update::Farts)
             }
@@ -586,7 +611,8 @@ class MapViewModel(
                     copy(
                         // A fart that left the data (deleted elsewhere, filtered out) takes its sheet and dialog with it.
                         // Panning doesn't touch this: the sheet reads `loaded`, not the viewport slice.
-                        selectedFart = selectedMarkerId?.let { id -> data.firstOrNull { it.id == id } },
+                        selectedFart = selectedMarkerId?.let { id -> data.firstOrNull { it.id == id } }
+                            ?.withLiveCounts(),
                         selectedMarkerId = selectedMarkerId?.takeIf { id -> data.any { it.id == id } },
                         pendingDeleteId = pendingDeleteId?.takeIf { id -> data.any { it.id == id } },
                         status = MapDataStatus.Ready(update.isFromCache, update.isTruncated),
@@ -734,14 +760,67 @@ class MapViewModel(
         openJob?.cancel()
         // The tap opens the detail sheet (STORY-01-05-01); delete is an action inside it, not a direct dialog.
         setState {
-            copy(selectedMarkerId = fart.id, selectedFart = fart, openNotice = null).showing(withPinned(loaded))
+            copy(selectedMarkerId = fart.id, selectedFart = fart.withLiveCounts(), openNotice = null)
+                .showing(withPinned(loaded))
         }
+        readLiveCounts(fart)
         // The fart's chosen sound plays with the tap (CREATE-03.1 step 7) unless "Play sounds on tap" is off.
         val soundId = fart.soundId
         if (playOnTap && soundId != null && hasBundledSound(soundId)) {
             playSound(soundId, AnalyticsEvent.SoundTrigger.AUTO)
         }
         analytics.track(AnalyticsEvent.MarkerOpened(isOwn = fart.authorUid == state.value.uid, source = source))
+    }
+
+    /**
+     * A Friends copy carries no reaction counts (DataContracts §3.5b): the sheet gets them from the live doc, read once
+     * on every open (the last read shows meanwhile). The user's own farts and the other tabs need nothing.
+     */
+    private fun readLiveCounts(fart: MapFart) {
+        liveJob?.cancel()
+        if (liveCounts?.id != fart.id) liveCounts = null
+        val uid = state.value.uid
+        if (state.value.filter != MapFilter.FOLLOWERS || uid == null || fart.authorUid == uid) return
+        liveJob = viewModelScope.launch {
+            // Unavailable or failed (mostly offline): the sheet shows the copy's empty counts, a known limit noted in
+            // the screen file; the lookup logs its own failures.
+            val live = (visibleFarts.lookUp(fart.id, uid) as? FartLookup.Visible)?.fart ?: return@launch
+            liveCounts = live
+            setState {
+                copy(selectedFart = selectedFart?.takeIf { it.id == live.id }?.withLiveCounts() ?: selectedFart)
+            }
+        }
+    }
+
+    /** Only a Friends copy takes the live counts: the other tabs' docs carry their own, kept current by listeners. */
+    private fun MapFart.withLiveCounts(): MapFart {
+        val live = liveCounts?.takeIf { it.id == id && state.value.filter == MapFilter.FOLLOWERS } ?: return this
+        return copy(reactionCount = live.reactionCount, reactionBreakdown = live.reactionBreakdown)
+    }
+
+    /** The Friends tab's empty cards (`screens/map-friends-tab.md`). */
+    private fun onFriendsAction(action: MapAction.FriendsAction) {
+        when (action) {
+            MapAction.FindFartersTapped -> onFilterSelected(MapFilter.EVERYONE)
+            MapAction.ZoomOutTapped -> {
+                val camera = state.value.camera
+                userMovedCamera = true
+                val zoom = (camera.zoom - FRIENDS_ZOOM_OUT_STEP).coerceAtLeast(MapCamera.MIN_ZOOM)
+                sendEvent(MapEvent.MoveCamera(camera.copy(zoom = zoom)))
+            }
+        }
+    }
+
+    /** How many people the user follows, for the Friends tab's "no crew" card; null until it loads. */
+    private suspend fun observeFollowing() {
+        uid.distinctUntilChanged()
+            // Null first on every account switch, so one account's count never drives another's empty card.
+            .flatMapLatest { uid ->
+                uid?.let { follows.observeCounts(it).map<FollowCounts, Int?> { c -> c.following }.onStart { emit(null) } }
+                    ?: flowOf(null)
+            }
+            .distinctUntilChanged()
+            .collect { following -> setState { copy(followingCount = following) } }
     }
 
     private fun onFilterSelected(filter: MapFilter) {
@@ -795,6 +874,9 @@ class MapViewModel(
     private data class Pinned(val fart: MapFart, val uid: String)
 
     private companion object {
+        /** "Zoom out" on the Friends tab's empty card pulls back this many zoom levels around the centre. */
+        const val FRIENDS_ZOOM_OUT_STEP = 3f
+
         /** How long the start move waits for a fresh fix when there is no cached one. */
         val START_FIX_TIMEOUT = 5.seconds
 

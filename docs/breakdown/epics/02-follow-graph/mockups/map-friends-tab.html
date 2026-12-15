@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Follow graph · map Friends tab</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .abs { position: absolute; }
+  /* Stand-in for the dark neon map style: streets, a river, parks. */
+  .map-bg { position: absolute; inset: 0; overflow: hidden; background:
+    radial-gradient(ellipse 120px 70px at 78% 30%, #13201a 60%, transparent 61%),
+    radial-gradient(ellipse 90px 60px at 20% 70%, #13201a 60%, transparent 61%),
+    linear-gradient(115deg, transparent 47%, #0f1b24 47%, #0f1b24 53%, transparent 53%),
+    linear-gradient(#1a221a 2px, transparent 2px) 0 0/58px 58px, linear-gradient(90deg, #1a221a 2px, transparent 2px) 0 0/58px 58px, #0B0D0B; }
+  .map-bg.far { background:
+    radial-gradient(ellipse 260px 170px at 30% 45%, #121812 70%, transparent 71%),
+    radial-gradient(ellipse 200px 160px at 80% 65%, #121812 70%, transparent 71%), #08131a; }
+  .top { position: absolute; top: 52px; left: 12px; right: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .seg-wrap { display: flex; justify-content: center; }
+  .seg-wrap .c-seg { width: 270px; }
+  .pin { position: absolute; transform: translate(-50%, -50%); }
+  .c-marker.official { --c: #FFC83D; box-shadow: 0 0 14px rgba(255, 200, 61, .55); }
+  .official .star { position: absolute; top: -6px; right: -6px; font-size: 14px; }
+  .otag { position: absolute; left: 50%; top: 50px; transform: translateX(-50%); padding: 2px 6px; border-radius: 6px; background: #FFC83D; color: #1a1300; font: 800 9px var(--font-numeric); letter-spacing: .08em; white-space: nowrap; }
+  .region { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font: 800 17px var(--font-numeric); color: var(--primary); background: rgba(124, 255, 58, .14); border: 2px solid rgba(124, 255, 58, .7); box-shadow: var(--glow-sm); }
+  .region.sm { width: 46px; height: 46px; font-size: 14px; }
+  .region.lg { width: 84px; height: 84px; font-size: 21px; }
+  .locate { position: absolute; right: 14px; bottom: 150px; }
+  .slot { position: absolute; left: 14px; right: 14px; bottom: 140px; }
+  .statuschip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(18, 21, 18, .92); border: 1px solid var(--outline-variant); font: 600 12px var(--font-numeric); color: var(--on-surface-variant); }
+  .statuschip .c-spinner { width: 14px; height: 14px; border-width: 2px; }
+  .card-row { display: flex; gap: 12px; align-items: center; }
+  .card-row .emoji { font-size: 30px; }
+  .card-t { font: 700 15px var(--font-body); color: var(--on-surface); }
+  .card-b { font: 13px var(--font-body); color: var(--on-surface-variant); margin-top: 2px; }
+  .bar-wrap { position: absolute; left: 0; right: 0; bottom: 0; }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.5); }
+  .sheet-wrap { position: absolute; left: 0; right: 0; bottom: 0; }
+  .x { position: absolute; top: 10px; right: 12px; color: var(--on-surface-variant); font-size: 14px; }
+  .rail { position: absolute; left: 0; right: 0; bottom: 140px; display: flex; gap: 10px; padding: 0 14px; overflow: hidden; }
+  .rail .c-nearby { flex: 0 0 258px; min-width: 0; }
+  .locate.up { bottom: 236px; }
+  .nb-body { flex: 1; min-width: 0; }
+  .nb-t { font: var(--type-title-small); color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nb-s { font: var(--type-body-small); color: var(--on-surface); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .nb-m { font: 600 12px var(--font-numeric); color: var(--on-surface-variant); margin-top: 2px; white-space: nowrap; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 330px; border-radius: 24px 24px 0 0; background: var(--surface-container, #151915); border-top: 1px solid var(--outline-variant); padding: 16px; box-sizing: border-box; }
+  .sheet .grab { width: 36px; height: 4px; border-radius: 2px; background: var(--outline-variant); margin: 0 auto 14px; }
+  .chip { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--outline-variant); font: 600 13px var(--font-numeric); color: var(--on-surface); margin: 0 6px 6px 0; }
+  .vis { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(124,255,58,.12); color: var(--primary); font: 700 11px var(--font-numeric); }
+</style>
+</head>
+<body>
+<h1>Map · Friends tab</h1>
+<p class="sub">Epic 02 · chunk 5 · screen file <code>screens/map-friends-tab.md</code>. Extends the explore-map map screen; only what changes is shown. The map background is a stand-in for the dark neon style.</p>
+
+<template id="bar">
+  <div class="c-navbar">
+    <div class="c-tab is-selected"><span class="c-tab__icon">🗺️</span>Map</div>
+    <div class="c-tab"><span class="c-tab__icon">📰</span>Feed</div>
+    <div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+    <div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div>
+    <div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div>
+  </div>
+</template>
+
+<template id="hud">
+  <div class="top">
+    <div class="c-hud">
+      <div class="c-hud__me"><div class="c-avatar c-avatar--sm">🦊</div>💨 42</div>
+      <div style="display:flex;gap:8px;align-items:center"><div class="c-live">LIVE</div><div class="c-iconbtn c-iconbtn--glass">⚙️</div></div>
+    </div>
+    <div class="seg-wrap"><div class="c-seg"><div data-seg="my">My</div><div data-seg="friends">Friends</div><div data-seg="global">Global</div></div></div>
+  </div>
+</template>
+
+<template id="locate"><div class="locate c-iconbtn c-iconbtn--glass">◎</div></template>
+<template id="locateup"><div class="locate up c-iconbtn c-iconbtn--glass">◎</div></template>
+
+<div class="frames">
+
+  <div>
+    <div class="frame-label">1 · Ready (Friends)</div>
+    <div class="phone">
+      <div class="map-bg"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="pin" style="left:110px;top:270px"><div class="c-marker" style="--c:var(--flavor-4)">🐻</div></div>
+      <div class="pin" style="left:265px;top:240px"><div class="c-marker" style="--c:var(--flavor-2)">🐙</div></div>
+      <div class="pin" style="left:200px;top:390px"><div class="c-cluster">4</div></div>
+      <div class="pin" style="left:270px;top:560px"><div class="c-me"></div></div>
+      <div data-hud="friends"></div>
+      <div data-locateup></div>
+      <div class="rail">
+        <div class="c-nearby"><div class="c-avatar c-avatar--sm" style="border-color:var(--flavor-4)"><span class="c-avatar__art">🐻</span></div><div class="nb-body"><div class="nb-t">Toxic</div><div class="nb-s">Ferry queue incident</div><div class="nb-m">Under an hour ago · &lt; 1 km</div></div></div>
+        <div class="c-nearby"><div class="c-avatar c-avatar--sm" style="border-color:var(--flavor-2)"><span class="c-avatar__art">🐙</span></div><div class="nb-body"><div class="nb-t">Fresh</div><div class="nb-s">Gym. Leg day. You know.</div><div class="nb-m">3 h ago · ~2 km</div></div></div>
+      </div>
+      <div class="bar-wrap" data-bar></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">My · <b>Friends</b> · Global; the last tab is saved, Friends included. Farts from people you follow (public and followers-only), never your own; fuzzed spots only. The carousel works as on Global but shows no reaction chip (the Friends copy carries no counts; the sheet reads the live fart).</div>
+  </div>
+
+  <div>
+    <div class="frame-label">2 · Zoomed out (Friends)</div>
+    <div class="phone">
+      <div class="map-bg far"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="pin" style="left:120px;top:300px"><div class="c-cluster">23</div></div>
+      <div class="pin" style="left:280px;top:260px"><div class="c-marker" style="--c:var(--flavor-3)">🐸</div></div>
+      <div class="pin" style="left:300px;top:470px"><div class="c-cluster">6</div></div>
+      <div data-hud="friends"></div>
+      <div data-locate></div>
+      <div class="bar-wrap" data-bar></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">Like My: every zoom shows farts, clustered. Zoomed out it reads your friends’ newest 200 farts worldwide. Region count bubbles stay Global-only (they count everyone’s public farts). Tapping a cluster zooms in.</div>
+  </div>
+
+  <div>
+    <div class="frame-label">3 · Empty: you follow nobody</div>
+    <div class="phone">
+      <div class="map-bg"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div data-hud="friends"></div>
+      <div class="slot"><div class="c-card c-card--raised"><div class="card-row"><div class="emoji">🫥</div><div style="flex:1"><div class="card-t">No crew yet.</div><div class="card-b">Follow some farters and their farts land here.</div></div><div class="c-btn c-btn--primary c-btn--sm" style="min-height:40px;font-size:14px">Find farters</div></div></div></div>
+      <div class="bar-wrap" data-bar></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">Shown at any zoom while your following count is 0. <b>Find farters</b> switches to Global (saved like a tab tap); from there, tapping a fart opens its author’s profile with Follow (other-profiles).</div>
+  </div>
+
+  <div>
+    <div class="frame-label">4 · Empty: nothing in view</div>
+    <div class="phone">
+      <div class="map-bg"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div data-hud="friends"></div>
+      <div class="slot"><div class="c-card c-card--raised"><div class="card-row"><div class="emoji">🔭</div><div style="flex:1"><div class="card-t">Your crew hasn’t hit this air yet.</div><div class="card-b">They’re out there somewhere. Probably.</div></div><div class="c-btn c-btn--tonal c-btn--sm" style="min-height:40px;font-size:14px">Zoom out</div></div></div></div>
+      <div class="bar-wrap" data-bar></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">You follow people, but none of their farts are in view (zoomed in, loaded, nothing here). <b>Zoom out</b> pulls the camera back a few levels around the current center; the card goes as soon as a marker is in view.</div>
+  </div>
+
+  <div>
+    <div class="frame-label">5 · Opening a friend’s followers-only fart</div>
+    <div class="phone">
+      <div class="map-bg"></div>
+      <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+      <div class="pin" style="left:195px;top:250px"><div class="c-marker" style="--c:var(--flavor-4)">🐻</div></div>
+      <div data-hud="friends"></div>
+      <div class="scrim" style="top:auto;height:0"></div>
+      <div class="sheet"><div class="grab"></div>
+        <div class="card-row"><div class="c-avatar" style="border-color:var(--flavor-4)"><span class="c-avatar__art">🐻</span></div><div style="flex:1"><div class="card-t">Gassy Bear <span class="vis">👥 Followers</span></div><div class="card-b">Toxic · under an hour ago</div></div></div>
+        <div class="card-b" style="margin:12px 0">Ferry queue incident</div>
+        <div><span class="chip">🤢 12</span><span class="chip">😵 4</span><span class="chip">🪦 1</span></div>
+      </div>
+      <div class="bar-wrap" data-bar></div>
+      <div class="home-ind"></div>
+    </div>
+    <div class="note">A push, link or carousel tap on someone else’s <b>followers-only</b> fart switches the session to Friends (not saved), the only tab that shows it. A public fart still switches to Global, your own works as today. Reactions in the sheet come from the live fart.</div>
+  </div>
+
+</div>
+
+<script>
+  const bar = document.getElementById('bar').innerHTML;
+  document.querySelectorAll('[data-bar]').forEach(el => el.innerHTML = bar);
+  const hud = document.getElementById('hud').innerHTML;
+  document.querySelectorAll('[data-hud]').forEach(el => {
+    el.innerHTML = hud;
+    el.querySelector(`[data-seg="${el.dataset.hud}"]`).classList.add('is-selected');
+  });
+  for (const id of ['locate', 'locateup']) {
+    const t = document.getElementById(id).innerHTML;
+    document.querySelectorAll(`[data-${id}]`).forEach(el => el.innerHTML = t);
+  }
+</script>
+</body>
+</html>

@@ -11,6 +11,7 @@ import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.fakes.FakeFollowRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -51,6 +52,7 @@ class MapViewModelLogTest {
     private val viewport = MapViewport(south = 40.92, west = 28.80, north = 41.10, east = 29.15)
     private val camera = MapCamera(lat = 41.0, lng = 29.0, zoom = 12f)
     private val repository = FakeMapFartRepository()
+    private val follows = FakeFollowRepository()
     private val preferences = FakePreferencesRepository()
     private val tracked = mutableListOf<AnalyticsEvent>()
 
@@ -72,6 +74,7 @@ class MapViewModelLogTest {
         regionCounts = regionCounts,
         userStats = userStats,
         profiles = profiles,
+        follows = follows,
     )
 
     private fun TestScope.events(vm: MapViewModel): List<MapEvent> {
@@ -119,7 +122,7 @@ class MapViewModelLogTest {
 
     @Test
     fun anyLogUnderFollowersSwitchesToMine() = runTest {
-        // Friends is hidden until follow-graph, so it is only reachable as a selection (a stored one opens Global).
+        // Friends never shows the user's own farts, whatever their visibility.
         val vm = viewModel()
         vm.onAction(MapAction.FilterSelected(MapFilter.FOLLOWERS))
 

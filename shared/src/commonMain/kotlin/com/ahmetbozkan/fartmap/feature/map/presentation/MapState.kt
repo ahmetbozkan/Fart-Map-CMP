@@ -55,6 +55,8 @@ data class MapState(
     val myLocation: DeviceLocation? = null,
     val showLocationPrimer: Boolean = false,
     val hud: MapHud = MapHud(),
+    /** How many people the user follows (server-kept); null until it loads. Drives the Friends tab's empty cards. */
+    val followingCount: Int? = null,
     /** The just-logged fart while its marker drops in (logged-confirmation decision 1); left out of the markers. */
     val dropping: DroppingFart? = null,
 ) {
@@ -63,6 +65,26 @@ data class MapState(
      * under the active tab, and no other card in the slot above the bar.
      */
     val showBeTheFirst: Boolean
+        get() = filter != MapFilter.FOLLOWERS && nothingInView
+
+    /**
+     * The Friends tab's "no crew yet" card (`02-follow-graph/screens/map-friends-tab.md`): the user follows nobody, at
+     * any zoom. "Find farters" switches to Global.
+     */
+    val showNoCrew: Boolean
+        get() = filter == MapFilter.FOLLOWERS && followingCount == 0 && status is MapDataStatus.Ready &&
+            farts.isEmpty() && locationNotice == null && openNotice == null
+
+    /**
+     * The Friends tab with people followed but none of their farts in view: "Zoom out". Not when the map can't zoom
+     * out any further (the button would do nothing).
+     */
+    val showCrewElsewhere: Boolean
+        get() = filter == MapFilter.FOLLOWERS && (followingCount ?: 0) > 0 && nothingInView &&
+            camera.zoom > MapCamera.MIN_ZOOM
+
+    /** Zoomed in, the data loaded and complete, nothing in view, and no notice in the slot. */
+    private val nothingInView: Boolean
         get() = layer == MapLayer.FARTS &&
             status is MapDataStatus.Ready && !status.isTruncated &&
             farts.isEmpty() && locationNotice == null && openNotice == null
@@ -232,6 +254,15 @@ sealed interface MapAction {
 
     /** "Got it" on the open notice. */
     data object DismissOpenNotice : OpenAction
+
+    /** A button on one of the Friends tab's empty cards (`02-follow-graph/screens/map-friends-tab.md`). */
+    sealed interface FriendsAction : MapAction
+
+    /** "Find farters": switches to Global, saved like a tab tap. */
+    data object FindFartersTapped : FriendsAction
+
+    /** "Zoom out": pulls the camera back a few levels around its centre. */
+    data object ZoomOutTapped : FriendsAction
 }
 
 /** One-time effects. `MapRoute` is the events' only consumer and maps them exhaustively. */

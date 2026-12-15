@@ -82,8 +82,12 @@ import com.ahmetbozkan.fartmap.resources.component_you_are_here
 import com.ahmetbozkan.fartmap.resources.map_be_first_action
 import com.ahmetbozkan.fartmap.resources.map_be_first_body
 import com.ahmetbozkan.fartmap.resources.map_be_first_title
+import com.ahmetbozkan.fartmap.resources.map_crew_elsewhere_action
+import com.ahmetbozkan.fartmap.resources.map_crew_elsewhere_body
+import com.ahmetbozkan.fartmap.resources.map_crew_elsewhere_title
 import com.ahmetbozkan.fartmap.resources.map_error_title
 import com.ahmetbozkan.fartmap.resources.map_filter_everyone
+import com.ahmetbozkan.fartmap.resources.map_filter_followers
 import com.ahmetbozkan.fartmap.resources.map_filter_label
 import com.ahmetbozkan.fartmap.resources.map_filter_mine
 import com.ahmetbozkan.fartmap.resources.map_hud_total_unknown
@@ -101,6 +105,9 @@ import com.ahmetbozkan.fartmap.resources.map_location_open_settings
 import com.ahmetbozkan.fartmap.resources.map_location_unavailable_body
 import com.ahmetbozkan.fartmap.resources.map_location_unavailable_title
 import com.ahmetbozkan.fartmap.resources.map_marker_posting
+import com.ahmetbozkan.fartmap.resources.map_no_crew_action
+import com.ahmetbozkan.fartmap.resources.map_no_crew_body
+import com.ahmetbozkan.fartmap.resources.map_no_crew_title
 import com.ahmetbozkan.fartmap.resources.map_official_tag
 import com.ahmetbozkan.fartmap.resources.map_offline
 import com.ahmetbozkan.fartmap.resources.map_open_dismiss
@@ -493,9 +500,10 @@ private fun MapTop(state: MapState, onAction: (MapAction) -> Unit, modifier: Mod
     }
 }
 
-/** My / Global (journey decisions 2, 3): Friends joins between them with `follow-graph`. */
+/** My / Friends / Global (explore-map decisions 2, 3; follow-graph decision 9). */
 private val filterTabs: List<Pair<MapFilter, StringResource>> = listOf(
     MapFilter.MINE to Res.string.map_filter_mine,
+    MapFilter.FOLLOWERS to Res.string.map_filter_followers,
     MapFilter.EVERYONE to Res.string.map_filter_everyone,
 )
 
@@ -610,6 +618,7 @@ private fun MapSlot(state: MapState, onAction: (MapAction) -> Unit) {
                 )
             },
         )
+        state.showNoCrew || state.showCrewElsewhere -> FriendsEmptyCard(state.showNoCrew, onAction, cardModifier)
         state.showBeTheFirst -> SlotCard(
             modifier = cardModifier,
             emoji = "🌬️", // strings-ok: decorative emoji
@@ -631,6 +640,29 @@ private fun MapSlot(state: MapState, onAction: (MapAction) -> Unit) {
             modifier = Modifier.fillMaxWidth(),
         )
     }
+}
+
+/**
+ * The Friends tab's empty cards (`02-follow-graph/screens/map-friends-tab.md`): following nobody ("Find farters" opens
+ * Global), or nothing of the crew in view ("Zoom out").
+ */
+@Composable
+private fun FriendsEmptyCard(noCrew: Boolean, onAction: (MapAction) -> Unit, modifier: Modifier = Modifier) {
+    val actionText = if (noCrew) Res.string.map_no_crew_action else Res.string.map_crew_elsewhere_action
+    SlotCard(
+        modifier = modifier,
+        emoji = if (noCrew) "🫥" else "🔭", // strings-ok: decorative emoji
+        title = stringResource(if (noCrew) Res.string.map_no_crew_title else Res.string.map_crew_elsewhere_title),
+        body = stringResource(if (noCrew) Res.string.map_no_crew_body else Res.string.map_crew_elsewhere_body),
+        action = {
+            FartButton(
+                text = stringResource(actionText),
+                onClick = { onAction(if (noCrew) MapAction.FindFartersTapped else MapAction.ZoomOutTapped) },
+                variant = if (noCrew) ButtonVariant.Primary else ButtonVariant.Tonal,
+                size = ButtonSize.Small,
+            )
+        },
+    )
 }
 
 /** Center on me (◎, glass): the first tap shows the primer while the OS may still ask; a spinner while locating. */
@@ -877,6 +909,16 @@ private fun MapScreenRegionsPreview() = Preview(
 @Preview
 @Composable
 private fun MapScreenBeTheFirstPreview() = Preview(MapState(status = MapDataStatus.Ready(false)))
+
+@Preview
+@Composable
+private fun MapScreenFriendsNoCrewPreview() =
+    Preview(MapState(filter = MapFilter.FOLLOWERS, followingCount = 0, status = MapDataStatus.Ready(false)))
+
+@Preview
+@Composable
+private fun MapScreenFriendsElsewherePreview() =
+    Preview(MapState(filter = MapFilter.FOLLOWERS, followingCount = 4, status = MapDataStatus.Ready(false)))
 
 @Preview
 @Composable

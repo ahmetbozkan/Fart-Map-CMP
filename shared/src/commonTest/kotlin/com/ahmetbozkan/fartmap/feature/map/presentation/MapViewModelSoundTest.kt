@@ -8,6 +8,7 @@ import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.fakes.FakeFollowRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -47,6 +48,7 @@ class MapViewModelSoundTest {
     private val camera = MapCamera(lat = 41.0, lng = 29.0, zoom = 12f)
 
     private val maps = FakeMapFartRepository()
+    private val follows = FakeFollowRepository()
     private val preferences = FakePreferencesRepository()
 
     private val loud = fart("loud", sound = "sound_free_thunder")
@@ -84,6 +86,7 @@ class MapViewModelSoundTest {
         regionCounts = regionCounts,
         userStats = userStats,
         profiles = profiles,
+        follows = follows,
     )
 
     private fun TestScope.events(vm: MapViewModel): List<MapEvent> {

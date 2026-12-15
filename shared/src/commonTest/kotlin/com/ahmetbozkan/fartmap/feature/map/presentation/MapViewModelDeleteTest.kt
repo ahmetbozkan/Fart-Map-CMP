@@ -9,6 +9,7 @@ import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.fakes.FakeFollowRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -50,6 +51,7 @@ class MapViewModelDeleteTest {
     private val farCamera = MapCamera(lat = 35.5, lng = 20.5, zoom = 12f)
 
     private val maps = FakeMapFartRepository()
+    private val follows = FakeFollowRepository()
     private val tracked = mutableListOf<AnalyticsEvent>()
 
     private val mine = fart("mine", "me")
@@ -83,6 +85,7 @@ class MapViewModelDeleteTest {
         regionCounts = regionCounts,
         userStats = userStats,
         profiles = profiles,
+        follows = follows,
     )
 
     private fun TestScope.events(vm: MapViewModel): List<MapEvent> {
