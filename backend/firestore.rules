@@ -85,6 +85,17 @@ service cloud.firestore {
           || cosmeticAllowed(incoming().avatar_id, 'AVATAR');
       }
 
+      // A rename (edit-profile decisions 2 and 6): 3–24 characters, no line break or tab, no space at either end, and
+      // the rename guard stamped in the same batch (max 3 a day). An unchanged name keeps the old 1–50 check, so an
+      // older long name never blocks an avatar-only save.
+      function nameChangeOk() {
+        let guard = /databases/$(database)/documents/users/$(userId)/private/rename_guard;
+        return (resource != null && incoming().display_name == resource.data.display_name)
+          || (incoming().display_name is string
+            && incoming().display_name.matches('^[^\\s\\x00-\\x1f\\x7f\\x{200B}-\\x{200F}\\x{2028}-\\x{202E}\\x{2066}-\\x{2069}][^\\x00-\\x1f\\x7f\\x{200B}-\\x{200F}\\x{2028}-\\x{202E}\\x{2066}-\\x{2069}]{1,22}[^\\s\\x00-\\x1f\\x7f\\x{200B}-\\x{200F}\\x{2028}-\\x{202E}\\x{2066}-\\x{2069}]$')
+            && existsAfter(guard) && getAfter(guard).data.updated_at == request.time);
+      }
+
       function validProfileFields() {
         return isText(incoming().display_name, 1, 50)
           && avatarOk()
@@ -108,6 +119,7 @@ service cloud.firestore {
       allow update: if isUser(userId)
         && changedOnly(['display_name', 'avatar_id', 'bio', 'signature_style_id', 'is_following_list_public', 'updated_at'])
         && validProfileFields()
+        && nameChangeOk()
         && isNow('updated_at');
       allow delete: if false;
 
@@ -120,7 +132,23 @@ service cloud.firestore {
             && isText(incoming().last_fart_id, 1, 128);
         }
 
-        allow read: if isUser(userId) && (docId == 'account' || docId == 'log_guard');
+        // The rename guard (edit-profile decision 6): the UTC day index and how many renames that day, max 3. Only
+        // written in the batch that renames (the profile rule checks it); a guard write alone only spends a rename.
+        function validRenameGuard() {
+          let today = math.floor(request.time.toMillis() / 86400000);
+          return docId == 'rename_guard' && hasExactly(['day', 'count', 'updated_at'], []) && isNow('updated_at')
+            && incoming().day == today
+            && (((resource == null || resource.data.day != today) && incoming().count == 1)
+              || (resource != null && resource.data.day == today
+                && incoming().count == resource.data.count + 1 && incoming().count <= 3));
+        }
+
+        // The one account field the owner writes: clearing the server's name-reset notice once shown (decision 7).
+        function clearsNameNotice() {
+          return docId == 'account' && changedOnly(['name_reset_notice']) && incoming().name_reset_notice == false;
+        }
+
+        allow read: if isUser(userId) && (docId == 'account' || docId == 'log_guard' || docId == 'rename_guard');
         allow create: if isUser(userId) && (
           (docId == 'account'
             && hasExactly(['age_band', 'linked_providers', 'is_anonymous', 'is_suspended', 'created_at', 'updated_at'], [])
@@ -129,10 +157,10 @@ service cloud.firestore {
             && incoming().is_anonymous == (request.auth.token.firebase.sign_in_provider == 'anonymous')
             && incoming().is_suspended == false
             && isNow('created_at') && isNow('updated_at'))
-          || validLogGuard());
-        // The account doc is server-managed (linking, moderation); only the guard stamp is client-updated. Never deleted
-        // by a client (account deletion removes it server-side).
-        allow update: if isUser(userId) && validLogGuard();
+          || validLogGuard() || validRenameGuard());
+        // The account doc is server-managed (linking, moderation, the name-reset notice) except clearing that notice;
+        // the guards are client-stamped. Never deleted by a client (account deletion removes it server-side).
+        allow update: if isUser(userId) && (validLogGuard() || validRenameGuard() || clearsNameNotice());
         allow delete: if false;
       }
 

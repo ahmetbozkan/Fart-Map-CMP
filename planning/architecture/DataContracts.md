@@ -52,7 +52,7 @@ Collection names are canonical for planning; implementation may add namespace pr
 | `created_at` | Timestamp | Yes | Server timestamp |
 | `updated_at` | Timestamp | Yes | Server timestamp |
 
-Readable by any signed-in user. The owner creates it and edits only `display_name`, `avatar_id`, `bio`, `signature_style_id`, `is_following_list_public`. At launch the app edits `display_name` and `avatar_id` (Profile → Edit profile, `my-profile` decision 8); the rules re-check a changed avatar like a fart's (free and active, or owned).
+Readable by any signed-in user. The owner creates it and edits only `display_name`, `avatar_id`, `bio`, `signature_style_id`, `is_following_list_public`. At launch the app edits `display_name` and `avatar_id` together from the Edit profile sheet (`my-profile` decision 8, `screens/edit-profile.md`), online only. The rules re-check a changed avatar like a fart's (free and active, or owned). A **changed** `display_name` must be 3–24 characters with no line break or tab and no leading or trailing space, and the same batch must stamp `private/rename_guard` (§3.1.3); an unchanged name keeps the 1–50 check, so an older long name still allows an avatar-only save. `onProfileNameWritten` checks every new or changed name against the banned-terms list and, on a match, swaps in a generated name and sets `private/account.name_reset_notice` (edit-profile decision 7).
 
 **Creation (STORY-01-02-02):** the app creates the doc once the session is Active and the server confirms the doc is missing. It writes:
 - a generated display name, `<Adjective> <Noun> <10–99>`;
@@ -68,6 +68,7 @@ It does not set `bio` or `signature_style_id`. The create is tried once per uid 
 | `linked_providers` | Array<String> | Yes | e.g. `google`, `apple`; empty for anonymous. Server-managed: `[]` on the client create, then derived from the Firebase Auth record by the `syncAccountProviders` callable (STORY-01-02-04) |
 | `is_anonymous` | Boolean | Yes | ADR-0018; flips to false on account linking. Server-managed: set on the client create from the sign-in provider (rules check it), then re-derived by `syncAccountProviders`, which the client calls when a linked session's doc is stale |
 | `is_suspended` | Boolean | Yes | Moderation enforcement. Server-managed |
+| `name_reset_notice` | Boolean | No | `true` when `onProfileNameWritten` swapped a banned name; Profile shows a one-time notice. The owner may only set it to `false` (edit-profile decision 7) |
 | `created_at` | Timestamp | Yes | Server timestamp |
 | `updated_at` | Timestamp | Yes | Server timestamp |
 
@@ -81,6 +82,16 @@ Readable by the owner only; never readable by other users (it reveals whether a 
 | `last_fart_id` | String | Yes | Id of that fart; the create rule requires it to match, so one batch can't carry two farts |
 
 Written by the client in every fart-create batch (the rules require it there, stamped with the request time); the fart create is denied when the stamp before the batch is under 60 s old. Owner read and write only, never deleted by clients; a guard written alone only throttles its own author. Removed with the user tree on account deletion.
+
+### 3.1.3 `users/{userId}/private/rename_guard` (owner-only; edit-profile decision 6)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `day` | Int | Yes | UTC day index (`floor(ms / 86 400 000)`) of the request; the rules require today's |
+| `count` | Int | Yes | Renames on `day`: 1 on a new day (or no doc), else the previous count + 1, at most 3 |
+| `updated_at` | Timestamp | Yes | Request time; the profile update's rule requires this stamp in the same batch |
+
+Exactly these three fields. Written by the client in every batch that changes `display_name`; owner read and write only. Removed with the user tree on account deletion.
 
 ### 3.1a `user_stats/{userId}` (server-written, owner-read; STORY-01-07-04, ADR-0027; streak and countries: `my-profile` decisions 16–18)
 

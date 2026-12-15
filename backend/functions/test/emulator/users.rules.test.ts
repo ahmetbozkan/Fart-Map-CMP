@@ -52,7 +52,7 @@ describe("users: public profile (ADR-0025)", () => {
   it("the owner edits profile fields only", async () => {
     await seed(env, { [`users/${ALICE}`]: profile(ALICE) });
     const db = user(env, ALICE);
-    await assertSucceeds(db.doc(`users/${ALICE}`).update({ display_name: "Captain Gas", updated_at: serverNow() }));
+    await assertSucceeds(rename(db, "Captain Gas"));
     await assertFails(db.doc(`users/${ALICE}`).update({ follower_count: 9, updated_at: serverNow() }));
     await assertFails(db.doc(`users/${ALICE}`).update({ is_suspended: false, updated_at: serverNow() }));
     await assertFails(user(env, BOB).doc(`users/${ALICE}`).update({ display_name: "Hacked", updated_at: serverNow() }));
@@ -152,6 +152,94 @@ describe("users: private account (ADR-0025)", () => {
     const db = user(env, ALICE);
     await assertFails(db.doc(`users/${ALICE}/private/account`).update({ age_band: "AGE_13_17" }));
     await assertFails(db.doc(`users/${ALICE}/private/account`).delete());
+  });
+});
+
+// Edit-profile decisions 2, 6 and 7: a rename is 3–24 characters with no line break or edge space, stamps the rename
+// guard in the same batch, and at most 3 happen per UTC day. The account's name-reset notice is cleared by the owner.
+const today = () => Math.floor(Date.now() / 86_400_000);
+const guardPath = (uid: string) => `users/${uid}/private/rename_guard`;
+
+function rename(db: ReturnType<typeof user>, name: string, count = 1, uid = ALICE) {
+  const batch = db.batch();
+  batch.update(db.doc(`users/${uid}`), { display_name: name, updated_at: serverNow() });
+  batch.set(db.doc(guardPath(uid)), { day: today(), count, updated_at: serverNow() });
+  return batch.commit();
+}
+
+describe("users: renames (edit-profile)", () => {
+  beforeEach(async () => {
+    await seed(env, { [`users/${ALICE}`]: profile(ALICE) });
+  });
+
+  it("accepts 3–24 characters with the guard stamped in the same batch", async () => {
+    const db = user(env, ALICE);
+    await assertSucceeds(rename(db, "Gas"));
+    await seed(env, { [guardPath(ALICE)]: { day: today() - 1, count: 3, updated_at: serverNow() } });
+    await assertSucceeds(rename(db, "Twenty Four Characters 1"));
+    await seed(env, { [guardPath(ALICE)]: { day: today() - 1, count: 3, updated_at: serverNow() } });
+    await assertSucceeds(rename(db, "Captain 💨 Toot"));
+  });
+
+  it("denies too short, too long, line breaks, tabs and edge spaces", async () => {
+    const db = user(env, ALICE);
+    for (const bad of ["Yo", "Twenty Five Characters 12", "Line\nBreak", "Tab\tName", " Spaced", "Spaced ", ""]) {
+      await assertFails(rename(db, bad));
+    }
+  });
+
+  it("denies hidden characters: separators, zero-width, bidi overrides and controls", async () => {
+    const db = user(env, ALICE);
+    for (const bad of ["Gas\u2028King", "Gas\u202EKing", "Gas\u200BKing", "Gas\u2066King", "Gas\u0000King", "Gas\u007FKing"]) {
+      await assertFails(rename(db, bad));
+    }
+    await assertSucceeds(rename(db, "Gas Kïng ñ"));
+  });
+
+  it("denies a rename without the guard, or with a guard from another request", async () => {
+    const db = user(env, ALICE);
+    await assertFails(db.doc(`users/${ALICE}`).update({ display_name: "Captain Toot", updated_at: serverNow() }));
+    await seed(env, { [guardPath(ALICE)]: { day: today(), count: 1, updated_at: new Date(0) } });
+    await assertFails(db.doc(`users/${ALICE}`).update({ display_name: "Captain Toot", updated_at: serverNow() }));
+  });
+
+  it("allows 3 renames a day, denies the 4th, and starts over on a new day", async () => {
+    const db = user(env, ALICE);
+    await assertSucceeds(rename(db, "Name One", 1));
+    await assertSucceeds(rename(db, "Name Two", 2));
+    await assertSucceeds(rename(db, "Name Three", 3));
+    await assertFails(rename(db, "Name Four", 4));
+    await assertFails(rename(db, "Name Four", 1)); // a reset count on the same day
+    await seed(env, { [guardPath(ALICE)]: { day: today() - 1, count: 3, updated_at: serverNow() } });
+    await assertSucceeds(rename(db, "New Day", 1));
+    await seed(env, { [guardPath(ALICE)]: { day: today() - 1, count: 3, updated_at: serverNow() } });
+    await assertFails(rename(db, "New Day", 4)); // a carried-over count on a new day
+  });
+
+  it("an avatar-only save needs no guard, even with an older long name", async () => {
+    const long = "A Very Long Generated Display Name From Before";
+    await seed(env, { [`users/${ALICE}`]: profile(ALICE, { display_name: long }) });
+    await assertSucceeds(user(env, ALICE).doc(`users/${ALICE}`).update({ avatar_id: FREE_AVATAR, updated_at: serverNow() }));
+  });
+
+  it("the guard is the owner's: others, anonymous strangers and signed-out callers neither read nor write it", async () => {
+    await seed(env, { [guardPath(ALICE)]: { day: today(), count: 1, updated_at: serverNow() } });
+    await assertSucceeds(user(env, ALICE).doc(guardPath(ALICE)).get());
+    await assertFails(user(env, BOB).doc(guardPath(ALICE)).get());
+    await assertFails(anonymous(env).doc(guardPath(ALICE)).get());
+    await assertFails(signedOut(env).doc(guardPath(ALICE)).get());
+    await assertFails(rename(user(env, BOB), "Hacked Name", 2, ALICE));
+    await assertFails(user(env, ALICE).doc(guardPath(ALICE)).delete());
+    await assertFails(user(env, ALICE).doc(guardPath(ALICE)).set({ day: today(), count: 2, updated_at: serverNow(), x: 1 }));
+  });
+
+  it("the owner only clears the name-reset notice; setting it or other account fields stays server-only", async () => {
+    await seed(env, { [`users/${ALICE}/private/account`]: account({ name_reset_notice: true }) });
+    const db = user(env, ALICE);
+    await assertFails(db.doc(`users/${ALICE}/private/account`).update({ name_reset_notice: false, is_suspended: true }));
+    await assertFails(user(env, BOB).doc(`users/${ALICE}/private/account`).update({ name_reset_notice: false }));
+    await assertSucceeds(db.doc(`users/${ALICE}/private/account`).update({ name_reset_notice: false }));
+    await assertFails(db.doc(`users/${ALICE}/private/account`).update({ name_reset_notice: true }));
   });
 });
 

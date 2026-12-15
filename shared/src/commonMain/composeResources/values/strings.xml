@@ -42,9 +42,33 @@
     <string name="profile_name_pending">Your name is on its way</string>
     <string name="profile_wearing">Wearing: %1$s</string>
     <string name="profile_edit">Edit profile</string>
-    <string name="profile_avatar_sheet_title">Pick your look</string>
-    <string name="profile_avatar_loading">Raiding the wardrobe…</string>
-    <string name="profile_avatar_locked">Locked. Tap to see how to get it</string>
+    <!-- Edit profile sheet (my-profile chunk 4, screens/edit-profile.md) -->
+    <string name="edit_profile_title">Edit profile</string>
+    <string name="edit_profile_close">Close</string>
+    <string name="edit_profile_name_label">Display name</string>
+    <!-- %1$d characters typed, %2$d the maximum (24). -->
+    <string name="edit_profile_name_helper">%1$d/%2$d · Letters, numbers, spaces, emoji</string>
+    <string name="edit_profile_name_too_short">Too short. Give us at least 3 characters.</string>
+    <string name="edit_profile_name_too_long">24 characters max. Trim the fat.</string>
+    <string name="edit_profile_name_line_break">One line of plain text, please.</string>
+    <!-- translator: shown when the name contains a blocked word. Plain and clear, no joke at the user. -->
+    <string name="edit_profile_name_banned">That name won\'t fly here. Try another.</string>
+    <string name="edit_profile_name_limit">3 renames a day. Try again tomorrow.</string>
+    <string name="edit_profile_shuffle">Random name</string>
+    <string name="edit_profile_avatar_label">Avatar</string>
+    <string name="edit_profile_save">Save</string>
+    <string name="edit_profile_offline">You\'re offline. Edits need a connection.</string>
+    <!-- translator: a save failed (network or server). Light joke about the internet, never about the user. -->
+    <string name="edit_profile_save_failed">That didn\'t stick. The internet sneezed. Try again.</string>
+    <!-- translator: snackbar after saving; %1$s is the user's (new) display name. -->
+    <string name="edit_profile_saved">Looking good, %1$s.</string>
+    <string name="edit_profile_discard_title">Discard changes?</string>
+    <string name="edit_profile_discard_body">Your new look isn\'t saved yet.</string>
+    <string name="edit_profile_discard_confirm">Discard</string>
+    <string name="edit_profile_discard_keep">Keep editing</string>
+    <!-- Shown once on Profile when the server swapped a blocked name (edit-profile decision 7). Clear first. -->
+    <string name="profile_name_reset_notice">That name didn\'t pass our filter, so we picked a new one. Edit it any time.</string>
+    <string name="profile_name_reset_ok">Got it</string>
     <string name="profile_title">Profile</string>
     <string name="profile_settings">Settings</string>
     <string name="profile_offline">You're offline. Showing what we've got.</string>

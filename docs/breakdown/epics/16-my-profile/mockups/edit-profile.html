@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit profile · all states</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .under { position: absolute; top: 44px; left: 0; right: 0; bottom: 0; padding: 0 16px; opacity: .35; }
+  .under .name { font: var(--type-title-large); color: var(--on-surface); }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; padding: 0 16px 34px; }
+  .shead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .shead b { font: var(--type-title-large); color: var(--on-surface); }
+  .namerow { display: flex; gap: 8px; align-items: flex-start; }
+  .namerow .c-field { flex: 1; }
+  .dice { width: 52px; height: 52px; margin-top: 22px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: var(--surface-container-high); border: 1px solid var(--outline); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 8px 0 16px; }
+  .grid .c-tile { width: auto; }
+  .grid .c-tile.sel { outline: 2px solid var(--primary); box-shadow: var(--glow-sm); }
+  .lbl { font: var(--type-label-medium); color: var(--on-surface-variant); margin: 14px 0 4px; }
+  .note-off { margin-bottom: 10px; }
+  .errline { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .errline span { flex: 1; font: var(--type-body-small); color: var(--error); }
+  .dim { opacity: .5; pointer-events: none; }
+  .center { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.45); }
+  .snackpos { position: absolute; left: 12px; right: 12px; bottom: 110px; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; }
+</style>
+</head>
+<body>
+<h1>Edit profile · all states</h1>
+<p class="sub">my-profile chunk 4 · 2026-12-15 · screen file <code>screens/edit-profile.md</code>. One sheet over Profile: name (3–24, 🎲 shuffle) and avatar, nothing changes until Save. Online only. Copy is a proposal; avatars are emoji stand-ins. Visual polish deferred (function first).</p>
+<div class="frames" id="frames"></div>
+<script>
+const nav = `<div class="bar"><div class="c-navbar">
+  <div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab"><span class="c-tab__icon">📰</span>Feed</div>
+  <div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+  <div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab is-selected"><span class="c-tab__icon">😎</span>Profile</div></div></div>`;
+const under = (name='Gassy Gecko 42') => `<div class="under"><div class="c-topbar"><div style="width:44px"></div><div class="c-topbar__title">Profile</div><div class="c-iconbtn">⚙︎</div></div>
+  <div style="display:flex;gap:14px;align-items:center;margin-top:8px"><div class="c-avatar c-avatar--lg"><span class="c-avatar__art">🫘</span></div><div class="name">${name}</div></div></div>`;
+const tile = (art, mode='') => `<div class="c-tile ${mode==='locked'?'is-locked':''} ${mode==='sel'||mode==='selon'?'sel':''}"><span class="c-tile__art">${art}</span>${mode==='on'||mode==='selon'?'<span class="c-tile__on">ON</span>':''}${mode==='locked'?'<span class="c-lock">🔒</span>':''}</div>`;
+const grid = (sel='bean', loading=false) => loading
+  ? `<div class="grid">${'<div class="c-skeleton" style="height:72px;border-radius:14px"></div>'.repeat(8)}</div>`
+  : `<div class="grid">${tile('🫘', sel==='bean'?'selon':'on')}${tile('☁️', sel==='cloud'?'sel':'')}${tile('🦨', sel==='skunk'?'sel':'')}${tile('👻')}${tile('👑','locked')}${tile('🎺','locked')}${tile('🐉','locked')}${tile('🌶️','locked')}</div>`;
+const field = ({value='Gassy Gecko 42', state='', help='3–24 characters. Letters, numbers, spaces, emoji.'}={}) => {
+  const n = [...value].length;
+  return `<div class="namerow"><div class="c-field ${state}"><span class="c-field__label">Display name</span><div class="c-field__box">${value}</div><span class="c-field__count">${n}/24</span><div class="c-field__help">${help}</div></div><div class="dice" aria-label="Random name">🎲</div></div>`;
+};
+const save = (on=false, spin=false) => `<button class="c-btn c-btn--primary c-btn--block" ${on?'':'disabled style="opacity:.45"'}>${spin?'<span class="c-spinner" style="width:18px;height:18px"></span> Saving…':'Save'}</button>`;
+const sheet = (body, {top=''}={}) => `<div class="scrim"></div><div class="c-sheet sheet"><div class="c-sheet__grab"></div><div class="shead"><b>Edit profile</b><div class="c-iconbtn" aria-label="Close">✕</div></div>${top}${body}</div>`;
+const phone = (inner, overlay='', name) => `<div class="phone"><div class="status"><span>9:41</span><span>●●● 100%</span></div>${under(name)}${nav}${inner}${overlay}</div>`;
+const std = (o={}) => field(o.field) + `<div class="lbl">Avatar</div>` + grid(o.sel, o.loading) + (o.err ?? '') + save(o.on, o.spin);
+
+const F = [
+  ['1 · Default', phone(sheet(std())), 'Opened from "Edit profile". Current name and avatar (ON + outline). Save stays disabled until something changes. Unlocked avatars first, locked ones after (🔒).'],
+  ['2 · Editing', phone(sheet(std({field:{value:'Captain Toot', state:'is-focused'}, sel:'skunk', on:true}))), 'Name and avatar both changed. Counter live; Save enabled. 🎲 fills a fresh generated name. Tapping a locked avatar opens today\'s unlock sheet (no ad option here); once unlocked it becomes the selection.'],
+  ['3 · Invalid name', phone(sheet(std({field:{value:'Yo', state:'is-error', help:'Too short. Give us at least 3 characters.'}}))), 'Inline error, Save disabled. Same for too long ("Keep it under 24.") and a banned term ("That name won\'t fly here. Try another.") — the app checks the same list the server uses.'],
+  ['4 · Rename limit hit', phone(sheet(std({field:{value:'Gassy Gecko 42', state:'is-error dim', help:'3 renames a day. Try again tomorrow.'}, sel:'cloud', on:true}))), 'After 3 renames today (the rules count it). The name field is locked with the message; an avatar-only change can still be saved.'],
+  ['5 · Saving', phone(sheet(`<div class="dim">${field({value:'Captain Toot'})}<div class="lbl">Avatar</div>${grid('skunk')}</div>` + save(true, true))), 'Save waits for the server. Inputs are disabled; the sheet can\'t be dismissed by a swipe meanwhile.'],
+  ['6 · Saved', phone(`<div class="snackpos"><div class="c-snack">Looking good, Captain Toot.</div></div>`, '', 'Captain Toot'), 'Success closes the sheet; Profile shows the new identity at once and a short snackbar. profile_edited fires once per changed field.'],
+  ['7 · Save failed', phone(sheet(std({field:{value:'Captain Toot'}, sel:'skunk', on:true, err:`<div class="errline"><span>That didn't stick. The internet sneezed.</span></div>`}))), 'Server or network error: the sheet stays open with the edits kept, an error line, and Save acts as retry.'],
+  ['8 · Offline', phone(sheet(std({field:{value:'Captain Toot'}, sel:'skunk'}), {top:''}).replace('<div class="namerow">', `<div class="c-offline note-off">📡 You're offline. Edits need a connection.</div><div class="namerow">`)), 'Online only: a note at the top and Save disabled. Editing still works; Save lights up when back online.'],
+  ['9 · Discard?', phone(sheet(std({field:{value:'Captain Toot'}, sel:'skunk', on:true})) + `<div class="center"><div class="c-dialog"><div class="c-dialog__title">Discard changes?</div><div class="c-dialog__body">Your new look isn't saved yet.</div><div class="c-dialog__actions"><button class="c-btn c-btn--text">Keep editing</button><button class="c-btn c-btn--destructive">Discard</button></div></div></div>`), 'Closing (✕, swipe down, back) with unsaved changes. Without changes it just closes.'],
+  ['10 · Avatars loading', phone(sheet(std({loading:true}))), 'The catalog hasn\'t arrived yet: placeholder tiles. The name can be edited and saved meanwhile.'],
+  ['11 · Name reset notice (on Profile)', phone(`<div style="position:absolute;top:120px;left:16px;right:16px"><div class="c-notice"><span>🧹</span><div style="flex:1">That name didn't pass our filter, so we picked a new one. Edit it any time.</div><button class="c-btn c-btn--text c-btn--sm">Got it</button></div></div>`, '', 'Windy Walrus 17'), 'Rare: the server found a banned term the app didn\'t catch and swapped in a generated name. Shown once on the next Profile visit, under the identity; "Got it" clears it.'],
+];
+document.getElementById('frames').innerHTML = F.map(([label, html, note]) => `<div><div class="frame-label">${label}</div>${html}<div class="note">${note}</div></div>`).join('');
+</script>
+</body>
+</html>

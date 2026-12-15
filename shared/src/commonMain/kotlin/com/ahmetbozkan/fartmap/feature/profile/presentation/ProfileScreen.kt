@@ -43,6 +43,7 @@ import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.presentation.unlock.CosmeticUnlockSheet
 import com.ahmetbozkan.fartmap.resources.Res
+import com.ahmetbozkan.fartmap.resources.edit_profile_saved
 import com.ahmetbozkan.fartmap.resources.link_card_conflict
 import com.ahmetbozkan.fartmap.resources.link_card_success
 import com.ahmetbozkan.fartmap.resources.profile_history_failed
@@ -51,6 +52,7 @@ import com.ahmetbozkan.fartmap.resources.profile_history_title
 import com.ahmetbozkan.fartmap.resources.profile_offline
 import com.ahmetbozkan.fartmap.resources.profile_settings
 import com.ahmetbozkan.fartmap.resources.profile_title
+import kotlinx.coroutines.flow.Flow
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -64,7 +66,8 @@ private const val HISTORY_SKELETON_ROWS = 3
  * Collects the ViewModel, shows its snackbars and hosts the avatar picker, the countries sheet and the unlock sheet.
  * The open unlock target is plain `remember` state (a rotation closes the sheet, one tap reopens it), as in the
  * Wardrobe. An unlock is reported by the sheet only from the server mirror, and the avatar is then worn. Each time the
- * tab is shown again the history's older pages reload (decision 8).
+ * tab is shown again the history's older pages reload (decision 8). The edit sheet's open flag is plain `remember` too:
+ * after process death it closes (its view model starts empty) rather than reopening blank.
  */
 @Composable
 fun ProfileRoute(
@@ -74,7 +77,9 @@ fun ProfileRoute(
     onOpenLog: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = koinViewModel(),
+    editViewModel: EditProfileViewModel = koinViewModel(),
 ) {
+    var editOpen by remember { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val currentOnOpenWardrobe by rememberUpdatedState(onOpenWardrobe)
@@ -92,6 +97,10 @@ fun ProfileRoute(
                 is ProfileEvent.OpenFart -> currentOnOpenFart(event.fartId)
                 ProfileEvent.OpenLog -> currentOnOpenLog()
                 is ProfileEvent.OpenUnlock -> unlockTarget = event.target
+                ProfileEvent.OpenEditProfile -> {
+                    editViewModel.onAction(EditProfileAction.Open)
+                    editOpen = true
+                }
                 ProfileEvent.Linked -> snackbar.showSnackbar(getString(Res.string.link_card_success))
                 ProfileEvent.LinkConflict -> snackbar.showSnackbar(getString(Res.string.link_card_conflict))
                 is ProfileEvent.ShowMessage -> snackbar.showSnackbar(getString(event.error.messageResource()))
@@ -99,9 +108,16 @@ fun ProfileRoute(
         }
     }
     ProfileScreen(state = state, onAction = viewModel::onAction, snackbarHostState = snackbar, modifier = modifier)
-    if (state.avatarPickerOpen) {
-        AvatarPickerSheet(state = state, onAction = viewModel::onAction)
-    }
+    val editState by editViewModel.state.collectAsStateWithLifecycle()
+    EditProfileHost(
+        state = editState,
+        onAction = editViewModel::onAction,
+        events = editViewModel.events,
+        open = editOpen,
+        onClose = { editOpen = false },
+        onOpenUnlock = { unlockTarget = it },
+        snackbar = snackbar,
+    )
     if (state.countrySheetOpen) {
         CountriesSheet(
             countries = state.stats?.countries.orEmpty(),
@@ -114,10 +130,40 @@ fun ProfileRoute(
             onDismiss = { unlockTarget = null },
             onUnlock = {
                 unlockTarget = null
-                viewModel.onAction(ProfileAction.AvatarUnlocked(it.id))
+                // From the edit sheet the unlocked avatar becomes its selection; from the Collection card it is worn.
+                if (editOpen) editViewModel.onAction(EditProfileAction.AvatarUnlocked(it.id))
+                if (!editOpen) viewModel.onAction(ProfileAction.AvatarUnlocked(it.id))
             },
         )
     }
+}
+
+/** The Edit profile sheet and its one-time events: saved (close + snackbar), dismissed, or a locked avatar tapped. */
+@Composable
+private fun EditProfileHost(
+    state: EditProfileState,
+    onAction: (EditProfileAction) -> Unit,
+    events: Flow<EditProfileEvent>,
+    open: Boolean,
+    onClose: () -> Unit,
+    onOpenUnlock: (UnlockTarget.Item) -> Unit,
+    snackbar: SnackbarHostState,
+) {
+    val currentOnClose by rememberUpdatedState(onClose)
+    val currentOnOpenUnlock by rememberUpdatedState(onOpenUnlock)
+    LaunchedEffect(events) {
+        events.collect { event ->
+            when (event) {
+                is EditProfileEvent.OpenUnlock -> currentOnOpenUnlock(event.target)
+                is EditProfileEvent.Saved -> {
+                    currentOnClose()
+                    snackbar.showSnackbar(getString(Res.string.edit_profile_saved, event.name))
+                }
+                EditProfileEvent.Dismiss -> currentOnClose()
+            }
+        }
+    }
+    if (open) EditProfileSheet(state = state, onAction = onAction)
 }
 
 /**
@@ -156,9 +202,12 @@ fun ProfileScreen(
             item(key = "header") {
                 ProfileHeader(
                     header = state.header,
-                    canEditAvatar = state.canEditAvatar,
-                    onEditAvatar = { onAction(ProfileAction.EditAvatar) },
+                    canEdit = state.canEdit,
+                    onEdit = { onAction(ProfileAction.EditProfile) },
                 )
+            }
+            if (state.nameResetNotice) {
+                item(key = "name-notice") { NameResetNotice(onDismiss = { onAction(ProfileAction.DismissNameNotice) }) }
             }
             statsItems(state, onAction)
             if (state.canLink) {

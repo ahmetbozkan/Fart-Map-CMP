@@ -54,6 +54,7 @@ import com.ahmetbozkan.fartmap.feature.logfart.domain.LogDraftRepository
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartViewModel
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapViewModel
 import com.ahmetbozkan.fartmap.feature.onboarding.presentation.AgeGateViewModel
+import com.ahmetbozkan.fartmap.feature.profile.presentation.EditProfileViewModel
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileViewModel
 import com.ahmetbozkan.fartmap.feature.settings.domain.ObserveBlockedPeople
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleViewModel
@@ -165,6 +166,9 @@ private val featureModule = module {
     viewModelOf(::AgeGateViewModel)
     viewModel {
         ProfileViewModel(get(), get(), get(), get(), get(), get(), get(), clock = Clock.System)
+    }
+    viewModel {
+        EditProfileViewModel(get(), get(), get(), get(), get(), get(), clock = Clock.System)
     }
     viewModelOf(::SettingsViewModel)
     factoryOf(::ObserveBlockedPeople)

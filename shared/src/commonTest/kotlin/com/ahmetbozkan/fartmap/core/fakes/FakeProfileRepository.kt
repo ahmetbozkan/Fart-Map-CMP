@@ -1,10 +1,13 @@
 package com.ahmetbozkan.fartmap.core.fakes
 
 import com.ahmetbozkan.fartmap.core.domain.profile.NewProfile
+import com.ahmetbozkan.fartmap.core.domain.profile.ProfileEdit
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.PublicProfile
+import com.ahmetbozkan.fartmap.core.domain.profile.RenameGuard
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -55,6 +58,43 @@ class FakeProfileRepository : ProfileRepository {
         avatarUpdateError?.let { return AppResult.Failure(it) }
         avatarUpdates += uid to avatarId
         publicProfiles.value[uid]?.let { publicProfiles.value = publicProfiles.value + (uid to it.copy(avatarId = avatarId)) }
+        return AppResult.Success(Unit)
+    }
+
+    /** Every save as (uid, edit); [saveResult] is the server's verdict. A success shows at once on the public profile. */
+    val saves = mutableListOf<Pair<String, ProfileEdit>>()
+    var saveResult: AppResult<Unit> = AppResult.Success(Unit)
+
+    /** When set, a save suspends until it completes (to see the saving state). */
+    var saveGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun saveProfile(uid: String, edit: ProfileEdit): AppResult<Unit> {
+        saves += uid to edit
+        saveGate?.await()
+        val result = saveResult
+        if (result is AppResult.Success) {
+            publicProfiles.value[uid]?.let { current ->
+                val updated = current.copy(
+                    displayName = edit.displayName?.trim() ?: current.displayName,
+                    avatarId = edit.avatarId ?: current.avatarId,
+                )
+                publicProfiles.value = publicProfiles.value + (uid to updated)
+            }
+        }
+        return result
+    }
+
+    val renameGuard = MutableStateFlow<RenameGuard?>(null)
+    val nameResetNotice = MutableStateFlow(false)
+    var noticeClears = 0
+
+    override fun observeRenameGuard(uid: String): Flow<RenameGuard?> = renameGuard
+
+    override fun observeNameResetNotice(uid: String): Flow<Boolean> = nameResetNotice
+
+    override fun clearNameResetNotice(uid: String): AppResult<Unit> {
+        noticeClears++
+        nameResetNotice.value = false
         return AppResult.Success(Unit)
     }
 }

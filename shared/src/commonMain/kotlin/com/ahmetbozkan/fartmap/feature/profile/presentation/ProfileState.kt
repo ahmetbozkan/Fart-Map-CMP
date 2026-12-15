@@ -1,7 +1,6 @@
 package com.ahmetbozkan.fartmap.feature.profile.presentation
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CollectionPreview
-import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.observability.AppError
@@ -9,8 +8,8 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
 /**
  * The Profile tab (`16-my-profile/screens/my-profile.md`): identity, streak and stats, the guest link card, the
  * Collection card and "My farts", in one scroll. [canLink] is true only for an Active anonymous session; [linking] is
- * true while a link runs. [canEditAvatar] needs an Active session whose profile doc is there. [avatarOptionsLoaded] is
- * false until the catalog and the owned set have both arrived, so the picker never offers a half-loaded list.
+ * true while a link runs. [canEdit] needs an Active session whose profile doc is there. [nameResetNotice]: the server
+ * swapped a banned name for a generated one (edit-profile decision 7); shown once.
  * [stats] is null until the server-kept stats arrive (or after [statsFailed]); [collection] is null until the catalog
  * and the owned set arrive. [offline]: the history came from the local cache with no network.
  */
@@ -24,11 +23,9 @@ data class ProfileState(
     val history: HistoryState = HistoryState(),
     val offline: Boolean = false,
     val countrySheetOpen: Boolean = false,
-    val avatarPickerOpen: Boolean = false,
-    val avatarOptionsLoaded: Boolean = false,
-    val avatarOptions: List<CosmeticOption> = emptyList(),
+    val nameResetNotice: Boolean = false,
 ) {
-    val canEditAvatar: Boolean get() = header.displayName != null
+    val canEdit: Boolean get() = header.displayName != null
 }
 
 /**
@@ -93,14 +90,13 @@ sealed interface ProfileAction {
     /** The ⚙ in the top bar (STORY-01-07-01). */
     data object OpenSettings : ProfileAction
 
-    data object EditAvatar : ProfileAction
+    /** "Edit profile": the edit sheet opens (edit-profile decision 1). */
+    data object EditProfile : ProfileAction
 
-    data object DismissAvatarPicker : ProfileAction
+    /** "Got it" on the name-reset notice. */
+    data object DismissNameNotice : ProfileAction
 
-    /** A picker row: usable → worn, current → close, locked → the unlock sheet. */
-    data class AvatarTapped(val avatarId: String) : ProfileAction
-
-    /** The unlock sheet saw the server grant [avatarId] (never from the client); it is worn at once. */
+    /** The unlock sheet (from a locked Collection tile) saw the server grant [avatarId]; it is worn at once. */
     data class AvatarUnlocked(val avatarId: String) : ProfileAction
 
     data object RetryStats : ProfileAction
@@ -141,6 +137,8 @@ sealed interface ProfileEvent {
     data object OpenSettings : ProfileEvent
 
     data class OpenUnlock(val target: UnlockTarget.Item) : ProfileEvent
+
+    data object OpenEditProfile : ProfileEvent
 
     data class OpenFart(val fartId: String) : ProfileEvent
 

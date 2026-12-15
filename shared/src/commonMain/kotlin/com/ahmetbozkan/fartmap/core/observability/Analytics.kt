@@ -315,6 +315,14 @@ sealed interface AnalyticsEvent {
 
     enum class CollectionTarget(val wireName: String) { STORE("store"), LOCKED_ITEM("locked_item") }
 
+    /** A successful Edit profile save, one per changed field (edit-profile decision 8). Never the name itself. */
+    data class ProfileEdited(val edited: ProfileField) : AnalyticsEvent {
+        override val name = "profile_edited"
+        override val params: Map<String, Any> get() = mapOf("field" to edited.wireName)
+    }
+
+    enum class ProfileField(val wireName: String) { NAME("name"), AVATAR("avatar") }
+
     companion object {
         private const val FEW = 10
         private const val MANY = 50

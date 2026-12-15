@@ -2,27 +2,33 @@ package com.ahmetbozkan.fartmap.firebase.profile
 
 import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.profile.NewProfile
+import com.ahmetbozkan.fartmap.core.domain.profile.ProfileEdit
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.PublicProfile
+import com.ahmetbozkan.fartmap.core.domain.profile.RenameGuard
 import com.ahmetbozkan.fartmap.core.domain.write.AppWriteScope
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
+import com.ahmetbozkan.fartmap.firebase.firestore.retryListening
 import dev.gitlive.firebase.firestore.BaseTimestamp
 import dev.gitlive.firebase.firestore.BaseTimestampSerializer
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.Timestamp
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * `users/{uid}` as the owner creates it (DataContracts.md §3.1). The field set is exactly the rules' create set:
@@ -138,6 +144,70 @@ class FirestoreProfileRepository(
         return AppResult.Success(Unit)
     }
 
+    @Suppress("SpreadOperator") // a handful of fields, once per save
+    override suspend fun saveProfile(uid: String, edit: ProfileEdit): AppResult<Unit> {
+        val write = when (val built = buildProfileEdit(uid, edit)) {
+            is AppResult.Success -> built.value
+            is AppResult.Failure -> return built
+        }
+        val db = firestore.get()
+
+        val batch = db.batch().update(profileDoc(uid), *write.fields.toTypedArray())
+        write.guard?.let { batch.set(privateDoc(uid, RENAME_GUARD), RenameGuardDto.serializer(), it) }
+        // Online only (decision 5): wait for the server's verdict, but never forever.
+        return try {
+            withTimeout(SAVE_TIMEOUT) { batch.commit() }
+            AppResult.Success(Unit)
+        } catch (timeout: TimeoutCancellationException) {
+            logSaveFailed(AppError.Timeout, timeout)
+            AppResult.Failure(AppError.Timeout)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) { // any SDK failure becomes a typed result
+            val error = FirestoreWriteErrorMapper.map(failure)
+            logSaveFailed(error, failure)
+            AppResult.Failure(error)
+        }
+    }
+
+    private fun logSaveFailed(error: AppError, failure: Throwable) {
+        logger.warn(
+            feature = "profile",
+            operation = "save_profile",
+            event = "profile_save_failed",
+            error = error,
+            attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),
+        )
+    }
+
+    override fun observeRenameGuard(uid: String): Flow<RenameGuard?> = privateDoc(uid, RENAME_GUARD).snapshots
+        .map { snap -> if (snap.exists) snap.data(RenameGuardReadDto.serializer()).toDomain() else null }
+        .retryListening(onFailure = { failure -> logListenFailed("rename_guard_listen_failed", failure) })
+
+    override fun observeNameResetNotice(uid: String): Flow<Boolean> = privateDoc(uid, ACCOUNT).snapshots
+        .map { snap -> snap.exists && snap.data(NameNoticeReadDto.serializer()).nameResetNotice == true }
+        .retryListening(onFailure = { failure -> logListenFailed("name_notice_listen_failed", failure) })
+
+    override fun clearNameResetNotice(uid: String): AppResult<Unit> {
+        if (uid.isBlank()) return AppResult.Failure(AppError.ValidationFailed("uid"))
+        val doc = privateDoc(uid, ACCOUNT)
+        writes.launchWrite(op = "profile.name_notice") { doc.update("name_reset_notice" to false) }
+        return AppResult.Success(Unit)
+    }
+
+    private fun privateDoc(uid: String, id: String) = firestore.get().document("users/$uid/private/$id")
+
+    // The exception class only: its message can carry the doc path, which holds the uid.
+    private fun logListenFailed(event: String, failure: Throwable) {
+        logger.error(
+            feature = "profile",
+            operation = "observe_profile_private",
+            event = event,
+            error = FirestoreWriteErrorMapper.map(failure),
+            attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),
+        )
+    }
+
     private fun retryDelay(attempt: Long): Long =
         (INITIAL_RETRY_MS shl attempt.coerceAtMost(MAX_RETRY_SHIFT).toInt()).coerceAtMost(MAX_RETRY_MS)
 
@@ -145,5 +215,8 @@ class FirestoreProfileRepository(
         const val INITIAL_RETRY_MS = 1_000L
         const val MAX_RETRY_MS = 30_000L
         const val MAX_RETRY_SHIFT = 5L
+        const val RENAME_GUARD = "rename_guard"
+        const val ACCOUNT = "account"
+        val SAVE_TIMEOUT = 15.seconds
     }
 }
