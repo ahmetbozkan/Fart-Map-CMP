@@ -3,8 +3,9 @@ package com.ahmetbozkan.fartmap.core.navigation
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 
 /**
- * Where a link came from: a tapped push (with its payload type), a plain `fartmap://` URL, or "View" on the logged
- * card (the user's own just-logged fart, `10-log-fart/screens/logged-confirmation.md`).
+ * Where a link came from: a tapped push (with its payload type), a plain `fartmap://` URL, "View" on the logged
+ * card (the user's own just-logged fart, `10-log-fart/screens/logged-confirmation.md`), or a row of "My farts" on
+ * Profile (`16-my-profile`, journey decision 1).
  */
 sealed interface DeepLinkOrigin {
     data class Push(val type: AnalyticsEvent.NotificationType) : DeepLinkOrigin
@@ -12,6 +13,8 @@ sealed interface DeepLinkOrigin {
     data object Link : DeepLinkOrigin
 
     data object LoggedCard : DeepLinkOrigin
+
+    data object Profile : DeepLinkOrigin
 }
 
 /** `fartmap://fart/{fartId}` (Architecture.md "Deep links"); [fartId] is already validated. */

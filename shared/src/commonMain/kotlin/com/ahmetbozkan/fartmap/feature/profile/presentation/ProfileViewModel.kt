@@ -6,47 +6,88 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.StarterCosmetics
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.collectionPreview
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.cosmeticOptions
+import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.fart.OwnFartsCursor
+import com.ahmetbozkan.fartmap.core.domain.fart.OwnFartsRepository
+import com.ahmetbozkan.fartmap.core.domain.fart.OwnFartsUpdate
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.PublicProfile
+import com.ahmetbozkan.fartmap.core.domain.profile.UserStats
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
+import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import com.ahmetbozkan.fartmap.core.presentation.nullUntilFirst
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.minus
+import kotlinx.datetime.todayIn
+import kotlin.time.Clock
 
 /**
- * The Profile tab (STORY-01-07-05). The header joins the public profile, the server-kept fart count
- * (`user_stats`, Proposed ADR-0027) and the catalog name of the avatar. Edit avatar offers the shared picker options
- * ([cosmeticOptions]: free and owned usable, paid locked); a usable pick is written at once (fire-and-forget, offline
- * too), a locked one opens the unlock sheet, and an unlock reported by the sheet (server mirror only) is worn.
+ * The Profile tab (`16-my-profile/screens/my-profile.md`). The header joins the public profile and the avatar's
+ * catalog name; the stats are the server-kept `user_stats` (ADR-0027), with the streak read through
+ * [UserStats.displayStreak] on the device's local date. The Collection card shows owned and locked avatars from the
+ * catalog and the owned set (UX only; the server decides). "My farts" is the live first page of the user's own farts
+ * followed by older pages loaded on demand ([OwnFartsRepository]); a tap hands the fart to the Map tab.
  *
- * Linking is offered only to guests. After a link the session itself turns LINKED (same uid), which hides the card.
- * Cancelling the sheet is silent; failures become typed events and the user can retry.
+ * Edit profile opens the shared avatar picker until the edit sheet (chunk 4). Linking is offered only to guests.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("TooManyFunctions", "LongParameterList") // one screen's actions; its sources
 class ProfileViewModel(
     private val sessions: SessionRepository,
     private val profiles: ProfileRepository,
     private val stats: UserStatsRepository,
     private val cosmetics: CosmeticRepository,
+    private val ownFarts: OwnFartsRepository,
+    private val analytics: AnalyticsTracker,
+    private val network: NetworkStatus,
+    private val clock: Clock = Clock.System,
+    private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : StateViewModel<ProfileState, ProfileAction, ProfileEvent>(ProfileState()) {
 
-    // The Active uid the header shows. Set in `flatMapLatest` and read by actions; both run on the main dispatcher.
+    // The Active uid shown. Set in `flatMapLatest` and read by actions; both run on the main dispatcher.
     private var uid: String? = null
+    private val statsAttempt = MutableStateFlow(0)
+    private val historyAttempt = MutableStateFlow(0)
+
+    // History: the live first page and the older pages loaded after it.
+    private var head: List<MapFart> = emptyList()
+    private var headNext: OwnFartsCursor? = null
+    private var headLoaded = false
+    private var older: List<MapFart> = emptyList()
+    private var olderNext: OwnFartsCursor? = null
+    private var olderLoaded = false
+    private var pageJob: Job? = null
+
+    /** `collection_viewed` fires once per visit to the tab (a revisit or a new user resets it), not per scroll. */
+    private var collectionViewed = false
+
+    /** The live first-page listener ended after it had loaded (the stale head stays; a visit re-subscribes). */
+    private var headListenerEnded = false
+
+    /** The last server stats, so a visit can re-derive the streak after midnight without a new snapshot. */
+    private var lastStats: UserStats? = null
 
     init {
         viewModelScope.launch {
@@ -55,54 +96,55 @@ class ProfileViewModel(
                 setState { copy(canLink = guest) }
             }
         }
+        val uids = sessions.session.map { (it as? SessionState.Active)?.uid }.distinctUntilChanged()
         viewModelScope.launch {
-            sessions.session
-                .map { (it as? SessionState.Active)?.uid }
-                .distinctUntilChanged()
-                .flatMapLatest { uid ->
-                    this@ProfileViewModel.uid = uid
-                    if (uid == null) flowOf(null) else snapshots(uid)
+            uids.flatMapLatest { uid ->
+                this@ProfileViewModel.uid = uid
+                if (uid == null) flowOf(null) else snapshots(uid)
+            }.collect(::show)
+        }
+        viewModelScope.launch {
+            uids.flatMapLatest { uid -> if (uid == null) flowOf(null) else statsOf(uid) }.collect(::showStats)
+        }
+        viewModelScope.launch {
+            uids.flatMapLatest { uid ->
+                resetHistory()
+                if (uid == null) {
+                    flowOf(null)
+                } else {
+                    historyAttempt.flatMapLatest { ownFarts.observeRecent(uid, PAGE_SIZE) }
                 }
-                .collect(::show)
+            }.collect(::showHead)
         }
     }
 
     /** One wrapper so "no profile doc" (null inside) differs from "not heard yet" (null wrapper). */
     private data class ProfileRead(val profile: PublicProfile?)
 
-    /** The stats side of the header: a count, or a failure (the listener has ended). */
-    private data class FartCount(val value: Int?, val failed: Boolean = false)
-
     /** Null fields: not arrived yet. */
     private data class Snapshot(
         val profile: ProfileRead?,
-        val fartCount: FartCount,
         val catalog: List<CosmeticItem>?,
         val owned: Set<String>?,
     )
 
     private fun snapshots(uid: String): Flow<Snapshot> = combine(
         profiles.observePublicProfile(uid).map(::ProfileRead).nullUntilFirst(),
-        fartCounts(uid),
         cosmetics.observeCatalog().nullUntilFirst(),
         cosmetics.observeOwnedItemIds(uid).nullUntilFirst(),
         ::Snapshot,
     )
 
-    private fun fartCounts(uid: String): Flow<FartCount> = stats.observeOwnStats(uid)
-        .map { update ->
-            when (update) {
-                is UserStatsUpdate.Loaded -> FartCount(update.stats.fartsLogged.coerceAtLeast(0))
-                UserStatsUpdate.Failed -> FartCount(value = null, failed = true)
-            }
-        }
-        .onStart { emit(FartCount(null)) }
+    /** Null: not arrived yet (or retrying). The retry counter re-subscribes after a failure ended the listener. */
+    private fun statsOf(uid: String): Flow<UserStatsUpdate?> =
+        statsAttempt.flatMapLatest { stats.observeOwnStats(uid).nullUntilFirst() }
 
     private fun show(snapshot: Snapshot?) {
         if (snapshot == null) {
             setState {
                 copy(
                     header = ProfileHeaderState(),
+                    collection = null,
                     avatarPickerOpen = false,
                     avatarOptionsLoaded = false,
                     avatarOptions = emptyList(),
@@ -119,17 +161,14 @@ class ProfileViewModel(
             displayName = profile?.displayName,
             avatarId = avatarId,
             avatarName = avatarId?.let { avatarName(it, catalog.orEmpty()) },
-            fartCount = snapshot.fartCount.value,
-            fartCountFailed = snapshot.fartCount.failed,
         )
-        val options = if (catalog != null && owned != null) {
-            cosmeticOptions(catalog, owned, CosmeticType.AVATAR)
-        } else {
-            null
-        }
+        val ready = catalog != null && owned != null
+        val options = if (ready) cosmeticOptions(catalog, owned, CosmeticType.AVATAR) else null
+        val collection = if (ready) collectionPreview(catalog, owned, avatarId) else null
         setState {
             copy(
                 header = header,
+                collection = collection,
                 avatarOptionsLoaded = options != null,
                 avatarOptions = options.orEmpty(),
                 // The picker can't stay open over a profile that vanished (it can't be updated).
@@ -138,19 +177,216 @@ class ProfileViewModel(
         }
     }
 
+    private fun showStats(update: UserStatsUpdate?) {
+        when (update) {
+            null -> {
+                lastStats = null
+                setState { copy(stats = null, statsFailed = false) }
+            }
+            UserStatsUpdate.Failed -> {
+                lastStats = null
+                setState { copy(stats = null, statsFailed = true) }
+            }
+            is UserStatsUpdate.Loaded -> {
+                lastStats = update.stats
+                setState { copy(stats = profileStats(update.stats), statsFailed = false) }
+            }
+        }
+    }
+
+    private fun profileStats(stats: UserStats): ProfileStats {
+        val today = clock.todayIn(zone)
+        val streak = stats.displayStreak(today).coerceAtLeast(0)
+        val best = stats.bestStreak.coerceAtLeast(streak)
+        val hint = when {
+            stats.lastStreakDay == null -> StreakHint.NEW
+            streak == 0 && best > 0 -> StreakHint.LAPSED
+            stats.lastStreakDay == today.minus(DatePeriod(days = 1)) -> StreakHint.TODAY_OPEN
+            else -> StreakHint.NONE
+        }
+        return ProfileStats(
+            streak = streak,
+            best = best,
+            hint = hint,
+            farts = stats.fartsLogged.coerceAtLeast(0),
+            reactions = stats.reactionsReceived.coerceAtLeast(0),
+            countryCount = stats.countryCount.coerceAtLeast(stats.countries.size),
+            countries = stats.countries,
+        )
+    }
+
     private fun avatarName(id: String, catalog: List<CosmeticItem>): String? =
         (catalog.firstOrNull { it.id == id } ?: StarterCosmetics.items.firstOrNull { it.id == id })?.name
+
+    // ---- History ----
+
+    private fun resetHistory() {
+        collectionViewed = false
+        headListenerEnded = false
+        pageJob?.cancel()
+        head = emptyList()
+        headNext = null
+        headLoaded = false
+        older = emptyList()
+        olderNext = null
+        olderLoaded = false
+        setState { copy(history = HistoryState(), offline = false) }
+    }
+
+    private fun showHead(update: OwnFartsUpdate?) {
+        when (update) {
+            null -> return
+            is OwnFartsUpdate.Failed -> {
+                if (headLoaded) {
+                    headListenerEnded = true
+                } else {
+                    setState { copy(history = history.copy(loading = false, firstFailed = true)) }
+                }
+            }
+            is OwnFartsUpdate.Loaded -> {
+                // The first page shifted (a new log pushed its last row down): the older pages no longer join it
+                // without a gap, so drop them and page on from the new first page.
+                if (headLoaded && update.page.next != headNext) dropOlder()
+                head = update.page.farts
+                headNext = update.page.next
+                headLoaded = true
+                headListenerEnded = false
+                setState { copy(offline = update.isFromCache && !network.isOnline()) }
+                publishHistory(pageLoading = pageJob?.isActive == true, pageFailed = state.value.history.pageFailed)
+            }
+        }
+    }
+
+    /** The cursor of the next older page: after the older pages if any were loaded, else after the first page. */
+    private fun nextCursor(): OwnFartsCursor? = if (olderLoaded) olderNext else headNext
+
+    private fun publishHistory(pageLoading: Boolean = false, pageFailed: Boolean = false) {
+        val headIds = head.mapTo(HashSet()) { it.id }
+        setState {
+            copy(
+                history = HistoryState(
+                    rows = head + older.filter { it.id !in headIds },
+                    loading = false,
+                    firstFailed = false,
+                    pageLoading = pageLoading,
+                    pageFailed = pageFailed,
+                    endReached = headLoaded && nextCursor() == null,
+                    nowEpochMs = clock.now().toEpochMilliseconds(),
+                ),
+            )
+        }
+    }
+
+    private fun loadMore() {
+        val history = state.value.history
+        val uid = uid
+        val cursor = nextCursor()
+        if (uid == null || !headLoaded || cursor == null) return
+        if (history.pageLoading || history.pageFailed || pageJob?.isActive == true) return
+        publishHistory(pageLoading = true)
+        pageJob = viewModelScope.launch {
+            when (val result = ownFarts.pageAfter(uid, cursor, PAGE_SIZE)) {
+                is AppResult.Success -> {
+                    older = older + result.value.farts
+                    olderNext = result.value.next
+                    olderLoaded = true
+                    publishHistory()
+                }
+                is AppResult.Failure -> publishHistory(pageFailed = true)
+            }
+        }
+    }
+
+    /** A visit to the tab (decision 8): fresh older pages, today's streak, and a retry of whatever had failed. */
+    private fun refresh() {
+        collectionViewed = false
+        dropOlder()
+        if (headLoaded) publishHistory()
+        lastStats?.let { stats -> setState { copy(stats = profileStats(stats)) } }
+        if (state.value.statsFailed) statsAttempt.value++
+        if (state.value.history.firstFailed) {
+            retryHistory()
+        } else if (headListenerEnded) {
+            headListenerEnded = false
+            historyAttempt.value++
+        }
+    }
+
+    private fun dropOlder() {
+        pageJob?.cancel()
+        older = emptyList()
+        olderNext = null
+        olderLoaded = false
+    }
+
+    private fun retryHistory() {
+        setState { copy(history = history.copy(loading = true, firstFailed = false)) }
+        historyAttempt.value++
+    }
+
+    // ---- Actions ----
 
     override fun onAction(action: ProfileAction) {
         when (action) {
             ProfileAction.LinkGoogle -> linkGoogle()
-            ProfileAction.OpenWardrobe -> sendEvent(ProfileEvent.OpenWardrobe)
             ProfileAction.OpenSettings -> sendEvent(ProfileEvent.OpenSettings)
             ProfileAction.EditAvatar -> if (state.value.canEditAvatar) setState { copy(avatarPickerOpen = true) }
             ProfileAction.DismissAvatarPicker -> setState { copy(avatarPickerOpen = false) }
             is ProfileAction.AvatarTapped -> onAvatarTapped(action.avatarId)
             is ProfileAction.AvatarUnlocked -> wear(action.avatarId)
+            ProfileAction.OpenCountries, ProfileAction.DismissCountries, ProfileAction.CollectionStore,
+            is ProfileAction.CollectionLocked, ProfileAction.CollectionShown -> onCardAction(action)
+            else -> onListAction(action)
         }
+    }
+
+    /** Stats retry and "My farts": paging, retries, refresh, taps. */
+    private fun onListAction(action: ProfileAction) {
+        when (action) {
+            ProfileAction.RetryStats -> if (state.value.statsFailed) statsAttempt.value++
+            ProfileAction.LoadMore -> loadMore()
+            ProfileAction.RetryPage -> retryPage()
+            ProfileAction.RetryHistory -> if (state.value.history.firstFailed) retryHistory()
+            ProfileAction.Refresh -> refresh()
+            is ProfileAction.FartTapped -> sendEvent(ProfileEvent.OpenFart(action.fartId))
+            ProfileAction.LogFirst -> sendEvent(ProfileEvent.OpenLog)
+            else -> Unit
+        }
+    }
+
+    /** The Countries card and sheet, and the Collection card. */
+    private fun onCardAction(action: ProfileAction) {
+        when (action) {
+            ProfileAction.OpenCountries -> openCountries()
+            ProfileAction.DismissCountries -> setState { copy(countrySheetOpen = false) }
+            ProfileAction.CollectionStore -> {
+                analytics.track(AnalyticsEvent.CollectionTapped(AnalyticsEvent.CollectionTarget.STORE))
+                sendEvent(ProfileEvent.OpenWardrobe)
+            }
+            is ProfileAction.CollectionLocked -> onCollectionLocked(action.avatarId)
+            ProfileAction.CollectionShown -> if (!collectionViewed) {
+                collectionViewed = true
+                analytics.track(AnalyticsEvent.CollectionViewed)
+            }
+            else -> Unit
+        }
+    }
+
+    private fun retryPage() {
+        if (!state.value.history.pageFailed) return
+        publishHistory()
+        loadMore()
+    }
+
+    private fun openCountries() {
+        if ((state.value.stats?.countryCount ?: 0) > 0) setState { copy(countrySheetOpen = true) }
+    }
+
+    private fun onCollectionLocked(avatarId: String) {
+        val tile = state.value.collection?.tiles?.firstOrNull { it.id == avatarId } ?: return
+        if (!tile.locked) return
+        analytics.track(AnalyticsEvent.CollectionTapped(AnalyticsEvent.CollectionTarget.LOCKED_ITEM))
+        sendEvent(ProfileEvent.OpenUnlock(UnlockTarget.Item(avatarId)))
     }
 
     private fun onAvatarTapped(avatarId: String) {
@@ -188,4 +424,9 @@ class ProfileViewModel(
 
     private fun failureEvent(error: AppError): ProfileEvent =
         if (error == AppError.Conflict) ProfileEvent.LinkConflict else ProfileEvent.ShowMessage(error)
+
+    private companion object {
+        /** Farts per page of "My farts" (decision 1). */
+        const val PAGE_SIZE = 20
+    }
 }

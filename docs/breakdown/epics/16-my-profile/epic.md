@@ -30,8 +30,8 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
-| 2 | Backend: streak, best streak, timezone and countries in `user_stats`; own-farts history query + index; rules, `deleteUserData`, DataContracts, tests | backend | M | In review |
-| 3 | Screen: my profile (identity, streak, totals, countries, my farts history; HUD streak) | screen | M | Not started |
+| 2 | Backend: streak, best streak, timezone and countries in `user_stats`; own-farts history query + index; rules, `deleteUserData`, DataContracts, tests | backend | M | Done (#99) |
+| 3 | Screen: my profile (identity, streak, stat cards, countries, Collection card, my farts history; HUD streak; `streak_extended`) | screen | M | In review |
 | 4 | Sheet: edit profile (display name + avatar) | screen | S | Not started |
 | 5 | Journey close | close | — | Not started |
 
@@ -51,7 +51,7 @@ Agreed with the owner on 2026-12-14.
 11. **ADR-0027 accepted:** the new fields live in the owner-only `user_stats/{uid}`, written only by functions. Whether others see any stats is decided in `other-profiles`.
 12. **Map HUD shows the streak** (🔥) from the same stats, filling `MapHudBar`'s existing slot.
 13. **Analytics:** `marker_opened` gains source `profile`; new `profile_edited(field: name|avatar)` (client) and `streak_extended(length_bucket)` (server). No names or coordinates in params. Added to `Observability.md` §11 in the chunks that ship them.
-14. **Monetization on Profile stays as today** (Wardrobe card, unlock sheet from the avatar picker). The store entry and supporter badge come with `store`; "Collections" (PROFILE-05) is achievements, post-launch.
+14. **Monetization on Profile: a Collection card replaces the Wardrobe card** (amended by the owner on 2026-12-15, `screens/my-profile.md` decision 15): owned and locked premium avatars with a Store link; a locked tile opens the unlock sheet (no ad option from Profile). The store entry and supporter badge come with `store`; full "Collections" sets (PROFILE-05) and achievements stay post-launch.
 15. **Kept vs rebuilt:** kept: `ProfileViewModel` logic for avatar edit and guest linking, `ProfileRepository`, `UserStatsRepository`, `userStats.ts` triggers, the FartLink hand-off. Rebuilt: the Profile UI and the edit sheet.
 
 ### Backend decisions (chunk 2, agreed 2026-12-14)

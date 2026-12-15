@@ -84,6 +84,9 @@ sealed interface AnalyticsEvent {
 
         /** "View" on the logged confirmation card (log-fart chunk 5). */
         LOGGED_CARD("logged_card"),
+
+        /** A row of "My farts" on Profile (my-profile journey decision 1). */
+        PROFILE("profile"),
     }
 
     /** A tapped push was opened into the app, whatever the outcome (Observability §11 "deep link resolved"). */
@@ -127,6 +130,9 @@ sealed interface AnalyticsEvent {
         MAP_EMPTY("map_empty"),
         FEED_EMPTY("feed_empty"),
         REJECTED("rejected"),
+
+        /** "Log your first" on Profile's empty history (my-profile screen decision 9). */
+        PROFILE_EMPTY("profile_empty"),
     }
 
     /** The 60 s throttle showed its countdown on the log sheet (ADR-0033); at most once per open. No params. */
@@ -285,6 +291,29 @@ sealed interface AnalyticsEvent {
     }
 
     enum class SheetOptions(val wireName: String) { NONE("none"), BUY("buy"), BUY_AD("buy_ad") }
+
+    /**
+     * The server-kept streak rose while the app was open (my-profile decision 19), fired once by the shell. The
+     * length is sent as a bucket only ([lengthBucket] from `streakBucket`).
+     */
+    data class StreakExtended(val lengthBucket: String) : AnalyticsEvent {
+        override val name = "streak_extended"
+        override val params: Map<String, Any> get() = mapOf("length_bucket" to lengthBucket)
+    }
+
+    /** Profile's Collection card was shown, once per visit (my-profile screen decision 15). No parameters. */
+    data object CollectionViewed : AnalyticsEvent {
+        override val name = "collection_viewed"
+        override val params: Map<String, Any> get() = emptyMap()
+    }
+
+    /** A tap on Profile's Collection card: Store › / Browse, or a locked tile (which opens the unlock sheet). */
+    data class CollectionTapped(val target: CollectionTarget) : AnalyticsEvent {
+        override val name = "collection_tapped"
+        override val params: Map<String, Any> get() = mapOf("target" to target.wireName)
+    }
+
+    enum class CollectionTarget(val wireName: String) { STORE("store"), LOCKED_ITEM("locked_item") }
 
     companion object {
         private const val FEW = 10

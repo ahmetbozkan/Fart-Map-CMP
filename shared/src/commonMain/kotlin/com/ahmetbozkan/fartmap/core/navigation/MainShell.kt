@@ -156,6 +156,8 @@ private val tabItems = listOf(
  * composed, which needs an Active session past the age gate. The shell then switches to the Map tab, hands the link
  * over once and consumes it; the map re-checks whether this user may see the fart. While the log sheet is open the
  * link stays in the inbox, so the draft is never interrupted.
+ *
+ * "View" on the logged card and a row of Profile's "My farts" hand the map a fart the same way ([FartLink], once).
  */
 @Composable
 fun MainShell(
@@ -181,11 +183,10 @@ fun MainShell(
         navController.switchTab(TabRoute.Map)
         logEntryWire = entry.wireName
     }
-    // "View" on the logged card: the map opens the fart like a link, once.
     var loggedOpen by remember { mutableStateOf<FartLink?>(null) }
-    ShellEffects(state, viewModel::onAction, viewModel.events, snackbar, { openLog(LogEntry.REJECTED) }) { fartId ->
-        navController.switchTab(TabRoute.Map)
-        loggedOpen = FartLink(fartId, DeepLinkOrigin.LoggedCard)
+    val openOnMap: (FartLink) -> Unit = { link -> loggedOpen = link.also { navController.switchTab(TabRoute.Map) } }
+    ShellEffects(state, viewModel::onAction, viewModel.events, snackbar, { openLog(LogEntry.REJECTED) }) {
+        openOnMap(FartLink(it, DeepLinkOrigin.LoggedCard))
     }
     Scaffold(
         modifier = modifier,
@@ -211,6 +212,7 @@ fun MainShell(
                 confirmation = loggedCardSlot(state, viewModel::onAction),
                 loggedOpen = loggedOpen,
                 onLoggedOpenConsume = { loggedOpen = null },
+                onOpenOwnFart = { openOnMap(FartLink(it, DeepLinkOrigin.Profile)) },
             )
             // Above 💨, inside the content so its ✕ stays tappable (the bar's bounds would cut off its touches).
             if (showTabBar && onMapTab && state.showIdleNudge) {
@@ -238,6 +240,7 @@ private fun ShellNavHost(
     confirmation: (@Composable (Modifier) -> Unit)?,
     loggedOpen: FartLink?,
     onLoggedOpenConsume: () -> Unit,
+    onOpenOwnFart: (String) -> Unit,
 ) {
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
     var mapFocus by remember { mutableStateOf<MapCamera?>(null) }
@@ -284,6 +287,8 @@ private fun ShellNavHost(
             ProfileRoute(
                 onOpenWardrobe = { navController.switchTab(TabRoute.Store) },
                 onOpenSettings = { navController.navigate(SettingsRoute) },
+                onOpenFart = onOpenOwnFart,
+                onOpenLog = { log.open(LogEntry.PROFILE_EMPTY) },
             )
         }
         profileScreens(navController)

@@ -475,7 +475,7 @@ private fun MapTop(state: MapState, onAction: (MapAction) -> Unit, modifier: Mod
     ) {
         MapHudBar(
             avatar = avatarGlyph(state.hud.avatarId),
-            streak = null,
+            streak = state.hud.streak?.takeIf { it > 0 }?.toString(),
             total = state.hud.fartsLogged?.toString() ?: stringResource(Res.string.map_hud_total_unknown),
             onSettings = { onAction(MapAction.SettingsTapped) },
             onAvatar = { onAction(MapAction.AvatarTapped) },

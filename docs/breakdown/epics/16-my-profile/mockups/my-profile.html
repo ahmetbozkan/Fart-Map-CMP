@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My profile · all states</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .scroll { position: absolute; top: 44px; left: 0; right: 0; bottom: 96px; overflow: hidden; padding: 0 16px; }
+  .scroll.scrolled > .inner { transform: translateY(-470px); }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; }
+  .ident { display: flex; align-items: center; gap: 14px; margin: 8px 0 14px; }
+  .ident .name { font: var(--type-title-large); color: var(--on-surface); }
+  .ident .wear { font: var(--type-body-small); color: var(--on-surface-variant); margin: 2px 0 8px; }
+  .streak { border-radius: 18px; background: var(--surface-container-high); padding: 12px 14px; margin-bottom: 10px; }
+  .streak .big { display: flex; align-items: center; gap: 14px; }
+  .streak .n { font: 800 40px var(--font-numeric); color: var(--warning, #ffa530); line-height: 1; }
+  .streak .n.zero { color: var(--on-surface-variant); }
+  .streak .lbls { display: flex; flex-direction: column; justify-content: center; }
+  .streak .lbl1 { font: var(--type-title-large); color: var(--on-surface); }
+  .streak .best { font: var(--type-label-large); color: var(--warning, #ffa530); opacity: .85; margin-top: 2px; }
+  .streak .hint { font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 8px; }
+  .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+  .totals .c-stat { flex-direction: column; align-items: flex-start; gap: 8px; padding: 10px; min-width: 0; }
+  .totals .c-stat__bubble { width: 36px; height: 36px; font-size: 17px; }
+  .totals .c-stat__value { font-size: 20px; }
+  .totals .tap { position: relative; } .totals .tap::after { content: '›'; position: absolute; right: 10px; top: 10px; color: var(--primary); font-weight: 800; }
+  .coll { border-radius: 20px; padding: 14px; margin-bottom: 14px; background: linear-gradient(160deg, rgba(124,255,58,.10), var(--surface-container) 60%); border: 1px solid rgba(124,255,58,.35); box-shadow: var(--glow-sm); }
+  .coll .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .coll .head b { font: var(--type-title-medium); color: var(--on-surface); }
+  .coll .head span { font: var(--type-label-large); color: var(--primary); }
+  .coll .tiles { display: flex; gap: 10px; margin-bottom: 10px; }
+  .coll .c-tile { width: auto; flex: 1; }
+  .coll .prem { position: absolute; top: 6px; left: 6px; padding: 1px 6px; border-radius: 999px; font: 800 9px var(--font-numeric); background: var(--secondary); color: #111; }
+  .coll .cta { display: flex; align-items: center; gap: 10px; border-radius: 14px; padding: 10px 12px; background: rgba(0,0,0,.25); }
+  .coll .cta div { flex: 1; font: var(--type-body-small); color: var(--on-surface-variant); }
+  .coll .cta div b { display: block; font: var(--type-title-small); color: var(--on-surface); }
+  .later { border: 1px dashed var(--outline-variant); border-radius: 14px; padding: 10px; margin-bottom: 14px; font: var(--type-label-medium); color: var(--on-surface-variant); text-align: center; }
+  .tot { border-radius: 14px; background: var(--surface-container); padding: 10px; text-align: center; }
+  .tot b { display: block; font: 800 22px var(--font-numeric); color: var(--on-surface); }
+  .tot span { font: var(--type-label-small); color: var(--on-surface-variant); }
+  .countries { display: flex; align-items: center; gap: 10px; border-radius: 14px; background: var(--surface-container); padding: 10px 12px; margin-bottom: 14px; }
+  .countries .lbl { font: var(--type-label-large); color: var(--on-surface); white-space: nowrap; }
+  .countries .flags { flex: 1; font-size: 20px; letter-spacing: 2px; white-space: nowrap; overflow: hidden; }
+  .countries .more { font: var(--type-label-medium); color: var(--primary); }
+  .cards { display: grid; gap: 8px; margin-bottom: 14px; }
+  .card { display: flex; align-items: center; gap: 12px; border-radius: 16px; background: var(--surface-container); padding: 12px; }
+  .card .t { flex: 1; font: var(--type-title-small); color: var(--on-surface); }
+  .card .t small { display: block; font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 2px; }
+  .hrow { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--outline-variant); }
+  .hrow .main { flex: 1; min-width: 0; }
+  .hrow .top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .hrow .story { font: var(--type-body-medium); color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+  .hrow .meta { font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 2px; }
+  .hrow .end { font: var(--type-label-large); color: var(--on-surface); white-space: nowrap; }
+  .vis { font: 700 10px var(--font-numeric); letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; border: 1px solid var(--outline); color: var(--on-surface-variant); }
+  .tag-hidden { background: rgba(255,90,90,.15); border-color: rgba(255,90,90,.6); color: #ff9a9a; }
+  .tag-pending { border-style: dashed; color: var(--secondary); border-color: var(--secondary); }
+  .pend { opacity: .6; }
+  .spinrow { display: flex; justify-content: center; padding: 14px 0; }
+  .retry { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: var(--surface-container); margin: 8px 0; font: var(--type-body-small); color: var(--on-surface-variant); }
+  .retry span { flex: 1; }
+  .sheetwrap { position: absolute; left: 0; right: 0; bottom: 0; top: 0; background: rgba(0,0,0,.55); }
+  .sheetwrap .c-sheet { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; padding-bottom: 40px; }
+  .crow { display: flex; gap: 12px; align-items: center; padding: 10px 4px; font: var(--type-body-large); color: var(--on-surface); border-bottom: 1px solid var(--outline-variant); }
+  .crow span { font-size: 22px; }
+  .sk { margin-bottom: 10px; }
+  .topoff { margin: 0 -16px 8px; }
+</style>
+</head>
+<body>
+<h1>My profile · all states</h1>
+<p class="sub">my-profile chunk 3 · 2026-12-15 · screen file <code>screens/my-profile.md</code>. One scroll: identity → streak → stat cards (farts · reactions · countries) → guest link card → Collection → (post-launch: achievements, tasks) → My farts (20 per page). Copy is a proposal. Avatars are emoji stand-ins for catalog art. Settings is the ⚙ in the top bar. Visual polish is deferred (function first).</p>
+<div class="frames" id="frames"></div>
+
+<script>
+const nav = `<div class="bar"><div class="c-navbar">
+  <div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab"><span class="c-tab__icon">📰</span>Feed</div>
+  <div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+  <div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab is-selected"><span class="c-tab__icon">😎</span>Profile</div></div></div>`;
+const topBar = `<div class="c-topbar" style="margin:0 -4px"><div style="width:44px"></div><div class="c-topbar__title">Profile</div><div class="c-iconbtn" aria-label="Settings">⚙︎</div></div>`;
+const ident = (name='Gassy Gecko 42', wear='Bean Bandit') => `<div class="ident"><div class="c-avatar c-avatar--lg"><span class="c-avatar__art">🫘</span></div><div><div class="name">${name}</div><div class="wear">wearing ${wear}</div><button class="c-btn c-btn--tonal c-btn--sm">✏️ Edit profile</button></div></div>`;
+const streak = (n, best, hint, zero=false) => `<div class="streak"><div class="big"><span class="n ${zero?'zero':''}">🔥 ${n}</span><div class="lbls"><span class="lbl1">day streak</span><span class="best">${best>0?`best ${best}`:'no best yet'}</span></div></div>${hint?`<div class="hint">${hint}</div>`:''}</div>`;
+const stat = (icon, cls, label, value, tap=false) => `<div class="c-stat ${tap?'tap':''}"><div class="c-stat__bubble ${cls}">${icon}</div><div><div class="c-stat__label">${label}</div><div class="c-stat__value">${value}</div></div></div>`;
+const totals = (f, r, c) => `<div class="totals">${stat('💨','','Farts',f)}${stat('😵','c-stat__bubble--warm','Reactions',r)}${stat('🌍','','Countries',c,true)}</div>`;
+const countries = () => '';
+const countriesOld = (n, flags, more='') => n === 0
+  ? `<div class="countries"><span class="lbl">🌍 0 countries</span><span class="flags" style="font:var(--type-body-small);color:var(--on-surface-variant);letter-spacing:0">Your passport is clean. For now.</span></div>`
+  : `<div class="countries"><span class="lbl">🌍 ${n} ${n===1?'country':'countries'}</span><span class="flags">${flags}</span>${more?`<span class="more">${more}</span>`:''}<span class="more">›</span></div>`;
+const link = `<div class="card"><span style="font-size:22px">🔗</span><div class="t">Keep your farts forever<small>Link Google so a lost phone doesn't wipe your legacy.</small></div><button class="c-btn c-btn--primary c-btn--sm">Link</button></div>`;
+const tile = (art, mode='') => `<div class="c-tile ${mode==='locked'?'is-locked':''}"><span class="c-tile__art">${art}</span>${mode==='on'?'<span class="c-tile__on">ON</span>':''}${mode==='locked'?'<span class="prem">PREMIUM</span><span class="c-lock">🔒</span>':''}</div>`;
+const collection = (owned='2', tiles=null) => `<div class="coll"><div class="head"><b>Collection · ${owned} of 24</b><span>Store ›</span></div>
+  <div class="tiles">${tiles ?? (tile('🫘','on') + tile('🦨') + tile('👑','locked') + tile('🎺','locked'))}</div>
+  <div class="cta"><span style="font-size:22px">✨</span><div><b>22 looks still out there</b>Fresh avatars and sounds are waiting in the Store.</div><button class="c-btn c-btn--primary c-btn--sm">Browse</button></div></div>`;
+const later = `<div class="later">Achievements · Tasks (post-launch slot, not built now)</div>`;
+const cards = (guest, coll=collection()) => (guest?`<div class="cards">${link}</div>`:'') + coll + later;
+const sec = `<div class="c-section"><span>My farts</span></div>`;
+const row = (ava, flavor, c, intensity, story, when, vis, reacts, extra='') => `<div class="hrow ${extra.includes('pending')?'pend':''}"><div class="c-avatar c-avatar--sm"><span class="c-avatar__art">${ava}</span></div><div class="main"><div class="top"><span class="c-badge" style="--c:var(--flavor-${c})">${flavor}</span><span class="vis">${vis}</span>${extra}</div>${story?`<div class="story">${story}</div>`:''}<div class="meta">${intensity} · ${when}</div></div><span class="end">${reacts}</span></div>`;
+const rows = [
+  row('🫘','🧀 Stinky',3,'Rattler 72%','Elevator, floor 9. I regret nothing.','2 h ago','PUBLIC','😵 12'),
+  row('🦨','☣ Toxic',4,'Thunder 90%','Ferry queue incident','Yesterday','FOLLOWERS','😵 4'),
+  row('👻','🌸 Fresh',1,'Whisper 20%','','3 days ago','PRIVATE','—'),
+  row('🫘','💀 Lethal',5,'Earthquake 100%','The library will never be the same','Dec 9','PUBLIC','😵 0','<span class="vis tag-hidden">HIDDEN</span>'),
+  row('🌶️','🧀 Stinky',3,'Rattler 60%','Gym, leg day','Dec 8','PUBLIC','😵 31'),
+].join('');
+const pendingRow = row('🫘','☣ Toxic',4,'Thunder 85%','Bus stop, no witnesses','Just now','PUBLIC','—','<span class="vis tag-pending">POSTING…</span>');
+const phone = (inner, {scrolled=false, offline=false, overlay=''}={}) => `<div class="phone"><div class="status"><span>9:41</span><span>●●● 100%</span></div><div class="scroll ${scrolled?'scrolled':''}"><div class="inner">${topBar}${offline?`<div class="topoff"><div class="c-offline">📡 You're offline. Showing what we've got.</div></div>`:''}${inner}</div></div>${nav}${overlay}<div class="home-ind"></div></div>`;
+const active = (opts={}) => ident() + streak(opts.n ?? 5, 9, opts.hint ?? '') + totals('128','340','4') + countries(4,'🇫🇷🇩🇪🇹🇷🇺🇸') + cards(opts.guest) + sec + (opts.pending ? pendingRow : '') + rows;
+
+const skel = `<div class="ident"><div class="c-skeleton" style="width:72px;height:72px;border-radius:50%"></div><div style="flex:1"><div class="c-skeleton sk" style="height:22px;width:70%"></div><div class="c-skeleton" style="height:14px;width:45%"></div></div></div>
+  <div class="c-skeleton sk" style="height:76px"></div><div class="c-skeleton sk" style="height:62px"></div><div class="c-skeleton sk" style="height:44px"></div>
+  ${sec}<div class="c-skeleton sk" style="height:58px"></div><div class="c-skeleton sk" style="height:58px"></div><div class="c-skeleton sk" style="height:58px"></div>`;
+const empty = `<div class="c-state" style="padding:20px 8px"><div class="c-state__art placeholder-art">empty-profile illo</div><div class="c-state__title">Suspiciously quiet</div><div class="c-state__body">Not a single toot on record. Either you're a saint or you're holding it in.</div><button class="c-btn c-btn--primary">💨 Log your first</button></div>`;
+const statsFail = `<div class="streak"><div class="big"><span class="n zero">🔥 ?</span><div class="lbls"><span class="lbl1">stats got stuck</span></div></div><div class="hint">Our counters choked on something. Not your fault this time.</div><button class="c-btn c-btn--secondary c-btn--sm" style="margin-top:8px">Retry</button></div>`;
+const pageFail = `<div class="retry"><span>The older stuff didn't load. It's lurking somewhere.</span><button class="c-btn c-btn--secondary c-btn--sm">Retry</button></div>`;
+const countrySheet = `<div class="sheetwrap"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="t-title-large" style="margin:4px 0 4px">🌍 4 countries</div><div class="t-body-small muted" style="margin-bottom:8px">In the order you marked them. Opened by tapping the Countries card.</div>
+  <div class="crow"><span>🇹🇷</span>Türkiye <small class="muted">TR</small></div><div class="crow"><span>🇫🇷</span>France <small class="muted">FR</small></div><div class="crow"><span>🇩🇪</span>Germany <small class="muted">DE</small></div><div class="crow"><span>🇺🇸</span>United States <small class="muted">US</small></div></div></div>`;
+const manyFlags = ident() + streak(12, 12, '') + totals('512','2.1k','14') + countries(14,'🇫🇷🇩🇪🇹🇷🇺🇸🇮🇹🇪🇸🇳🇱🇬🇧','+6') + cards(false) + sec + rows;
+
+const F = [
+  ['1 · Active (top)', phone(active()), 'Streak alive and logged today: no hint. Stat cards with a leading icon: Farts and Reactions are plain numbers; Countries (›) opens the countries sheet. Collection: owned avatars (ON = wearing), plus not-owned premium ones locked; tap a locked tile → today\'s unlock sheet; Store › / Browse → Store tab. A dashed slot marks where Achievements and Tasks go post-launch. Edit profile opens today\'s avatar picker until chunk 4.'],
+  ['2 · Scrolled to My farts', phone(active() + `<div class="spinrow"><div class="c-spinner"></div></div>`, {scrolled:true}), 'Newest first, 20 per page; the spinner row loads the next page near the end. Row: avatar · flavor · visibility · story (1 line) · intensity · time ago · reactions. HIDDEN = hidden after reports (only you see it). Tap a row → Map tab, its sheet opens; closing stays on the Map. No location shown anywhere.'],
+  ['3 · Not logged today', phone(active({hint:'Today\'s still open. No pressure. Mostly.'})), 'Streak alive (last log yesterday) but nothing today yet. A light hint from a pool of ≥3 lines; no countdown, no "you\'ll lose it".'],
+  ['4 · Lapsed', phone(ident() + streak(0, 9, 'Streak took a nap. Wake it up with a fresh one.', true) + totals('128','340','4') + countries(4,'🇫🇷🇩🇪🇹🇷🇺🇸') + cards(false) + sec + rows), 'A day was missed: current shows 0 (client side, from the last streak day), best is kept. Cheeky restart line, never guilt.'],
+  ['5 · Brand new (empty)', phone(ident('Windy Walrus 17','Plain Bean') + streak(0, 0, 'Log one to start a streak.', true) + totals('0','0','0') + countries(0) + cards(true, collection('1', tile('🫘','on') + tile('👑','locked') + tile('🎺','locked') + tile('🐉','locked'))) + sec + empty), 'First visit, guest: zero totals, the link card, a Collection with only the starter avatar and three premium ones locked, and the empty history with "Log your first" (switches to the Map and opens the log sheet; entry profile_empty).'],
+  ['6 · Guest with a pending log', phone(active({guest:true, pending:true})), 'Guest: the link card sits above Collection. A fart logged offline shows at once, half-transparent with POSTING…, until the server confirms it.'],
+  ['8 · Countries sheet', phone(active(), {overlay: countrySheet}), 'Bottom sheet: flag + country name in the device language, in the order marked. Swipe down or tap outside closes.'],
+  ['9 · Loading', phone(skel), 'Placeholder blocks while the profile, stats and first page arrive. Cached data replaces them at once when there is any.'],
+  ['10 · Stats failed', phone(ident() + statsFail + countries(4,'🇫🇷🇩🇪🇹🇷🇺🇸') + cards(false) + sec + rows), 'The stats listener failed: the streak block shows a line + Retry and the stat cards are hidden. Collection, history and identity still work.'],
+  ['11 · Older page failed', phone(active() + pageFail, {scrolled:true}), 'The next page failed: an inline row with Retry at the end of the list. Rows already loaded stay.'],
+  ['12 · Offline', phone(active(), {offline:true}), 'Cached profile, stats and first page with a quiet offline line under the top bar. Paging waits until back online.'],
+];
+document.getElementById('frames').innerHTML = F.map(([label, html, note]) => `<div><div class="frame-label">${label}</div>${html}<div class="note">${note}</div></div>`).join('');
+</script>
+</body>
+</html>

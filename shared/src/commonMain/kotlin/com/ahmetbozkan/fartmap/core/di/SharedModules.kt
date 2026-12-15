@@ -163,7 +163,9 @@ private val featureModule = module {
     viewModelOf(::RootViewModel)
     viewModelOf(::AuthViewModel)
     viewModelOf(::AgeGateViewModel)
-    viewModelOf(::ProfileViewModel)
+    viewModel {
+        ProfileViewModel(get(), get(), get(), get(), get(), get(), get(), clock = Clock.System)
+    }
     viewModelOf(::SettingsViewModel)
     factoryOf(::ObserveBlockedPeople)
     viewModelOf(::BlockedPeopleViewModel)

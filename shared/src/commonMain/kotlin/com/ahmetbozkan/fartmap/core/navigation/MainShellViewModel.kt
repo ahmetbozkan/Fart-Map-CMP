@@ -9,6 +9,9 @@ import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPromptMarke
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
+import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsRepository
+import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
+import com.ahmetbozkan.fartmap.core.domain.profile.streakBucket
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
@@ -19,8 +22,15 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.platform.NotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
@@ -155,8 +165,12 @@ sealed interface MainShellEvent {
  * And the idle nudge (ADR-0031, explore-map app-shell): after `Motion.idleNudgeDelay` on the Map tab with no map activity it
  * shows "Pressure building?" above 💨, at most once per session (this view model lives as long as the shell). Once it
  * has shown, any map activity, leaving the Map tab, ✕ or 💨 ends it for the session.
+ *
+ * It also fires `streak_extended` (my-profile decision 19): the one app-wide observer of the server-kept streak, so the
+ * Map HUD and Profile never double-count. The first value seen for a user only seeds it; a rise to 2 or more fires.
  */
-@Suppress("LongParameterList") // one collaborator per shell concern (writes, session, prompts, drafts)
+@OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("LongParameterList") // one collaborator per shell concern (writes, session, prompts, drafts, stats)
 class MainShellViewModel(
     writes: PendingWriteMonitor,
     private val sessions: SessionRepository,
@@ -165,7 +179,31 @@ class MainShellViewModel(
     private val notificationPrompted: NotificationPromptMarker,
     private val analytics: AnalyticsTracker,
     private val sentLogs: SentLogRecovery,
+    private val userStats: UserStatsRepository,
 ) : StateViewModel<MainShellState, MainShellAction, MainShellEvent>(MainShellState()) {
+
+    init {
+        viewModelScope.launch {
+            var last: Int? = null
+            sessions.session.map { it.uidOrNull() }.distinctUntilChanged()
+                .flatMapLatest { uid ->
+                    if (uid == null) {
+                        flowOf(null)
+                    } else {
+                        userStats.observeOwnStats(uid).filterIsInstance<UserStatsUpdate.Loaded>()
+                            .map<UserStatsUpdate.Loaded, Int?> { it.stats.currentStreak }
+                            .onStart { emit(null) }
+                    }
+                }
+                .collect { streak ->
+                    val previous = last
+                    last = streak
+                    if (streak != null && extends(previous, streak)) {
+                        analytics.track(AnalyticsEvent.StreakExtended(streakBucket(streak)))
+                    }
+                }
+        }
+    }
 
     init {
         viewModelScope.launch {
@@ -419,3 +457,10 @@ class MainShellViewModel(
 }
 
 private fun SessionState.uidOrNull(): String? = (this as? SessionState.Active)?.uid
+
+/** A streak of 1 is a start, not an extension. */
+private const val MIN_EXTENDED_STREAK = 2
+
+/** The streak rose since the last value seen (a first value only seeds it). */
+private fun extends(previous: Int?, streak: Int): Boolean =
+    previous != null && streak > previous && streak >= MIN_EXTENDED_STREAK

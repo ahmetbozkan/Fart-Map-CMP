@@ -41,16 +41,75 @@
     <string name="profile_name_loading">Sniffing out your name…</string>
     <string name="profile_name_pending">Your name is on its way</string>
     <string name="profile_wearing">Wearing: %1$s</string>
-    <plurals name="profile_fart_count">
-        <item quantity="one">%1$d fart logged. A legend begins.</item>
-        <item quantity="other">%1$d farts logged</item>
-    </plurals>
-    <string name="profile_fart_count_loading">Counting your farts…</string>
-    <string name="profile_edit_avatar">Edit avatar</string>
+    <string name="profile_edit">Edit profile</string>
     <string name="profile_avatar_sheet_title">Pick your look</string>
     <string name="profile_avatar_loading">Raiding the wardrobe…</string>
     <string name="profile_avatar_locked">Locked. Tap to see how to get it</string>
-    <string name="profile_fart_count_failed">Your fart count wandered off. Rank can fetch it.</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_settings">Settings</string>
+    <string name="profile_offline">You're offline. Showing what we've got.</string>
+    <plurals name="profile_streak_label">
+        <item quantity="one">day streak</item>
+        <item quantity="other">day streak</item>
+    </plurals>
+    <string name="profile_streak_value">🔥 %1$d</string>
+    <string name="profile_streak_best">best %1$d</string>
+    <string name="profile_streak_no_best">no best yet</string>
+    <plurals name="profile_streak_description">
+        <item quantity="one">%1$d day streak, best %2$d</item>
+        <item quantity="other">%1$d day streak, best %2$d</item>
+    </plurals>
+    <string name="profile_streak_new">Log one to start a streak.</string>
+    <!-- translator: Light, never guilt-tripping. "No pressure. Mostly." is a wink, not a warning; no countdown. -->
+    <string name="profile_streak_open_1">Today's still open. No pressure. Mostly.</string>
+    <string name="profile_streak_open_2">Today's page is blank. Your call.</string>
+    <string name="profile_streak_open_3">Nothing logged today yet. The map can wait.</string>
+    <!-- translator: The streak reset after a missed day. Cheeky and kind; never shame the user. -->
+    <string name="profile_streak_lapsed_1">Streak took a nap. Wake it up with a fresh one.</string>
+    <string name="profile_streak_lapsed_2">Back to zero. Your best is still on the wall.</string>
+    <string name="profile_streak_lapsed_3">Fresh start. The best ones always come back.</string>
+    <string name="profile_stats_failed_title">Stats got stuck</string>
+    <string name="profile_stats_failed_body">Our counters choked on something. Not your fault this time.</string>
+    <string name="profile_stat_farts">Farts</string>
+    <string name="profile_stat_reactions">Reactions</string>
+    <string name="profile_stat_countries">Countries</string>
+    <string name="profile_stat_countries_action">See your countries</string>
+    <plurals name="profile_countries_title">
+        <item quantity="one">%1$d country</item>
+        <item quantity="other">%1$d countries</item>
+    </plurals>
+    <string name="profile_countries_body">In the order you marked them.</string>
+    <plurals name="profile_collection_title">
+        <item quantity="one">Collection · %1$d of %2$d</item>
+        <item quantity="other">Collection · %1$d of %2$d</item>
+    </plurals>
+    <string name="profile_collection_store">Store</string>
+    <plurals name="profile_collection_remaining">
+        <item quantity="one">%1$d look still out there</item>
+        <item quantity="other">%1$d looks still out there</item>
+    </plurals>
+    <string name="profile_collection_body">Fresh avatars and sounds are waiting in the Store.</string>
+    <string name="profile_collection_all">You've got the whole set. Show-off.</string>
+    <string name="profile_collection_browse">Browse</string>
+    <string name="profile_collection_premium">Premium</string>
+    <string name="profile_history_title">My farts</string>
+    <string name="profile_history_hidden">Hidden</string>
+    <string name="profile_history_hidden_description">Hidden after reports. Only you can see it.</string>
+    <string name="profile_history_posting">Posting…</string>
+    <string name="profile_history_no_reactions">No reactions yet</string>
+    <plurals name="profile_history_reactions">
+        <item quantity="one">%1$d reaction</item>
+        <item quantity="other">%1$d reactions</item>
+    </plurals>
+    <string name="profile_history_open">Open on the map</string>
+    <!-- translator: a history row's meta line: intensity word, intensity percent, then how long ago ("2 hours ago"). -->
+    <string name="profile_history_meta">%1$s %2$d%% · %3$s</string>
+    <!-- translator: Empty history. "Holding it in" is the joke; PG-13, keep it about the situation. -->
+    <string name="profile_history_empty_title">Suspiciously quiet</string>
+    <string name="profile_history_empty_body">Not a single toot on record. Either you're a saint or you're holding it in.</string>
+    <string name="profile_history_empty_action">Log your first</string>
+    <string name="profile_history_failed">Your farts didn't load. They're lurking somewhere.</string>
+    <string name="profile_history_page_failed">The older stuff didn't load. It's lurking somewhere.</string>
     <string name="avatar_rejected">That look didn't stick. Try another one.</string>
 
     <string name="link_card_title">Keep your legacy safe</string>
@@ -72,9 +131,6 @@
     <string name="profile_telemetry_body">Helps us find what breaks. Never your location or your name. Off unless you say so.</string>
     <string name="link_card_success">Linked. Your legacy is safe now.</string>
     <string name="link_card_conflict">That Google account already has its own Fart Map. To use it, sign out in Settings. This guest's farts stay behind.</string>
-    <string name="profile_settings_title">Settings</string>
-    <string name="profile_settings_body">Sounds, privacy, drafts and the exit door.</string>
-    <string name="profile_settings_button">Open Settings</string>
 
     <string name="settings_title">Settings</string>
     <string name="settings_back">Back</string>
@@ -452,9 +508,6 @@
     <!-- Wardrobe (STORY-01-06-02) -->
     <string name="wardrobe_title">Wardrobe</string>
     <string name="wardrobe_back">Back</string>
-    <string name="wardrobe_entry_title">Wardrobe</string>
-    <string name="wardrobe_entry_body">Avatars, sounds and packs. Try them on, hear them rip.</string>
-    <string name="wardrobe_entry_button">Open the Wardrobe</string>
     <string name="wardrobe_section_avatars">Avatars</string>
     <string name="wardrobe_section_sounds">Sounds</string>
     <string name="wardrobe_section_packs">Packs</string>

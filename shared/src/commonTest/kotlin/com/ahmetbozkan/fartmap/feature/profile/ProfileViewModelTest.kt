@@ -13,9 +13,13 @@ import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.ANONYMOUS
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.LINKED
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
+import com.ahmetbozkan.fartmap.core.fakes.FakeOwnFartsRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeProfileRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeUserStatsRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileAction
@@ -31,6 +35,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -38,6 +43,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Clock
+import kotlin.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest {
@@ -61,7 +68,25 @@ class ProfileViewModelTest {
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
-    private fun viewModel() = ProfileViewModel(sessions, profiles, stats, cosmetics)
+    private val ownFarts = FakeOwnFartsRepository()
+    private val network = FakeNetworkStatus()
+    private val tracked = mutableListOf<AnalyticsEvent>()
+    private var now = Instant.parse("2026-12-15T12:00:00Z")
+    private val clock = object : Clock {
+        override fun now(): Instant = now
+    }
+
+    private fun viewModel() = ProfileViewModel(
+        sessions = sessions,
+        profiles = profiles,
+        stats = stats,
+        cosmetics = cosmetics,
+        ownFarts = ownFarts,
+        analytics = AnalyticsTracker { tracked += it },
+        network = network,
+        clock = clock,
+        zone = TimeZone.UTC,
+    )
 
     private fun hasProfile(uid: String = "u1", name: String = "Zesty Tuba 12", avatar: String? = "avatar_free_bean") {
         profiles.publicProfiles.value = profiles.publicProfiles.value + (uid to PublicProfile(name, avatar))
@@ -87,10 +112,10 @@ class ProfileViewModelTest {
                 displayName = "Zesty Tuba 12",
                 avatarId = "avatar_free_bean",
                 avatarName = "Bean Bandit",
-                fartCount = 7,
             ),
             vm.state.value.header,
         )
+        assertEquals(7, vm.state.value.stats?.farts)
         assertTrue(vm.state.value.canEditAvatar)
     }
 
@@ -103,7 +128,7 @@ class ProfileViewModelTest {
 
         hasProfile()
         assertTrue(vm.state.value.header.loaded)
-        assertNull(vm.state.value.header.fartCount) // still counting
+        assertNull(vm.state.value.stats) // still counting
     }
 
     @Test
@@ -125,12 +150,12 @@ class ProfileViewModelTest {
         val vm = viewModel()
 
         stats.emit(UserStatsUpdate.Loaded(UserStats(fartsLogged = -1, reactionsReceived = 0, daysActive = 0)))
-        assertEquals(0, vm.state.value.header.fartCount)
+        assertEquals(0, vm.state.value.stats?.farts)
 
-        assertFalse(vm.state.value.header.fartCountFailed)
+        assertFalse(vm.state.value.statsFailed)
         stats.emit(UserStatsUpdate.Failed)
-        assertNull(vm.state.value.header.fartCount)
-        assertTrue(vm.state.value.header.fartCountFailed)
+        assertNull(vm.state.value.stats)
+        assertTrue(vm.state.value.statsFailed)
         assertEquals("Zesty Tuba 12", vm.state.value.header.displayName) // the rest stays
     }
 
@@ -318,15 +343,16 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun theWardrobeCardOpensTheWardrobeForGuestsAndLinkedUsers() = runTest {
+    fun theCollectionCardOpensTheStoreForGuestsAndLinkedUsers() = runTest {
         val vm = viewModel()
         val events = recording(vm)
 
-        vm.onAction(ProfileAction.OpenWardrobe)
+        vm.onAction(ProfileAction.CollectionStore)
         sessions.set(guest.copy(kind = LINKED))
-        vm.onAction(ProfileAction.OpenWardrobe)
+        vm.onAction(ProfileAction.CollectionStore)
 
         assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenWardrobe, ProfileEvent.OpenWardrobe), events)
+        assertEquals(2, tracked.count { it == AnalyticsEvent.CollectionTapped(AnalyticsEvent.CollectionTarget.STORE) })
     }
 
     @Test
