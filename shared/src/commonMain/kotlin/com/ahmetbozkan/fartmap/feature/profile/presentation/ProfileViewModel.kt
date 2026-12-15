@@ -3,11 +3,9 @@ package com.ahmetbozkan.fartmap.feature.profile.presentation
 import androidx.lifecycle.viewModelScope
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
-import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.StarterCosmetics
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.collectionPreview
-import com.ahmetbozkan.fartmap.core.domain.cosmetics.cosmeticOptions
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.fart.OwnFartsCursor
 import com.ahmetbozkan.fartmap.core.domain.fart.OwnFartsRepository
@@ -50,7 +48,8 @@ import kotlin.time.Clock
  * catalog and the owned set (UX only; the server decides). "My farts" is the live first page of the user's own farts
  * followed by older pages loaded on demand ([OwnFartsRepository]); a tap hands the fart to the Map tab.
  *
- * Edit profile opens the shared avatar picker until the edit sheet (chunk 4). Linking is offered only to guests.
+ * Edit profile opens the edit sheet ([EditProfileViewModel]); the server's one-time name-reset notice shows here.
+ * Linking is offered only to guests.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("TooManyFunctions", "LongParameterList") // one screen's actions; its sources
@@ -104,6 +103,10 @@ class ProfileViewModel(
             }.collect(::show)
         }
         viewModelScope.launch {
+            uids.flatMapLatest { uid -> if (uid == null) flowOf(false) else profiles.observeNameResetNotice(uid) }
+                .collect { notice -> setState { copy(nameResetNotice = notice) } }
+        }
+        viewModelScope.launch {
             uids.flatMapLatest { uid -> if (uid == null) flowOf(null) else statsOf(uid) }.collect(::showStats)
         }
         viewModelScope.launch {
@@ -145,9 +148,6 @@ class ProfileViewModel(
                 copy(
                     header = ProfileHeaderState(),
                     collection = null,
-                    avatarPickerOpen = false,
-                    avatarOptionsLoaded = false,
-                    avatarOptions = emptyList(),
                 )
             }
             return
@@ -162,19 +162,8 @@ class ProfileViewModel(
             avatarId = avatarId,
             avatarName = avatarId?.let { avatarName(it, catalog.orEmpty()) },
         )
-        val ready = catalog != null && owned != null
-        val options = if (ready) cosmeticOptions(catalog, owned, CosmeticType.AVATAR) else null
-        val collection = if (ready) collectionPreview(catalog, owned, avatarId) else null
-        setState {
-            copy(
-                header = header,
-                collection = collection,
-                avatarOptionsLoaded = options != null,
-                avatarOptions = options.orEmpty(),
-                // The picker can't stay open over a profile that vanished (it can't be updated).
-                avatarPickerOpen = avatarPickerOpen && header.displayName != null,
-            )
-        }
+        val collection = if (catalog != null && owned != null) collectionPreview(catalog, owned, avatarId) else null
+        setState { copy(header = header, collection = collection) }
     }
 
     private fun showStats(update: UserStatsUpdate?) {
@@ -330,9 +319,8 @@ class ProfileViewModel(
         when (action) {
             ProfileAction.LinkGoogle -> linkGoogle()
             ProfileAction.OpenSettings -> sendEvent(ProfileEvent.OpenSettings)
-            ProfileAction.EditAvatar -> if (state.value.canEditAvatar) setState { copy(avatarPickerOpen = true) }
-            ProfileAction.DismissAvatarPicker -> setState { copy(avatarPickerOpen = false) }
-            is ProfileAction.AvatarTapped -> onAvatarTapped(action.avatarId)
+            ProfileAction.EditProfile -> if (state.value.canEdit) sendEvent(ProfileEvent.OpenEditProfile)
+            ProfileAction.DismissNameNotice -> dismissNameNotice()
             is ProfileAction.AvatarUnlocked -> wear(action.avatarId)
             ProfileAction.OpenCountries, ProfileAction.DismissCountries, ProfileAction.CollectionStore,
             is ProfileAction.CollectionLocked, ProfileAction.CollectionShown -> onCardAction(action)
@@ -389,24 +377,18 @@ class ProfileViewModel(
         sendEvent(ProfileEvent.OpenUnlock(UnlockTarget.Item(avatarId)))
     }
 
-    private fun onAvatarTapped(avatarId: String) {
-        val current = state.value
-        if (!current.avatarPickerOpen || !current.avatarOptionsLoaded) return
-        val option = current.avatarOptions.firstOrNull { it.id == avatarId } ?: return
-        when {
-            option.isLocked -> sendEvent(ProfileEvent.OpenUnlock(UnlockTarget.Item(avatarId)))
-            avatarId == current.header.avatarId -> setState { copy(avatarPickerOpen = false) }
-            else -> wear(avatarId)
-        }
-    }
-
     private fun wear(avatarId: String) {
         val uid = uid
-        if (uid == null || !state.value.canEditAvatar) return
-        when (val result = profiles.updateAvatar(uid, avatarId)) {
-            is AppResult.Success -> setState { copy(avatarPickerOpen = false) }
-            is AppResult.Failure -> sendEvent(ProfileEvent.ShowMessage(result.error))
-        }
+        if (uid == null || !state.value.canEdit) return
+        val result = profiles.updateAvatar(uid, avatarId)
+        if (result is AppResult.Failure) sendEvent(ProfileEvent.ShowMessage(result.error))
+    }
+
+    private fun dismissNameNotice() {
+        val uid = uid ?: return
+        setState { copy(nameResetNotice = false) }
+        val result = profiles.clearNameResetNotice(uid)
+        if (result is AppResult.Failure) sendEvent(ProfileEvent.ShowMessage(result.error))
     }
 
     private fun linkGoogle() {

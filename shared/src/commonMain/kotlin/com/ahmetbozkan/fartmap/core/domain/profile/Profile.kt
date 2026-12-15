@@ -46,6 +46,98 @@ interface ProfileRepository {
      * cache rolls back. A blank uid or id is a `ValidationFailed` and writes nothing.
      */
     fun updateAvatar(uid: String, avatarId: String): AppResult<Unit>
+
+    /**
+     * Saves the Edit profile sheet (edit-profile decision 5): online only, so it waits for the server (bounded) and
+     * returns its verdict. One batch: the changed fields, plus the rename guard when the name changes (the rules allow
+     * 3 renames a UTC day). `PermissionDenied` = the rules said no (the rename limit, or an avatar not allowed);
+     * `Timeout` / `NetworkUnavailable` = no answer in time: the batch stays queued in the Firestore cache and may still
+     * apply later (the listeners show it at once; a retry stamps the next guard count, so the two apply in order).
+     * A blank uid or an edit that changes nothing is `ValidationFailed`.
+     */
+    suspend fun saveProfile(uid: String, edit: ProfileEdit): AppResult<Unit>
+
+    /** The owner's rename guard (`users/{uid}/private/rename_guard`), live; null when there is none or it's unreadable. */
+    fun observeRenameGuard(uid: String): Flow<RenameGuard?>
+
+    /** True while the server's one-time "we picked a new name" notice is set on the owner's account (decision 7). */
+    fun observeNameResetNotice(uid: String): Flow<Boolean>
+
+    /** Clears that notice once shown; fire-and-forget through AppWriteScope. */
+    fun clearNameResetNotice(uid: String): AppResult<Unit>
+}
+
+/**
+ * An Edit profile save: a null field is unchanged. [guard] is the rename guard as last seen and [todayIndex] the
+ * current UTC day index, so the next guard value can be stamped in the same batch as the rename.
+ */
+data class ProfileEdit(
+    val displayName: String? = null,
+    val avatarId: String? = null,
+    val guard: RenameGuard? = null,
+    val todayIndex: Long = 0,
+)
+
+/** How many renames happened on UTC day [day] (days since 1970-01-01). */
+data class RenameGuard(val day: Long, val count: Int)
+
+/** Why a typed display name can't be saved (edit-profile decision 2); the screen also adds BANNED and LIMIT. */
+enum class NameProblem { TOO_SHORT, TOO_LONG, LINE_BREAK, BANNED, LIMIT }
+
+/**
+ * The rename rules shared with `backend/firestore.rules` (users: `nameChangeOk`, `validRenameGuard`): a trimmed name of
+ * 3–24 characters counted in code points (an emoji is one), no control characters; at most 3 renames per UTC day.
+ */
+object DisplayNameRules {
+    const val MIN_LENGTH = 3
+    const val MAX_LENGTH = 24
+    const val MAX_RENAMES_PER_DAY = 3
+    private const val MS_PER_DAY = 86_400_000L
+    private const val FIRST_PRINTABLE = ' '
+    private const val DEL = '\u007F'
+
+    /** Zero-width, line/paragraph separators and bidi controls: invisible tricks in a public name (rules mirror this). */
+    private val HIDDEN = listOf('\u200B'..'\u200F', '\u2028'..'\u202E', '\u2066'..'\u2069')
+
+    private fun Char.isHiddenOrControl(): Boolean = this < FIRST_PRINTABLE || this == DEL || HIDDEN.any { this in it }
+
+    /** The UTC day index the rules compute from `request.time`. */
+    fun dayIndex(epochMs: Long): Long = epochMs.floorDiv(MS_PER_DAY)
+
+    /** Code points, so a surrogate-pair emoji counts once (as the rules' regex does). */
+    fun length(name: String): Int {
+        var count = 0
+        var i = 0
+        while (i < name.length) {
+            i += if (name[i].isHighSurrogate() && i + 1 < name.length && name[i + 1].isLowSurrogate()) 2 else 1
+            count++
+        }
+        return count
+    }
+
+    /** The problem with [raw] once trimmed, or null when it can be saved. */
+    fun validate(raw: String): NameProblem? {
+        val name = raw.trim()
+        val length = length(name)
+        return when {
+            name.any { it.isHiddenOrControl() } -> NameProblem.LINE_BREAK
+            length < MIN_LENGTH -> NameProblem.TOO_SHORT
+            length > MAX_LENGTH -> NameProblem.TOO_LONG
+            else -> null
+        }
+    }
+
+    /** Renames still allowed on [todayIndex]. */
+    fun renamesLeft(guard: RenameGuard?, todayIndex: Long): Int {
+        val used = if (guard == null || guard.day != todayIndex) 0 else guard.count
+        return (MAX_RENAMES_PER_DAY - used).coerceAtLeast(0)
+    }
+
+    /** The guard to stamp with a rename on [todayIndex]. */
+    fun nextGuard(guard: RenameGuard?, todayIndex: Long): RenameGuard {
+        val used = if (guard == null || guard.day != todayIndex) 0 else guard.count
+        return RenameGuard(todayIndex, used + 1)
+    }
 }
 
 /**

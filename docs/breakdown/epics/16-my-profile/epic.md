@@ -31,8 +31,8 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
 | 2 | Backend: streak, best streak, timezone and countries in `user_stats`; own-farts history query + index; rules, `deleteUserData`, DataContracts, tests | backend | M | Done (#99) |
-| 3 | Screen: my profile (identity, streak, stat cards, countries, Collection card, my farts history; HUD streak; `streak_extended`) | screen | M | In review |
-| 4 | Sheet: edit profile (display name + avatar) | screen | S | Not started |
+| 3 | Screen: my profile (identity, streak, stat cards, countries, Collection card, my farts history; HUD streak; `streak_extended`) | screen | M | Done (#100) |
+| 4 | Sheet: edit profile (display name + avatar; name check, rename limit) | screen | M | In review |
 | 5 | Journey close | close | — | Not started |
 
 ## Journey decisions

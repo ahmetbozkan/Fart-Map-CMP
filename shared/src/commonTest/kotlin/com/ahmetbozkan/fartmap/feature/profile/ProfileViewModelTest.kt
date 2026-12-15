@@ -1,9 +1,7 @@
 package com.ahmetbozkan.fartmap.feature.profile
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
-import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
-import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.profile.PublicProfile
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStats
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
@@ -116,7 +114,7 @@ class ProfileViewModelTest {
             vm.state.value.header,
         )
         assertEquals(7, vm.state.value.stats?.farts)
-        assertTrue(vm.state.value.canEditAvatar)
+        assertTrue(vm.state.value.canEdit)
     }
 
     @Test
@@ -124,7 +122,7 @@ class ProfileViewModelTest {
         val vm = viewModel()
 
         assertEquals(ProfileHeaderState(), vm.state.value.header)
-        assertFalse(vm.state.value.canEditAvatar)
+        assertFalse(vm.state.value.canEdit)
 
         hasProfile()
         assertTrue(vm.state.value.header.loaded)
@@ -138,10 +136,7 @@ class ProfileViewModelTest {
 
         assertTrue(vm.state.value.header.loaded)
         assertNull(vm.state.value.header.displayName)
-        assertFalse(vm.state.value.canEditAvatar)
-
-        vm.onAction(ProfileAction.EditAvatar)
-        assertFalse(vm.state.value.avatarPickerOpen)
+        assertFalse(vm.state.value.canEdit)
     }
 
     @Test
@@ -178,7 +173,6 @@ class ProfileViewModelTest {
         hasProfile()
         hasProfile(uid = "u2", name = "Mighty Comet 50")
         val vm = viewModel()
-        vm.onAction(ProfileAction.EditAvatar)
 
         sessions.set(SessionState.Active("u2", LINKED, AgeBand.ADULT))
         assertEquals("Mighty Comet 50", vm.state.value.header.displayName)
@@ -187,146 +181,61 @@ class ProfileViewModelTest {
 
         sessions.set(SessionState.SignedOut)
         assertEquals(ProfileHeaderState(), vm.state.value.header)
-        assertFalse(vm.state.value.avatarPickerOpen)
-        assertFalse(vm.state.value.canEditAvatar)
-        assertFalse(vm.state.value.avatarOptionsLoaded)
-        assertEquals(emptyList(), vm.state.value.avatarOptions)
+        assertFalse(vm.state.value.canEdit)
     }
 
-    // ---- Options (acceptance 2) ----
+    // ---- Edit profile (edit-profile decisions 1, 7) ----
 
     @Test
-    fun thePickerOffersFreeAndOwnedAndLocksPaidAndHidesRetired() = runTest {
-        hasProfile()
-        val vm = viewModel()
-        vm.onAction(ProfileAction.EditAvatar)
-
-        assertTrue(vm.state.value.avatarPickerOpen)
-        assertTrue(vm.state.value.avatarOptionsLoaded)
-        assertEquals(
-            listOf(
-                CosmeticOption("avatar_free_bean", "Bean Bandit", isFree = true, isLocked = false),
-                CosmeticOption("avatar_free_cloud", "Cloud Nine", isFree = true, isLocked = false),
-                CosmeticOption("avatar_king", "The Gas King", isFree = false, isLocked = true),
-                CosmeticOption("avatar_crown", "Crown Jewel", isFree = false, isLocked = false),
-            ),
-            vm.state.value.avatarOptions,
-        )
-    }
-
-    @Test
-    fun thePickerWaitsForTheCatalogAndTheOwnedSet() = runTest {
-        cosmetics.owned.value = null
-        hasProfile()
-        val vm = viewModel()
-        vm.onAction(ProfileAction.EditAvatar)
-
-        assertFalse(vm.state.value.avatarOptionsLoaded)
-        vm.onAction(ProfileAction.AvatarTapped("avatar_free_cloud"))
-        assertEquals(emptyList(), profiles.avatarUpdates)
-
-        cosmetics.owned.value = emptySet()
-        assertTrue(vm.state.value.avatarOptionsLoaded)
-    }
-
-    @Test
-    fun withNothingUsableThePickerFallsBackToTheStarters() = runTest {
-        cosmetics.catalog.value = listOf(king)
-        hasProfile()
-        val vm = viewModel()
-
-        assertEquals(listOf("avatar_free_bean", "avatar_free_cloud"), vm.state.value.avatarOptions.map { it.id })
-    }
-
-    // ---- Choosing (acceptance 3) ----
-
-    @Test
-    fun aDifferentUsableAvatarIsWornOnceAndClosesThePicker() = runTest {
-        hasProfile()
-        val vm = viewModel()
-        vm.onAction(ProfileAction.EditAvatar)
-
-        vm.onAction(ProfileAction.AvatarTapped("avatar_crown"))
-
-        assertEquals(listOf("u1" to "avatar_crown"), profiles.avatarUpdates)
-        assertFalse(vm.state.value.avatarPickerOpen)
-        assertEquals("Crown Jewel", vm.state.value.header.avatarName) // the cache shows it at once
-    }
-
-    @Test
-    fun theCurrentAvatarJustClosesThePicker() = runTest {
-        hasProfile()
-        val vm = viewModel()
-        vm.onAction(ProfileAction.EditAvatar)
-
-        vm.onAction(ProfileAction.AvatarTapped("avatar_free_bean"))
-
-        assertEquals(emptyList(), profiles.avatarUpdates)
-        assertFalse(vm.state.value.avatarPickerOpen)
-    }
-
-    @Test
-    fun aLockedAvatarOpensTheUnlockSheetAndWritesNothing() = runTest {
-        hasProfile()
+    fun editProfileOpensTheSheetOnlyWithAProfile() = runTest {
+        profiles.publicProfiles.value = mapOf("u1" to null)
         val vm = viewModel()
         val events = recording(vm)
-        vm.onAction(ProfileAction.EditAvatar)
 
-        vm.onAction(ProfileAction.AvatarTapped("avatar_king"))
+        vm.onAction(ProfileAction.EditProfile)
+        assertEquals(emptyList(), events)
 
-        assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenUnlock(UnlockTarget.Item("avatar_king"))), events)
-        assertEquals(emptyList(), profiles.avatarUpdates)
-        assertTrue(vm.state.value.avatarPickerOpen)
+        hasProfile()
+        vm.onAction(ProfileAction.EditProfile)
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenEditProfile), events)
     }
 
     @Test
-    fun anUnlockedAvatarIsWorn() = runTest {
+    fun theNameResetNoticeShowsAndGotItClearsIt() = runTest {
         hasProfile()
         val vm = viewModel()
-        vm.onAction(ProfileAction.EditAvatar)
+        assertFalse(vm.state.value.nameResetNotice)
+
+        profiles.nameResetNotice.value = true
+        assertTrue(vm.state.value.nameResetNotice)
+
+        vm.onAction(ProfileAction.DismissNameNotice)
+        assertFalse(vm.state.value.nameResetNotice)
+        assertEquals(1, profiles.noticeClears)
+    }
+
+    // ---- Collection unlock (my-profile screen decision 15) ----
+
+    @Test
+    fun anAvatarUnlockedFromTheCollectionIsWorn() = runTest {
+        hasProfile()
+        val vm = viewModel()
 
         vm.onAction(ProfileAction.AvatarUnlocked("avatar_king"))
 
         assertEquals(listOf("u1" to "avatar_king"), profiles.avatarUpdates)
-        assertFalse(vm.state.value.avatarPickerOpen)
     }
 
     @Test
-    fun anIdOutsideTheOptionsOrAClosedPickerWritesNothing() = runTest {
-        hasProfile()
-        val vm = viewModel()
-
-        vm.onAction(ProfileAction.AvatarTapped("avatar_free_cloud")) // picker closed
-        vm.onAction(ProfileAction.EditAvatar)
-        vm.onAction(ProfileAction.AvatarTapped("avatar_old")) // retired, not offered
-        vm.onAction(ProfileAction.AvatarTapped("sound_free_classic"))
-
-        assertEquals(emptyList(), profiles.avatarUpdates)
-    }
-
-    @Test
-    fun aRefusedWriteShowsTheErrorAndKeepsThePickerOpen() = runTest {
+    fun aRefusedWearShowsTheError() = runTest {
         profiles.avatarUpdateError = AppError.ValidationFailed("avatar_id")
         hasProfile()
         val vm = viewModel()
         val events = recording(vm)
-        vm.onAction(ProfileAction.EditAvatar)
 
-        vm.onAction(ProfileAction.AvatarTapped("avatar_free_cloud"))
+        vm.onAction(ProfileAction.AvatarUnlocked("avatar_king"))
 
         assertEquals(listOf<ProfileEvent>(ProfileEvent.ShowMessage(AppError.ValidationFailed("avatar_id"))), events)
-        assertTrue(vm.state.value.avatarPickerOpen)
-    }
-
-    @Test
-    fun dismissingThePickerClosesIt() = runTest {
-        hasProfile()
-        val vm = viewModel()
-        vm.onAction(ProfileAction.EditAvatar)
-
-        vm.onAction(ProfileAction.DismissAvatarPicker)
-
-        assertFalse(vm.state.value.avatarPickerOpen)
     }
 
     // ---- Link, Wardrobe, Settings (STORY-01-02-04, -06-02, -07-01) ----

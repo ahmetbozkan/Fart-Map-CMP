@@ -12,6 +12,7 @@ import { REGION } from "./region";
 import { handleAccountDeletionExpired } from "./triggers/accountDeletionExpired";
 import { handleDeviceWritten } from "./triggers/deviceWritten";
 import { handleFartBannedTerm } from "./triggers/fartBannedTerm";
+import { handleProfileName } from "./triggers/profileName";
 import { handleFartCreated } from "./triggers/fartCreated";
 import { handleFartRemoved } from "./triggers/fartRemoved";
 import { handleReactionCreated } from "./triggers/reactionPush";
@@ -115,6 +116,24 @@ export const onFartBannedTerm = onDocumentWritten(
       getFirestore(),
       event.id,
       event.params.fartId,
+      event.data?.before.data(),
+      event.data?.after.data(),
+    );
+  },
+);
+
+/**
+ * Swaps a display name holding a banned term for a generated one and leaves the owner a one-time notice (my-profile
+ * edit-profile decision 7, triggers/profileName.ts). Runs on create and when `display_name` changes. `retry: true`
+ * with `runOnce` keyed on the event.
+ */
+export const onProfileNameWritten = onDocumentWritten(
+  { document: "users/{uid}", region: REGION, retry: true },
+  async (event) => {
+    await handleProfileName(
+      getFirestore(),
+      event.id,
+      event.params.uid,
       event.data?.before.data(),
       event.data?.after.data(),
     );

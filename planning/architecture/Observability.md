@@ -189,6 +189,7 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `rewarded_ad_requested` / `rewarded_ad_completed` / `rewarded_unlock_consumed` | ad flow | `item_type` | Ad funnel, cap monitoring |
 | `write_rejected` | `PendingWriteMonitor` sees a server rejection | `operation`, `error_category` | Correctness |
 | `share_created` / `share_link_opened` | share sheet completed / landing page or app link opened | `surface` | Virality (ADR-0023) |
+| `profile_edited` | An Edit profile save the server accepted, one per changed field (edit-profile decision 8) | `field` (`name` / `avatar`); never the name | Identity investment |
 | `collection_viewed` / `collection_tapped` | Profile's Collection card shown (once per visit) / tapped (my-profile screen decision 15) | `collection_viewed`: none; `collection_tapped`: `target` (`store` = Store › or Browse, `locked_item` = a locked tile, which opens the unlock sheet) | Monetization funnel |
 | `streak_extended` | the server-kept streak rose while the app was open (fired once by the shell; never on app start) | `length_bucket` (`2` / `3_6` / `7_13` / `14_29` / `30_plus`) | Retention habit |
 | `wardrobe_opened` / `starter_offer_shown` / `starter_offer_result` | shop and offer funnel | `wardrobe_opened`: none; `starter_offer_result`: `result_category` | Conversion (ADR-0024) |
