@@ -104,7 +104,7 @@ export type PushOutcome =
   | "skipped_no_devices";
 
 /** The error's `code` (FCM string or gRPC number) if it has one: safe to log, unlike the message. */
-function errorCode(error: unknown): unknown {
+export function errorCode(error: unknown): unknown {
   const code = (error as { code?: unknown } | null)?.code;
   return typeof code === "string" || typeof code === "number" ? code : "unknown";
 }
@@ -290,7 +290,7 @@ function logSendResults(
 }
 
 /** Deletes the device docs whose token FCM reported dead, unless they changed meanwhile. Never throws. */
-async function cleanupStaleTokens(docs: QueryDocumentSnapshot[], results: PushSendResult[]): Promise<void> {
+export async function cleanupStaleTokens(docs: QueryDocumentSnapshot[], results: PushSendResult[]): Promise<void> {
   if (results.length !== docs.length) {
     logError("push_result_mismatch", { devices: docs.length, results: results.length });
     return;

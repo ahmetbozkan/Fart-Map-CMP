@@ -41,11 +41,12 @@ beforeEach(async () => {
 });
 
 const rel = (from: string, to: string) => `follow_relationships/${from}_${to}`;
+const isMinor = (uid: string) => uid.startsWith("teen");
 const follow = (from: string, to: string, status: string): Data => ({
-  from_user_id: from, to_user_id: to, status, requested_at: serverNow(),
+  from_user_id: from, to_user_id: to, status, from_minor: isMinor(from), requested_at: serverNow(),
 });
 const stored = (from: string, to: string, status: string): Data => ({
-  from_user_id: from, to_user_id: to, status, requested_at: firebase.firestore.Timestamp.now(),
+  from_user_id: from, to_user_id: to, status, from_minor: isMinor(from), requested_at: firebase.firestore.Timestamp.now(),
 });
 
 describe("follow create: the age-band model (ADR-0034)", () => {
@@ -54,6 +55,14 @@ describe("follow create: the age-band model (ADR-0034)", () => {
     await assertSucceeds(user(env, TEEN).doc(rel(TEEN, BOB)).set(follow(TEEN, BOB, "APPROVED")));
     await seed(env, { "users/anon-1/private/account": account("AGE_18_PLUS") });
     await assertSucceeds(anonymous(env, "anon-1").doc(rel("anon-1", ALICE)).set(follow("anon-1", ALICE, "APPROVED")));
+  });
+
+  it("denies a wrong from_minor flag", async () => {
+    await assertFails(user(env, TEEN).doc(rel(TEEN, BOB)).set({ ...follow(TEEN, BOB, "APPROVED"), from_minor: false }));
+    await assertFails(user(env, ALICE).doc(rel(ALICE, BOB)).set({ ...follow(ALICE, BOB, "APPROVED"), from_minor: true }));
+    const noFlag = follow(ALICE, BOB, "APPROVED");
+    delete noFlag.from_minor;
+    await assertFails(user(env, ALICE).doc(rel(ALICE, BOB)).set(noFlag));
   });
 
   it("denies a pending request to an 18+ user (follows are instant there)", async () => {
@@ -77,8 +86,9 @@ describe("follow create: the age-band model (ADR-0034)", () => {
   });
 
   it("fails closed when an account doc or the target profile is missing", async () => {
-    // No account for the requester: a teen target can't be requested.
+    // No account for the requester: they can't follow anyone, a teen or an adult (they might be 13–17).
     await assertFails(user(env, "nobody").doc(rel("nobody", TEEN)).set(follow("nobody", TEEN, "PENDING")));
+    await assertFails(user(env, "nobody").doc(rel("nobody", BOB)).set(follow("nobody", BOB, "APPROVED")));
     // No profile for the target.
     await assertFails(user(env, ALICE).doc(rel(ALICE, "ghost")).set(follow(ALICE, "ghost", "APPROVED")));
     // A profile but no account doc for the target.
@@ -150,6 +160,14 @@ describe("follow delete: unfollow, cancel, remove follower", () => {
     await assertSucceeds(user(env, TEEN2).doc(rel(TEEN, TEEN2)).delete());
   });
 
+  it("lets an adult remove an adult follower, never a 13–17 one (which stays anonymous)", async () => {
+    await seed(env, { [rel(TEEN, BOB)]: stored(TEEN, BOB, "APPROVED") });
+    await assertFails(user(env, BOB).doc(rel(TEEN, BOB)).delete());
+    await assertFails(user(env, BOB).doc(rel(TEEN2, BOB)).delete());
+    await assertSucceeds(user(env, BOB).doc(rel(ALICE, BOB)).delete());
+    await assertSucceeds(user(env, TEEN).doc(rel(TEEN, BOB)).delete());
+  });
+
   it("denies anyone else and signed out", async () => {
     await assertFails(user(env, CAROL).doc(rel(ALICE, BOB)).delete());
     await assertFails(signedOut(env).doc(rel(TEEN, TEEN2)).delete());
@@ -168,7 +186,8 @@ describe("follow reads: lists stay private unless the following list is opened (
   it("lets either side read the edge and query their own lists", async () => {
     await assertSucceeds(user(env, ALICE).doc(rel(ALICE, BOB)).get());
     await assertSucceeds(user(env, BOB).doc(rel(ALICE, BOB)).get());
-    await assertSucceeds(user(env, BOB).collection("follow_relationships").where("to_user_id", "==", BOB).get());
+    await assertSucceeds(user(env, BOB).collection("follow_relationships")
+      .where("to_user_id", "==", BOB).where("from_minor", "==", false).get());
     await assertSucceeds(user(env, ALICE).collection("follow_relationships").where("from_user_id", "==", ALICE).get());
     await assertSucceeds(user(env, TEEN2).collection("follow_relationships")
       .where("to_user_id", "==", TEEN2).where("status", "==", "PENDING").get());
@@ -203,6 +222,17 @@ describe("follow reads: lists stay private unless the following list is opened (
     await assertFails(user(env, ALICE).doc(rel(TEEN, TEEN2)).get());
     // No account doc for the viewer: fails closed.
     await assertFails(query("nobody"));
+  });
+
+  it("keeps a teen follower anonymous to the adult they follow; teens still see their teen followers", async () => {
+    await seed(env, { [rel(TEEN, BOB)]: stored(TEEN, BOB, "APPROVED"), [rel(TEEN2, TEEN)]: stored(TEEN2, TEEN, "APPROVED") });
+    await assertFails(user(env, BOB).doc(rel(TEEN, BOB)).get());
+    await assertFails(user(env, BOB).collection("follow_relationships").where("to_user_id", "==", BOB).get());
+    await assertSucceeds(user(env, BOB).collection("follow_relationships")
+      .where("to_user_id", "==", BOB).where("from_minor", "==", false).get());
+    await assertSucceeds(user(env, TEEN).doc(rel(TEEN, BOB)).get());
+    await assertSucceeds(user(env, TEEN).doc(rel(TEEN2, TEEN)).get());
+    await assertSucceeds(user(env, TEEN).collection("follow_relationships").where("to_user_id", "==", TEEN).get());
   });
 
   it("hides an opened following list across a block", async () => {
@@ -245,5 +275,26 @@ describe("follow_declines: the target's silent decline marker", () => {
     await assertFails(user(env, TEEN).doc(marker(TEEN, TEEN2)).get());
     await assertFails(user(env, TEEN2).doc(marker(TEEN, TEEN2)).delete());
     await assertFails(user(env, TEEN2).doc(marker(TEEN, TEEN2)).update({ declined_at: 3 }));
+  });
+});
+
+describe("users/{uid}/friend_farts: the owner's Friends list (follow-graph decision 11)", () => {
+  beforeEach(async () => {
+    await seed(env, { [`users/${BOB}/friend_farts/f1`]: { fart_id: "f1", author_user_id: ALICE } });
+  });
+
+  it("is readable by its owner only, list included", async () => {
+    await assertSucceeds(user(env, BOB).doc(`users/${BOB}/friend_farts/f1`).get());
+    await assertSucceeds(user(env, BOB).collection(`users/${BOB}/friend_farts`).get());
+    await assertFails(user(env, ALICE).doc(`users/${BOB}/friend_farts/f1`).get());
+    await assertFails(user(env, ALICE).collection(`users/${BOB}/friend_farts`).get());
+    await assertFails(anonymous(env, "anon-1").collection(`users/${BOB}/friend_farts`).get());
+    await assertFails(signedOut(env).doc(`users/${BOB}/friend_farts/f1`).get());
+  });
+
+  it("is never written by a client, not even its owner", async () => {
+    await assertFails(user(env, BOB).doc(`users/${BOB}/friend_farts/f2`).set({ fart_id: "f2", author_user_id: ALICE }));
+    await assertFails(user(env, BOB).doc(`users/${BOB}/friend_farts/f1`).update({ description_text: "x" }));
+    await assertFails(user(env, BOB).doc(`users/${BOB}/friend_farts/f1`).delete());
   });
 });

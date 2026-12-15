@@ -198,12 +198,13 @@ Document identity enforces one reaction per user per fart. `reaction_count` and 
 | `from_user_id` | String | Yes |
 | `to_user_id` | String | Yes |
 | `status` | String enum | Yes | APPROVED / PENDING (ADR-0034). An instant follow is written APPROVED; only a 13–17 → 13–17 request starts PENDING. Unfollow, cancel, remove, block and account deletion delete the doc |
+| `from_minor` | Boolean | Yes | The follower is 13–17; rules check it against their age band. An adult target can't read edges with `from_minor == true` (follow-graph decision 14): teen fans count but stay anonymous to adults |
 | `requested_at` | Timestamp | Yes |
 | `resolved_at` | Timestamp? | No | Set when a PENDING request is approved |
 
 ---
 
-Counts: `onFollowWritten` keeps `users/{to}.follower_count` and `users/{from}.following_count` equal to the APPROVED edges (follow-graph decision 8). Reads: either side; anyone may read the APPROVED edges of a following list whose owner opted in (`is_following_list_public`, ADR-0012), never across a block; a 13–17 owner's opened list is readable by 13–17 users only (minors never appear in discovery for adults). Nobody else reads a follower list.
+Counts: `onFollowWritten` keeps `users/{to}.follower_count` and `users/{from}.following_count` equal to the APPROVED edges (follow-graph decision 8). Reads: the follower; the target, except an adult never reads (or deletes) a 13–17 follower's edge (their followers query adds `from_minor == false`; blocking removes such a fan); a requester without a known age band can't follow; anyone may read the APPROVED edges of a following list whose owner opted in (`is_following_list_public`, ADR-0012), never across a block; a 13–17 owner's opened list is readable by 13–17 users only (minors never appear in discovery for adults). Nobody else reads a follower list.
 
 ## 3.5a `follow_declines/{fromUserId_toUserId}` (target-only, follow-graph decision 3)
 
@@ -216,6 +217,18 @@ A silent decline of a pending teen request. Kept apart from the edge so the requ
 | `declined_at` | Timestamp | Yes | server time (rules) |
 
 The target's request inbox hides requests with a marker, and no request push goes out while one exists. The hourly `sweepFollowDeclines` job deletes a marker once `declined_at` is 7 days old, together with its request if still PENDING, so the requester may ask again. Clients never update or delete a marker.
+
+## 3.5b `users/{userId}/friend_farts/{fartId}` (owner read, server-written; follow-graph decision 11)
+
+The Friends list: a copy of every PUBLIC / FOLLOWERS fart of everyone the user actively follows. List rules can't check a follow per document, so the Friends map tab and the followed Feed read this list instead of querying `farts`.
+
+Fields: the map marker's fields of `farts/{fartId}` only (§3.2): `fart_id`, `author_user_id`, `public_lat`, `public_lng`, `coarse_location_key`, `timestamp_epoch_ms`, `avatar_id`, `flavor_level`, `intensity_value`, `visibility_mode`, optional `description_text` and `sound_id`. Fuzzed coordinates only (ADR-0019). **No reaction counters**: copying them would rewrite every follower's copy on every reaction, so the client reads the live fart doc for counts (the per-doc FOLLOWERS rule lets a follower read it).
+
+Kept by functions (`triggers/friendFarts.ts`):
+- `onFartWrittenFriends`: a write that changes a copied field rewrites the copy for every active follower; a fart that is removed, hidden, PRIVATE (or unknown visibility), official or deleted loses every copy (collection-group query on `fart_id`, field override in `firestore.indexes.json`).
+- `onFollowWrittenFriends`: a new active follow copies the author's newest 200 eligible farts; an ended one (unfollow, removed follower, block, account deletion) deletes that author's copies.
+
+Account deletion removes the user's own list with the profile tree, and their farts' copies through the fart deletes. Clients never write it.
 
 ## 3.6 `blocks/{blockerId_blockedId}`
 
@@ -444,6 +457,10 @@ Written by the `deleteAccount` callable after the data pass and before the Auth 
 | `expire_at` | Timestamp | Yes | `opened_at` + 1 h + 1 day. TTL policy in `firestore.indexes.json` |
 
 `windowId` is a SHA-256 prefix of the fart id; the doc carries no uid. `onReactionCreated` (`triggers/reactionPush.ts`) opens a window with the push that buzzes; every later counted reaction on that fart within 1 h increments `extra_count` and sends a quiet update that replaces the push in the tray (Backend.md §6b rule 4). Counted = what would push at all: not the author, not across a block, not on a hidden or removed fart, once per reactor per fart. A failed buzz frees the alert (`alert_lease_until` = null) and keeps the window and its count, so its retry, or the next reaction, buzzes; a crashed sender's 60 s lease runs out the same way. A failed quiet update is logged and not retried; contention on the window skips that push (logged). Clients have no access (catch-all deny). It holds no per-user data, so account deletion needs nothing here.
+
+### 3.17c `follow_push_windows/{windowId}` (server-only, follow-graph decision 5)
+
+`opened_at`, `extra_count`, `alerted`, `alert_holder` (hashed `runOnce` key), `expire_at` (`opened_at` + 1 h + 1 day, TTL). `windowId` is a SHA-256 prefix of the recipient's uid. `onFollowPush` (`triggers/followPush.ts`) opens a window with the new-follower push that buzzes; each later new follower within 1 h increments `extra_count` and sends a quiet "X and N others" update in the same tray slot. A failed buzz is retried by the same delivery. Clients have no access (catch-all deny); no per-user data.
 
 ### 3.17b `app_config/banned_terms` (server-written, signed-in read; log-fart decision 18)
 
