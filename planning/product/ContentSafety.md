@@ -89,7 +89,7 @@ Location + social + minors is the most dangerous combination and carries legal w
 |---|---|
 | **Age gating** | Minimum age **13**. Self-declared birth year at first session, including anonymous sessions (ADR-0018); under-13 is blocked; only an age band is stored (`DataContracts.md` users.age_band). Owner decision 2026-10-14. |
 | **Default protection for minors** | If minors are permitted, their default Visibility, discoverability, and location precision are the most restrictive. |
-| **No adult→minor contact vectors** | Limit how unknown adults can discover/contact younger users. |
+| **No adult→minor contact vectors** | Limit how unknown adults can discover/contact younger users. Follows: adults can't follow 13–17 users; teens follow teens only by approved request (ADR-0034, owner-reviewed 2026-12-15). |
 | **Escalation path** | Child-safety reports are highest priority and may require legal/authority escalation. |
 
 **Rule:** any feature that could expose minors to location or stranger contact requires explicit minor-safety review and is an **escalation trigger** for human/legal review (ties to future `WorkingAgreement.md`). Agents must not autonomously ship minor-affecting changes.

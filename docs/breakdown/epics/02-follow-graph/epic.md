@@ -9,7 +9,7 @@
 | Depends on | none |
 | Unlocks | `feed`, `other-profiles` |
 | Launch bar | Core loop, no dead ends |
-| Status | Not started |
+| Status | Building |
 
 ## Goal
 Backend for following: collection, rules, follower/following counters, new-follower push, and the queries behind the Friends map tab and the followed part of the Feed. Shared repository contract in shared.
@@ -17,7 +17,8 @@ Backend for following: collection, rules, follower/following counters, new-follo
 Done when: Follow/unfollow, counts, lists and followed-farts queries work against the emulator with rules tests, and the new-follower push is sent.
 
 ## Journey
-n/a
+No screens of its own except the Friends map tab. Flow map: `mockups/flow.html`.
+other-profiles: Follow (or Request) on someone's profile → instant follow for an 18+ target / pending request for a 13–17 target (13–17 requester only) → push to the target → their farts reach the follower's Friends list → Friends map tab (and later the Feed).
 
 ## Screens
 - Follows collection + rules + emulator rules tests
@@ -26,20 +27,22 @@ n/a
 - Queries/contracts for the Friends map tab and followed farts in the Feed
 - Repository contract in `shared` + fake, implementation in `firebaseData`
 
-## Chunks (rough, refined in `frame`)
-| # | Chunk | Kind | Status |
-|---|---|---|---|
-| 1 | Framing | frame | Not started |
-| 2 | Collection, rules, counters + tests | backend | Not started |
-| 3 | New-follower push + followed-farts query | backend | Not started |
-| 4 | Shared contract + firebaseData implementation | shared | Not started |
-| 5 | Map Friends tab: show the tab, wire the FOLLOWERS map query, empty state that offers to follow someone (explore-map decision 3) | screen | Not started |
+## Chunks
+| # | Chunk | Kind | Size | Status |
+|---|---|---|---|---|
+| 1 | Framing | frame | S | Done |
+| 2 | Follows collection + rules (open / teen request / decline + 7-day retry / cancel / remove / unfollow), server-kept counters, block and account-deletion cleanup, emulator rules tests | backend | M | Not started |
+| 3 | Three pushes (new follower batched, teen request, request accepted) + per-user Friends list (fan-out on write, backfill on follow, cleanup on unfollow/block/remove/visibility change) + its query and index | backend | M | Not started |
+| 4 | Shared `FollowRepository` contract + fake, firebaseData implementation, Friends source in `MapFartRepository`, analytics events, push types in `DeepLink` / `NotificationType` | shared | S | Not started |
+| 5 | Map Friends tab: show the tab, wire the Friends query, "Find farters" empty state | screen | S | Not started |
+| 6 | Close | close | S | Not started |
 
 ## Builds on
 - `users`, `farts` visibility (FOLLOWERS tier already exists), `blocks`, push via `lib/push.ts`
 
 ## Out of scope
 - Profile screens and follow buttons (`other-profiles`)
+- Followers / Following lists, Remove follower, Unfollow, the teen request inbox (`other-profiles`, journey decision 6)
 - Feed UI (`feed`)
 
 ## Rules that apply
@@ -53,8 +56,27 @@ n/a
 
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
-## Open questions for the epic session
-- ADR-0009 (accepted) says follow-only with approval: does approval still fit the viral goal, or does it need a Proposed ADR for open follow?
-- How followers-only farts are queried at scale (fan-out on read vs write)
-- Minors in discovery: can adults find/follow 13–17 users?
-- Block both ways vs blocker-only (parked)
+## Journey decisions (framing, 2026-12-15)
+1. **Follow model (ADR-0034, accepted 2026-12-15).** An 18+ target: following is instant. A 13–17 target: approval required.
+2. **Minors.** Only 13–17 users may request to follow a 13–17 user; the server rejects adult requests and adults never see a Follow button on a teen. Teens follow adults instantly.
+3. **Requests.** Pending until approved, declined or cancelled. A decline is silent: the requester sees "Requested" for 7 days after the decline, then the request resets and they may ask again. The requester can cancel any time.
+4. **Block: mutual in effect.** A block deletes follows (and pending requests) both ways, and neither side can follow, see the other's FOLLOWERS farts or appear on the other's Friends map. Unblocking restores nothing, and the blocked person isn't told. Settles the OVERVIEW open question.
+5. **Pushes (all three, batched).**
+   - "X is now following you" goes to an 18+ target. It's batched per hour like reactions ("X and 3 others"), at most one per follower per day, and a tap opens the follower's profile.
+   - "X wants to follow you" goes to a teen target; a tap opens the Followers list with requests on top.
+   - "X accepted your request" goes to the requester; a tap opens the target's profile.
+   - Routes target `other-profiles` screens (this answers epic 14's open question: route to the real profile, no placeholder).
+6. **Lists and their UI.**
+   - The owner always sees their own Followers and Following and can silently remove a follower.
+   - Others see the counts only, plus the Following list when "Show who I follow" is on (ADR-0012). No one else sees a Followers list.
+   - The screens for these (lists, Remove, Unfollow, the teen request inbox on top of Followers) are built in `other-profiles`.
+7. **Unfollow / remove follower.** Instant and silent. That person's FOLLOWERS farts vanish from the ex-follower at once (rules and Friends list).
+8. **Counters.** Server-kept `follower_count` / `following_count`, counting active follows only (pending ones don't count). Account deletion deletes the user's follows both ways and corrects both sides' counts, plus their Friends-list copies.
+9. **Friends map tab.**
+   - It sits between Mine and Everyone and shows PUBLIC + FOLLOWERS farts from active follows. Your own farts are excluded, the time window is the same as Everyone, and coordinates are fuzzed only.
+   - Empty state: a funny line plus **"Find farters"**, which switches to Everyone. From there, tapping a fart opens the author's profile with Follow (`other-profiles`).
+   - A stored FOLLOWERS filter is no longer turned into EVERYONE.
+10. **Limits.** No follow-rate or following caps at launch (ADR-0034 §7). Revisit if spam shows up.
+11. **How Friends reads work (implementation).** List rules can't check a follow per document, so a function fans each PUBLIC/FOLLOWERS fart out to `users/{uid}/friend_farts/{fartId}` for each active follower. Each copy holds fuzzed fields only and is read-only for the owner. The function also backfills recent farts on a new follow, and deletes copies on unfollow, removal, block, account deletion, fart removal or hiding, and visibility change to PRIVATE. The Feed's followed part reuses this list. Single FOLLOWERS fart reads keep the existing per-doc rule.
+12. **Analytics (no ids).** `follow_created` (`path`: open/request), `follow_request_resolved` (`result`: approved/declined/cancelled), `unfollowed`, `follower_removed`. `map_viewed` already carries `filter`.
+13. **Data contract.** `follow_relationships/{from}_{to}`: `status` is APPROVED (instant or approved) or PENDING, plus `created_at` and an optional `declined_at`. REJECTED, REVOKED and BLOCKED become deletions (ADR-0034 consequences).

@@ -30,9 +30,9 @@
 
 ## 1) Social Graph Model
 
-**Authoritative source: ADR-0009.**
+**Authoritative source: ADR-0009 as amended by ADR-0034.**
 
-The Fart Map social graph is **follow-only with approval**. There is no symmetric "friend" relationship. All follower-scoped visibility behavior (ADR-0010) depends on the graph state defined here.
+The Fart Map social graph is **follow-only**: following an 18+ user is instant; a 13–17 user can be followed only by another 13–17 user, by approved request; adults can't follow 13–17 users. There is no symmetric "friend" relationship. All follower-scoped visibility behavior (ADR-0010) depends on the graph state defined here.
 
 ### Graph entity
 
@@ -40,7 +40,7 @@ The Fart Map social graph is **follow-only with approval**. There is no symmetri
 FollowRelationship {
   from_user_id:    String       // requester / follower
   to_user_id:      String       // target / followee
-  status:          Enum         // PENDING | APPROVED | REJECTED | REVOKED | BLOCKED
+  status:          Enum         // APPROVED | PENDING (ADR-0034)
   requested_at:    Long         // epoch ms
   resolved_at:     Long?        // epoch ms; null if still PENDING
 }
@@ -50,11 +50,10 @@ FollowRelationship {
 
 | Status | Meaning | Content access granted? |
 |---|---|---|
-| `PENDING` | Request sent; awaiting approval | No — treated as stranger |
-| `APPROVED` | Approved by target user | Yes — follower-scoped content visible |
-| `REJECTED` | Declined by target; relationship gone | No |
-| `REVOKED` | Requester cancelled their own request | No |
-| `BLOCKED` | Either party blocked the other | No; block is mutual in effect |
+| `APPROVED` | Instant follow of an 18+ user, or an approved teen request | Yes — follower-scoped content visible |
+| `PENDING` | Teen-to-teen request awaiting approval (may carry a silent `declined_at`) | No — treated as stranger |
+
+Unfollow, cancel, remove follower, block and account deletion delete the record (ADR-0034); there are no REJECTED / REVOKED / BLOCKED records.
 
 ### Visibility resolution rule
 
@@ -186,60 +185,26 @@ Comment {
 
 ## 4) SOCIAL-03 Follow System — Full Lifecycle
 
-**Authoritative source: ADR-0009.**
+**Authoritative source: ADR-0034 (amends ADR-0009).** Launch detail lives in `docs/breakdown/epics/02-follow-graph/epic.md` (journey decisions).
 
-### Request lifecycle
-
-```
-[Requester taps Follow]
-        │
-        ▼
-    PENDING ──────────────────────────────► REVOKED  (requester cancels)
-        │
-        ├──► APPROVED  (target approves)
-        │
-        └──► REJECTED  (target declines)
-                │
-                └──► [relationship gone; requester may re-send later]
-```
-
-Additionally, from any non-BLOCKED state:
+### Follow lifecycle
 
 ```
-APPROVED / PENDING / REJECTED ──► BLOCKED  (either party blocks)
+Target 18+ :  [Follow] ──► APPROVED ──► (unfollow / remove / block / deletion) ──► deleted
+Target 13–17, requester 13–17 :
+   [Request] ──► PENDING ──► APPROVED (target approves) ──► … ──► deleted
+                   │  └──► declined_at set (silent) ──► requester may re-request after 7 days
+                   └──► deleted (requester cancels)
+Target 13–17, requester 18+ : not allowed (no button; server denies)
 ```
 
 ### State rules
 
-**PENDING:**
-- The follow request appears in the target's "Follow Requests" inbox (NOTIF-01).
-- The requester sees a "Pending" state on the target's profile.
-- The requester cannot send another request while one is pending.
-- Content access is not granted until `APPROVED`.
-
-**APPROVED:**
-- Content access is granted immediately.
-- Both users see each other in their followers/following lists.
-- Target receives a notification confirming the approval (optional UX — not a hard requirement for MVP, but recommended).
-
-**REJECTED:**
-- The relationship record is removed or marked rejected.
-- The requester is not notified of the rejection (privacy protection — do not reveal that a rejection occurred; show only that the request is no longer pending).
-- The requester may send a new request after a cooldown period. Cooldown: provisional default 7 days; confirm before Phase 2 implementation.
-
-**REVOKED:**
-- The requester cancels before the target acts.
-- The relationship record is removed.
-- No notification to the target if they have not yet seen the request. If they have seen it (opened requests inbox), no notification of revocation.
-- Requester may re-send immediately.
-
-**BLOCKED:**
-- Initiated by either party.
-- Block is mutual in effect: neither party sees the other's content; neither can send follow requests.
-- Block is not surfaced to the blocked user — they do not receive a notification. From their perspective, the content is simply unavailable.
-- Blocking a user who is a current approved follower removes the follow relationship.
-- Unblocking does not restore the prior follow relationship. The former follower must re-request.
-- Block list is visible to the blocker in Privacy settings (PRIV-01).
+- **APPROVED:** content access is granted immediately. Push: "X is now following you" to the target (batched per hour, at most one per follower per day); for an approved request, "X accepted your request" to the requester.
+- **PENDING:** appears in the target's request inbox ("X wants to follow you" push). The requester sees "Requested" and cannot send a second request. No content access.
+- **Decline:** silent. The requester still sees "Requested" for 7 days after `declined_at`, then can request again. No notification.
+- **Cancel / unfollow / remove follower:** delete the record at once; nobody is notified.
+- **Block:** mutual in effect. It deletes follows and requests in both directions, and neither side can follow or see the other's follower-scoped content. Unblocking restores nothing. The blocked user is not told. Blocks are a separate entity (`DataContracts.md` §3.6).
 
 ### Follower management
 
@@ -253,7 +218,7 @@ APPROVED / PENDING / REJECTED ──► BLOCKED  (either party blocks)
 FollowRelationship {
   from_user_id:   String
   to_user_id:     String
-  status:         Enum    // PENDING | APPROVED | REJECTED | REVOKED | BLOCKED
+  status:         Enum    // APPROVED | PENDING (ADR-0034)
   requested_at:   Long    // epoch ms
   resolved_at:    Long?   // epoch ms
 }
@@ -361,7 +326,7 @@ Notification delivery is governed by NOTIF-01. This section defines only the soc
 
 - Search results must show only public profiles and profiles of users who have not opted out of search (PRIV-01 setting TBD).
 - Location data must never be surfaced through discovery. A user's profile must not show their current or last-known location.
-- Minors (users under 18 if age verification is implemented) must not appear in discovery surfaces. This is a ContentSafety.md requirement.
+- Minors (the `AGE_13_17` band) must not appear in discovery surfaces, and adults cannot follow them (ADR-0034). This is a ContentSafety.md requirement.
 
 ---
 
@@ -401,7 +366,8 @@ The following social events must emit a notification to the appropriate user. No
 | Reaction added to my fart | Fart author | Medium |
 | Comment added to my fart | Fart author | High |
 | `@mention` in a comment | Mentioned user | High |
-| Follow request received | Target user | High |
+| New follower (18+ target) | Target user | Medium (batched per hour) |
+| Follow request received (teen) | Target user | High |
 | Follow request approved | Requester | Medium |
 | Followed user posts a PUBLIC/FOLLOWERS fart | All approved followers | Low (batched) |
 
@@ -429,7 +395,7 @@ Full threat model is in `ContentSafety.md`. This section defines only the social
 
 - A blocked user cannot send a follow request to the blocker. Enforce at server level.
 - A user with a pending follow request cannot send another request to the same target. Enforce at server level.
-- Follow request spam (sending and revoking to generate notifications) must be rate-limited. Rate limit: provisional default max 3 requests to the same user per 24h after revoke/reject; confirm before Phase 2 implementation.
+- Follow spam: no follow-rate limits at launch (ADR-0034 §7). Follower pushes are batched per hour and sent at most once per follower per day; a declined request can be re-sent only after 7 days. Revisit if abuse shows up.
 
 ### Discovery
 

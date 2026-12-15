@@ -50,5 +50,10 @@ taps an author on detail or feed → their profile → follows → sees them on 
 
 ## Open questions for the epic session
 - What others see of a 13–17 user's profile
-- Private following list vs showing followers/following lists
-- Block both ways vs blocker-only
+- Private following list vs showing followers/following lists: settled by `follow-graph` decision 6
+- Block both ways vs blocker-only: settled, mutual in effect (`follow-graph` decision 4, ADR-0034)
+
+## From follow-graph framing (2026-12-15)
+- This epic also builds: your own Followers / Following lists (Remove follower, Unfollow) and the teen request inbox (Approve / Decline) on top of Followers.
+- The Follow button follows the model in ADR-0034: instant for an 18+ target, "Request" for a teen viewing a teen, and no button when an adult views a teen. A declined request still shows "Requested" for 7 days.
+- Push taps land here: new follower / request accepted → that person's profile; teen request → Followers with requests.

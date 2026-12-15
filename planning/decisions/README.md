@@ -14,7 +14,7 @@
 | [0006](ADR-0006-session-driven-navigation.md) | Session-driven start destination | Accepted |
 | [0007](ADR-0007-local-first-read-with-backfill.md) | Local-first reads with remote backfill | Accepted; mechanism amended by 0022 |
 | [0008](ADR-0008-expect-actual-platform-boundary-pattern.md) | Platform code behind shared contracts (expect/actual) | Accepted |
-| [0009](ADR-0009-follow-only-with-approval.md) | Follow-only social graph with approval | Accepted |
+| [0009](ADR-0009-follow-only-with-approval.md) | Follow-only social graph with approval | Accepted; amended by 0034 |
 | [0010](ADR-0010-visibility-tiers-public-followers-private.md) | Visibility tiers Public / Followers / Private | Accepted; default tier set by 0023 |
 | [0011](ADR-0011-territory-out-of-mvp.md) | Territory out of MVP | Accepted |
 | [0012](ADR-0012-following-list-private-by-default.md) | Following list private by default | Accepted |
@@ -39,3 +39,4 @@
 | [0031](ADR-0031-launch-tab-bar-with-store-and-center-log.md) | Launch tab bar Map · Feed · (💨) · Store · Profile (amends 0020) | Accepted 2026-12-09 |
 | [0032](ADR-0032-log-fart-requires-location-fix.md) | Logging requires a location fix; Android fine location asked on log; pin moves within 500 m (replaces 0026) | Accepted 2026-12-14 |
 | [0033](ADR-0033-no-daily-log-cap-spam-throttle.md) | No daily log cap; server-enforced spam throttle of one log per ~60 s | Accepted 2026-12-14 |
+| [0034](ADR-0034-open-follow-adults-approval-teens.md) | Open follow for adults; 13–17 followed only by 13–17 with approval; mutual block (amends 0009) | Accepted 2026-12-15 |
