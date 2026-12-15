@@ -25,6 +25,37 @@ class DeepLinkInboxTest {
     }
 
     @Test
+    fun aFollowPushGoesToTheSocialSlotAndLeavesTheFartLinkAlone() {
+        inbox.offerUrl("fartmap://fart/kept")
+
+        inbox.offerPush("fartmap://user/AbC123", "new_follower")
+
+        assertEquals(SocialLink.User("AbC123", NotificationType.NEW_FOLLOWER), inbox.social.value)
+        assertEquals("kept", inbox.pending.value?.fartId)
+        inbox.consume(SocialLink.Followers(NotificationType.FOLLOW_REQUEST))
+        assertEquals(SocialLink.User("AbC123", NotificationType.NEW_FOLLOWER), inbox.social.value)
+        inbox.consume(SocialLink.User("AbC123", NotificationType.NEW_FOLLOWER))
+        assertNull(inbox.social.value)
+    }
+
+    @Test
+    fun aProfileLinkInANonFollowPushIsRejected() {
+        inbox.offerPush("fartmap://user/AbC123", "reaction")
+        inbox.offerPush("fartmap://followers", null)
+
+        assertNull(inbox.social.value)
+        assertEquals(listOf("scheme", "scheme"), logs.map { it.attributes["reason"] })
+    }
+
+    @Test
+    fun aProfileLinkFromAPlainUrlIsRejected() {
+        inbox.offerUrl("fartmap://user/AbC123")
+
+        assertNull(inbox.social.value)
+        assertEquals(listOf("scheme"), logs.map { it.attributes["reason"] })
+    }
+
+    @Test
     fun anInvalidLinkKeepsThePendingOneAndLogsOnlyAReason() {
         inbox.offerUrl("fartmap://fart/kept")
 

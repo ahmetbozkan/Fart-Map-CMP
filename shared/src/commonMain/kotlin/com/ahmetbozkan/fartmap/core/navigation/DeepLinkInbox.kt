@@ -15,13 +15,27 @@ class DeepLinkInbox(private val logger: Logger) {
     private val _pending = MutableStateFlow<FartLink?>(null)
     val pending: StateFlow<FartLink?> = _pending.asStateFlow()
 
+    private val _social = MutableStateFlow<SocialLink?>(null)
+
+    /** A tapped follow push's target, held until `other-profiles`' screens take it (a newer one replaces it). */
+    val social: StateFlow<SocialLink?> = _social.asStateFlow()
+
     fun offerUrl(url: String?) = offer(DeepLinkParser.parseUrl(url), url)
 
-    fun offerPush(link: String?, type: String?) = offer(DeepLinkParser.parsePush(link, type), link)
+    /** A follow push's profile or Followers link is kept only with a follow type; anything else goes the fart way. */
+    fun offerPush(link: String?, type: String?) {
+        val social = DeepLinkParser.parseSocialPush(link, type)?.takeIf { it.type.isFollow }
+        if (social != null) _social.value = social else offer(DeepLinkParser.parsePush(link, type), link)
+    }
 
     /** Clears only if [link] is still the pending one (a newer link survives). */
     fun consume(link: FartLink) {
         _pending.compareAndSet(link, null)
+    }
+
+    /** Clears only if [link] is still the pending follow target. */
+    fun consume(link: SocialLink) {
+        _social.compareAndSet(link, null)
     }
 
     /** The platform couldn't read its input at all. Only the exception's class name is logged. */

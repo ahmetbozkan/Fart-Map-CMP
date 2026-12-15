@@ -27,6 +27,40 @@ class AnalyticsEventTest {
     }
 
     @Test
+    fun followEventsCarryOnlyCategories() {
+        assertEquals("follow_created", AnalyticsEvent.FollowCreated(AnalyticsEvent.FollowPath.OPEN).name)
+        assertEquals(
+            mapOf<String, Any>("path" to "request"),
+            AnalyticsEvent.FollowCreated(AnalyticsEvent.FollowPath.REQUEST).params,
+        )
+        val resolved = AnalyticsEvent.FollowRequestResolved(AnalyticsEvent.FollowRequestResult.DECLINED)
+        assertEquals("follow_request_resolved", resolved.name)
+        assertEquals(mapOf<String, Any>("result" to "declined"), resolved.params)
+        assertEquals("unfollowed", AnalyticsEvent.Unfollowed.name)
+        assertEquals(emptyMap(), AnalyticsEvent.Unfollowed.params)
+        assertEquals("follower_removed", AnalyticsEvent.FollowerRemoved.name)
+        assertEquals(emptyMap(), AnalyticsEvent.FollowerRemoved.params)
+    }
+
+    @Test
+    fun followPushTypesParseFromTheirWireNames() {
+        val types = listOf("new_follower", "follow_request", "follow_accepted", "reaction", "nope", null)
+            .map(AnalyticsEvent.NotificationType::fromWire)
+
+        assertEquals(
+            listOf(
+                AnalyticsEvent.NotificationType.NEW_FOLLOWER,
+                AnalyticsEvent.NotificationType.FOLLOW_REQUEST,
+                AnalyticsEvent.NotificationType.FOLLOW_ACCEPTED,
+                AnalyticsEvent.NotificationType.REACTION,
+                AnalyticsEvent.NotificationType.UNKNOWN,
+                AnalyticsEvent.NotificationType.UNKNOWN,
+            ),
+            types,
+        )
+    }
+
+    @Test
     fun markerOpenedCarriesOwnershipAndSource() {
         val event = MarkerOpened(isOwn = true, source = MarkerSource.MAP)
 

@@ -42,6 +42,29 @@ class MapFartDtoTest {
     }
 
     @Test
+    fun aFriendsListCopyMapsLikeAFartWithNoCounts() {
+        // A users/{uid}/friend_farts copy (DataContracts §3.5b): the marker fields only, FOLLOWERS allowed.
+        val copy = decode(
+            """
+            {"fart_id": "f2", "author_user_id": "friend", "public_lat": 41.5, "public_lng": 29.1,
+             "coarse_location_key": "sxk97c", "timestamp_epoch_ms": 1764000000001, "avatar_id": "av", "flavor_level": 2,
+             "intensity_value": 3, "visibility_mode": "FOLLOWERS", "description_text": "brrt", "sound_id": "s1"}
+            """,
+        )
+
+        val fart = copy.toDomain("f2")
+
+        assertEquals(VisibilityMode.FOLLOWERS, fart.visibility)
+        assertEquals(
+            listOf("friend", "av", "s1", "brrt"),
+            listOf(fart.authorUid, fart.avatarId, fart.soundId, fart.description)
+        )
+        assertEquals(0, fart.reactionCount)
+        assertTrue(fart.reactionBreakdown.isEmpty())
+        assertFalse(fart.isHidden)
+    }
+
+    @Test
     fun pendingComesFromSnapshotMetadataNotTheDoc() {
         val doc = decode("""{"author_user_id": "u1", "is_pending": false}""")
 

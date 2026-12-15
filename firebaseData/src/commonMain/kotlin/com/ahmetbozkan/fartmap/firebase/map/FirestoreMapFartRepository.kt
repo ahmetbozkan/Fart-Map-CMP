@@ -16,6 +16,7 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
+import com.ahmetbozkan.fartmap.firebase.firestore.isSafeDocId
 import dev.gitlive.firebase.firestore.Direction
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.Query
@@ -121,9 +122,27 @@ class FirestoreMapFartRepository(
 ) : MapFartRepository {
 
     override fun observeMapFarts(query: MapQuery): Flow<MapFartsUpdate> {
-        val base = baseQuery(query.source)
-        val listeners: List<Flow<CellResult>> = when (val area = query.area) {
-            MapArea.World -> listOf(listen(base.limit(WORLD_LIMIT), WORLD_LIMIT))
+        val listeners = listeners(query)
+        if (listeners.isEmpty()) return flowOf(merge(emptyList()))
+        return combine(listeners) { cells -> merge(cells.toList()) }
+            .failAsUpdate(operation = "observe_map", event = "map_listen_failed")
+    }
+
+    private fun listeners(query: MapQuery): List<Flow<CellResult>> {
+        // The Friends list sits under the caller's uid: a bad one reads nothing rather than throwing on the path.
+        val source = query.source
+        if (source is MapSource.Friends && !isSafeDocId(source.uid)) return emptyList()
+        val base = baseQuery(source)
+        return when (val area = query.area) {
+            MapArea.World -> {
+                // The Friends list is per user: its world view is its newest copies.
+                val world = if (source is MapSource.Friends) {
+                    base.orderBy("timestamp_epoch_ms", Direction.DESCENDING)
+                } else {
+                    base
+                }
+                listOf(listen(world.limit(WORLD_LIMIT), WORLD_LIMIT))
+            }
             is MapArea.Cells -> area.prefixes.map { prefix ->
                 listen(
                     base.where { "coarse_location_key" greaterThanOrEqualTo prefix }
@@ -134,9 +153,6 @@ class FirestoreMapFartRepository(
                 )
             }
         }
-        if (listeners.isEmpty()) return flowOf(merge(emptyList()))
-        return combine(listeners) { cells -> merge(cells.toList()) }
-            .failAsUpdate(operation = "observe_map", event = "map_listen_failed")
     }
 
     /**
@@ -248,15 +264,20 @@ class FirestoreMapFartRepository(
         }
 
     private fun baseQuery(source: MapSource): Query {
-        val farts: Query = firestore.get().collection("farts")
-        val scoped = when (source) {
+        val db = firestore.get()
+        return when (source) {
             MapSource.Public ->
-                farts
+                db.collection("farts")
                     .where { "visibility_mode" equalTo VisibilityMode.PUBLIC.wireName }
                     .where { "is_hidden" equalTo false }
-            is MapSource.Mine -> farts.where { "author_user_id" equalTo source.uid }
+                    .where { "is_removed" equalTo false }
+            is MapSource.Mine ->
+                db.collection("farts")
+                    .where { "author_user_id" equalTo source.uid }
+                    .where { "is_removed" equalTo false }
+            // The caller's own Friends list (owner-read, server-written): every copy is already eligible and fuzzed.
+            is MapSource.Friends -> db.collection("users").document(source.uid).collection("friend_farts")
         }
-        return scoped.where { "is_removed" equalTo false }
     }
 
     private fun listen(query: Query, limit: Int, operation: String = "observe_map"): Flow<CellResult> =

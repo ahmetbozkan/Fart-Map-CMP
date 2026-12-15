@@ -8,6 +8,27 @@ import kotlin.test.assertNull
 class DeepLinkParserTest {
 
     @Test
+    fun followPushLinksParseToTheirTargets() {
+        assertEquals(
+            SocialLink.User("Uid28chars0123456789abcdefgh", NotificationType.FOLLOW_ACCEPTED),
+            DeepLinkParser.parseSocialPush("fartmap://user/Uid28chars0123456789abcdefgh", "follow_accepted"),
+        )
+        assertEquals(
+            SocialLink.Followers(NotificationType.FOLLOW_REQUEST),
+            DeepLinkParser.parseSocialPush(" FARTMAP://followers/ ", "follow_request"),
+        )
+        listOf(
+            "fartmap://user/../users",
+            "fartmap://user/a/b",
+            "fartmap://user/",
+            "fartmap://followers/x",
+            "https://user/abc",
+            "fartmap://fart/abc",
+            null,
+        ).forEach { assertNull(DeepLinkParser.parseSocialPush(it, "new_follower"), "link=$it") }
+    }
+
+    @Test
     fun aFartLinkGivesItsId() {
         assertEquals(FartLink("abc123XYZ", DeepLinkOrigin.Link), DeepLinkParser.parseUrl("fartmap://fart/abc123XYZ"))
     }

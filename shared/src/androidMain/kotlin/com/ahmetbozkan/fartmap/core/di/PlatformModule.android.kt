@@ -8,6 +8,7 @@ import com.ahmetbozkan.fartmap.core.platform.AndroidNetworkStatus
 import com.ahmetbozkan.fartmap.core.platform.AndroidNotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.platform.AudioClipPlayer
 import com.ahmetbozkan.fartmap.core.platform.CurrentActivityTracker
+import com.ahmetbozkan.fartmap.core.platform.FollowsNotificationChannel
 import com.ahmetbozkan.fartmap.core.platform.GoogleIdTokenProvider
 import com.ahmetbozkan.fartmap.core.platform.GoogleMapsMapHost
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
@@ -39,6 +40,7 @@ internal actual val platformModule = module {
     }
     // Eager: the channel must exist before a push token reaches the server.
     single(createdAtStart = true) { ReactionsNotificationChannel(androidContext(), get()).also { it.ensure() } }
+    single(createdAtStart = true) { FollowsNotificationChannel(androidContext(), get()).also { it.ensure() } }
     // Injected by firebaseData's FartMapMessagingService.
     single { ReactionPushNotifier(androidContext(), get()) }
     single<NetworkStatus> { AndroidNetworkStatus(context = androidContext(), logger = get()) }

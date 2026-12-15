@@ -99,13 +99,53 @@ sealed interface AnalyticsEvent {
     /** A push payload's `notification_type`, as a category; anything unrecognised is [UNKNOWN]. */
     enum class NotificationType(val wireName: String) {
         REACTION("reaction"),
+        NEW_FOLLOWER("new_follower"),
+        FOLLOW_REQUEST("follow_request"),
+        FOLLOW_ACCEPTED("follow_accepted"),
         UNKNOWN("unknown"),
         ;
+
+        /** A follow-graph push (follow-graph decision 5), whose link opens a profile or the Followers list. */
+        val isFollow: Boolean get() = this == NEW_FOLLOWER || this == FOLLOW_REQUEST || this == FOLLOW_ACCEPTED
 
         companion object {
             fun fromWire(raw: String?): NotificationType =
                 entries.firstOrNull { it != UNKNOWN && it.wireName == raw } ?: UNKNOWN
         }
+    }
+
+    /** A follow the server accepted (follow-graph decision 12): instant ([FollowPath.OPEN]) or a teen's request. No ids. */
+    data class FollowCreated(val path: FollowPath) : AnalyticsEvent {
+        override val name = "follow_created"
+        override val params: Map<String, Any>
+            get() = mapOf("path" to path.wireName)
+    }
+
+    enum class FollowPath(val wireName: String) { OPEN("open"), REQUEST("request") }
+
+    /** A pending request ended: approved or declined by the target, or cancelled by the requester. No ids. */
+    data class FollowRequestResolved(val result: FollowRequestResult) : AnalyticsEvent {
+        override val name = "follow_request_resolved"
+        override val params: Map<String, Any>
+            get() = mapOf("result" to result.wireName)
+    }
+
+    enum class FollowRequestResult(val wireName: String) {
+        APPROVED("approved"),
+        DECLINED("declined"),
+        CANCELLED("cancelled"),
+    }
+
+    /** The user unfollowed someone. No ids. */
+    data object Unfollowed : AnalyticsEvent {
+        override val name = "unfollowed"
+        override val params: Map<String, Any> get() = emptyMap()
+    }
+
+    /** The user removed one of their followers. No ids. */
+    data object FollowerRemoved : AnalyticsEvent {
+        override val name = "follower_removed"
+        override val params: Map<String, Any> get() = emptyMap()
     }
 
     /** A foreground location permission request ended with a decision ("center on me", STORY-01-03-04). */
