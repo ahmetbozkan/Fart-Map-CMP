@@ -14,14 +14,21 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.Logger
 
 /**
- * Posts a reaction push that FCM delivered while the app is in the foreground (FCM only draws it in the background),
- * as FCM would: channel `reactions`, tag = fart id, id 0, the launch intent with the push data as extras, so -04's
- * MainActivity opens it (STORY-01-08-07). Called from FartMapMessagingService on FCM's worker thread.
+ * Posts a reaction or follow push that FCM delivered while the app is in the foreground (FCM only draws it in the
+ * background), as FCM would: channel `reactions` (tag = fart id) or `follows` (tag = the server's slot), id 0, the
+ * launch intent with the push data as extras, so -04's MainActivity opens it (STORY-01-08-07). Called from
+ * FartMapMessagingService on FCM's worker thread.
  */
 class ReactionPushNotifier internal constructor(private val context: Context, private val logger: Logger) {
 
-    fun showForeground(title: String?, body: String?, data: Map<String, String>, channelId: String? = null) {
-        when (val decision = ForegroundPushPayload.decide(title, body, data, channelId)) {
+    fun showForeground(
+        title: String?,
+        body: String?,
+        data: Map<String, String>,
+        channelId: String? = null,
+        tag: String? = null,
+    ) {
+        when (val decision = ForegroundPushPayload.decide(title, body, data, channelId, tag)) {
             is ForegroundPushDecision.Drop -> logger.warn(
                 feature = FEATURE,
                 operation = OPERATION,
@@ -52,7 +59,12 @@ class ReactionPushNotifier internal constructor(private val context: Context, pr
             launch,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val channel = if (show.quiet) ReactionsNotificationChannel.QUIET_ID else ReactionsNotificationChannel.ID
+        val channel = when {
+            show.follow && show.quiet -> FollowsNotificationChannel.QUIET_ID
+            show.follow -> FollowsNotificationChannel.ID
+            show.quiet -> ReactionsNotificationChannel.QUIET_ID
+            else -> ReactionsNotificationChannel.ID
+        }
         val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(smallIcon())
             .setContentTitle(show.title)

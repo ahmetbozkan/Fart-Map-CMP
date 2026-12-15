@@ -1,0 +1,57 @@
+package com.ahmetbozkan.fartmap.core.domain.follow
+
+import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
+import com.ahmetbozkan.fartmap.core.observability.AppResult
+import kotlinx.coroutines.flow.Flow
+
+/** The viewer's follow of someone (follow-graph decisions 1–3). A silently declined request still reads REQUESTED. */
+enum class FollowState { NONE, REQUESTED, FOLLOWING }
+
+/** How a follow went: instant (an 18+ target) or a request awaiting the target's approval (teen to teen). */
+enum class FollowOutcome { FOLLOWING, REQUESTED }
+
+/** Server-kept counts (decision 8). [followers] includes anonymous teen fans an adult never sees listed (decision 14). */
+data class FollowCounts(val followers: Int = 0, val following: Int = 0)
+
+/** A pending request in the target's inbox (decision 3); declined ones are left out. */
+data class FollowRequest(val fromUid: String, val requestedAtEpochMs: Long?)
+
+/**
+ * The follow graph (ADR-0034, DataContracts §3.5). Writes wait for the server's verdict (bounded by a timeout): a
+ * follow can't be queued offline because only the server knows whether the target takes instant follows. Reads are
+ * live and never throw; a failed listener is logged and retried.
+ */
+interface FollowRepository {
+    /** The viewer's follow of [targetUid], live. */
+    fun observeFollowState(viewerUid: String, targetUid: String): Flow<FollowState>
+
+    /**
+     * Follows [targetUid]: instant for an 18+ target; for a 13–17 viewer, a request when the target is 13–17 too.
+     * Refused (`AppError.PermissionDenied`) for an adult following a teen, across a block, or with no known age band.
+     */
+    suspend fun follow(viewerUid: String, targetUid: String, viewerBand: AgeBand): AppResult<FollowOutcome>
+
+    /** Unfollows, or cancels a pending request. Silent. */
+    suspend fun unfollow(viewerUid: String, targetUid: String): AppResult<Unit>
+
+    /** Removes [followerUid] from the owner's followers. Silent. Never an anonymous teen fan of an adult (decision 14). */
+    suspend fun removeFollower(ownerUid: String, followerUid: String): AppResult<Unit>
+
+    /** Approves a pending request to the owner (teen to teen). */
+    suspend fun approveRequest(ownerUid: String, requesterUid: String): AppResult<Unit>
+
+    /** Declines silently: the requester keeps seeing "Requested"; the server clears it after 7 days (decision 3). */
+    suspend fun declineRequest(ownerUid: String, requesterUid: String): AppResult<Unit>
+
+    /** The owner's active followers' uids. An adult owner never gets 13–17 followers (decision 14). */
+    fun observeFollowers(ownerUid: String, ownerBand: AgeBand): Flow<List<String>>
+
+    /** The uids [uid] actively follows: the owner's own list, or someone's opened list (ADR-0012). */
+    fun observeFollowing(uid: String): Flow<List<String>>
+
+    /** Pending requests to the owner, newest first, minus declined ones. Empty unless [ownerBand] is TEEN. */
+    fun observeRequests(ownerUid: String, ownerBand: AgeBand): Flow<List<FollowRequest>>
+
+    /** The follower and following counts on [uid]'s profile. */
+    fun observeCounts(uid: String): Flow<FollowCounts>
+}

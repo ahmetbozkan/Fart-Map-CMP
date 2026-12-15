@@ -44,6 +44,9 @@ n/a
 
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
+## From follow-graph chunk 4 (2026-12-16)
+- Follow pushes (`new_follower`, `follow_request`, `follow_accepted`) carry `link` `fartmap://user/{uid}` or `fartmap://followers`. On iOS, a tap and a foreground `willPresent` must hand `link` + `notification_type` to `DeepLinkInbox.offerPush`; follow links land in `DeepLinkInbox.social`. Android has `follows` / `follows_quiet` channels; iOS collapses by `apns-collapse-id`.
+
 ## Open questions for the epic session
 - Notification settings granularity (NOTIF-01 vs -02 open question)
 - Follower push routes to a profile that `other-profiles` builds: settled, route to the real profile (`follow-graph` decision 5). Three follow push types: new follower, teen follow request, request accepted.

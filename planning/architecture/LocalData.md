@@ -27,7 +27,7 @@
    - **rejected** (permission denied, invalid argument): emit a typed `WriteRejected(op, AppError)` event that ViewModels and the UI can surface ("We couldn't post that"), plus a structured log. Never retry a rejection.
    - Transient failures are retried by the Firestore SDK itself.
 5. **Limitation (accepted):** if the process dies before a queued write syncs, the SDK still delivers it on the next start, but any rejection after that restart is not reported to the user. Rules validation errors should therefore be caught by client-side validation first.
-6. **Online-only operations are never routed through Firestore offline writes.** Purchases, rewarded-ad rewards, account linking and callable functions run online-only. They fail fast with a typed "needs connection" error.
+6. **Online-only operations are never routed through Firestore offline writes.** Purchases, rewarded-ad rewards, account linking, callable functions, the Edit profile save and follow-graph writes (follow, unfollow, approve, decline, remove; a follow's outcome depends on the target's age band, which only the rules can read) run online-only. They fail fast with a typed "needs connection" error.
 
 ## 4) Pending state in the UI
 

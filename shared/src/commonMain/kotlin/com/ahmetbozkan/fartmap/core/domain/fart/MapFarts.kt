@@ -67,11 +67,17 @@ enum class HiddenReason(val wireName: String) {
     }
 }
 
-/** Whose farts a map query reads: the public, visible ones, or the caller's own (the two shapes the rules allow). */
+/**
+ * Whose farts a map query reads: the public, visible ones, the caller's own, or the caller's Friends list (the
+ * PUBLIC / FOLLOWERS farts of people they follow, follow-graph decision 9). Friends markers carry no reaction counts
+ * (the copies leave them out, DataContracts §3.5b); the detail sheet reads the live fart.
+ */
 sealed interface MapSource {
     data object Public : MapSource
 
     data class Mine(val uid: String) : MapSource
+
+    data class Friends(val uid: String) : MapSource
 }
 
 /** Where a map query reads: geohash cell prefixes of the viewport, or the whole world (no cover fits). */

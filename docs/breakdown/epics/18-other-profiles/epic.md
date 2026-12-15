@@ -52,9 +52,11 @@ taps an author on detail or feed → their profile → follows → sees them on 
 - What others see of a 13–17 user's profile
 - Private following list vs showing followers/following lists: settled by `follow-graph` decision 6
 - Block both ways vs blocker-only: settled, mutual in effect (`follow-graph` decision 4, ADR-0034)
+- How the Follow button knows the target's age band (from follow-graph chunk 4). A user's band is owner-only, so the client can't tell "Follow" from "Request", or hide the button for an adult viewing a teen, before trying. Today `FollowRepository.follow` tries an instant follow and, for a 13–17 viewer, falls back to a request; an adult following a teen gets `PermissionDenied`, the same as across a block. Hiding the button up front needs a server-provided signal, which tells adults which profiles are teens. Decide which matters more.
 
 ## From follow-graph framing (2026-12-15)
 - This epic also builds: your own Followers / Following lists (Remove follower, Unfollow) and the teen request inbox (Approve / Decline) on top of Followers.
 - The Follow button follows the model in ADR-0034: instant for an 18+ target, "Request" for a teen viewing a teen, and no button when an adult views a teen. A declined request still shows "Requested" for 7 days.
+- Push taps reach `DeepLinkInbox.social` (a `SocialLink`: `User(uid)` or `Followers`); this epic consumes it.
 - Push taps land here: new follower / request accepted → that person's profile; teen request → Followers with requests; an anonymous new follower → Followers.
 - Teen fans of an adult are anonymous (follow-graph decision 14): the adult's Followers query adds `from_minor == false`, and the gap between `follower_count` and the listed followers shows as "+N young fans" with no names or links. A teen sees their own followers normally.

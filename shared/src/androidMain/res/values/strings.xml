@@ -8,4 +8,12 @@
     <string name="notification_channel_reactions_quiet_name">Reaction updates</string>
     <!-- translator: Channel description in system settings: silent updates to a reaction notification when more people react. -->
     <string name="notification_channel_reactions_quiet_description">Quietly updates the count when more people react.</string>
+    <!-- translator: Android notification channel name in system settings for follow notifications (new followers, follow requests). Plain words, no joke. -->
+    <string name="notification_channel_follows_name">Followers</string>
+    <!-- translator: Channel description in system settings: notifications about new followers, follow requests and accepted requests. -->
+    <string name="notification_channel_follows_description">Pings when someone follows you, asks to, or says yes.</string>
+    <!-- translator: Notification channel name in system settings for silent follower count updates ("and 3 others"). Plain words, no joke. -->
+    <string name="notification_channel_follows_quiet_name">Follower updates</string>
+    <!-- translator: Channel description in system settings: silent updates to a new-follower notification when more people follow. -->
+    <string name="notification_channel_follows_quiet_description">Quietly updates the count when more people follow you.</string>
 </resources>
