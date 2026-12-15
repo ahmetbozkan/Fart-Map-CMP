@@ -342,7 +342,7 @@ internal fun whenText(content: FartDetailContent): String =
         stringResource(Res.string.map_detail_when, content.age.agoText())
     }
 
-private fun visibilityLabel(mode: VisibilityMode): StringResource = when (mode) {
+internal fun visibilityLabel(mode: VisibilityMode): StringResource = when (mode) {
     VisibilityMode.PUBLIC -> Res.string.log_visibility_public
     VisibilityMode.FOLLOWERS -> Res.string.log_visibility_followers
     VisibilityMode.PRIVATE -> Res.string.log_visibility_private

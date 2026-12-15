@@ -100,10 +100,11 @@ data class MapState(
 }
 
 /**
- * The HUD's numbers (`MapHudBar`): the user's avatar cosmetic id (null until the profile loads) and their farts-logged
- * total from `user_stats` (null until it loads; the server keeps it, never the client).
+ * The HUD's numbers (`MapHudBar`): the user's avatar cosmetic id (null until the profile loads), their farts-logged
+ * total and their streak as shown today (`UserStats.displayStreak`), both from `user_stats` (null until it loads;
+ * the server keeps them, never the client). A streak of 0 hides the 🔥 (my-profile screen decision 12).
  */
-data class MapHud(val avatarId: String? = null, val fartsLogged: Int? = null)
+data class MapHud(val avatarId: String? = null, val fartsLogged: Int? = null, val streak: Int? = null)
 
 /** Why "center on me" couldn't center; shown as a dismissible card, the map stays fully usable. */
 enum class LocationNotice {

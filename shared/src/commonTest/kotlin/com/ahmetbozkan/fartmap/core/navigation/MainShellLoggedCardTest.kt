@@ -12,6 +12,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeLogDraftRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeUserStatsRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
@@ -62,6 +63,8 @@ class MainShellLoggedCardTest {
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
+    private val stats = FakeUserStatsRepository()
+
     private fun viewModel() = MainShellViewModel(
         monitor,
         sessions,
@@ -70,6 +73,7 @@ class MainShellLoggedCardTest {
         prompted,
         AnalyticsTracker { tracked += it },
         drafts,
+        stats,
     )
 
     private fun logged(id: String = "f1", offline: Boolean = false) = LoggedFart(

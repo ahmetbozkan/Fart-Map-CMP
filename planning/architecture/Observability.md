@@ -166,13 +166,13 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `app_open` | cold/warm start | `session_kind` (anonymous/linked), `is_first_open` | Activation funnel |
 | `onboarding_completed` | first-launch flow finished | `duration_bucket` | Activation |
 | `map_viewed` | Map tab shown, after its first result | `marker_count_bucket` (`0`/`1_9`/`10_49`/`50_plus`, markers in view), `filter` (mine/followers/everyone) | L1/L3 health |
-| `log_started` | Log sheet opened | `entry` (`fab` / `map_empty` / `feed_empty` / `rejected`: "Open" on a refused log's snackbar) | L1 |
+| `log_started` | Log sheet opened | `entry` (`fab` / `map_empty` / `feed_empty` / `rejected`: "Open" on a refused log's snackbar / `profile_empty`: "Log your first" on Profile's empty history) | L1 |
 | `log_abandoned` | Log sheet closed without a hand-off (swipe down or back; the draft is kept silently) | `step_reached` (`location`: no point yet / `details`: a point is resolved / `failed`: the last submit failed) | L1 leak rate |
 | `log_throttled` | The 60 s throttle countdown showed on the log sheet (ADR-0033); once per open | none | L1 friction |
 | `story_blocked` | The story's banned-term check blocked "Let It Rip" (log-fart decision 10); once per open | none (never the term or the text) | Safety |
 | `marker_appeared` | The new fart's marker dropped onto the map after a hand-off (log-fart chunk 5); not sent when it didn't show within 5 s | `delay_bucket` (`lt_1s` / `1_3s` / `3_10s` / `gt_10s`), `offline` | L1 feedback |
 | `log_submitted` | submit tapped | `visibility`, `has_description`, `has_sound`, `avatar_is_free`, `offline` | Activation, L1 |
-| `marker_opened` | marker tapped / detail sheet opened (the same tap once the sheet exists, EPIC-01-05; tracked once) | `is_own`, `source` (map/social_tab/push/link/carousel; `link` = a `fartmap://` URL that isn't a push; `carousel` = a nearby carousel card on the map; `logged_card` = "View" on the logged confirmation card) | L2/L3 |
+| `marker_opened` | marker tapped / detail sheet opened (the same tap once the sheet exists, EPIC-01-05; tracked once) | `is_own`, `source` (map/social_tab/push/link/carousel; `link` = a `fartmap://` URL that isn't a push; `carousel` = a nearby carousel card on the map; `logged_card` = "View" on the logged confirmation card; `profile` = a row of "My farts" on Profile) | L2/L3 |
 | `reaction_given` / `reaction_removed` | reaction tapped (a replace counts as given) | `type` (lowercase), `is_own_fart` | First social touch, L2 |
 | `fart_expanded` | the fart sheet reached full height (the fart detail; once per open fart) | `is_own`, `is_official` | L2 engagement depth |
 | `sound_played` | a fart's sound played: on open (`auto`) or from ▶ (`button`) | `trigger` (auto/button), `is_paid` | Sound showcase → monetization funnel |
@@ -189,6 +189,8 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `rewarded_ad_requested` / `rewarded_ad_completed` / `rewarded_unlock_consumed` | ad flow | `item_type` | Ad funnel, cap monitoring |
 | `write_rejected` | `PendingWriteMonitor` sees a server rejection | `operation`, `error_category` | Correctness |
 | `share_created` / `share_link_opened` | share sheet completed / landing page or app link opened | `surface` | Virality (ADR-0023) |
+| `collection_viewed` / `collection_tapped` | Profile's Collection card shown (once per visit) / tapped (my-profile screen decision 15) | `collection_viewed`: none; `collection_tapped`: `target` (`store` = Store › or Browse, `locked_item` = a locked tile, which opens the unlock sheet) | Monetization funnel |
+| `streak_extended` | the server-kept streak rose while the app was open (fired once by the shell; never on app start) | `length_bucket` (`2` / `3_6` / `7_13` / `14_29` / `30_plus`) | Retention habit |
 | `wardrobe_opened` / `starter_offer_shown` / `starter_offer_result` | shop and offer funnel | `wardrobe_opened`: none; `starter_offer_result`: `result_category` | Conversion (ADR-0024) |
 
 Funnel transitions in `Metrics.md` §7 are derived from these events; no additional events are added without updating this table.

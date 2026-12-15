@@ -4,6 +4,8 @@ import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
+import com.ahmetbozkan.fartmap.core.domain.profile.UserStats
+import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
@@ -14,6 +16,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeLogDraftRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeUserStatsRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
@@ -68,6 +71,8 @@ class MainShellViewModelTest {
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
+    private val stats = FakeUserStatsRepository()
+
     private fun viewModel() = MainShellViewModel(
         monitor,
         sessions,
@@ -76,6 +81,7 @@ class MainShellViewModelTest {
         prompted,
         AnalyticsTracker { tracked += it },
         drafts,
+        stats,
     )
 
     private fun logged(id: String = "f1", offline: Boolean = false) = LoggedFart(
@@ -659,6 +665,37 @@ class MainShellViewModelTest {
         assertFalse(vm.state.value.showIdleNudge)
         wait(5)
         assertTrue(vm.state.value.showIdleNudge)
+    }
+
+    // ---- streak_extended (my-profile decision 19) ----
+
+    private fun streakStats(current: Int) =
+        UserStatsUpdate.Loaded(
+            UserStats(fartsLogged = 1, reactionsReceived = 0, daysActive = 1, currentStreak = current)
+        )
+
+    private fun streakEvents() = tracked.filterIsInstance<AnalyticsEvent.StreakExtended>()
+
+    @Test
+    fun aRisingStreakFiresOnceWithItsBucketButNeverOnStart() = runTest {
+        viewModel()
+        stats.emit(streakStats(4)) // the first value only seeds
+        assertTrue(streakEvents().isEmpty())
+
+        stats.emit(streakStats(5))
+        assertEquals(listOf(AnalyticsEvent.StreakExtended("3_6")), streakEvents())
+    }
+
+    @Test
+    fun aStartAFallOrTheSameValueDoesNotFire() = runTest {
+        viewModel()
+        stats.emit(streakStats(0))
+        stats.emit(streakStats(1)) // a start, not an extension
+        stats.emit(streakStats(1))
+        stats.emit(streakStats(2))
+        stats.emit(streakStats(1)) // reset after a missed day
+
+        assertEquals(listOf(AnalyticsEvent.StreakExtended("2")), streakEvents())
     }
 
     private companion object {

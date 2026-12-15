@@ -94,6 +94,7 @@ class MapViewModel(
     private val regionCounts: RegionCountRepository,
     private val userStats: UserStatsRepository,
     private val profiles: ProfileRepository,
+    private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : StateViewModel<MapState, MapAction, MapEvent>(MapState()) {
 
     private val restoredFilter = MutableStateFlow<MapFilter?>(null)
@@ -281,6 +282,7 @@ class MapViewModel(
             is DeepLinkOrigin.Push -> MarkerSource.PUSH
             DeepLinkOrigin.Link -> MarkerSource.LINK
             DeepLinkOrigin.LoggedCard -> MarkerSource.LOGGED_CARD
+            DeepLinkOrigin.Profile -> MarkerSource.PROFILE
         }
         analytics.track(AnalyticsEvent.MarkerOpened(isOwn = isOwn, source = source))
     }
@@ -640,12 +642,14 @@ class MapViewModel(
                     flowOf(MapHud())
                 } else {
                     val avatar = profiles.observePublicProfile(uid).map { it?.avatarId }.onStart { emit(null) }
-                    // A failed stats listener (logged by the repository) keeps the last total.
-                    val total = userStats.observeOwnStats(uid)
+                    // A failed stats listener (logged by the repository) keeps the last numbers.
+                    val numbers = userStats.observeOwnStats(uid)
                         .filterIsInstance<UserStatsUpdate.Loaded>()
-                        .map<UserStatsUpdate.Loaded, Int?> { it.stats.fartsLogged }
+                        .map<UserStatsUpdate.Loaded, Pair<Int, Int>?> {
+                            it.stats.fartsLogged to it.stats.displayStreak(clock.todayIn(zone))
+                        }
                         .onStart { emit(null) }
-                    combine(avatar, total) { avatarId, logged -> MapHud(avatarId, logged) }
+                    combine(avatar, numbers) { avatarId, n -> MapHud(avatarId, n?.first, n?.second) }
                 }
             }
             .distinctUntilChanged()

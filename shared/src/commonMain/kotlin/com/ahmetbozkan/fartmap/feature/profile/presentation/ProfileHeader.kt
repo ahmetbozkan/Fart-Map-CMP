@@ -1,8 +1,6 @@
 package com.ahmetbozkan.fartmap.feature.profile.presentation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,12 +8,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,31 +23,31 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
-import com.ahmetbozkan.fartmap.core.design.AvatarSize
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
-import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.components.Avatar
+import com.ahmetbozkan.fartmap.core.design.components.AvatarScale
+import com.ahmetbozkan.fartmap.core.design.components.ButtonSize
+import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
+import com.ahmetbozkan.fartmap.core.design.components.FartButton
 import com.ahmetbozkan.fartmap.core.design.components.LoadingState
+import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.ic_lock
 import com.ahmetbozkan.fartmap.resources.profile_avatar_loading
 import com.ahmetbozkan.fartmap.resources.profile_avatar_locked
 import com.ahmetbozkan.fartmap.resources.profile_avatar_sheet_title
-import com.ahmetbozkan.fartmap.resources.profile_edit_avatar
-import com.ahmetbozkan.fartmap.resources.profile_fart_count
-import com.ahmetbozkan.fartmap.resources.profile_fart_count_failed
-import com.ahmetbozkan.fartmap.resources.profile_fart_count_loading
+import com.ahmetbozkan.fartmap.resources.profile_edit
 import com.ahmetbozkan.fartmap.resources.profile_name_loading
 import com.ahmetbozkan.fartmap.resources.profile_name_pending
 import com.ahmetbozkan.fartmap.resources.profile_wearing
 import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The profile header (PROFILE-02 light): avatar, name, the avatar worn and the fart count, then Edit avatar. There is
- * no avatar art yet, so the circle shows the name's first letter (DesignSpecification.md §9.8 fallback).
+ * The identity block: the worn avatar, the name, the avatar worn, then Edit profile (the avatar picker until the edit
+ * sheet ships, chunk 4). Avatar art is an emoji stand-in until the art bible ships images.
  */
 @Composable
 internal fun ProfileHeader(
@@ -65,61 +61,39 @@ internal fun ProfileHeader(
         header.displayName == null -> stringResource(Res.string.profile_name_pending)
         else -> header.displayName
     }
-    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.lg)) {
-            AvatarCircle(initial = header.displayName?.firstOrNull()?.uppercaseChar())
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
+    ) {
+        Avatar(
+            content = avatarGlyph(header.avatarId),
+            size = AvatarScale.Large,
+            modifier = Modifier.clearAndSetSemantics {}
+        )
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+            Text(text = name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            header.avatarName?.let {
                 Text(
-                    text = name,
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() },
-                )
-                header.avatarName?.let {
-                    Text(
-                        text = stringResource(Res.string.profile_wearing, it),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
-                val count = header.fartCount
-                Text(
-                    text = when {
-                        count != null -> pluralStringResource(Res.plurals.profile_fart_count, count, count)
-                        header.fartCountFailed -> stringResource(Res.string.profile_fart_count_failed)
-                        else -> stringResource(Res.string.profile_fart_count_loading)
-                    },
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    text = stringResource(Res.string.profile_wearing, it),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-        OutlinedButton(
-            onClick = onEditAvatar,
-            enabled = canEditAvatar,
-            shape = PillShape,
-            modifier = Modifier.heightIn(min = Spacing.minTouchTarget),
-        ) {
-            Text(stringResource(Res.string.profile_edit_avatar))
+            FartButton(
+                text = stringResource(Res.string.profile_edit),
+                onClick = onEditAvatar,
+                enabled = canEditAvatar,
+                variant = ButtonVariant.Tonal,
+                size = ButtonSize.Small,
+                leading = EDIT_GLYPH,
+                modifier = Modifier.padding(top = Spacing.xs),
+            )
         }
     }
 }
 
-/** Decorative: the name next to it carries the meaning. */
-@Composable
-private fun AvatarCircle(initial: Char?) {
-    Box(
-        modifier = Modifier
-            .size(AvatarSize.profileHeader)
-            .background(color = MaterialTheme.colorScheme.primaryContainer, shape = CircleShape)
-            .clearAndSetSemantics {},
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = initial?.toString().orEmpty(),
-            style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-    }
-}
+private const val EDIT_GLYPH = "✏️"
 
 /** "Pick your look": the shared picker options as radio rows; locked rows carry the lock and open the unlock sheet. */
 @OptIn(ExperimentalMaterial3Api::class)

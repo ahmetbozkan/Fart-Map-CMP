@@ -39,6 +39,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -85,6 +87,7 @@ class MapViewModelLayersTest {
         regionCounts = regions,
         userStats = userStats,
         profiles = profiles,
+        zone = TimeZone.UTC,
     )
 
     private fun fart(id: String, lat: Double, lng: Double, author: String = "other") =
@@ -337,10 +340,24 @@ class MapViewModelLayersTest {
         userStats.emit(UserStatsUpdate.Loaded(UserStats(fartsLogged = 42, reactionsReceived = 1, daysActive = 3)))
         profiles.publicProfiles.value = mapOf("me" to PublicProfile("Sneaky Bean 12", avatarId = "avatar_free_bean"))
 
-        assertEquals(MapHud(avatarId = "avatar_free_bean", fartsLogged = 42), vm.state.value.hud)
+        assertEquals(MapHud(avatarId = "avatar_free_bean", fartsLogged = 42, streak = 0), vm.state.value.hud)
 
         userStats.emit(UserStatsUpdate.Failed)
         assertEquals(42, vm.state.value.hud.fartsLogged)
+    }
+
+    @Test
+    fun theHudStreakIsTheOneShownTodayAndZeroOnceADayWasMissed() = runTest {
+        val vm = viewModel()
+        fun stats(last: LocalDate) = UserStatsUpdate.Loaded(
+            UserStats(fartsLogged = 9, reactionsReceived = 0, daysActive = 4, currentStreak = 4, lastStreakDay = last),
+        )
+
+        userStats.emit(stats(LocalDate(2025, 11, 23))) // yesterday: still alive
+        assertEquals(4, vm.state.value.hud.streak)
+
+        userStats.emit(stats(LocalDate(2025, 11, 21))) // missed a day
+        assertEquals(0, vm.state.value.hud.streak)
     }
 
     @Test
