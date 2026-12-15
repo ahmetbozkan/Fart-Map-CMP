@@ -35,15 +35,15 @@ Turn one-off reactions into conversation and relationship depth.
 Create the privacy-aware social graph that powers follower-scoped visibility and social retention.
 
 **Phase**
-- Phase 2
+- Launch (`docs/breakdown/OVERVIEW.md`, epic `follow-graph`)
 
 **Dependencies**
-- ADR-0009
+- ADR-0009, amended by ADR-0034
 - PRIV-01 visibility model
 - NOTIF-01 notification types
 
 **Notes / open questions**
-- Model is fixed: follow-only with approval.
+- Model is fixed: follow-only; instant for 18+ targets, approved requests teen-to-teen only, adults can't follow 13–17 users (ADR-0034).
 
 ## SOCIAL-04 Map-Anchored Feed System
 **Purpose**

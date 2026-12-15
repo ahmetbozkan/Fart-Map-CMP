@@ -9,7 +9,7 @@
 | Depends on | none |
 | Unlocks | `feed`, `other-profiles` |
 | Launch bar | Core loop, no dead ends |
-| Status | Building (chunk 2 waits for ADR-0034) |
+| Status | Building |
 
 ## Goal
 Backend for following: collection, rules, follower/following counters, new-follower push, and the queries behind the Friends map tab and the followed part of the Feed. Shared repository contract in shared.
@@ -31,7 +31,7 @@ other-profiles: Follow (or Request) on someone's profile → instant follow for 
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
-| 2 | Follows collection + rules (open / teen request / decline + 7-day retry / cancel / remove / unfollow), server-kept counters, block and account-deletion cleanup, emulator rules tests | backend | M | Not started (needs ADR-0034 accepted) |
+| 2 | Follows collection + rules (open / teen request / decline + 7-day retry / cancel / remove / unfollow), server-kept counters, block and account-deletion cleanup, emulator rules tests | backend | M | Not started |
 | 3 | Three pushes (new follower batched, teen request, request accepted) + per-user Friends list (fan-out on write, backfill on follow, cleanup on unfollow/block/remove/visibility change) + its query and index | backend | M | Not started |
 | 4 | Shared `FollowRepository` contract + fake, firebaseData implementation, Friends source in `MapFartRepository`, analytics events, push types in `DeepLink` / `NotificationType` | shared | S | Not started |
 | 5 | Map Friends tab: show the tab, wire the Friends query, "Find farters" empty state | screen | S | Not started |
@@ -57,7 +57,7 @@ other-profiles: Follow (or Request) on someone's profile → instant follow for 
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Journey decisions (framing, 2026-12-15)
-1. **Follow model (ADR-0034, Proposed).** An 18+ target: following is instant. A 13–17 target: approval required. Chunk 2 is built only after the owner accepts ADR-0034.
+1. **Follow model (ADR-0034, accepted 2026-12-15).** An 18+ target: following is instant. A 13–17 target: approval required.
 2. **Minors.** Only 13–17 users may request to follow a 13–17 user; the server rejects adult requests and adults never see a Follow button on a teen. Teens follow adults instantly.
 3. **Requests.** Pending until approved, declined or cancelled. A decline is silent: the requester sees "Requested" for 7 days after the decline, then the request resets and they may ask again. The requester can cancel any time.
 4. **Block: mutual in effect.** A block deletes follows (and pending requests) both ways, and neither side can follow, see the other's FOLLOWERS farts or appear on the other's Friends map. Unblocking restores nothing, and the blocked person isn't told. Settles the OVERVIEW open question.
@@ -79,4 +79,4 @@ other-profiles: Follow (or Request) on someone's profile → instant follow for 
 10. **Limits.** No follow-rate or following caps at launch (ADR-0034 §7). Revisit if spam shows up.
 11. **How Friends reads work (implementation).** List rules can't check a follow per document, so a function fans each PUBLIC/FOLLOWERS fart out to `users/{uid}/friend_farts/{fartId}` for each active follower. Each copy holds fuzzed fields only and is read-only for the owner. The function also backfills recent farts on a new follow, and deletes copies on unfollow, removal, block, account deletion, fart removal or hiding, and visibility change to PRIVATE. The Feed's followed part reuses this list. Single FOLLOWERS fart reads keep the existing per-doc rule.
 12. **Analytics (no ids).** `follow_created` (`path`: open/request), `follow_request_resolved` (`result`: approved/declined/cancelled), `unfollowed`, `follower_removed`. `map_viewed` already carries `filter`.
-13. **Data contract.** `follow_relationships/{from}_{to}`: `status` is ACTIVE or PENDING, plus `created_at` and an optional `declined_at`. REJECTED, REVOKED and BLOCKED become deletions (ADR-0034 consequences).
+13. **Data contract.** `follow_relationships/{from}_{to}`: `status` is APPROVED (instant or approved) or PENDING, plus `created_at` and an optional `declined_at`. REJECTED, REVOKED and BLOCKED become deletions (ADR-0034 consequences).

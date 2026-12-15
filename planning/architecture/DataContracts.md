@@ -197,9 +197,10 @@ Document identity enforces one reaction per user per fart. `reaction_count` and 
 |---|---|---|
 | `from_user_id` | String | Yes |
 | `to_user_id` | String | Yes |
-| `status` | String enum | Yes | PENDING / APPROVED / REJECTED / REVOKED / BLOCKED |
+| `status` | String enum | Yes | APPROVED / PENDING (ADR-0034). An instant follow is written APPROVED; only a 13–17 → 13–17 request starts PENDING. Unfollow, cancel, remove, block and account deletion delete the doc |
 | `requested_at` | Timestamp | Yes |
-| `resolved_at` | Timestamp? | No |
+| `resolved_at` | Timestamp? | No | Set when a PENDING request is approved |
+| `declined_at` | Timestamp? | No | Silent decline: the doc stays PENDING for the requester; the target's inbox hides it; the requester may re-request 7 days later |
 
 ---
 
@@ -486,17 +487,20 @@ This section defines required behavior; exact rule code lives in implementation.
 `canReadFart(requester, fart)` behavior:
 
 1. If `fart.visibility_mode == PUBLIC`: allow read (subject to moderation removal flags and suspension policies).
-2. If `fart.visibility_mode == FOLLOWERS`: allow only if approved follow relation exists from requester -> author and no block relation either direction.
+2. If `fart.visibility_mode == FOLLOWERS`: allow only if an APPROVED follow relation exists from requester -> author and no block relation either direction.
 3. If `fart.visibility_mode == PRIVATE`: allow only author.
 
 **Writing PUBLIC:** only authors in the 18+ band (from `users/{uid}/private/account`) may create a PUBLIC fart or switch one to PUBLIC (ADR-0023 amendment, 2026-11-23).
 
-**Queries (implemented in STORY-01-01-04):** rules can only authorize a query from its constraints, so list reads are allowed for exactly two shapes: `visibility_mode == PUBLIC && is_hidden == false && is_removed == false` (the map, plus the geohash range of EPIC-01-03) and `author_user_id == auth.uid` (own profile; the Profile history orders it `timestamp_epoch_ms desc, __name__ desc` with `is_removed == false`, `my-profile` decision 20). Hidden or removed farts are visible to their author only. FOLLOWERS content is fetched per author once follows exist (SOCIAL-03, Phase 2). PUBLIC reads are not block-filtered by rules; the client hides blocked authors.
+**Queries (implemented in STORY-01-01-04):** rules can only authorize a query from its constraints, so list reads are allowed for exactly two shapes: `visibility_mode == PUBLIC && is_hidden == false && is_removed == false` (the map, plus the geohash range of EPIC-01-03) and `author_user_id == auth.uid` (own profile; the Profile history orders it `timestamp_epoch_ms desc, __name__ desc` with `is_removed == false`, `my-profile` decision 20). Hidden or removed farts are visible to their author only. Friends-map and followed-Feed lists read the owner-only `users/{uid}/friend_farts` copies that a function keeps (`follow-graph` decision 11); a single FOLLOWERS fart read uses the per-doc rule above. PUBLIC reads are not block-filtered by rules; the client hides blocked authors.
 
 ### 5.3 Follow and block constraints
 
-- User can create follow request only as self (`from_user_id == auth.uid`).
-- User can approve/reject only requests targeting self (`to_user_id == auth.uid`).
+- User can create a follow only as self (`from_user_id == auth.uid`), never to themselves (ADR-0034).
+- Target 18+: the follow is created APPROVED. Target 13–17: only a 13–17 requester may create it, and only as PENDING; an 18+ requester is denied.
+- No new follow or request while a block exists in either direction, or while a request from the same user is pending; after a silent decline, a new request only once `declined_at` is 7 days old.
+- Only the target approves (PENDING → APPROVED) or declines (sets `declined_at`) a request (`to_user_id == auth.uid`).
+- Either side may delete the doc (unfollow, cancel, remove follower). Counts are server-written.
 - Block relations can only be created/deleted by blocker identity.
 - If block exists either direction, follower-only access denied regardless of previous approval state.
 
@@ -572,7 +576,7 @@ This section defines required behavior; exact rule code lives in implementation.
 Minimum required validation suite:
 
 1. Visibility read rule tests for PUBLIC/FOLLOWERS/PRIVATE.
-2. Follow approval and block precedence rule tests.
+2. Follow model (ADR-0034: open for 18+, teen-to-teen requests, adult → teen denied, silent decline and retry) and block precedence rule tests.
 3. Comment/reaction authorization tests against hidden content.
 4. Following-list privacy tests (ADR-0012 behavior).
 5. Progression integrity tests (client cannot directly write protected ranking outcomes).

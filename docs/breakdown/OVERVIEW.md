@@ -97,7 +97,6 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 ## Global open questions
 - Empty-map problem at launch: seeded official markers, one-city soft launch or worldwide at once? (growth scan; settle in `explore-map`, confirm in `launch-readiness`).
 - Creator/short-video plan for launch week (growth scan): owner's marketing call, outside the app.
-- ADR-0034 (Proposed): open follow for adults, teen-to-teen follows with approval only, mutual block. Owner to accept before `follow-graph` chunk 2 is built. (Settles the parked "block both ways" question: mutual in effect.)
 
 ## Viewing the graph
 Open `graph.html` in a browser. After editing `graph.json`, regenerate:

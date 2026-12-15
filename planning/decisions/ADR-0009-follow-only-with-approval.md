@@ -1,6 +1,6 @@
 # ADR-0009: Follow-Only Social Graph with Approval
 
-- Status: Accepted
+- Status: Accepted; amended by ADR-0034 (2026-12-15): following an 18+ user is instant; approval applies only to teen-to-teen follows, and adults can't follow 13–17 users
 - Date: 2026-06-20
 - Source: user decision
 
