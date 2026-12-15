@@ -39,3 +39,4 @@
 | [0031](ADR-0031-launch-tab-bar-with-store-and-center-log.md) | Launch tab bar Map · Feed · (💨) · Store · Profile (amends 0020) | Accepted 2026-12-09 |
 | [0032](ADR-0032-log-fart-requires-location-fix.md) | Logging requires a location fix; Android fine location asked on log; pin moves within 500 m (replaces 0026) | Accepted 2026-12-14 |
 | [0033](ADR-0033-no-daily-log-cap-spam-throttle.md) | No daily log cap; server-enforced spam throttle of one log per ~60 s | Accepted 2026-12-14 |
+| [0034](ADR-0034-open-follow-adults-approval-teens.md) | Open follow for adults; 13–17 followed only by 13–17 with approval; mutual block (amends 0009) | Proposed |

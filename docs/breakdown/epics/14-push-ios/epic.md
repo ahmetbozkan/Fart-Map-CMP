@@ -46,4 +46,4 @@ n/a
 
 ## Open questions for the epic session
 - Notification settings granularity (NOTIF-01 vs -02 open question)
-- Follower push routes to a profile that `other-profiles` builds: route to placeholder or wait?
+- Follower push routes to a profile that `other-profiles` builds: settled, route to the real profile (`follow-graph` decision 5). Three follow push types: new follower, teen follow request, request accepted.

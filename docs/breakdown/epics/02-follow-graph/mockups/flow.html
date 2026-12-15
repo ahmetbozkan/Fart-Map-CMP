@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Follow graph · journey flow</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font-family: system-ui, sans-serif; margin: 0; padding: 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 24px; font-size: 14px; }
+  svg { width: 100%; max-width: 1180px; height: auto; display: block; }
+  .box { fill: var(--surface-container-high); stroke: var(--outline); stroke-width: 1.5; }
+  .box.main { stroke: var(--primary); stroke-width: 2; }
+  .box.ext { fill: none; stroke: var(--outline-variant); stroke-dasharray: 5 4; }
+  .box.srv { fill: none; stroke: var(--tertiary); stroke-width: 1.5; }
+  .t { fill: var(--on-surface); font: 600 14px system-ui, sans-serif; }
+  .s { fill: var(--on-surface-variant); font: 12px system-ui, sans-serif; }
+  .e { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .e.alt { stroke: var(--tertiary); marker-end: url(#b); }
+  .l { fill: var(--secondary); font: 11px ui-monospace, monospace; }
+  ul { color: var(--on-surface-variant); font-size: 13px; line-height: 1.6; max-width: 1180px; }
+  b { color: var(--on-surface); }
+</style>
+</head>
+<body>
+<h1>Follow graph: journey flow</h1>
+<p class="sub">Epic 02 · framing, 2026-12-15. Boxes are screens or server pieces; arrows carry the state passed. Dashed = owned by another epic; cyan = server; green border = built here.</p>
+
+<svg viewBox="0 0 1180 700" role="img" aria-label="Follow graph journey flow">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7CFF3A"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5BE4FF"/></marker>
+  </defs>
+
+  <!-- Map tabs (built here) -->
+  <rect class="box main" x="20" y="30" width="330" height="190" rx="16"/>
+  <text class="t" x="38" y="58">Map · Friends tab</text>
+  <text class="s" x="38" y="80">tabs: Mine · Friends · Everyone</text>
+  <text class="s" x="38" y="100">PUBLIC + FOLLOWERS farts of people I follow</text>
+  <text class="s" x="38" y="118">  not my own · same window as Everyone · fuzzed</text>
+  <text class="s" x="38" y="140">reads users/{me}/friend_farts (geohash range)</text>
+  <text class="s" x="38" y="162">empty: funny line + "Find farters"</text>
+  <text class="s" x="38" y="182">  → switches to Everyone</text>
+  <text class="s" x="38" y="204">stored FOLLOWERS filter now kept</text>
+
+  <!-- Everyone tab + detail -->
+  <rect class="box ext" x="420" y="30" width="250" height="90" rx="14"/>
+  <text class="t" x="436" y="58">Everyone tab → fart detail</text>
+  <text class="s" x="436" y="80">explore-map (07) · fart-detail (08)</text>
+  <text class="s" x="436" y="100">tap the author</text>
+
+  <!-- Someone's profile -->
+  <rect class="box ext" x="740" y="30" width="420" height="190" rx="14"/>
+  <text class="t" x="756" y="58">Someone's profile · other-profiles (18)</text>
+  <text class="s" x="756" y="82">target 18+  → [Follow]   instant</text>
+  <text class="s" x="756" y="102">teen → teen → [Request]  pending</text>
+  <text class="s" x="756" y="122">adult → teen → no button</text>
+  <text class="s" x="756" y="146">declined: still "Requested" for 7 days, then resets</text>
+  <text class="s" x="756" y="166">Unfollow / Cancel: instant, silent</text>
+  <text class="s" x="756" y="190">counts public; Following list only if toggle on</text>
+
+  <!-- Lists / inbox -->
+  <rect class="box ext" x="740" y="260" width="420" height="120" rx="14"/>
+  <text class="t" x="756" y="288">My Followers / Following · other-profiles (18)</text>
+  <text class="s" x="756" y="310">teen request inbox on top: Approve / Decline (silent)</text>
+  <text class="s" x="756" y="330">Remove follower (silent) · Unfollow</text>
+  <text class="s" x="756" y="350">entry: tap counts on My profile (16)</text>
+
+  <!-- Push -->
+  <rect class="box ext" x="420" y="260" width="250" height="120" rx="14"/>
+  <text class="t" x="436" y="288">Push tap · push-ios (14)</text>
+  <text class="s" x="436" y="310">"X is now following you" → profile</text>
+  <text class="s" x="436" y="330">"X wants to follow you" → Followers</text>
+  <text class="s" x="436" y="350">"X accepted your request" → profile</text>
+
+  <!-- Server -->
+  <rect class="box srv" x="20" y="430" width="1140" height="250" rx="16"/>
+  <text class="t" x="38" y="458">Server (chunks 2–3)</text>
+  <text class="s" x="38" y="484">follow_relationships/{from}_{to}: ACTIVE | PENDING (+declined_at). Rules: from == me; teen target ⇒ teen requester + PENDING;</text>
+  <text class="s" x="38" y="502">  approve only by target; delete by either side (unfollow / cancel / remove); no follow while a block exists either way.</text>
+  <text class="s" x="38" y="526">onFollowWritten: follower_count / following_count (ACTIVE only, idempotent) · push (new follower batched 1 h, ≤1/follower/day;</text>
+  <text class="s" x="38" y="544">  request; accepted) · Friends-list backfill of recent farts on ACTIVE, cleanup on delete.</text>
+  <text class="s" x="38" y="568">onFartWritten: fan out PUBLIC/FOLLOWERS fart (fuzzed fields only) to users/{follower}/friend_farts/{fartId}; remove on</text>
+  <text class="s" x="38" y="586">  PRIVATE / hidden / removed. Owner-only read, server-only write.</text>
+  <text class="s" x="38" y="610">onBlockCreated: delete follows + pending both ways, purge Friends-list copies both ways.</text>
+  <text class="s" x="38" y="634">deleteAccount: delete follows both ways, fix both sides' counts, purge copies.</text>
+  <text class="s" x="38" y="658">No follow-rate limits at launch (ADR-0034 §7). Model per ADR-0034 (Proposed, amends 0009).</text>
+
+  <!-- Edges -->
+  <path class="e" d="M350,125 L420,75"/><text class="l" x="352" y="92">Find farters</text>
+  <path class="e" d="M670,75 L740,75"/><text class="l" x="676" y="66">userId</text>
+  <path class="e" d="M550,260 C550,240 760,240 760,220"/><text class="l" x="560" y="246">userId</text>
+  <path class="e" d="M670,350 L740,350"/><text class="l" x="676" y="342">requests</text>
+  <path class="e alt" d="M950,220 L950,430"/><text class="l" x="958" y="410">follow write</text>
+  <path class="e alt" d="M1100,380 L1100,430"/><text class="l" x="1060" y="412">approve</text>
+  <path class="e alt" d="M545,430 L545,380"/><text class="l" x="552" y="412">FCM</text>
+  <path class="e alt" d="M185,430 L185,220"/><text class="l" x="192" y="410">friend_farts listener</text>
+</svg>
+
+<ul>
+  <li><b>Built here:</b> the server pieces, the shared <code>FollowRepository</code> + Friends source for the map, and the Friends tab. Every other box belongs to the epic named on it.</li>
+  <li><b>Block:</b> mutual in effect, removes follows both ways, unblock restores nothing.</li>
+  <li><b>Analytics (no ids):</b> follow_created(path), follow_request_resolved(result), unfollowed, follower_removed; map_viewed(filter=followers).</li>
+  <li><b>Feed (15):</b> its followed part reads the same <code>friend_farts</code> list, newest first.</li>
+</ul>
+</body>
+</html>

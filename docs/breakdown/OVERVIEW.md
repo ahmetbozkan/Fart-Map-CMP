@@ -73,7 +73,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 | # | Epic | Kind | Size | Wave | Depends on | Unlocks | Status |
 |---|---|---|---|---|---|---|---|
 | 01 | [Design system](epics/01-design-system/epic.md) | Foundation | M | 1 | — | `art-bible`, `explore-map` | Owner test |
-| 02 | [Follow graph](epics/02-follow-graph/epic.md) | Foundation | M | 1 | — | `feed`, `other-profiles` | Not started |
+| 02 | [Follow graph](epics/02-follow-graph/epic.md) | Foundation | M | 1 | — | `feed`, `other-profiles` | Building |
 | 03 | [Apple account setup](epics/03-owner-apple/epic.md) | Owner | S | 1 | — | `first-run`, `push-ios` | Not started |
 | 04 | [Store, RevenueCat and AdMob setup](epics/04-owner-store-setup/epic.md) | Owner | S | 1 | — | `monetization-plumbing` | Not started |
 | 05 | [Art bible](epics/05-art-bible/epic.md) | Foundation | S | 2 | `design-system` | `assets-avatars`, `assets-sounds`, `assets-brand` | Not started |
@@ -97,7 +97,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 ## Global open questions
 - Empty-map problem at launch: seeded official markers, one-city soft launch or worldwide at once? (growth scan; settle in `explore-map`, confirm in `launch-readiness`).
 - Creator/short-video plan for launch week (growth scan): owner's marketing call, outside the app.
-- Block both ways vs blocker-only (first of `follow-graph` / `other-profiles` / `settings-safety` to reach it).
+- ADR-0034 (Proposed): open follow for adults, teen-to-teen follows with approval only, mutual block. Owner to accept before `follow-graph` chunk 2 is built. (Settles the parked "block both ways" question: mutual in effect.)
 
 ## Viewing the graph
 Open `graph.html` in a browser. After editing `graph.json`, regenerate:
