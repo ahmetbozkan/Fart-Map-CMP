@@ -200,9 +200,22 @@ Document identity enforces one reaction per user per fart. `reaction_count` and 
 | `status` | String enum | Yes | APPROVED / PENDING (ADR-0034). An instant follow is written APPROVED; only a 13–17 → 13–17 request starts PENDING. Unfollow, cancel, remove, block and account deletion delete the doc |
 | `requested_at` | Timestamp | Yes |
 | `resolved_at` | Timestamp? | No | Set when a PENDING request is approved |
-| `declined_at` | Timestamp? | No | Silent decline: the doc stays PENDING for the requester; the target's inbox hides it; the requester may re-request 7 days later |
 
 ---
+
+Counts: `onFollowWritten` keeps `users/{to}.follower_count` and `users/{from}.following_count` equal to the APPROVED edges (follow-graph decision 8). Reads: either side; anyone may read the APPROVED edges of a following list whose owner opted in (`is_following_list_public`, ADR-0012), never across a block; a 13–17 owner's opened list is readable by 13–17 users only (minors never appear in discovery for adults). Nobody else reads a follower list.
+
+## 3.5a `follow_declines/{fromUserId_toUserId}` (target-only, follow-graph decision 3)
+
+A silent decline of a pending teen request. Kept apart from the edge so the requester can never read that a decline happened: their request just stays "Requested".
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `from_user_id` | String | Yes | The requester |
+| `to_user_id` | String | Yes | The target; the only client that may create or read the marker |
+| `declined_at` | Timestamp | Yes | server time (rules) |
+
+The target's request inbox hides requests with a marker, and no request push goes out while one exists. The hourly `sweepFollowDeclines` job deletes a marker once `declined_at` is 7 days old, together with its request if still PENDING, so the requester may ask again. Clients never update or delete a marker.
 
 ## 3.6 `blocks/{blockerId_blockedId}`
 
@@ -438,7 +451,7 @@ Written by the `deleteAccount` callable after the data pass and before the Auth 
 
 ### 3.18 Account deletion coverage
 
-`deleteUserData` in `backend/functions/src/callables/deleteAccount.ts` lists every collection that holds per-user data (§3.1–§3.3 with §3.1a stats, §3.6, §3.12 filed reports, §3.14–§3.16). **A story that adds a per-user collection or field outside these (comments, follows, progress, XP, achievements, challenges, leaderboards) extends `deleteUserData` and its emulator test in the same PR.** The caller's reactions are found through a collection-group query on `reactions.user_id` (field override in `firestore.indexes.json`). The same applies outside Firestore: the story that sends the uid to a third party (RevenueCat app user id, an Analytics user id, push providers) adds its delete call to the `deleteAccount` callable, or clears it at sign-out where the processor has no delete API. Today no uid leaves Firebase.
+`deleteUserData` in `backend/functions/src/callables/deleteAccount.ts` lists every collection that holds per-user data (§3.1–§3.3 with §3.1a stats, §3.5 / §3.5a follows and decline markers in both directions, §3.6, §3.12 filed reports, §3.14–§3.16). **A story that adds a per-user collection or field outside these (comments, progress, XP, achievements, challenges, leaderboards) extends `deleteUserData` and its emulator test in the same PR.** The caller's reactions are found through a collection-group query on `reactions.user_id` (field override in `firestore.indexes.json`). The same applies outside Firestore: the story that sends the uid to a third party (RevenueCat app user id, an Analytics user id, push providers) adds its delete call to the `deleteAccount` callable, or clears it at sign-out where the processor has no delete API. Today no uid leaves Firebase.
 
 ## 3.19 `region_counts/{cell}` (server-written, signed-in read; ADR-0023, explore-map decision 13)
 
@@ -498,8 +511,9 @@ This section defines required behavior; exact rule code lives in implementation.
 
 - User can create a follow only as self (`from_user_id == auth.uid`), never to themselves (ADR-0034).
 - Target 18+: the follow is created APPROVED. Target 13–17: only a 13–17 requester may create it, and only as PENDING; an 18+ requester is denied.
-- No new follow or request while a block exists in either direction, or while a request from the same user is pending; after a silent decline, a new request only once `declined_at` is 7 days old.
-- Only the target approves (PENDING → APPROVED) or declines (sets `declined_at`) a request (`to_user_id == auth.uid`).
+- No new follow or request while a block exists in either direction, or while one already exists for the pair (the doc id is the pair). The target profile and both age bands must exist (fail closed).
+- Only the target approves (PENDING → APPROVED, server-time `resolved_at`) a request (`to_user_id == auth.uid`), never across a block. A decline is the target's `follow_declines` marker (§3.5a).
+- A new block deletes follows, requests and decline markers in both directions (`onBlockCreated`); unblocking restores nothing.
 - Either side may delete the doc (unfollow, cancel, remove follower). Counts are server-written.
 - Block relations can only be created/deleted by blocker identity.
 - If block exists either direction, follower-only access denied regardless of previous approval state.
