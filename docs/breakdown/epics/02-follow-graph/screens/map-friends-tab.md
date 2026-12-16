@@ -5,7 +5,7 @@
 | Epic / chunk | `follow-graph` / 5 |
 | Size | S |
 | Mockup | `mockups/map-friends-tab.html` (approved 2026-12-16) |
-| Status | In review |
+| Status | Done (#107) |
 
 ## Purpose
 The map's middle tab: farts from the people you follow, on the same map as My and Global. Reached from the tab bar on the map; "Find farters" sends you to Global, where tapping a fart leads to its author (`other-profiles`).

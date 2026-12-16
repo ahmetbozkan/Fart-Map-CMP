@@ -73,7 +73,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 | # | Epic | Kind | Size | Wave | Depends on | Unlocks | Status |
 |---|---|---|---|---|---|---|---|
 | 01 | [Design system](epics/01-design-system/epic.md) | Foundation | M | 1 | — | `art-bible`, `explore-map` | Owner test |
-| 02 | [Follow graph](epics/02-follow-graph/epic.md) | Foundation | M | 1 | — | `feed`, `other-profiles` | Building |
+| 02 | [Follow graph](epics/02-follow-graph/epic.md) | Foundation | M | 1 | — | `feed`, `other-profiles` | Owner test |
 | 03 | [Apple account setup](epics/03-owner-apple/epic.md) | Owner | S | 1 | — | `first-run`, `push-ios` | Not started |
 | 04 | [Store, RevenueCat and AdMob setup](epics/04-owner-store-setup/epic.md) | Owner | S | 1 | — | `monetization-plumbing` | Not started |
 | 05 | [Art bible](epics/05-art-bible/epic.md) | Foundation | S | 2 | `design-system` | `assets-avatars`, `assets-sounds`, `assets-brand` | Not started |
