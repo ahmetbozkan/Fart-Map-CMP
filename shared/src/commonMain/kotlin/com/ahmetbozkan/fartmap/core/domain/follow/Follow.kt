@@ -10,6 +10,14 @@ enum class FollowState { NONE, REQUESTED, FOLLOWING }
 /** How a follow went: instant (an 18+ target) or a request awaiting the target's approval (teen to teen). */
 enum class FollowOutcome { FOLLOWING, REQUESTED }
 
+/**
+ * What the viewer may do on someone's profile (other-profiles decisions 2, 7, 17), from the rules-gated
+ * `follow_gates/{uid}`: [OPEN] = instant follow (an 18+ target), [REQUEST] = ask (a teen viewing a teen), [NONE] = no
+ * Follow button and no farts list. NONE covers an adult viewing a teen, a block either way, and a missing gate,
+ * without saying which (fail closed).
+ */
+enum class FollowGate { OPEN, REQUEST, NONE }
+
 /** Server-kept counts (decision 8). [followers] includes anonymous teen fans an adult never sees listed (decision 14). */
 data class FollowCounts(val followers: Int = 0, val following: Int = 0)
 
@@ -21,6 +29,7 @@ data class FollowRequest(val fromUid: String, val requestedAtEpochMs: Long?)
  * follow can't be queued offline because only the server knows whether the target takes instant follows. Reads are
  * live and never throw; a failed listener is logged and retried.
  */
+@Suppress("TooManyFunctions") // one contract for the follow graph: its writes, lists and the profile gate
 interface FollowRepository {
     /** The viewer's follow of [targetUid], live. */
     fun observeFollowState(viewerUid: String, targetUid: String): Flow<FollowState>
@@ -30,6 +39,12 @@ interface FollowRepository {
      * Refused (`AppError.PermissionDenied`) for an adult following a teen, across a block, or with no known age band.
      */
     suspend fun follow(viewerUid: String, targetUid: String, viewerBand: AgeBand): AppResult<FollowOutcome>
+
+    /**
+     * What the viewer may do on [targetUid]'s profile; one read, bounded. A refusal by the rules is [FollowGate.NONE];
+     * only a failure to get any answer (offline with nothing cached, a timeout) is an `AppResult.Failure`.
+     */
+    suspend fun followGate(targetUid: String): AppResult<FollowGate>
 
     /** Unfollows, or cancels a pending request. Silent. */
     suspend fun unfollow(viewerUid: String, targetUid: String): AppResult<Unit>

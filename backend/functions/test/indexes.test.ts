@@ -114,3 +114,19 @@ describe("firestore.indexes.json: follow graph (follow-graph chunk 3)", () => {
     expect(override("follow_push_windows", "expire_at")?.ttl).toBe(true);
   });
 });
+
+describe("firestore.indexes.json: farts by author (other-profiles decision 18)", () => {
+  // The profile's list runs `author == X, visibility in [PUBLIC, FOLLOWERS] (or one mode), is_hidden == false,
+  // is_removed == false, order by time desc`. Equality and `in` fields share one index whatever their order, so the
+  // Friends backfill index (author, is_hidden, is_removed, visibility_mode, time desc) serves it.
+  it("is served by the author's eligible farts, newest first index", () => {
+    const expected = new Set([
+      "author_user_id:ASCENDING", "is_hidden:ASCENDING", "is_removed:ASCENDING", "visibility_mode:ASCENDING",
+    ]);
+    const match = indexes.find((index) => index.collectionGroup === "farts" && index.queryScope === "COLLECTION"
+      && index.fields.length === 5
+      && index.fields.slice(0, 4).every((f) => expected.has(`${f.fieldPath}:${f.order}`))
+      && shape(index)[4] === "timestamp_epoch_ms:DESCENDING");
+    expect(match, "missing farts-by-author index").toBeDefined();
+  });
+});

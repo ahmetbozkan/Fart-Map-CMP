@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.firebase.follow
 
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowCounts
+import com.ahmetbozkan.fartmap.core.domain.follow.FollowGate
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowOutcome
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowRepository
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowRequest
@@ -67,6 +68,10 @@ internal data class FollowCountsDto(
     @SerialName("following_count") val followingCount: Int = 0,
 )
 
+/** The read projection of `follow_gates/{uid}` (other-profiles decision 17). */
+@Serializable
+internal data class FollowGateDto(val mode: String = "")
+
 /** Pure doc shapes and mappings; host-tested. */
 internal object FollowDocs {
     const val APPROVED = "APPROVED"
@@ -104,6 +109,20 @@ internal object FollowDocs {
     fun shouldAskInstead(instantError: AppError?, viewerBand: AgeBand): Boolean =
         instantError == AppError.PermissionDenied && viewerBand == AgeBand.TEEN
 
+    /** An unknown or missing mode reads as no follow (fail closed). */
+    fun gate(dto: FollowGateDto?): FollowGate = when (dto?.mode) {
+        GATE_OPEN -> FollowGate.OPEN
+        GATE_REQUEST -> FollowGate.REQUEST
+        else -> FollowGate.NONE
+    }
+
+    /** The rules refusing the read is an answer (no button); any other failure is not. */
+    fun gateAfter(error: AppError): AppResult<FollowGate> =
+        if (error == AppError.PermissionDenied) AppResult.Success(FollowGate.NONE) else AppResult.Failure(error)
+
+    private const val GATE_OPEN = "OPEN"
+    private const val GATE_REQUEST = "REQUEST"
+
     fun counts(dto: FollowCountsDto?): FollowCounts =
         FollowCounts(
             followers = (dto?.followerCount ?: 0).coerceAtLeast(0),
@@ -124,6 +143,7 @@ internal object FollowDocs {
  * write that times out may still land later; the live state flows show it then. Logs carry the operation and error
  * category only; never a uid (Security.md §7).
  */
+@Suppress("TooManyFunctions") // implements the whole follow-graph contract
 class FirestoreFollowRepository(
     private val firestore: FirestoreProvider,
     private val network: NetworkStatus,
@@ -164,6 +184,24 @@ class FirestoreFollowRepository(
     ): AppResult<Unit> = commit(operation) {
         val dto = FollowDocs.create(viewerUid, targetUid, status, viewerBand)
         edge(viewerUid, targetUid).set(FollowCreateDto.serializer(), dto)
+    }
+
+    override suspend fun followGate(targetUid: String): AppResult<FollowGate> {
+        if (!isSafeDocId(targetUid)) return AppResult.Failure(AppError.ValidationFailed("target_id"))
+        return try {
+            val snap = withTimeout(READ_TIMEOUT) { firestore.get().collection(GATES).document(targetUid).get() }
+            AppResult.Success(FollowDocs.gate(if (snap.exists) snap.toGate() else null))
+        } catch (timeout: TimeoutCancellationException) {
+            logReadFailed("follow_gate", AppError.Timeout, timeout)
+            AppResult.Failure(AppError.Timeout)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (@Suppress("TooGenericExceptionCaught") failure: Exception) { // any SDK failure becomes a typed result
+            val error = FirestoreWriteErrorMapper.map(failure)
+            // A refusal is the expected "no button" answer, not a failure worth a warning.
+            if (error != AppError.PermissionDenied) logReadFailed("follow_gate", error, failure)
+            FollowDocs.gateAfter(error)
+        }
     }
 
     override suspend fun unfollow(viewerUid: String, targetUid: String): AppResult<Unit> {
@@ -283,6 +321,19 @@ class FirestoreFollowRepository(
         null
     }
 
+    private fun DocumentSnapshot.toGate(): FollowGateDto? = try {
+        data(FollowGateDto.serializer())
+    } catch (failure: SerializationException) {
+        logger.warn(
+            feature = FEATURE,
+            operation = "follow_gate",
+            event = "follow_gate_skipped",
+            error = AppError.ValidationFailed("follow_gate"),
+            attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),
+        )
+        null
+    }
+
     private fun DocumentSnapshot.toCounts(): FollowCountsDto? = try {
         data(FollowCountsDto.serializer())
     } catch (failure: SerializationException) {
@@ -306,6 +357,16 @@ class FirestoreFollowRepository(
         )
     }
 
+    private fun logReadFailed(operation: String, error: AppError, failure: Throwable) {
+        logger.warn(
+            feature = FEATURE,
+            operation = operation,
+            event = "follow_read_failed",
+            error = error,
+            attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),
+        )
+    }
+
     // The exception itself isn't logged: its message could name the edge (two uids).
     private fun logListenFailed(operation: String, failure: Throwable) {
         logger.warn(
@@ -321,8 +382,10 @@ class FirestoreFollowRepository(
         const val FEATURE = "follow"
         const val FOLLOWS = "follow_relationships"
         const val DECLINES = "follow_declines"
+        const val GATES = "follow_gates"
         const val USERS = "users"
         const val LIST_LIMIT = 500
         val WRITE_TIMEOUT = 15.seconds
+        val READ_TIMEOUT = 10.seconds
     }
 }

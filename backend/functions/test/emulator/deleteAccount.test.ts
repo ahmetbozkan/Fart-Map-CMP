@@ -16,7 +16,7 @@ let db: Firestore;
 const NOW = Timestamp.fromMillis(1_700_000_000_000);
 const COLLECTIONS = [
   "farts", "blocks", "follow_relationships", "follow_declines", "moderation_reports", "user_entitlements", "rewarded_unlocks", "users", "account_deletions",
-  "function_runs", "user_stats",
+  "function_runs", "user_stats", "public_stats", "follow_gates",
 ];
 
 const fart = (id: string, author: string, extra: Record<string, unknown> = {}) => ({
@@ -79,6 +79,8 @@ async function seedWorld(): Promise<void> {
     docs[`users/${uid}/private/log_guard`] = { last_fart_at: NOW };
     docs[`users/${uid}/devices/d1`] = { fcm_token: "tok", platform: "ANDROID", updated_at: NOW };
     docs[`user_stats/${uid}`] = { user_id: uid, fart_count: 2, reactions_received_count: 1, days_active_count: 1 };
+    docs[`public_stats/${uid}`] = { user_id: uid, fart_count: 2 };
+    docs[`follow_gates/${uid}`] = { mode: "OPEN" };
     docs[`user_entitlements/${uid}`] = { user_id: uid, items: {}, premium_active: false };
     docs[`rewarded_unlocks/${uid}/tokens/t1`] = { token_id: "t1", item_id: "sound-paid", issued_at: NOW };
   }
@@ -106,7 +108,7 @@ describe("deleteUserData", () => {
   it("deletes every doc of the user", async () => {
     const counts = await deleteUserData(db, "alice");
 
-    expect(counts).toEqual({ farts: 3, reactions: 1, blocks: 2, follows: 4, reports: 1, monetization: 2, profile: 2 });
+    expect(counts).toEqual({ farts: 3, reactions: 1, blocks: 2, follows: 4, reports: 1, monetization: 2, profile: 4 });
     for (const path of [
       "farts/a-public", "farts/a-public/private/location", "farts/a-public/reactions/bob",
       "farts/a-private", "farts/a-private/private/location",
@@ -118,7 +120,7 @@ describe("deleteUserData", () => {
       "moderation_reports/alice_FART_b-hidden",
       "user_entitlements/alice", "rewarded_unlocks/alice/tokens/t1",
       "users/alice", "users/alice/private/account", "users/alice/private/log_guard", "users/alice/devices/d1",
-      "user_stats/alice",
+      "user_stats/alice", "public_stats/alice", "follow_gates/alice",
     ]) {
       expect(await exists(path), path).toBe(false);
     }
@@ -134,7 +136,7 @@ describe("deleteUserData", () => {
       "moderation_reports/carol_FART_a-public",
       "user_entitlements/bob", "rewarded_unlocks/bob/tokens/t1",
       "users/bob", "users/bob/private/account", "users/bob/private/log_guard", "users/bob/devices/d1",
-      "user_stats/bob",
+      "user_stats/bob", "public_stats/bob", "follow_gates/bob",
     ]) {
       expect(await exists(path), path).toBe(true);
     }

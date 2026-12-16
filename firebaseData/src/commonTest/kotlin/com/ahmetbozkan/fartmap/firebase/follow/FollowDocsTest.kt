@@ -1,10 +1,12 @@
 package com.ahmetbozkan.fartmap.firebase.follow
 
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowCounts
+import com.ahmetbozkan.fartmap.core.domain.follow.FollowGate
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowRequest
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.observability.AppError
+import com.ahmetbozkan.fartmap.core.observability.AppResult
 import dev.gitlive.firebase.firestore.Timestamp
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
@@ -90,6 +92,25 @@ class FollowDocsTest {
                 FollowCountsDto.serializer(),
                 """{"follower_count": 7, "following_count": 2, "x": 1}"""
             ),
+        )
+    }
+
+    @Test
+    fun theGateFailsClosedOnAMissingOrUnknownMode() {
+        assertEquals(FollowGate.OPEN, FollowDocs.gate(FollowGateDto("OPEN")))
+        assertEquals(FollowGate.REQUEST, FollowDocs.gate(FollowGateDto("REQUEST")))
+        assertEquals(FollowGate.NONE, FollowDocs.gate(FollowGateDto("open")))
+        assertEquals(FollowGate.NONE, FollowDocs.gate(FollowGateDto()))
+        assertEquals(FollowGate.NONE, FollowDocs.gate(null))
+    }
+
+    @Test
+    fun aRefusedGateReadMeansNoButtonButOtherFailuresStayFailures() {
+        assertEquals(AppResult.Success(FollowGate.NONE), FollowDocs.gateAfter(AppError.PermissionDenied))
+        assertEquals(AppResult.Failure(AppError.Timeout), FollowDocs.gateAfter(AppError.Timeout))
+        assertEquals(
+            AppResult.Failure(AppError.NetworkUnavailable),
+            FollowDocs.gateAfter(AppError.NetworkUnavailable),
         )
     }
 }

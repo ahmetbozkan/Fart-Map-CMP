@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.fakes
 
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowCounts
+import com.ahmetbozkan.fartmap.core.domain.follow.FollowGate
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowOutcome
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowRepository
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowRequest
@@ -35,6 +36,14 @@ class FakeFollowRepository : FollowRepository {
             edges.value = edges.value + ((viewerUid to targetUid) to state)
         }
         return result
+    }
+
+    /** Per-target gate answers; an absent target answers [FollowGate.NONE]. */
+    val gates = mutableMapOf<String, AppResult<FollowGate>>()
+
+    override suspend fun followGate(targetUid: String): AppResult<FollowGate> {
+        calls += "gate:$targetUid"
+        return gates[targetUid] ?: AppResult.Success(FollowGate.NONE)
     }
 
     override suspend fun unfollow(viewerUid: String, targetUid: String): AppResult<Unit> =

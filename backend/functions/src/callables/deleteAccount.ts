@@ -30,7 +30,8 @@ export interface DeletionCounts {
  * subcollections, the user's reactions on other farts (`onReactionWritten` then fixes those counts), blocks in both
  * directions, follows and follow requests in both directions with their decline markers (`onFollowWritten` then fixes
  * the other side's counts, follow-graph decision 8), the reports the user filed, entitlements and unlock tokens, the
- * profile with its subcollections, and the activity counters (`user_stats`, STORY-01-07-04).
+ * profile with its subcollections, the activity counters (`user_stats`, STORY-01-07-04) and their public copy
+ * (`public_stats`), and the follow signal (`follow_gates`, other-profiles decisions 16, 17, 20).
  * Reports others filed about the user's farts stay. Idempotent: a second run finds nothing and returns zeros.
  * Any failed delete fails the whole pass (after the rest has been attempted), so a partial pass is never "done".
  */
@@ -76,8 +77,11 @@ export async function deleteUserData(db: Firestore, uid: string): Promise<Deleti
     await settle(writer, pending);
     // The counters after the profile tree: once `private/account` is gone no trigger writes them again
     // (lib/userStats.ts), so a counter write racing this pass can't leave a stray doc behind.
-    const stats = await existing([db.doc(`user_stats/${uid}`)]);
-    del(db.doc(`user_stats/${uid}`));
+    // `public_stats` (its copy) and `follow_gates` (the follow signal) go with them; the trigger that mirrors the
+    // counters deletes the copy again, which is harmless.
+    const derived = [db.doc(`user_stats/${uid}`), db.doc(`public_stats/${uid}`), db.doc(`follow_gates/${uid}`)];
+    const stats = await existing(derived);
+    derived.forEach(del);
     await settle(writer, pending);
 
     return {

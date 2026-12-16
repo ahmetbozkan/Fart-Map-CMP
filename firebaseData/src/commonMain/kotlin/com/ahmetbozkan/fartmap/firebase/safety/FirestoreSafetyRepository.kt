@@ -50,19 +50,20 @@ internal data class BlockReadDto(@SerialName("blocked_id") val blockedId: String
 
 internal object SafetyDocs {
     const val TARGET_FART = "FART"
+    const val TARGET_USER = "USER"
     const val STATUS_OPEN = "OPEN"
 
     /** One report per reporter per target (the rules require exactly this id). */
-    fun reportId(uid: String, fartId: String): String = "${uid}_${TARGET_FART}_$fartId"
+    fun reportId(uid: String, targetType: String, targetId: String): String = "${uid}_${targetType}_$targetId"
 
     /** One block per pair, directional (the rules require exactly this id). */
     fun blockId(uid: String, blockedUid: String): String = "${uid}_$blockedUid"
 
-    fun report(uid: String, fartId: String, reason: ReportReason): ReportDto = ReportDto(
-        reportId = reportId(uid, fartId),
+    fun report(uid: String, targetType: String, targetId: String, reason: ReportReason): ReportDto = ReportDto(
+        reportId = reportId(uid, targetType, targetId),
         reporterUserId = uid,
-        targetType = TARGET_FART,
-        targetId = fartId,
+        targetType = targetType,
+        targetId = targetId,
         reasonCode = reason.wireName,
         status = STATUS_OPEN,
         createdAt = Timestamp.ServerTimestamp,
@@ -90,8 +91,16 @@ class FirestoreSafetyRepository(
 
     override fun reportFart(uid: String, fartId: String, reason: ReportReason): AppResult<Unit> {
         invalid(uid, fartId)?.let { return AppResult.Failure(it) }
+        return report(SafetyDocs.report(uid, SafetyDocs.TARGET_FART, fartId, reason))
+    }
+
+    override fun reportUser(uid: String, targetUid: String, reason: ReportReason): AppResult<Unit> {
+        invalidPair(uid, targetUid, selfKey = "target_id")?.let { return AppResult.Failure(it) }
+        return report(SafetyDocs.report(uid, SafetyDocs.TARGET_USER, targetUid, reason))
+    }
+
+    private fun report(dto: ReportDto): AppResult<Unit> {
         val db = firestore.get()
-        val dto = SafetyDocs.report(uid, fartId, reason)
         val ref = db.collection(REPORTS).document(dto.reportId)
         writes.launchWrite(op = "safety.report") {
             db.batch().set(ref, ReportDto.serializer(), dto).commit()
@@ -121,8 +130,9 @@ class FirestoreSafetyRepository(
     private fun blockRef(uid: String, blockedUid: String) =
         firestore.get().collection(BLOCKS).document(SafetyDocs.blockId(uid, blockedUid))
 
-    private fun invalidPair(uid: String, blockedUid: String): AppError? =
-        invalid(uid, blockedUid) ?: AppError.ValidationFailed("blocked_id").takeIf { uid == blockedUid }
+    // Nobody blocks or reports themselves; [selfKey] names the field in the typed error.
+    private fun invalidPair(uid: String, otherUid: String, selfKey: String = "blocked_id"): AppError? =
+        invalid(uid, otherUid) ?: AppError.ValidationFailed(selfKey).takeIf { uid == otherUid }
 
     override fun observeBlockedUids(uid: String): Flow<Set<String>> =
         firestore.get().collection(BLOCKS)
