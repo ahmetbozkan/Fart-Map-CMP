@@ -9,7 +9,7 @@
 | Depends on | `my-profile`, `follow-graph` |
 | Unlocks | `launch-readiness` |
 | Launch bar | Core loop, no dead ends |
-| Status | Not started |
+| Status | Building |
 
 ## Goal
 Someone else's profile (reached from detail and feed authors) with follow/unfollow, their visible farts and stats, followers/following lists, block and report from the profile. Extends the profile screen from my-profile.
@@ -23,13 +23,17 @@ taps an author on detail or feed → their profile → follows → sees them on 
 - Someone's profile (extends the my-profile screen)
 - Followers / following list
 
-## Chunks (rough, refined in `frame`)
-| # | Chunk | Kind | Status |
-|---|---|---|---|
-| 1 | Framing | frame | Not started |
-| 2 | Screen: someone's profile + follow | screen | Not started |
-| 3 | Screen: followers/following | screen | Not started |
-| 4 | Journey close | close | Not started |
+## Chunks
+
+Flow map: [`mockups/flow.html`](mockups/flow.html).
+
+| # | Chunk | Kind | Size | Status |
+|---|---|---|---|---|
+| 1 | Framing | frame | S | In review |
+| 2 | Backend: public stats copy (streak, best, last streak day, farts, country count) kept by functions; follow signal gated by rules (hides Follow for adult→teen and across a block); "farts by author" query + index + rules (PUBLIC, plus FOLLOWERS for approved followers); USER reports from the app; `deleteUserData`, DataContracts, emulator tests | backend | M | Not started |
+| 3 | Screen: someone's profile (identity, counts, public stats, Follow / Request / Requested / Following, their farts, ⋯ Report user / Block, blocked and not-available variants), author tap on the fart sheet, Android social push hand-off | screen | L | Not started |
+| 4 | Screen: Followers / Following lists (Remove, Unfollow, teen request inbox, "+N young fans", "Show who I follow" switch, their Following list) + Followers · Following counts on My profile | screen | M | Not started |
+| 5 | Journey close: end-to-end check, launch bar, `test-plan.md` | close | S | Not started |
 
 ## Builds on
 - `follow-graph`, my-profile screen, `blocks`, report flow
@@ -49,10 +53,7 @@ taps an author on detail or feed → their profile → follows → sees them on 
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the epic session
-- What others see of a 13–17 user's profile
-- Private following list vs showing followers/following lists: settled by `follow-graph` decision 6
-- Block both ways vs blocker-only: settled, mutual in effect (`follow-graph` decision 4, ADR-0034)
-- How the Follow button knows the target's age band (from follow-graph chunk 4). A user's band is owner-only, so the client can't tell "Follow" from "Request", or hide the button for an adult viewing a teen, before trying. Today `FollowRepository.follow` tries an instant follow and, for a 13–17 viewer, falls back to a request; an adult following a teen gets `PermissionDenied`, the same as across a block. Hiding the button up front needs a server-provided signal, which tells adults which profiles are teens. Decide which matters more.
+None; settled in Journey decisions 1–2 and 11–12 (2026-12-17).
 
 ## From follow-graph framing (2026-12-15)
 - This epic also builds: your own Followers / Following lists (Remove follower, Unfollow) and the teen request inbox (Approve / Decline) on top of Followers.
@@ -60,3 +61,22 @@ taps an author on detail or feed → their profile → follows → sees them on 
 - Push taps reach `DeepLinkInbox.social` (a `SocialLink`: `User(uid)` or `Followers`); this epic consumes it.
 - Push taps land here: new follower / request accepted → that person's profile; teen request → Followers with requests; an anonymous new follower → Followers.
 - Teen fans of an adult are anonymous (follow-graph decision 14): the adult's Followers query adds `from_minor == false`, and the gap between `follower_count` and the listed followers shows as "+N young fans" with no names or links. A teen sees their own followers normally.
+
+## Journey decisions
+Agreed with the owner on 2026-12-17. The follow-graph journey decisions (ADR-0034) stay as they are; these add to them.
+
+1. **Public stats (answers ADR-0027's open point).** Others see streak + best, total farts and the country count; the country list stays owner-only. Functions keep a public copy; `user_stats` stays owner-only. Follower and following counts are already public.
+2. **A 13–17 profile looks the same to adults:** name, avatar, counts and stats. Their farts list is empty (teen farts are FOLLOWERS-only) and there is no Follow button (ADR-0034). The app learns "no button" from a signal the rules control, which also covers a block. The empty-list line is not age-specific ("Nothing public here yet"). Accepted: the empty list plus the missing button hints at a teen to an adult who arrives by link.
+3. **Their farts:** a paged list (20), newest first, of only what the viewer may read: PUBLIC, plus FOLLOWERS when the viewer is an approved follower. Fuzzed fields only, never a location; same row as "My farts" minus the owner-only badges. Needs a new query, index and rules tests.
+4. **Opening one of their farts** goes to the Map tab with its sheet (`FartLink`, origin UserProfile). Back or closing the sheet returns to their profile. The stack is capped so map↔profile hops don't pile up.
+5. **Ways in:** the author row on a fart's map sheet (Friends and Everyone), follow push taps (`SocialLink.User` → profile, `SocialLink.Followers` → my Followers; Android here, iOS taps with `push-ios`), and list rows. Feed author taps come with `feed`. **No search at launch**: no new discovery surface to make safe for minors; revisit with @handles.
+6. **Navigation:** someone's profile and the lists are full-screen pages over the current tab (no bottom bar). Opening your own uid switches to the Profile tab. A deleted or missing user shows a "not available" card.
+7. **Follow button:** Follow / Request / Requested / Following per ADR-0034. Unfollow and cancelling a request are instant and silent.
+8. **Counts:** My profile gains Followers · Following counts that open my lists. On someone's profile, Following opens their list only when they opted in; Followers is never tappable (follow-graph decision 6).
+9. **My Followers:** Remove follower (silent). An adult owner sees teen fans only as "+N young fans" (no names, no links; follow-graph decision 14). A teen owner sees pending requests on top with Approve / Decline.
+10. **My Following:** Unfollow or cancel a request, plus the **"Show who I follow"** switch at the top (default off, ADR-0012). It lives only here at launch; `settings-safety` may link to it.
+11. **Report and block on a profile:** a ⋯ menu with Report (a USER report, same reasons, MINOR_SAFETY first, then "also block") and Block. **USER reports go to the review queue only**: no auto-hide and no auto-reset; the owner acts by hand.
+12. **Opening someone you blocked:** name, avatar, "You blocked them" and Unblock, nothing else. Unblocking restores nothing (ADR-0034). The blocked person can't be told: on their side your profile shows no farts and no Follow button.
+13. **Analytics (no ids):** new `profile_viewed(source: map_sheet | push | list)` and `following_list_visibility_changed(on)`. Fired for the first time: `follow_created`, `follow_request_resolved`, `unfollowed`, `follower_removed`; `report_submitted` / `block_applied` gain target `user`. Added to `Observability.md` in the chunks that ship them.
+14. **Kept vs rebuilt.** Kept: `FollowRepository`, `SafetyRepository` (gains `reportUser`), the report sheet and block dialog (generalized from a fart to a user), `StreakBlock`, `StatCards`, `HistoryRow`, `ProfileHeader` (gains a variant for other people). Rebuilt: the new screens.
+15. **Out of scope:** search, share-profile links, verified badges, the supporter badge (`store`), feed author taps (`feed`), iOS push taps (`push-ios`).

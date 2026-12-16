@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Other people · journey flow</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font-family: system-ui, sans-serif; margin: 0; padding: 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 24px; font-size: 14px; }
+  svg { width: 100%; max-width: 1240px; height: auto; display: block; }
+  .box { fill: var(--surface-container-high); stroke: var(--outline); stroke-width: 1.5; }
+  .box.main { stroke: var(--primary); stroke-width: 2; }
+  .box.ext { fill: none; stroke: var(--outline-variant); stroke-dasharray: 5 4; }
+  .box.srv { fill: none; stroke: var(--tertiary); stroke-width: 1.5; }
+  .t { fill: var(--on-surface); font: 600 14px system-ui, sans-serif; }
+  .s { fill: var(--on-surface-variant); font: 12px system-ui, sans-serif; }
+  .e { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .e.alt { stroke: var(--tertiary); marker-end: url(#b); }
+  .l { fill: var(--secondary); font: 11px ui-monospace, monospace; }
+  ul { color: var(--on-surface-variant); font-size: 13px; line-height: 1.6; max-width: 1240px; }
+  b { color: var(--on-surface); }
+</style>
+</head>
+<body>
+<h1>Other people: journey flow</h1>
+<p class="sub">Epic 18 · framing, 2026-12-17. Boxes are screens or sheets; arrows carry the state passed. Dashed = owned by another epic; cyan = server.</p>
+
+<svg viewBox="0 0 1240 760" role="img" aria-label="Journey flow diagram">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7CFF3A"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5BE4FF"/></marker>
+  </defs>
+
+  <!-- Entry points -->
+  <rect class="box ext" x="20" y="40" width="210" height="70" rx="12"/>
+  <text class="t" x="34" y="68">Map · fart sheet</text><text class="s" x="34" y="88">fart-detail (08) · author row tap</text>
+  <rect class="box ext" x="20" y="130" width="210" height="80" rx="12"/>
+  <text class="t" x="34" y="158">Follow push tap</text><text class="s" x="34" y="178">new follower / accepted → User(uid)</text><text class="s" x="34" y="196">Android here · iOS in push-ios (14)</text>
+  <rect class="box ext" x="20" y="230" width="210" height="70" rx="12"/>
+  <text class="t" x="34" y="258">Feed author tap</text><text class="s" x="34" y="278">feed (15), later</text>
+  <rect class="box ext" x="20" y="430" width="210" height="80" rx="12"/>
+  <text class="t" x="34" y="458">My profile tab</text><text class="s" x="34" y="478">my-profile (16) · gains</text><text class="s" x="34" y="496">Followers · Following counts</text>
+  <rect class="box ext" x="20" y="530" width="210" height="80" rx="12"/>
+  <text class="t" x="34" y="558">Teen request / anon push</text><text class="s" x="34" y="578">SocialLink.Followers</text><text class="s" x="34" y="596">→ my Followers</text>
+
+  <!-- Someone's profile -->
+  <rect class="box main" x="300" y="40" width="400" height="330" rx="16"/>
+  <text class="t" x="318" y="68">Someone's profile (full screen, uid)</text>
+  <text class="s" x="318" y="92">avatar · name · ⋯ (Report user · Block)</text>
+  <text class="s" x="318" y="112">Followers N (not tappable) · Following N</text>
+  <text class="s" x="318" y="130">  (tappable only if "Show who I follow" is on)</text>
+  <text class="s" x="318" y="152">Follow · Request · Requested · Following</text>
+  <text class="s" x="318" y="170">  none for adult→teen or across a block</text>
+  <text class="s" x="318" y="192">🔥 streak · best · farts · countries # (public copy)</text>
+  <text class="s" x="318" y="214">their farts: PUBLIC (+FOLLOWERS if I follow),</text>
+  <text class="s" x="318" y="232">  fuzzed, no location, newest first, paged 20</text>
+  <text class="s" x="318" y="256">variants: blocked by me → name, avatar, Unblock</text>
+  <text class="s" x="318" y="274">  deleted/missing → "not available"</text>
+  <text class="s" x="318" y="292">  teen seen by adult → same screen, empty list</text>
+  <text class="s" x="318" y="316">my own uid → switch to Profile tab instead</text>
+  <text class="s" x="318" y="340">states: loading · error + retry · offline</text>
+
+  <!-- Their following list -->
+  <rect class="box main" x="780" y="40" width="270" height="110" rx="14"/>
+  <text class="t" x="796" y="68">Their Following list</text>
+  <text class="s" x="796" y="90">only when they opted in</text>
+  <text class="s" x="796" y="108">(teen owner: teen readers only)</text>
+  <text class="s" x="796" y="128">row → that person's profile</text>
+
+  <!-- Report / block -->
+  <rect class="box" x="780" y="180" width="270" height="90" rx="14"/>
+  <text class="t" x="796" y="208">Report sheet · Block dialog</text>
+  <text class="s" x="796" y="230">generalized from the fart version</text>
+  <text class="s" x="796" y="248">USER report → review queue</text>
+
+  <!-- Map with fart -->
+  <rect class="box ext" x="780" y="300" width="270" height="80" rx="14"/>
+  <text class="t" x="796" y="328">Map tab · fart sheet</text>
+  <text class="s" x="796" y="350">FartLink(id, origin=UserProfile)</text>
+  <text class="s" x="796" y="368">back / close → their profile</text>
+
+  <!-- My lists -->
+  <rect class="box main" x="300" y="420" width="400" height="200" rx="16"/>
+  <text class="t" x="318" y="448">My Followers / My Following (full screen, tabs)</text>
+  <text class="s" x="318" y="472">Followers: teen owner → requests on top (Approve · Decline)</text>
+  <text class="s" x="318" y="490">  rows: avatar · name · Remove (silent)</text>
+  <text class="s" x="318" y="508">  adult owner: "+N young fans" (no names, no links)</text>
+  <text class="s" x="318" y="532">Following: "Show who I follow" switch (default off)</text>
+  <text class="s" x="318" y="550">  rows: avatar · name · Unfollow / cancel request</text>
+  <text class="s" x="318" y="574">row → that person's profile</text>
+  <text class="s" x="318" y="598">states: loading · empty (joke + Find farters) · error</text>
+
+  <!-- Friends tab -->
+  <rect class="box ext" x="780" y="420" width="270" height="80" rx="14"/>
+  <text class="t" x="796" y="448">Map · Friends tab</text>
+  <text class="s" x="796" y="470">follow-graph (02) · their farts</text>
+  <text class="s" x="796" y="488">appear after a follow</text>
+
+  <!-- Server -->
+  <rect class="box srv" x="300" y="650" width="750" height="100" rx="16"/>
+  <text class="t" x="318" y="678">Server (backend chunk 2)</text>
+  <text class="s" x="318" y="700">public stats copy (streak, best, last day, farts, country count) kept by onFartCreated/Removed · follow signal gated by rules</text>
+  <text class="s" x="318" y="720">"farts by author" list query + index + rules (PUBLIC; FOLLOWERS for approved followers) · USER reports from the app</text>
+  <text class="s" x="318" y="740">deleteUserData covers the copy · DataContracts + emulator tests</text>
+
+  <!-- Edges -->
+  <path class="e" d="M230,75 L300,75"/><text class="l" x="236" y="68">authorUid</text>
+  <path class="e" d="M230,170 C265,170 265,120 300,120"/><text class="l" x="234" y="150">SocialLink.User</text>
+  <path class="e" d="M230,265 C265,265 265,220 300,220"/><text class="l" x="236" y="250">uid</text>
+  <path class="e" d="M230,470 L300,470"/><text class="l" x="236" y="462">tab=followers|following</text>
+  <path class="e" d="M230,570 L300,570"/><text class="l" x="236" y="562">Followers</text>
+  <path class="e" d="M700,95 L780,95"/><text class="l" x="706" y="88">uid</text>
+  <path class="e" d="M700,225 L780,225"/><text class="l" x="706" y="218">targetUid</text>
+  <path class="e" d="M700,330 L780,330"/><text class="l" x="706" y="322">fartId</text>
+  <path class="e" d="M700,160 C740,160 740,460 780,460"/><text class="l" x="742" y="400">follow</text>
+  <path class="e" d="M500,420 L500,370"/><text class="l" x="508" y="400">row → uid</text>
+  <path class="e alt" d="M600,650 L600,620"/><text class="l" x="608" y="640">reads</text>
+</svg>
+
+<ul>
+  <li><b>No search at launch.</b> People are found from the map sheet, pushes, lists (and the feed later).</li>
+  <li><b>Back:</b> profile and lists sit on top of the current tab; opening one of their farts goes to the Map and back returns to their profile (stack capped).</li>
+  <li><b>Analytics:</b> profile_viewed(source), following_list_visibility_changed(on), follow_created, follow_request_resolved, unfollowed, follower_removed, report_submitted / block_applied (target user).</li>
+  <li><b>Out of scope:</b> search, share-profile links, verified badges, supporter badge (store 20), feed author taps (feed 15), iOS push taps (push-ios 14).</li>
+</ul>
+</body>
+</html>

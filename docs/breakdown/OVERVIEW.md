@@ -89,7 +89,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 | 15 | [Feed](epics/15-feed/epic.md) | Journey | S | 4 | `fart-detail`, `follow-graph` | `launch-readiness` | Not started |
 | 16 | [My profile and progress](epics/16-my-profile/epic.md) | Journey | M | 4 | `fart-detail` | `other-profiles`, `store`, `settings-safety` | Owner test |
 | 17 | [Share a fart](epics/17-share-fart/epic.md) | Journey | M | 4 | `fart-detail` | `launch-readiness` | Not started |
-| 18 | [Other people](epics/18-other-profiles/epic.md) | Journey | M | 5 | `my-profile`, `follow-graph` | `launch-readiness` | Not started |
+| 18 | [Other people](epics/18-other-profiles/epic.md) | Journey | M | 5 | `my-profile`, `follow-graph` | `launch-readiness` | Building |
 | 19 | [Settings and safety](epics/19-settings-safety/epic.md) | Journey | M | 5 | `my-profile`, `monetization-plumbing` | `launch-readiness` | Not started |
 | 20 | [Store and cosmetics](epics/20-store/epic.md) | Journey | L | 5 | `monetization-plumbing`, `my-profile`, `log-fart` | `launch-readiness` | Not started |
 | 21 | [Launch readiness](epics/21-launch-readiness/epic.md) | Foundation | M | 6 | 10 epics (see graph) | — | Not started |
