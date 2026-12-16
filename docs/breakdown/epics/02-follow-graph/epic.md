@@ -9,7 +9,7 @@
 | Depends on | none |
 | Unlocks | `feed`, `other-profiles` |
 | Launch bar | Core loop, no dead ends |
-| Status | Building |
+| Status | Owner test |
 
 ## Goal
 Backend for following: collection, rules, follower/following counters, new-follower push, and the queries behind the Friends map tab and the followed part of the Feed. Shared repository contract in shared.
@@ -34,8 +34,17 @@ other-profiles: Follow (or Request) on someone's profile → instant follow for 
 | 2 | Follows collection + rules (open / teen request / decline + 7-day retry / cancel / remove / unfollow), server-kept counters, block and account-deletion cleanup, emulator rules tests | backend | M | Done (#104) |
 | 3 | Three pushes (new follower batched, teen request, request accepted) + per-user Friends list (fan-out on write, backfill on follow, cleanup on unfollow/block/remove/visibility change) + its query and index | backend | M | Done (#105) |
 | 4 | Shared `FollowRepository` contract + fake, firebaseData implementation, Friends source in `MapFartRepository` (reads `users/{uid}/friend_farts`; counts from the live fart doc), analytics events, push types in `DeepLink` / `NotificationType` (`new_follower`, `follow_request`, `follow_accepted`; links `fartmap://user/{uid}`, `fartmap://followers`), Android channels `follows` / `follows_quiet` | shared | S | Done (#106) |
-| 5 | Map Friends tab: show the tab, wire the Friends query, "Find farters" empty state | screen | S | In review |
-| 6 | Close | close | S | Not started |
+| 5 | Map Friends tab: show the tab, wire the Friends query, "Find farters" empty state | screen | S | Done (#107) |
+| 6 | Close: launch-bar check, device test plan (`test-plan.md`) | close | S | In review |
+
+## Close (2026-12-16)
+**Done when** (Goal): met. Follow / unfollow, requests, counts, lists and the Friends list work against the emulator with rules tests (chunks 2–3, 360+ emulator tests), the new-follower push is sent (chunk 3), and the shared contract reads them (chunk 4).
+
+**Journey wiring.** The parts this epic owns are wired: the Friends tab, its empty cards, opening a friend's followers-only fart from a link or push. Follow push taps queue their target in `DeepLinkInbox.social`; the screens they open come with `other-profiles` (Android) and `push-ios` (iOS taps). Until then a tap opens the app on the Map.
+
+**Launch bar: "Core loop, no dead ends"** (shared with eight epics). This epic's part is met: the Friends tab never dead-ends (Find farters → Global, Zoom out), and no placeholder screen was added. Not yet met overall: a follow push tap and "tap a fart → author's profile → Follow" need `other-profiles`; iOS taps need `push-ios`.
+
+**Owner test.** `test-plan.md`: follows made by hand in the Firebase console, since the Follow button ships with `other-profiles`.
 
 ## Builds on
 - `users`, `farts` visibility (FOLLOWERS tier already exists), `blocks`, push via `lib/push.ts`
