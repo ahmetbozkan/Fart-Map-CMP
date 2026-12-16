@@ -232,6 +232,15 @@
     <!-- translator: a self-correcting joke: "flag" corrected to "cloud" (a fart cloud). Adapt freely. -->
     <string name="map_be_first_body">Plant the first flag. Er, cloud.</string>
     <string name="map_be_first_action">Be the first</string>
+    <!-- translator: Friends map tab, the user follows nobody yet. "Crew" = the people you follow. -->
+    <string name="map_no_crew_title">No crew yet.</string>
+    <string name="map_no_crew_body">Follow some farters and their farts land here.</string>
+    <!-- translator: button; switches to the Global map to find people to follow. -->
+    <string name="map_no_crew_action">Find farters</string>
+    <!-- translator: Friends map tab, people followed but none of their farts in this area. "Hit this air" = farted here. -->
+    <string name="map_crew_elsewhere_title">Your crew hasn't hit this air yet.</string>
+    <string name="map_crew_elsewhere_body">They're out there somewhere. Probably.</string>
+    <string name="map_crew_elsewhere_action">Zoom out</string>
     <!-- translator: the error card when map markers fail to load; "lost the scent" like a sniffer dog. -->
     <string name="map_error_title">The map lost the scent.</string>
     <!-- translator: the loading chip; "sniffing" = searching by smell. Keep it one or two words. -->

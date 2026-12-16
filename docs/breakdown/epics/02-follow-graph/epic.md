@@ -33,8 +33,8 @@ other-profiles: Follow (or Request) on someone's profile → instant follow for 
 | 1 | Framing | frame | S | Done |
 | 2 | Follows collection + rules (open / teen request / decline + 7-day retry / cancel / remove / unfollow), server-kept counters, block and account-deletion cleanup, emulator rules tests | backend | M | Done (#104) |
 | 3 | Three pushes (new follower batched, teen request, request accepted) + per-user Friends list (fan-out on write, backfill on follow, cleanup on unfollow/block/remove/visibility change) + its query and index | backend | M | Done (#105) |
-| 4 | Shared `FollowRepository` contract + fake, firebaseData implementation, Friends source in `MapFartRepository` (reads `users/{uid}/friend_farts`; counts from the live fart doc), analytics events, push types in `DeepLink` / `NotificationType` (`new_follower`, `follow_request`, `follow_accepted`; links `fartmap://user/{uid}`, `fartmap://followers`), Android channels `follows` / `follows_quiet` | shared | S | In review |
-| 5 | Map Friends tab: show the tab, wire the Friends query, "Find farters" empty state | screen | S | Not started |
+| 4 | Shared `FollowRepository` contract + fake, firebaseData implementation, Friends source in `MapFartRepository` (reads `users/{uid}/friend_farts`; counts from the live fart doc), analytics events, push types in `DeepLink` / `NotificationType` (`new_follower`, `follow_request`, `follow_accepted`; links `fartmap://user/{uid}`, `fartmap://followers`), Android channels `follows` / `follows_quiet` | shared | S | Done (#106) |
+| 5 | Map Friends tab: show the tab, wire the Friends query, "Find farters" empty state | screen | S | In review |
 | 6 | Close | close | S | Not started |
 
 ## Builds on

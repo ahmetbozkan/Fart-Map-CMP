@@ -183,6 +183,7 @@ private val featureModule = module {
             regionCounts = get(),
             userStats = get(),
             profiles = get(),
+            follows = get(),
         )
     }
     viewModel { SocialViewModel(get(), get(), get(), get(), get(), clock = Clock.System) }

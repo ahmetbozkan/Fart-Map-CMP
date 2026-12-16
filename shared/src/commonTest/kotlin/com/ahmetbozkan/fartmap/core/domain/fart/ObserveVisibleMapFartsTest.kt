@@ -185,7 +185,7 @@ class ObserveVisibleMapFartsTest {
     }
 
     @Test
-    fun lookUpHidesSomeoneElsesHiddenPrivateOrFollowersFart() = runTest {
+    fun lookUpHidesSomeoneElsesHiddenOrPrivateFart() = runTest {
         safety.emitBlocked()
         farts.fetchResults["b"] = found(bobs, hidden = true)
         assertEquals(FartLookup.Unavailable, useCase.lookUp("b", "me"))
@@ -193,8 +193,17 @@ class ObserveVisibleMapFartsTest {
         farts.fetchResults["b"] = found(bobs, VisibilityMode.PRIVATE)
         assertEquals(FartLookup.Unavailable, useCase.lookUp("b", "me"))
 
-        farts.fetchResults["b"] = found(bobs, VisibilityMode.FOLLOWERS)
+        farts.fetchResults["b"] = found(bobs, VisibilityMode.FOLLOWERS, hidden = true)
         assertEquals(FartLookup.Unavailable, useCase.lookUp("b", "me"))
+    }
+
+    @Test
+    fun lookUpShowsAFollowersFartTheRulesLetTheCallerRead() = runTest {
+        safety.emitBlocked()
+        val followersOnly = bobs.copy(visibility = VisibilityMode.FOLLOWERS)
+        farts.fetchResults["b"] = found(followersOnly, VisibilityMode.FOLLOWERS)
+
+        assertEquals(FartLookup.Visible(followersOnly, isHidden = false), useCase.lookUp("b", "me"))
     }
 
     @Test

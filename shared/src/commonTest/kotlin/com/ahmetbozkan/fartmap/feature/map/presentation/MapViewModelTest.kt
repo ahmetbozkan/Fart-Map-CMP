@@ -1,18 +1,23 @@
 package com.ahmetbozkan.fartmap.feature.map.presentation
 
+import com.ahmetbozkan.fartmap.core.domain.fart.FartFetch
 import com.ahmetbozkan.fartmap.core.domain.fart.MapArea
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
 import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
 import com.ahmetbozkan.fartmap.core.domain.fart.MapSource
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
+import com.ahmetbozkan.fartmap.core.domain.follow.FollowCounts
+import com.ahmetbozkan.fartmap.core.domain.follow.FollowRepository
 import com.ahmetbozkan.fartmap.core.domain.location.GeohashCover
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
+import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.fakes.FakeFollowRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -26,6 +31,9 @@ import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -34,6 +42,7 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -54,6 +63,7 @@ class MapViewModelTest {
     private val tokyo = MapViewport(south = 35.60, west = 139.60, north = 35.75, east = 139.85)
 
     private val repository = FakeMapFartRepository()
+    private val follows = FakeFollowRepository()
     private val safety = FakeSafetyRepository()
     private val sessions =
         InMemorySessionRepository(SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.ADULT))
@@ -84,7 +94,7 @@ class MapViewModelTest {
     private val userStats = FakeUserStatsRepository()
     private val profiles = FakeProfileRepository()
 
-    private fun viewModel() =
+    private fun viewModel(followRepository: FollowRepository = follows) =
         MapViewModel(
             ObserveVisibleMapFarts(repository, safety),
             sessions,
@@ -95,6 +105,7 @@ class MapViewModelTest {
             regionCounts = regionCounts,
             userStats = userStats,
             profiles = profiles,
+            follows = followRepository,
         )
 
     private fun MapViewModel.idle(viewport: MapViewport = istanbul, cam: MapCamera = camera) =
@@ -238,16 +249,88 @@ class MapViewModelTest {
     }
 
     @Test
-    fun followersRunsNoQueryAndIsReadyAndEmpty() = runTest {
+    fun friendsReadsTheCallersFriendsList() = runTest {
         val vm = viewModel()
         vm.idle()
         repository.emit(MapFartsUpdate.Loaded(listOf(inside), isFromCache = false))
 
         vm.onAction(MapAction.FilterSelected(MapFilter.FOLLOWERS))
 
-        assertEquals(1, repository.queries.size)
-        assertTrue(vm.state.value.farts.isEmpty())
-        assertEquals(MapDataStatus.Ready(isFromCache = false), vm.state.value.status)
+        assertEquals(MapQuery(MapSource.Friends("me"), istanbulCells), repository.queries.last())
+        assertTrue(vm.state.value.farts.isEmpty(), "Global's markers must not show under Friends")
+        repository.emit(MapFartsUpdate.Loaded(listOf(inside), isFromCache = false))
+        assertEquals(listOf("in"), vm.state.value.farts.map { it.id })
+    }
+
+    @Test
+    fun friendsWithNobodyFollowedShowsNoCrewAndFindFartersOpensGlobal() = runTest {
+        follows.counts.value = mapOf("me" to FollowCounts(followers = 3, following = 0))
+        val vm = viewModel()
+        vm.idle()
+        vm.onAction(MapAction.FilterSelected(MapFilter.FOLLOWERS))
+        repository.emit(MapFartsUpdate.Loaded(emptyList(), isFromCache = false))
+
+        assertTrue(vm.state.value.showNoCrew)
+        assertFalse(vm.state.value.showCrewElsewhere)
+        assertFalse(vm.state.value.showBeTheFirst)
+
+        vm.onAction(MapAction.FindFartersTapped)
+
+        assertEquals(MapFilter.EVERYONE, vm.state.value.filter)
+        assertEquals(MapFilter.EVERYONE, preferences.savedMapFilter)
+    }
+
+    @Test
+    fun theFollowingCountResetsWhenTheAccountChanges() = runTest {
+        follows.counts.value = mapOf("me" to FollowCounts(followers = 0, following = 0))
+        // The new account's count hasn't loaded yet.
+        val slow = object : FollowRepository by follows {
+            override fun observeCounts(uid: String): Flow<FollowCounts> =
+                if (uid == "you") emptyFlow() else follows.observeCounts(uid)
+        }
+        val vm = viewModel(slow)
+        assertEquals(0, vm.state.value.followingCount)
+
+        sessions.set(SessionState.Active("you", SessionState.Kind.ANONYMOUS, AgeBand.ADULT))
+
+        assertNull(vm.state.value.followingCount, "the old account's count must not carry over")
+    }
+
+    @Test
+    fun friendsWithNothingInViewOffersZoomOut() = runTest {
+        follows.counts.value = mapOf("me" to FollowCounts(followers = 0, following = 2))
+        val vm = viewModel()
+        val events = mutableListOf<MapEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { vm.events.collect { events += it } }
+        vm.idle()
+        vm.onAction(MapAction.FilterSelected(MapFilter.FOLLOWERS))
+        repository.emit(MapFartsUpdate.Loaded(listOf(outside), isFromCache = false))
+
+        assertTrue(vm.state.value.showCrewElsewhere)
+        assertFalse(vm.state.value.showNoCrew)
+
+        vm.onAction(MapAction.ZoomOutTapped)
+
+        // Three levels out, around the same centre.
+        assertEquals(listOf<MapEvent>(MapEvent.MoveCamera(camera.copy(zoom = camera.zoom - 3f))), events)
+    }
+
+    @Test
+    fun aFriendsMarkerTapTakesItsCountsFromTheLiveFart() = runTest {
+        safety.emitBlocked()
+        val live = inside.copy(reactionCount = 5, reactionBreakdown = mapOf(ReactionType.TOXIC to 5))
+        repository.fetchResults["in"] = FartFetch.Found(live, isHidden = false, isRemoved = false)
+        val vm = viewModel()
+        vm.idle()
+        vm.onAction(MapAction.FilterSelected(MapFilter.FOLLOWERS))
+        repository.emit(MapFartsUpdate.Loaded(listOf(inside), isFromCache = false))
+
+        vm.onAction(MapAction.MarkerTapped("in"))
+
+        assertEquals(5, vm.state.value.selectedFart?.reactionCount)
+        // A later snapshot of the copy (no counts) keeps the live counts on the open sheet.
+        repository.emit(MapFartsUpdate.Loaded(listOf(inside), isFromCache = false))
+        assertEquals(mapOf(ReactionType.TOXIC to 5), vm.state.value.selectedFart?.reactionBreakdown)
     }
 
     @Test
@@ -295,12 +378,13 @@ class MapViewModelTest {
     }
 
     @Test
-    fun mapViewedForFollowersCountsZero() {
+    fun mapViewedForFollowersCountsZero() = runTest {
         val vm = viewModel()
         vm.onAction(MapAction.FilterSelected(MapFilter.FOLLOWERS))
         vm.onAction(MapAction.Shown)
 
         vm.idle()
+        repository.emit(MapFartsUpdate.Loaded(emptyList(), isFromCache = false))
 
         assertEquals(listOf<AnalyticsEvent>(AnalyticsEvent.MapViewed(0, MapFilter.FOLLOWERS)), tracked)
     }

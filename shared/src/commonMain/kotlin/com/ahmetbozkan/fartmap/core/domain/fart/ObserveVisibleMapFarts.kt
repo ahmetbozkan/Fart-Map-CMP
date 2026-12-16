@@ -93,7 +93,9 @@ class ObserveVisibleMapFarts(
 
     /**
      * Whether the linked fart [fartId] can be shown to [uid] (STORY-01-08-04), with the map's eligibility: the caller's
-     * own fart unless removed; someone else's only when PUBLIC, not hidden, not removed and not by a blocked author.
+     * own fart unless removed; someone else's only when PUBLIC or FOLLOWERS, not hidden, not removed and not by a
+     * blocked author. A FOLLOWERS doc reaches the caller only when the rules let them read it (they follow the author);
+     * a denied read is [FartFetch.Missing].
      * A block list that ends without a value fails closed; its first snapshot (possibly cached) counts. Gives up with
      * [AppError.Timeout] after [LOOKUP_TIMEOUT].
      */
@@ -114,7 +116,8 @@ class ObserveVisibleMapFarts(
     private suspend fun eligibility(found: FartFetch.Found, uid: String): FartLookup {
         val fart = found.fart
         val isOwn = fart.authorUid == uid
-        val othersCanSee = !found.isHidden && fart.visibility == VisibilityMode.PUBLIC
+        val othersCanSee = !found.isHidden &&
+            (fart.visibility == VisibilityMode.PUBLIC || fart.visibility == VisibilityMode.FOLLOWERS)
         return when {
             found.isRemoved -> FartLookup.Unavailable
             isOwn -> FartLookup.Visible(fart, found.isHidden)

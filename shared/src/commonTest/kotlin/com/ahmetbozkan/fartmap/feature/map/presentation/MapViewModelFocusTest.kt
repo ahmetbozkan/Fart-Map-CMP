@@ -7,6 +7,7 @@ import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
+import com.ahmetbozkan.fartmap.core.fakes.FakeFollowRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -43,6 +44,7 @@ class MapViewModelFocusTest {
     private val camera = MapCamera(lat = 41.0, lng = 29.0, zoom = 12f)
     private val target = MapCamera(lat = 41.05, lng = 29.05, zoom = MapCamera.STREET_ZOOM)
     private val repository = FakeMapFartRepository()
+    private val follows = FakeFollowRepository()
     private val preferences = FakePreferencesRepository()
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -63,6 +65,7 @@ class MapViewModelFocusTest {
         regionCounts = regionCounts,
         userStats = userStats,
         profiles = profiles,
+        follows = follows,
     )
 
     private fun TestScope.events(vm: MapViewModel): List<MapEvent> {

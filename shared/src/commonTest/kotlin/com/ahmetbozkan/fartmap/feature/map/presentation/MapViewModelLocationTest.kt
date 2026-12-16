@@ -8,6 +8,7 @@ import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
+import com.ahmetbozkan.fartmap.core.fakes.FakeFollowRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -72,6 +73,7 @@ class MapViewModelLocationTest {
         regionCounts = regionCounts,
         userStats = userStats,
         profiles = profiles,
+        follows = FakeFollowRepository(),
     )
 
     private fun TestScope.moves(vm: MapViewModel): List<MapCamera> {

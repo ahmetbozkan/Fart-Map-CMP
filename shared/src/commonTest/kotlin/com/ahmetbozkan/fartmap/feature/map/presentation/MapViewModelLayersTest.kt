@@ -18,6 +18,7 @@ import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.fakes.FakeFollowRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -68,6 +69,7 @@ class MapViewModelLayersTest {
     private val country = MapCamera(39.0, 35.0, 6f)
 
     private val farts = FakeMapFartRepository()
+    private val follows = FakeFollowRepository()
     private val regions = FakeRegionCountRepository()
     private val userStats = FakeUserStatsRepository()
     private val profiles = FakeProfileRepository()
@@ -87,6 +89,7 @@ class MapViewModelLayersTest {
         regionCounts = regions,
         userStats = userStats,
         profiles = profiles,
+        follows = follows,
         zone = TimeZone.UTC,
     )
 
@@ -209,6 +212,18 @@ class MapViewModelLayersTest {
     }
 
     @Test
+    fun underFriendsZoomedOutStillShowsFriendFartsNotRegions() = runTest {
+        preferences.savedMapFilter = MapFilter.FOLLOWERS
+        val vm = viewModel()
+
+        vm.idle(turkey, country)
+
+        assertEquals(MapLayer.FARTS, vm.state.value.layer)
+        assertTrue(regions.queries.isEmpty())
+        assertEquals(MapSource.Friends("me"), farts.queries.last().source)
+    }
+
+    @Test
     fun switchingToMyWhileZoomedOutLeavesTheRegionLayer() = runTest {
         val vm = viewModel()
         vm.idle(marmara, regional)
@@ -326,10 +341,10 @@ class MapViewModelLayersTest {
     // Filter and HUD
 
     @Test
-    fun aStoredFriendsFilterOpensGlobalWhileFriendsIsHidden() = runTest {
+    fun aStoredFriendsFilterIsRestored() = runTest {
         preferences.savedMapFilter = MapFilter.FOLLOWERS
 
-        assertEquals(MapFilter.EVERYONE, viewModel().state.value.filter)
+        assertEquals(MapFilter.FOLLOWERS, viewModel().state.value.filter)
     }
 
     @Test

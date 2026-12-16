@@ -8,6 +8,7 @@ import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.fakes.FakeFollowRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -52,6 +53,7 @@ class MapViewModelCarouselTest {
     private val city = MapCamera(41.0, 29.0, 12f)
 
     private val farts = FakeMapFartRepository()
+    private val follows = FakeFollowRepository()
     private val tracked = mutableListOf<AnalyticsEvent>()
 
     private val dispatcher = UnconfinedTestDispatcher()
@@ -70,6 +72,7 @@ class MapViewModelCarouselTest {
         regionCounts = FakeRegionCountRepository(),
         userStats = FakeUserStatsRepository(),
         profiles = FakeProfileRepository(),
+        follows = follows,
     )
 
     private fun fart(id: String, lat: Double, lng: Double, author: String = "other") =
