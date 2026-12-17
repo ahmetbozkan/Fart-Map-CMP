@@ -124,8 +124,11 @@ sealed interface MainShellAction {
      */
     data class OpenUser(val uid: String, val source: AnalyticsEvent.ProfileSource) : MainShellAction
 
-    /** A tapped follow push asks for someone's profile (follow-graph decision 5): `notification_opened`, then open it. */
-    data class SocialPushOpened(val link: SocialLink.User) : MainShellAction
+    /**
+     * A tapped follow push (follow-graph decision 5): `notification_opened`, then someone's profile or my Followers
+     * list (other-profiles lists decision 10).
+     */
+    data class SocialPushOpened(val link: SocialLink) : MainShellAction
 }
 
 sealed interface MainShellEvent {
@@ -156,6 +159,9 @@ sealed interface MainShellEvent {
 
     /** The viewer tapped their own name: the Profile tab. */
     data object OpenOwnProfile : MainShellEvent
+
+    /** A "wants to follow you" / "new follower" push: my lists on the Followers tab. */
+    data object OpenMyFollowers : MainShellEvent
 }
 
 /**
@@ -289,9 +295,17 @@ class MainShellViewModel(
             MainShellAction.MapCameraIdle -> restartIdleTimer()
             MainShellAction.DismissIdleNudge -> endIdleNudgeIfShown()
             is MainShellAction.OpenUser -> openUser(action.uid, action.source)
-            is MainShellAction.SocialPushOpened -> {
-                analytics.track(AnalyticsEvent.NotificationOpened(action.link.type))
-                openUser(action.link.uid, AnalyticsEvent.ProfileSource.PUSH)
+            is MainShellAction.SocialPushOpened -> onSocialPush(action.link)
+        }
+    }
+
+    /** `notification_opened`, then the link's page: someone's profile or my Followers (only with an Active session). */
+    private fun onSocialPush(link: SocialLink) {
+        analytics.track(AnalyticsEvent.NotificationOpened(link.type))
+        when (link) {
+            is SocialLink.User -> openUser(link.uid, AnalyticsEvent.ProfileSource.PUSH)
+            is SocialLink.Followers -> {
+                if (sessions.session.value.uidOrNull() != null) sendEvent(MainShellEvent.OpenMyFollowers)
             }
         }
     }

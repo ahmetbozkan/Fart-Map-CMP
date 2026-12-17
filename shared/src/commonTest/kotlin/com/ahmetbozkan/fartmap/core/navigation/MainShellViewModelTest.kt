@@ -143,6 +143,19 @@ class MainShellViewModelTest {
     }
 
     @Test
+    fun aNewFollowerPushOpensMyFollowers() = runTest {
+        val vm = viewModel()
+        val events = collect(vm)
+
+        vm.onAction(
+            MainShellAction.SocialPushOpened(SocialLink.Followers(AnalyticsEvent.NotificationType.FOLLOW_REQUEST))
+        )
+
+        assertEquals(listOf<MainShellEvent>(MainShellEvent.OpenMyFollowers), events)
+        assertTrue(AnalyticsEvent.NotificationOpened(AnalyticsEvent.NotificationType.FOLLOW_REQUEST) in tracked)
+    }
+
+    @Test
     fun noProfileOpensWithoutAnActiveSession() = runTest {
         sessions.set(SessionState.SignedOut)
         val vm = viewModel()

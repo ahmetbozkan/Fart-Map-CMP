@@ -10,6 +10,7 @@ import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.fart.OwnFartsCursor
 import com.ahmetbozkan.fartmap.core.domain.fart.OwnFartsRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.OwnFartsUpdate
+import com.ahmetbozkan.fartmap.core.domain.follow.FollowRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.PublicProfile
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStats
@@ -61,6 +62,7 @@ class ProfileViewModel(
     private val ownFarts: OwnFartsRepository,
     private val analytics: AnalyticsTracker,
     private val network: NetworkStatus,
+    private val follows: FollowRepository,
     private val clock: Clock = Clock.System,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
 ) : StateViewModel<ProfileState, ProfileAction, ProfileEvent>(ProfileState()) {
@@ -108,6 +110,10 @@ class ProfileViewModel(
         }
         viewModelScope.launch {
             uids.flatMapLatest { uid -> if (uid == null) flowOf(null) else statsOf(uid) }.collect(::showStats)
+        }
+        viewModelScope.launch {
+            uids.flatMapLatest { uid -> if (uid == null) flowOf(null) else follows.observeCounts(uid) }
+                .collect { counts -> setState { copy(counts = counts) } }
         }
         viewModelScope.launch {
             uids.flatMapLatest { uid ->
@@ -319,6 +325,7 @@ class ProfileViewModel(
         when (action) {
             ProfileAction.LinkGoogle -> linkGoogle()
             ProfileAction.OpenSettings -> sendEvent(ProfileEvent.OpenSettings)
+            is ProfileAction.OpenLists -> if (uid != null) sendEvent(ProfileEvent.OpenLists(action.tab))
             ProfileAction.EditProfile -> if (state.value.canEdit) sendEvent(ProfileEvent.OpenEditProfile)
             ProfileAction.DismissNameNotice -> dismissNameNotice()
             is ProfileAction.AvatarUnlocked -> wear(action.avatarId)

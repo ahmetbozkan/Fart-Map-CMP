@@ -14,6 +14,7 @@ import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeFollowRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
 import com.ahmetbozkan.fartmap.core.fakes.FakeOwnFartsRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeProfileRepository
@@ -79,6 +80,7 @@ class ProfileStatsHistoryTest {
             ownFarts = ownFarts,
             analytics = AnalyticsTracker { tracked += it },
             network = network,
+            follows = FakeFollowRepository(),
             clock = clock,
             zone = TimeZone.UTC,
         )

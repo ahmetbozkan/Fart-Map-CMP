@@ -186,6 +186,13 @@ sealed interface AnalyticsEvent {
         override val params: Map<String, Any> get() = emptyMap()
     }
 
+    /** The owner turned "Show who I follow" on or off (ADR-0012, other-profiles decision 10). */
+    data class FollowingListVisibilityChanged(val on: Boolean) : AnalyticsEvent {
+        override val name = "following_list_visibility_changed"
+        override val params: Map<String, Any>
+            get() = mapOf("on" to on)
+    }
+
     /** A foreground location permission request ended with a decision ("center on me", STORY-01-03-04). */
     data class LocationPermissionResult(val result: Result) : AnalyticsEvent {
         override val name = "location_permission_result"

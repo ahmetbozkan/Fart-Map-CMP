@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.feature.profile
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
+import com.ahmetbozkan.fartmap.core.domain.follow.FollowCounts
 import com.ahmetbozkan.fartmap.core.domain.profile.PublicProfile
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStats
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
@@ -11,6 +12,7 @@ import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.ANONYMOUS
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.LINKED
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeFollowRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
 import com.ahmetbozkan.fartmap.core.fakes.FakeOwnFartsRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeProfileRepository
@@ -20,6 +22,7 @@ import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
+import com.ahmetbozkan.fartmap.feature.profile.presentation.FollowTab
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileAction
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileEvent
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileHeaderState
@@ -74,6 +77,8 @@ class ProfileViewModelTest {
         override fun now(): Instant = now
     }
 
+    private val follows = FakeFollowRepository()
+
     private fun viewModel() = ProfileViewModel(
         sessions = sessions,
         profiles = profiles,
@@ -82,6 +87,7 @@ class ProfileViewModelTest {
         ownFarts = ownFarts,
         analytics = AnalyticsTracker { tracked += it },
         network = network,
+        follows = follows,
         clock = clock,
         zone = TimeZone.UTC,
     )
@@ -115,6 +121,19 @@ class ProfileViewModelTest {
         )
         assertEquals(7, vm.state.value.stats?.farts)
         assertTrue(vm.state.value.canEdit)
+    }
+
+    @Test
+    fun myCountsShowAndEachOpensItsList() = runTest {
+        hasProfile()
+        follows.counts.value = mapOf("u1" to FollowCounts(followers = 42, following = 17))
+        val vm = viewModel()
+        val events = recording(vm)
+
+        assertEquals(FollowCounts(42, 17), vm.state.value.counts)
+        vm.onAction(ProfileAction.OpenLists(FollowTab.FOLLOWING))
+
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenLists(FollowTab.FOLLOWING)), events)
     }
 
     @Test

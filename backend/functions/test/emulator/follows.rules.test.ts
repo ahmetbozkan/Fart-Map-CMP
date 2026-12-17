@@ -193,6 +193,15 @@ describe("follow reads: lists stay private unless the following list is opened (
       .where("to_user_id", "==", TEEN2).where("status", "==", "PENDING").get());
   });
 
+  it("lets a requester list the requests they sent (Requested rows), and no one else", async () => {
+    const sent = (uid: string) => user(env, uid).collection("follow_relationships")
+      .where("from_user_id", "==", TEEN).where("status", "==", "PENDING").get();
+    await assertSucceeds(sent(TEEN));
+    await assertFails(sent(ALICE));
+    await assertFails(signedOut(env).collection("follow_relationships")
+      .where("from_user_id", "==", TEEN).where("status", "==", "PENDING").get());
+  });
+
   it("denies a third party a closed following list and anyone's follower list", async () => {
     await assertFails(user(env, CAROL).doc(rel(ALICE, BOB)).get());
     await assertFails(user(env, CAROL).collection("follow_relationships").where("from_user_id", "==", ALICE).get());

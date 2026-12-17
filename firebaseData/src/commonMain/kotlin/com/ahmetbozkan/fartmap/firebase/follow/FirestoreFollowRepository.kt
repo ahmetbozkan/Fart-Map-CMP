@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.firebase.follow
 
+import com.ahmetbozkan.fartmap.core.domain.follow.FOLLOW_LIST_LIMIT
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowCounts
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowGate
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowOutcome
@@ -242,7 +243,13 @@ class FirestoreFollowRepository(
             .retryListening(onFailure = { logListenFailed("observe_followers", it) })
     }
 
-    override fun observeFollowing(uid: String): Flow<List<String>> = edges()
+    override fun observeFollowing(uid: String): Flow<List<String>> = if (!isSafeDocId(uid)) {
+        flowOf(emptyList())
+    } else {
+        followingOf(uid)
+    }
+
+    private fun followingOf(uid: String): Flow<List<String>> = edges()
         .where { "from_user_id" equalTo uid }
         .where { "status" equalTo FollowDocs.APPROVED }
         .limit(LIST_LIMIT)
@@ -250,6 +257,19 @@ class FirestoreFollowRepository(
         .map { snapshot -> snapshot.documents.mapNotNull { it.toEdge("observe_following")?.toUserId } }
         .map { uids -> uids.filter(String::isNotBlank) }
         .retryListening(onFailure = { logListenFailed("observe_following", it) })
+
+    // The rules let the follower read their own edges, so this query is provable from `from_user_id`.
+    override fun observeSentRequests(viewerUid: String): Flow<List<String>> {
+        if (!isSafeDocId(viewerUid)) return flowOf(emptyList())
+        return edges()
+            .where { "from_user_id" equalTo viewerUid }
+            .where { "status" equalTo FollowDocs.PENDING }
+            .limit(LIST_LIMIT)
+            .snapshots
+            .map { snapshot -> snapshot.documents.mapNotNull { it.toEdge("observe_sent_requests")?.toUserId } }
+            .map { uids -> uids.filter(String::isNotBlank) }
+            .retryListening(onFailure = { logListenFailed("observe_sent_requests", it) })
+    }
 
     override fun observeRequests(ownerUid: String, ownerBand: AgeBand): Flow<List<FollowRequest>> {
         // Only a 13–17 user can receive a request; an adult's query would be refused by the rules (decision 14).
@@ -384,7 +404,7 @@ class FirestoreFollowRepository(
         const val DECLINES = "follow_declines"
         const val GATES = "follow_gates"
         const val USERS = "users"
-        const val LIST_LIMIT = 500
+        const val LIST_LIMIT = FOLLOW_LIST_LIMIT
         val WRITE_TIMEOUT = 15.seconds
         val READ_TIMEOUT = 10.seconds
     }

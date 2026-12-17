@@ -57,6 +57,14 @@ sealed interface TabRoute {
 @Serializable
 data class UserProfileRoute(val uid: String, val source: String, val returning: Boolean = false)
 
+/**
+ * Followers / Following (`18-other-profiles/screens/follow-lists.md`), pushed over the current tab without the bar.
+ * [theirUid] empty = the viewer's own two tabs, opened on [tab] (`FollowTab`'s wire name); otherwise [theirUid]'s
+ * opted-in Following list.
+ */
+@Serializable
+data class FollowListsRoute(val theirUid: String = "", val tab: String = "followers")
+
 /** Settings (STORY-01-07-01), pushed from the Profile tab without the bottom bar. */
 @Serializable
 data object SettingsRoute

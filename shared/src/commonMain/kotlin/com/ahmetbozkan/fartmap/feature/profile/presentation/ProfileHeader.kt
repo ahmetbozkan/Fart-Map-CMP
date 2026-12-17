@@ -23,7 +23,10 @@ import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
 import com.ahmetbozkan.fartmap.core.design.components.FartButton
 import com.ahmetbozkan.fartmap.core.design.components.Notice
 import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.domain.follow.FollowCounts
 import com.ahmetbozkan.fartmap.resources.Res
+import com.ahmetbozkan.fartmap.resources.lists_open_followers
+import com.ahmetbozkan.fartmap.resources.lists_open_following
 import com.ahmetbozkan.fartmap.resources.profile_edit
 import com.ahmetbozkan.fartmap.resources.profile_name_loading
 import com.ahmetbozkan.fartmap.resources.profile_name_pending
@@ -42,6 +45,8 @@ internal fun ProfileHeader(
     canEdit: Boolean,
     onEdit: () -> Unit,
     modifier: Modifier = Modifier,
+    counts: FollowCounts? = null,
+    onOpenLists: (FollowTab) -> Unit = {},
 ) {
     val name = when {
         !header.loaded -> stringResource(Res.string.profile_name_loading)
@@ -65,6 +70,13 @@ internal fun ProfileHeader(
                     text = stringResource(Res.string.profile_wearing, it),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            counts?.let {
+                FollowCountsLine(
+                    counts = it,
+                    onFollowers = stringResource(Res.string.lists_open_followers) to { onOpenLists(FollowTab.FOLLOWERS) },
+                    onFollowing = stringResource(Res.string.lists_open_following) to { onOpenLists(FollowTab.FOLLOWING) },
                 )
             }
             FartButton(

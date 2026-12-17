@@ -175,6 +175,26 @@ class UserProfileViewModelTest {
     }
 
     @Test
+    fun theirFollowingCountOpensOnlyWhenTheyOptedInAndTheRulesAllowIt() = runTest {
+        profiles.publicProfiles.value = mapOf(TARGET to PublicProfile("Zesty Tuba 12", followingListPublic = true))
+        gate(FollowGate.OPEN)
+        val vm = viewModel()
+        val events = recording(vm)
+        assertTrue(vm.state.value.followingOpen)
+
+        vm.onAction(UserProfileAction.OpenFollowing)
+        assertEquals(listOf<UserProfileEvent>(UserProfileEvent.OpenFollowing), events)
+
+        // An adult on a teen, or a block: the list read would be refused, so the count stays plain.
+        gate(FollowGate.NONE)
+        assertFalse(viewModel().state.value.followingOpen)
+        // Not opted in.
+        profiles.publicProfiles.value = mapOf(TARGET to PublicProfile("Zesty Tuba 12"))
+        gate(FollowGate.OPEN)
+        assertFalse(viewModel().state.value.followingOpen)
+    }
+
+    @Test
     fun aTeenViewingATeenGetsRequest() = runTest {
         sessions.set(viewer.copy(ageBand = AgeBand.TEEN))
         hasProfile()

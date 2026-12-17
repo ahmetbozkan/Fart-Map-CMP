@@ -21,6 +21,9 @@ enum class FollowGate { OPEN, REQUEST, NONE }
 /** Server-kept counts (decision 8). [followers] includes anonymous teen fans an adult never sees listed (decision 14). */
 data class FollowCounts(val followers: Int = 0, val following: Int = 0)
 
+/** The most uids a follow list or request inbox returns (the repository's query limit). */
+const val FOLLOW_LIST_LIMIT = 500
+
 /** A pending request in the target's inbox (decision 3); declined ones are left out. */
 data class FollowRequest(val fromUid: String, val requestedAtEpochMs: Long?)
 
@@ -63,6 +66,12 @@ interface FollowRepository {
 
     /** The uids [uid] actively follows: the owner's own list, or someone's opened list (ADR-0012). */
     fun observeFollowing(uid: String): Flow<List<String>>
+
+    /**
+     * The uids [viewerUid] asked to follow and that haven't answered (teen to teen), for "Requested" rows on the
+     * viewer's own Following list. A silently declined request stays here until the server clears it (decision 3).
+     */
+    fun observeSentRequests(viewerUid: String): Flow<List<String>>
 
     /** Pending requests to the owner, newest first, minus declined ones. Empty unless [ownerBand] is TEEN. */
     fun observeRequests(ownerUid: String, ownerBand: AgeBand): Flow<List<FollowRequest>>

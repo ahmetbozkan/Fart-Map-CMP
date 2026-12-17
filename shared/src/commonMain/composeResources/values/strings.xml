@@ -602,8 +602,6 @@
     <string name="user_more">More options</string>
     <string name="user_menu_report">Report</string>
     <string name="user_menu_block">Block</string>
-    <!-- translator: the two counts under a name, e.g. "42 followers · 17 following". Keep the order; the dot is a separator. -->
-    <string name="user_counts">%1$s · %2$s</string>
     <plurals name="user_followers">
         <item quantity="one">%1$d follower</item>
         <item quantity="other">%1$d followers</item>
@@ -680,4 +678,69 @@
     <string name="user_look_close">Close</string>
     <string name="user_look_worn">New look on. Looking sharp.</string>
     <string name="user_loading">Loading their profile</string>
+    <!-- Followers / Following lists (other-profiles chunk 4, screens/follow-lists.md) -->
+    <!-- translator: page title over someone else's list of the people they follow, e.g. "Zesty Tuba 12 follows". -->
+    <string name="lists_their_title">%1$s follows</string>
+    <plurals name="lists_tab_followers">
+        <item quantity="one">%1$d Follower</item>
+        <item quantity="other">%1$d Followers</item>
+    </plurals>
+    <plurals name="lists_tab_following">
+        <item quantity="one">%1$d Following</item>
+        <item quantity="other">%1$d Following</item>
+    </plurals>
+    <string name="lists_tab_followers_plain">Followers</string>
+    <string name="lists_tab_following_plain">Following</string>
+    <string name="lists_open_person">Open their profile</string>
+    <string name="lists_open_followers">Open your followers</string>
+    <string name="lists_open_following">Open who you follow</string>
+    <string name="lists_open_their_following">Open who they follow</string>
+    <string name="lists_remove">Remove</string>
+    <string name="lists_remove_cd">Remove %1$s from your followers</string>
+    <string name="lists_remove_title">Remove %1$s?</string>
+    <string name="lists_remove_body">They\'ll stop seeing your friends-only farts. They won\'t be told, and they can follow again.</string>
+    <string name="lists_remove_confirm">Remove</string>
+    <plurals name="lists_requests_header">
+        <item quantity="one">%1$d request</item>
+        <item quantity="other">%1$d requests</item>
+    </plurals>
+    <string name="lists_request_sub">wants to follow you</string>
+    <string name="lists_approve">Approve</string>
+    <string name="lists_decline">Decline</string>
+    <string name="lists_approve_cd">Approve %1$s\'s request</string>
+    <string name="lists_decline_cd">Decline %1$s\'s request. They won\'t be told.</string>
+    <plurals name="lists_young_fans">
+        <item quantity="one">+%1$d young fan</item>
+        <item quantity="other">+%1$d young fans</item>
+    </plurals>
+    <string name="lists_young_fans_body">Under 18, so they stay anonymous. They still count.</string>
+    <string name="lists_show_title">Show who I follow</string>
+    <string name="lists_show_off">Off: only you can see this list.</string>
+    <string name="lists_show_on_adult">On: anyone who opens your profile can see this list.</string>
+    <string name="lists_show_on_teen">On: other teens who open your profile can see this list.</string>
+    <!-- translator: empty Followers list. Light teasing about having no fans yet; PG-13, short. -->
+    <string name="lists_followers_empty_title">No fans yet</string>
+    <string name="lists_followers_empty_1">Your legend is still loading. Log something unforgettable.</string>
+    <string name="lists_followers_empty_2">Zero followers. The world isn\'t ready for you yet.</string>
+    <string name="lists_followers_empty_3">Crickets. Loud ones. Go make some noise.</string>
+    <!-- translator: empty Following list (yours). "Lone wolf" = someone who goes alone; adapt freely. -->
+    <string name="lists_following_empty_title">You follow nobody</string>
+    <string name="lists_following_empty_1">Lone wolf energy. Tap a name on the map to change that.</string>
+    <string name="lists_following_empty_2">No one\'s on your radar. The map is full of legends.</string>
+    <string name="lists_following_empty_3">Your follow list smells brand new. Go find your people.</string>
+    <string name="lists_their_empty_title">Nobody here</string>
+    <string name="lists_their_empty_1">Either a lone wolf or very selective. Respect.</string>
+    <string name="lists_their_empty_2">Their follow list is spotless. Suspiciously spotless.</string>
+    <string name="lists_their_empty_3">Nothing to see here. Move along.</string>
+    <string name="lists_failed_title">Couldn\'t round them up</string>
+    <string name="lists_failed_1">The list got lost somewhere in the pipes.</string>
+    <string name="lists_failed_2">Something clogged. Give it another go.</string>
+    <string name="lists_failed_3">The names blew away. Try again.</string>
+    <string name="lists_needs_connection">That needs a connection. Try again when you\'re back online.</string>
+    <string name="lists_action_failed_1">That didn\'t stick. Try again?</string>
+    <string name="lists_action_failed_2">The server sniffed and said no. One more go?</string>
+    <string name="lists_action_failed_3">Lost in the wind. Try that again.</string>
+    <string name="lists_loading">Loading the list</string>
+    <!-- translator: separator between "42 followers" and "17 following" under a name. -->
+    <string name="lists_counts_separator">·</string>
 </resources>

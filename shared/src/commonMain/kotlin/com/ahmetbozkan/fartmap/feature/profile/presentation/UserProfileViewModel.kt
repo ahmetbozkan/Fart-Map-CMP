@@ -227,6 +227,9 @@ class UserProfileViewModel(
                 page = page,
                 header = header,
                 button = button(),
+                // A gate of NONE (an adult on a teen, a block) means the rules would refuse the list too.
+                followingOpen = shown?.followingListPublic == true &&
+                    gate?.gate.let { it == FollowGate.OPEN || it == FollowGate.REQUEST },
             )
         }
     }
@@ -368,6 +371,7 @@ class UserProfileViewModel(
     override fun onAction(action: UserProfileAction) {
         when (action) {
             UserProfileAction.Back -> sendEvent(UserProfileEvent.Close)
+            UserProfileAction.OpenFollowing -> if (state().followingOpen) sendEvent(UserProfileEvent.OpenFollowing)
             UserProfileAction.Retry -> retry()
             UserProfileAction.Refresh -> refresh()
             UserProfileAction.FollowTapped -> followTapped()
