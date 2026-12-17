@@ -5,7 +5,7 @@
 | Epic / chunk | `other-profiles` / 4 |
 | Size | M |
 | Mockup | `mockups/follow-lists.html` (Mockup approved 2026-12-17) |
-| Status | In review |
+| Status | Done |
 
 ## Purpose
 The counts on My profile, a Following count on someone's profile, or a "wants to follow you" push → the lists, full screen over the current tab → open a person's profile, remove a follower, approve a request, unfollow, or show who I follow.

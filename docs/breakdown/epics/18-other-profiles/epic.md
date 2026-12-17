@@ -9,7 +9,7 @@
 | Depends on | `my-profile`, `follow-graph` |
 | Unlocks | `launch-readiness` |
 | Launch bar | Core loop, no dead ends |
-| Status | Building |
+| Status | Owner test |
 
 ## Goal
 Someone else's profile (reached from detail and feed authors) with follow/unfollow, their visible farts and stats, followers/following lists, block and report from the profile. Extends the profile screen from my-profile.
@@ -31,9 +31,18 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done (#109) |
 | 2 | Backend: public stats copy (streak, best, last streak day, farts, country count) kept by functions; follow signal gated by rules (hides Follow for adult→teen and across a block); "farts by author" query + index + rules (PUBLIC, plus FOLLOWERS for approved followers); USER reports from the app; `deleteUserData`, DataContracts, emulator tests | backend | M | Done (#110) |
-| 3 | Screen: someone's profile (identity, counts, public stats, Follow / Request / Requested / Following, their farts, ⋯ Report user / Block, blocked and not-available variants), author tap on the fart sheet, Android social push hand-off | screen | L | In review |
-| 4 | Screen: Followers / Following lists (Remove, Unfollow, teen request inbox, "+N young fans", "Show who I follow" switch, their Following list) + Followers · Following counts on My profile | screen | M | In review |
-| 5 | Journey close: end-to-end check, launch bar, `test-plan.md` | close | S | Not started |
+| 3 | Screen: someone's profile (identity, counts, public stats, Follow / Request / Requested / Following, their farts, ⋯ Report user / Block, blocked and not-available variants), author tap on the fart sheet, Android social push hand-off | screen | L | Done (#111) |
+| 4 | Screen: Followers / Following lists (Remove, Unfollow, teen request inbox, "+N young fans", "Show who I follow" switch, their Following list) + Followers · Following counts on My profile | screen | M | Done (#112) |
+| 5 | Journey close: end-to-end check, launch bar, `test-plan.md` | close | S | In review |
+
+## Launch-bar check (close, 2026-12-18)
+Device test plan: [`test-plan.md`](test-plan.md).
+- **Done when** (open someone's profile, follow, see them on the Friends map tab, they get the follow push): met in code on Android. On iOS everything except the push, which waits on `push-ios` (gated by `owner-apple`).
+- **Core loop, no dead ends:** met for this epic's part. Authors on the map sheet open a profile; pushes open a profile or my Followers; every page has Back and a loading, empty, error and offline state; no placeholder screens. Feed author taps arrive with `feed`.
+- **Rules that apply:**
+  - Following list private by default: met (`is_following_list_public` defaults off; the switch is on My Following).
+  - Minors not in discovery: met (no search; adults get no Follow on a teen; teen fans stay an anonymous count; a teen's opened list is teen-only).
+  - Block + report available: met (⋯ on every profile).
 
 ## Builds on
 - `follow-graph`, my-profile screen, `blocks`, report flow
