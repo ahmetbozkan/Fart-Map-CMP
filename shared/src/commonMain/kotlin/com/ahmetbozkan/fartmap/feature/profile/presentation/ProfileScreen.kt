@@ -69,12 +69,14 @@ private const val HISTORY_SKELETON_ROWS = 3
  * tab is shown again the history's older pages reload (decision 8). The edit sheet's open flag is plain `remember` too:
  * after process death it closes (its view model starts empty) rather than reopening blank.
  */
+@Suppress("CyclomaticComplexMethod") // one branch per ProfileEvent; each only hands navigation on
 @Composable
 fun ProfileRoute(
     onOpenWardrobe: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenFart: (String) -> Unit,
     onOpenLog: () -> Unit,
+    onOpenLists: (FollowTab) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ProfileViewModel = koinViewModel(),
     editViewModel: EditProfileViewModel = koinViewModel(),
@@ -86,6 +88,7 @@ fun ProfileRoute(
     val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
     val currentOnOpenFart by rememberUpdatedState(onOpenFart)
     val currentOnOpenLog by rememberUpdatedState(onOpenLog)
+    val currentOnOpenLists by rememberUpdatedState(onOpenLists)
     var unlockTarget by remember { mutableStateOf<UnlockTarget.Item?>(null) }
     // The tab is left by disposing this route (switchTab saves and restores state), so this runs once per visit.
     LaunchedEffect(viewModel) { viewModel.onAction(ProfileAction.Refresh) }
@@ -94,6 +97,7 @@ fun ProfileRoute(
             when (event) {
                 ProfileEvent.OpenWardrobe -> currentOnOpenWardrobe()
                 ProfileEvent.OpenSettings -> currentOnOpenSettings()
+                is ProfileEvent.OpenLists -> currentOnOpenLists(event.tab)
                 is ProfileEvent.OpenFart -> currentOnOpenFart(event.fartId)
                 ProfileEvent.OpenLog -> currentOnOpenLog()
                 is ProfileEvent.OpenUnlock -> unlockTarget = event.target
@@ -204,6 +208,8 @@ fun ProfileScreen(
                     header = state.header,
                     canEdit = state.canEdit,
                     onEdit = { onAction(ProfileAction.EditProfile) },
+                    counts = state.counts,
+                    onOpenLists = { onAction(ProfileAction.OpenLists(it)) },
                 )
             }
             if (state.nameResetNotice) {

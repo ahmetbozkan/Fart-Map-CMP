@@ -55,6 +55,8 @@ import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartViewModel
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapViewModel
 import com.ahmetbozkan.fartmap.feature.onboarding.presentation.AgeGateViewModel
 import com.ahmetbozkan.fartmap.feature.profile.presentation.EditProfileViewModel
+import com.ahmetbozkan.fartmap.feature.profile.presentation.FollowListsViewModel
+import com.ahmetbozkan.fartmap.feature.profile.presentation.FollowTab
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileViewModel
 import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileViewModel
 import com.ahmetbozkan.fartmap.feature.settings.domain.ObserveBlockedPeople
@@ -166,7 +168,7 @@ private val featureModule = module {
     viewModelOf(::AuthViewModel)
     viewModelOf(::AgeGateViewModel)
     viewModel {
-        ProfileViewModel(get(), get(), get(), get(), get(), get(), get(), clock = Clock.System)
+        ProfileViewModel(get(), get(), get(), get(), get(), get(), get(), follows = get(), clock = Clock.System)
     }
     viewModel { (targetUid: String, source: AnalyticsEvent.ProfileSource, trackView: Boolean) ->
         UserProfileViewModel(
@@ -184,6 +186,17 @@ private val featureModule = module {
             network = get(),
             logger = get(),
             clock = Clock.System,
+        )
+    }
+    viewModel { (theirUid: String, tab: FollowTab) ->
+        FollowListsViewModel(
+            theirUid = theirUid.ifEmpty { null },
+            tab = tab,
+            sessions = get(),
+            profiles = get(),
+            follows = get(),
+            analytics = get(),
+            network = get(),
         )
     }
     viewModel {

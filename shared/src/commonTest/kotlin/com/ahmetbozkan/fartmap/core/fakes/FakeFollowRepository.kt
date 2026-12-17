@@ -71,6 +71,10 @@ class FakeFollowRepository : FollowRepository {
         all.filter { (pair, state) -> pair.first == uid && state == FollowState.FOLLOWING }.keys.map { it.second }
     }
 
+    override fun observeSentRequests(viewerUid: String): Flow<List<String>> = edges.map { all ->
+        all.filter { (pair, state) -> pair.first == viewerUid && state == FollowState.REQUESTED }.keys.map { it.second }
+    }
+
     override fun observeRequests(ownerUid: String, ownerBand: AgeBand): Flow<List<FollowRequest>> =
         requests.map { if (ownerBand == AgeBand.TEEN) it[ownerUid].orEmpty() else emptyList() }
 

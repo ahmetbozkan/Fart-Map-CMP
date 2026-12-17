@@ -77,6 +77,7 @@ import com.ahmetbozkan.fartmap.core.presentation.fart.SafetyStep
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.blocked_unblock
 import com.ahmetbozkan.fartmap.resources.blocked_unblocked
+import com.ahmetbozkan.fartmap.resources.lists_open_their_following
 import com.ahmetbozkan.fartmap.resources.profile_history_page_failed
 import com.ahmetbozkan.fartmap.resources.profile_offline
 import com.ahmetbozkan.fartmap.resources.state_retry
@@ -89,7 +90,6 @@ import com.ahmetbozkan.fartmap.resources.user_cancel_request_body
 import com.ahmetbozkan.fartmap.resources.user_cancel_request_confirm
 import com.ahmetbozkan.fartmap.resources.user_cancel_request_keep
 import com.ahmetbozkan.fartmap.resources.user_cancel_request_title
-import com.ahmetbozkan.fartmap.resources.user_counts
 import com.ahmetbozkan.fartmap.resources.user_failed_body_1
 import com.ahmetbozkan.fartmap.resources.user_failed_body_2
 import com.ahmetbozkan.fartmap.resources.user_failed_body_3
@@ -105,8 +105,6 @@ import com.ahmetbozkan.fartmap.resources.user_follow_failed_1
 import com.ahmetbozkan.fartmap.resources.user_follow_failed_2
 import com.ahmetbozkan.fartmap.resources.user_follow_failed_3
 import com.ahmetbozkan.fartmap.resources.user_follow_offline
-import com.ahmetbozkan.fartmap.resources.user_followers
-import com.ahmetbozkan.fartmap.resources.user_following
 import com.ahmetbozkan.fartmap.resources.user_following_button
 import com.ahmetbozkan.fartmap.resources.user_following_cd
 import com.ahmetbozkan.fartmap.resources.user_gone_body
@@ -141,7 +139,6 @@ import com.ahmetbozkan.fartmap.resources.user_unfollow_title
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -179,6 +176,7 @@ fun UserProfileHost(
     onClose: () -> Unit,
     onOpenFart: (String) -> Unit,
     onOpenStore: () -> Unit,
+    onOpenFollowing: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: UserProfileViewModel = koinViewModel { parametersOf(uid, source, !returning) },
 ) {
@@ -187,6 +185,7 @@ fun UserProfileHost(
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnOpenFart by rememberUpdatedState(onOpenFart)
     val currentOnOpenStore by rememberUpdatedState(onOpenStore)
+    val currentOnOpenFollowing by rememberUpdatedState(onOpenFollowing)
     BackHandler { viewModel.onAction(UserProfileAction.Back) }
     LaunchedEffect(viewModel) { viewModel.onAction(UserProfileAction.Refresh) }
     LaunchedEffect(viewModel) {
@@ -195,6 +194,7 @@ fun UserProfileHost(
                 UserProfileEvent.Close -> currentOnClose()
                 is UserProfileEvent.OpenFart -> currentOnOpenFart(event.fartId)
                 UserProfileEvent.OpenStore -> currentOnOpenStore()
+                UserProfileEvent.OpenFollowing -> currentOnOpenFollowing()
                 // Launched, so a showing snackbar never holds back the collector.
                 is UserProfileEvent.FollowFailed -> launch {
                     val message = if (event.error == AppError.NetworkUnavailable) {
@@ -268,7 +268,12 @@ private fun ReadyContent(state: UserProfileState, onAction: (UserProfileAction) 
             item(key = "offline") { OfflineBanner(text = stringResource(Res.string.profile_offline)) }
         }
         item(key = "header") {
-            UserHeader(state.header, state.counts, onAvatar = { onAction(UserProfileAction.AvatarTapped) })
+            UserHeader(
+                header = state.header,
+                counts = state.counts,
+                onAvatar = { onAction(UserProfileAction.AvatarTapped) },
+                onFollowing = if (state.followingOpen) ({ onAction(UserProfileAction.OpenFollowing) }) else null,
+            )
         }
         if (state.button != FollowButton.HIDDEN) {
             item(key = "follow") {
@@ -312,7 +317,12 @@ private fun MoreMenu(onAction: (UserProfileAction) -> Unit) {
 
 /** Avatar (tap → "Get this look"), name, then "N followers · M following" once the counts arrive. */
 @Composable
-private fun UserHeader(header: ProfileHeaderState, counts: FollowCounts?, onAvatar: () -> Unit) {
+private fun UserHeader(
+    header: ProfileHeaderState,
+    counts: FollowCounts?,
+    onAvatar: () -> Unit,
+    onFollowing: (() -> Unit)?,
+) {
     val name = header.displayName.orEmpty()
     val avatarLabel = stringResource(Res.string.user_avatar_cd, name)
     Row(
@@ -330,15 +340,9 @@ private fun UserHeader(header: ProfileHeaderState, counts: FollowCounts?, onAvat
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
             Text(text = name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             if (counts != null) {
-                Text(
-                    text = stringResource(
-                        Res.string.user_counts,
-                        pluralStringResource(Res.plurals.user_followers, counts.followers, counts.followers),
-                        pluralStringResource(Res.plurals.user_following, counts.following, counts.following),
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                val openLabel = stringResource(Res.string.lists_open_their_following)
+                // Followers is never tappable on someone else's profile (decision 5).
+                FollowCountsLine(counts, onFollowing = onFollowing?.let { openLabel to it })
             }
         }
     }

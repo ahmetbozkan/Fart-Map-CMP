@@ -3,6 +3,7 @@ package com.ahmetbozkan.fartmap.feature.profile.presentation
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CollectionPreview
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
+import com.ahmetbozkan.fartmap.core.domain.follow.FollowCounts
 import com.ahmetbozkan.fartmap.core.observability.AppError
 
 /**
@@ -24,6 +25,8 @@ data class ProfileState(
     val offline: Boolean = false,
     val countrySheetOpen: Boolean = false,
     val nameResetNotice: Boolean = false,
+    /** Followers · Following under the name (other-profiles decision 8); null until the counts arrive. */
+    val counts: FollowCounts? = null,
 ) {
     val canEdit: Boolean get() = header.displayName != null
 }
@@ -96,6 +99,9 @@ sealed interface ProfileAction {
     /** The ⚙ in the top bar (STORY-01-07-01). */
     data object OpenSettings : ProfileAction
 
+    /** A count under the name: my lists on that tab (other-profiles decision 8). */
+    data class OpenLists(val tab: FollowTab) : ProfileAction
+
     /** "Edit profile": the edit sheet opens (edit-profile decision 1). */
     data object EditProfile : ProfileAction
 
@@ -141,6 +147,8 @@ sealed interface ProfileEvent {
     data object OpenWardrobe : ProfileEvent
 
     data object OpenSettings : ProfileEvent
+
+    data class OpenLists(val tab: FollowTab) : ProfileEvent
 
     data class OpenUnlock(val target: UnlockTarget.Item) : ProfileEvent
 

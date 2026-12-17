@@ -63,6 +63,8 @@ import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.LogEntry
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogSheetHost
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
+import com.ahmetbozkan.fartmap.feature.profile.presentation.FollowListsHost
+import com.ahmetbozkan.fartmap.feature.profile.presentation.FollowTab
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleHost
@@ -114,7 +116,6 @@ import com.ahmetbozkan.fartmap.resources.tab_map
 import com.ahmetbozkan.fartmap.resources.tab_profile
 import com.ahmetbozkan.fartmap.resources.tab_store
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -130,6 +131,7 @@ private data class TabItem(val route: TabRoute, val label: StringResource, val g
 /** Full screens pushed over a tab; they hide the bottom bar. */
 private val pushedRoutes = listOf(
     UserProfileRoute::class,
+    FollowListsRoute::class,
     SettingsRoute::class,
     BlockedPeopleRoute::class,
     ComponentGalleryRoute::class,
@@ -300,6 +302,8 @@ private class ShellNav(
         navController.pushProfile(UserProfileRoute(uid, source.wireName))
 
     fun openOwnProfile() = navController.switchTab(TabRoute.Profile)
+
+    fun openLists(route: FollowListsRoute) = navController.pushLists(route)
 }
 
 /** The tabs and pushed screens, with the hand-offs between them (logged fart, "View on Map", deep links). */
@@ -362,16 +366,27 @@ private fun ShellNavHost(
         }
         feedTab(navController, onFocusMap = { mapFocus = it }, onOpenLog = { log.open(LogEntry.FEED_EMPTY) })
         composable<TabRoute.Store> { WardrobeHost(onClose = null) }
-        composable<TabRoute.Profile> {
-            ProfileRoute(
-                onOpenWardrobe = { navController.switchTab(TabRoute.Store) },
-                onOpenSettings = { navController.navigate(SettingsRoute) },
-                onOpenFart = onOpenOwnFart,
-                onOpenLog = { log.open(LogEntry.PROFILE_EMPTY) },
-            )
-        }
+        profileTab(navController, onOpenFart = onOpenOwnFart, onOpenLog = { log.open(LogEntry.PROFILE_EMPTY) })
         profileScreens(navController)
         userProfile(navController, onOpenFart = profiles::openFart)
+        followLists(navController)
+    }
+}
+
+/**
+ * Pushes [route], unless the same list is already on top (a double tap). My lists open on another tab (a Followers
+ * push while Following shows) are replaced, so the push lands on its tab.
+ */
+private fun NavHostController.pushLists(route: FollowListsRoute) {
+    val top = currentBackStackEntry
+    val current = top?.takeIf { it.destination.hasRoute(FollowListsRoute::class) }?.toRoute<FollowListsRoute>()
+    when {
+        current == route -> Unit
+        current?.theirUid == route.theirUid -> {
+            popBackStack()
+            navigate(route)
+        }
+        else -> navigate(route)
     }
 }
 
@@ -399,25 +414,62 @@ private fun NavGraphBuilder.userProfile(
                 navController.popBackStack()
                 navController.switchTab(TabRoute.Store)
             },
+            onOpenFollowing = {
+                navController.pushLists(FollowListsRoute(theirUid = route.uid, tab = FollowTab.FOLLOWING.wireName))
+            },
+        )
+    }
+}
+
+/** The Profile tab: My profile, with its ways to the Store, Settings, a fart on the Map, the log and my lists. */
+private fun NavGraphBuilder.profileTab(
+    navController: NavHostController,
+    onOpenFart: (String) -> Unit,
+    onOpenLog: () -> Unit,
+) {
+    composable<TabRoute.Profile> {
+        ProfileRoute(
+            onOpenWardrobe = { navController.switchTab(TabRoute.Store) },
+            onOpenSettings = { navController.navigate(SettingsRoute) },
+            onOpenFart = onOpenFart,
+            onOpenLog = onOpenLog,
+            onOpenLists = { tab -> navController.pushLists(FollowListsRoute(tab = tab.wireName)) },
+        )
+    }
+}
+
+/** The lists page: Back pops it; a row pushes that person's profile over it (source list). */
+private fun NavGraphBuilder.followLists(navController: NavHostController) {
+    composable<FollowListsRoute> { entry ->
+        val route = entry.toRoute<FollowListsRoute>()
+        FollowListsHost(
+            theirUid = route.theirUid,
+            tab = FollowTab.fromWire(route.tab),
+            onClose = { navController.popBackStack() },
+            onOpenProfile = { uid ->
+                navController.pushProfile(
+                    UserProfileRoute(uid, AnalyticsEvent.ProfileSource.LIST.wireName)
+                )
+            },
         )
     }
 }
 
 /**
- * Takes each tapped follow push that opens someone's profile (follow-graph decision 5), once the shell is shown and
- * the log sheet is closed, and consumes it. A link to the Followers list waits for that list (chunk 4).
+ * Takes each tapped follow push (follow-graph decision 5), someone's profile or my Followers list, once the shell is
+ * shown and the log sheet is closed, and consumes it.
  */
 @Composable
 private fun SocialPushHandOff(
     deepLinks: DeepLinkInbox,
     navController: NavHostController,
     logOpen: Boolean,
-    onOpen: (SocialLink.User) -> Unit,
+    onOpen: (SocialLink) -> Unit,
 ) {
     val isLogOpen by rememberUpdatedState(logOpen)
     val currentOnOpen by rememberUpdatedState(onOpen)
     LaunchedEffect(deepLinks, navController) {
-        deepLinks.social.filterIsInstance<SocialLink.User>().collect { link ->
+        deepLinks.social.filterNotNull().collect { link ->
             navController.currentBackStackEntryFlow.first()
             snapshotFlow { isLogOpen }.first { !it }
             currentOnOpen(link)
@@ -512,6 +564,9 @@ private fun ShellEffects(
                 is MainShellEvent.OpenLogged -> currentNav.viewFart(event.fartId)
                 is MainShellEvent.OpenUserProfile -> currentNav.openUser(event.uid, event.source)
                 MainShellEvent.OpenOwnProfile -> currentNav.openOwnProfile()
+                MainShellEvent.OpenMyFollowers -> currentNav.openLists(
+                    FollowListsRoute(tab = FollowTab.FOLLOWERS.wireName)
+                )
                 MainShellEvent.FartRejectedRestored -> launch {
                     val result = snackbar.showSnackbar(
                         message = getString(Res.string.log_rejected_restored),
@@ -633,7 +688,7 @@ private val visibilityNames = mapOf(
 private fun MainShellEvent.messageResource(): StringResource? = when (this) {
     MainShellEvent.FartRejected -> Res.string.log_rejected
     MainShellEvent.FartRejectedRestored, is MainShellEvent.OpenLogged, is MainShellEvent.OpenUserProfile,
-    MainShellEvent.OpenOwnProfile -> null
+    MainShellEvent.OpenOwnProfile, MainShellEvent.OpenMyFollowers -> null
     MainShellEvent.AvatarRejected -> Res.string.avatar_rejected
     MainShellEvent.LinkNudgeLinked -> Res.string.link_card_success
     MainShellEvent.LinkNudgeConflict -> Res.string.link_card_conflict

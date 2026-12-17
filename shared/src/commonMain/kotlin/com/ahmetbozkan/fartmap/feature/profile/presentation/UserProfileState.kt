@@ -40,6 +40,8 @@ data class UserProfileState(
     val page: UserProfilePage = UserProfilePage.LOADING,
     val header: ProfileHeaderState = ProfileHeaderState(),
     val counts: FollowCounts? = null,
+    /** Their Following count opens their list: they opted in and the rules would let the viewer read it (decision 5). */
+    val followingOpen: Boolean = false,
     val button: FollowButton = FollowButton.HIDDEN,
     val followBusy: Boolean = false,
     val confirm: FollowConfirm? = null,
@@ -70,6 +72,8 @@ data class LookSheet(
 
 sealed interface UserProfileAction {
     data object Back : UserProfileAction
+
+    data object OpenFollowing : UserProfileAction
 
     /** Retry on the failed page: the profile, the gate and whatever else failed. */
     data object Retry : UserProfileAction
@@ -123,6 +127,8 @@ sealed interface UserProfileAction {
 
 sealed interface UserProfileEvent {
     data object Close : UserProfileEvent
+
+    data object OpenFollowing : UserProfileEvent
 
     /** A row of "Their farts": the Map tab opens its sheet; Back returns here (journey decision 4). */
     data class OpenFart(val fartId: String) : UserProfileEvent

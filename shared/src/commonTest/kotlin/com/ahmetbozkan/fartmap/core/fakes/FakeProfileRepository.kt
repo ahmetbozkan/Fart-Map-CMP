@@ -87,8 +87,11 @@ class FakeProfileRepository : ProfileRepository {
     /** Every "Show who I follow" change as (uid, public); shows at once on that uid's public profile. */
     val followingListChanges = mutableListOf<Pair<String, Boolean>>()
 
+    var followingListResult: AppResult<Unit> = AppResult.Success(Unit)
+
     override fun setFollowingListPublic(uid: String, public: Boolean): AppResult<Unit> {
         followingListChanges += uid to public
+        followingListResult.let { if (it is AppResult.Failure) return it }
         publicProfiles.value[uid]?.let {
             publicProfiles.value = publicProfiles.value + (uid to it.copy(followingListPublic = public))
         }

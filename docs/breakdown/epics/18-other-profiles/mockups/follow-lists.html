@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Followers / Following lists · all states</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .scroll { position: absolute; top: 44px; left: 0; right: 0; bottom: 34px; overflow: hidden; padding: 0 16px; }
+  .tabs { display: flex; margin: 0 -16px 6px; border-bottom: 1px solid var(--outline-variant); }
+  .tabs div { flex: 1; text-align: center; padding: 12px 0; font: var(--type-title-small); color: var(--on-surface-variant); }
+  .tabs .on { color: var(--primary); box-shadow: inset 0 -3px 0 var(--primary); }
+  .tabs b { font-family: var(--font-numeric); }
+  .prow { display: flex; align-items: center; gap: 12px; padding: 8px 0; min-height: 56px; border-bottom: 1px solid var(--outline-variant); }
+  .prow .nm { flex: 1; font: var(--type-title-small); color: var(--on-surface); }
+  .prow .nm small { display: block; font: var(--type-body-small); color: var(--on-surface-variant); }
+  .prow .c-btn { min-height: 40px; }
+  .reqhead { font: var(--type-label-large); color: var(--on-surface-variant); margin: 10px 0 2px; letter-spacing: .04em; }
+  .reqs { background: var(--surface-container); border-radius: 16px; padding: 0 12px; margin-bottom: 10px; }
+  .reqs .prow:last-child { border-bottom: 0; }
+  .young { display: flex; align-items: center; gap: 12px; padding: 14px 0; color: var(--on-surface-variant); font: var(--type-body-medium); }
+  .young .bubble { width: 40px; height: 40px; border-radius: 50%; background: var(--surface-container-high); display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .switch { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface-container); margin: 8px 0 6px; }
+  .switch .txt { flex: 1; font: var(--type-title-small); color: var(--on-surface); }
+  .switch .txt small { display: block; font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 2px; }
+  .tog { width: 52px; height: 32px; border-radius: 16px; background: var(--surface-container-highest, #333); border: 2px solid var(--outline); position: relative; flex: none; }
+  .tog::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--outline); }
+  .tog.on { background: var(--primary); border-color: var(--primary); }
+  .tog.on::after { left: 24px; background: #111; }
+  .sheetwrap { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+  .sheetwrap .c-sheet { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; padding-bottom: 40px; }
+  .sk { margin-bottom: 10px; }
+  .snackpos { position: absolute; left: 12px; right: 12px; bottom: 48px; }
+  .topoff { margin: 0 -16px 8px; }
+  .prof { display: flex; align-items: center; gap: 14px; margin: 8px 0 10px; }
+  .prof .name { font: var(--type-title-large); color: var(--on-surface); }
+  .counts { font: var(--type-label-large); color: var(--on-surface-variant); margin-top: 2px; }
+  .counts .link { color: var(--primary); }
+  .counts b { font-family: var(--font-numeric); color: inherit; }
+</style>
+</head>
+<body>
+<h1>Followers / Following lists · all states</h1>
+<p class="sub">other-profiles chunk 4 · 2026-12-17 · screen file <code>screens/follow-lists.md</code>. One full-screen page over the current tab (no bottom bar), tabs Followers | Following, opened on the count you tapped. Someone else's Following is a single list. Copy is a proposal; avatars are emoji stand-ins. Visual polish is deferred (function first).</p>
+<div class="frames" id="frames"></div>
+
+<script>
+const topBar = (title) => `<div class="c-topbar" style="margin:0 -4px"><div class="c-iconbtn" aria-label="Back">←</div><div class="c-topbar__title">${title}</div><div style="width:44px"></div></div>`;
+const tabs = (on, f='42', g='17') => `<div class="tabs"><div class="${on==='followers'?'on':''}"><b>${f}</b> Followers</div><div class="${on==='following'?'on':''}"><b>${g}</b> Following</div></div>`;
+const person = (art, name, end='', sub='') => `<div class="prow"><div class="c-avatar c-avatar--sm"><span class="c-avatar__art">${art}</span></div><div class="nm">${name}${sub?`<small>${sub}</small>`:''}</div>${end}</div>`;
+const remove = `<button class="c-btn c-btn--secondary c-btn--sm">Remove</button>`;
+const following = `<button class="c-btn c-btn--tonal c-btn--sm">✓ Following</button>`;
+const requested = `<button class="c-btn c-btn--tonal c-btn--sm">⏳ Requested</button>`;
+const people = [['👑','Zesty Tuba 12'],['🎺','Gusty Baron 88'],['🫘','Beany Boom 7'],['🌪️','Breezy Kraken 40'],['🧀','Cheddar Cyclone 3'],['🦨','Sir Skunkalot 61']];
+const rows = (end, n=6, pool=people) => pool.slice(0, n).map(([a, nm]) => person(a, nm, end)).join('');
+const young = (n) => `<div class="young"><div class="bubble">🧃</div><div>+${n} young fans<div class="t-body-small muted">Under 18, so they stay anonymous. They still count.</div></div></div>`;
+const sw = (on) => `<div class="switch"><div class="txt">Show who I follow<small>${on?'Anyone who opens your profile can see this list. (A teen\'s list: other teens only.)':'Off: only you can see this list.'}</small></div><div class="tog ${on?'on':''}" role="switch" aria-checked="${on}"></div></div>`;
+const reqs = `<div class="reqhead">REQUESTS · 2</div><div class="reqs">${person('🐱','Purrfect Puff 11', `<button class="c-btn c-btn--text c-btn--sm">Decline</button><button class="c-btn c-btn--primary c-btn--sm">Approve</button>`, 'wants to follow you')}${person('🐸','Toady Trumpet 9', `<button class="c-btn c-btn--text c-btn--sm">Decline</button><button class="c-btn c-btn--primary c-btn--sm">Approve</button>`, 'wants to follow you')}</div>`;
+const phone = (inner, {offline=false, overlay=''}={}) => `<div class="phone"><div class="status"><span>9:41</span><span>●●● 100%</span></div><div class="scroll"><div class="inner">${inner.replace('<!--off-->', offline?`<div class="topoff"><div class="c-offline">📡 You're offline. Showing what we've got.</div></div>`:'')}</div></div>${overlay}<div class="home-ind"></div></div>`;
+const sheet = (title, body, action, cancel='Cancel') => `<div class="sheetwrap"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="t-title-large" style="margin:4px 0 6px">${title}</div><div class="t-body-small muted" style="margin-bottom:14px">${body}</div><button class="c-btn c-btn--destructive c-btn--block">${action}</button><button class="c-btn c-btn--text c-btn--block" style="margin-top:6px">${cancel}</button></div></div>`;
+const empty = (title, body) => `<div class="c-state" style="padding:50px 8px"><div class="c-state__art placeholder-art">empty illo</div><div class="c-state__title">${title}</div><div class="c-state__body">${body}</div></div>`;
+const skel = `<div class="c-skeleton sk" style="height:56px"></div>`.repeat(5);
+const snack = (txt, action='') => `<div class="snackpos"><div class="c-snack">${txt}${action?` <b style="color:var(--primary);margin-left:auto">${action}</b>`:''}</div></div>`;
+const myProfile = `<div class="c-topbar" style="margin:0 -4px"><div style="width:44px"></div><div class="c-topbar__title">Profile</div><div class="c-iconbtn">⚙️</div></div>
+  <div class="prof"><div class="c-avatar c-avatar--lg"><span class="c-avatar__art">🎺</span></div><div><div class="name">Gusty Baron 88</div><div class="counts"><span class="link"><b>42</b> followers ›</span> · <span class="link"><b>17</b> following ›</span></div></div></div>
+  <button class="c-btn c-btn--secondary c-btn--block">✏️ Edit profile</button><div class="t-body-small muted" style="margin-top:16px">… streak, stat cards, collection and My farts as today (my-profile)</div>`;
+
+const F = [
+  ['0 · Way in: My profile counts', phone(myProfile), 'My profile gains "42 followers · 17 following" under the name. Each opens the lists page on that tab. On someone\'s profile only their Following count can be tappable (chunk 3, decision 5).'],
+  ['1 · My Followers (adult)', phone(topBar('Gusty Baron 88') + tabs('followers') + rows(remove, 5) + young(3)), 'Rows: avatar + name; tap → their profile. Remove asks first. Teen fans are never listed to an adult: one last line "+N young fans" (N = follower count − listed rows), no names, no links. Hidden when 0.'],
+  ['2 · Remove confirm', phone(topBar('Gusty Baron 88') + tabs('followers') + rows(remove, 5) + young(3), {overlay: sheet('Remove Zesty Tuba 12?', 'They\'ll stop seeing your friends-only farts. They won\'t be told, and they can follow again.', 'Remove')}), 'Silent to them. Analytics follower_removed.'],
+  ['3 · My Followers (teen) with requests', phone(topBar('Bubbly Comet 23') + tabs('followers', '8', '11') + reqs + rows(remove, 4, [['🐙','Squidly Toot 5'],['🍩','Donut Drift 14'],['🌵','Prickly Puff 2'],['🐝','Buzzy Breeze 30']])), 'A teen owner\'s pending requests sit on top: Approve adds them, Decline is silent with no confirm (they keep seeing Requested; the server clears it after 7 days). The "wants to follow you" push lands here.'],
+  ['4 · My Following', phone(topBar('Gusty Baron 88') + tabs('following') + sw(false) + rows(following, 5)), 'The "Show who I follow" switch on top (off by default). Each row: ✓ Following → Unfollow sheet (the same one as on a profile). Tap the name → profile.'],
+  ['4b · My Following (teen) with a pending request', phone(topBar('Bubbly Comet 23') + tabs('following', '8', '11') + sw(false) + person('🐸','Toady Trumpet 9', requested) + rows(following, 3, [['🐙','Squidly Toot 5'],['🍩','Donut Drift 14'],['🐝','Buzzy Breeze 30']])), 'Only a teen sends requests (to another teen). ⏳ Requested → the Cancel request sheet. A silent decline keeps showing Requested until the server clears it after 7 days.'],
+  ['5 · Switch on', phone(topBar('Gusty Baron 88') + tabs('following') + sw(true) + rows(following, 5)), 'On: the explainer says who can now see the list. Analytics following_list_visibility_changed(on).'],
+  ['6 · Unfollow from the list', phone(topBar('Gusty Baron 88') + tabs('following') + sw(false) + rows(following, 5), {overlay: sheet('Unfollow Zesty Tuba 12?', 'They won\'t be told. Their friends-only farts leave your map right away.', 'Unfollow')}), 'Same sheet as the profile. The row leaves the list once the server confirms.'],
+  ['7 · Their Following (opted in)', phone(topBar('Zesty Tuba 12 follows') + rows('', 6)), 'One list, rows only; a tap opens that profile. No Follow buttons (you follow from the profile). No one ever sees anyone else\'s Followers list.'],
+  ['8 · Empty: my Followers', phone(topBar('Gusty Baron 88') + tabs('followers', '0', '17') + empty('No fans yet', 'Your legend is still loading. Log something unforgettable.')), 'Teen owner with no requests: same line.'],
+  ['9 · Empty: my Following', phone(topBar('Gusty Baron 88') + tabs('following', '42', '0') + sw(false) + empty('You follow nobody', 'Lone wolf energy. Tap a name on the map to change that.')), 'The switch still shows.'],
+  ['10 · Empty: their Following', phone(topBar('Zesty Tuba 12 follows') + empty('Nobody here', 'Either a lone wolf or very selective. Respect.')), 'Also what shows when the people they follow aren\'t visible to you.'],
+  ['11 · Loading', phone(topBar('Gusty Baron 88') + tabs('followers') + skel), 'Skeleton rows; cached rows replace them at once.'],
+  ['12 · List failed', phone(topBar('Gusty Baron 88') + tabs('followers') + `<div class="c-state" style="padding:50px 8px"><div class="c-state__art placeholder-art">broken-pipe illo</div><div class="c-state__title">Couldn't round them up</div><div class="c-state__body">The list got lost somewhere in the pipes.</div><button class="c-btn c-btn--primary">Retry</button></div>`), 'Funny line + Retry.'],
+  ['13 · Offline, Remove tapped', phone(topBar('Gusty Baron 88') + '<!--off-->' + tabs('followers') + rows(remove, 5) + young(3), {offline:true, overlay: snack('That needs a connection. Try again when you\'re back online.')}), 'Cached rows with the quiet offline line. Remove, Approve, Decline, Unfollow and the switch are online-only: a tap shows this snackbar. Online failure: "That didn\'t stick" + Retry.'],
+];
+document.getElementById('frames').innerHTML = F.map(([label, html, note]) => `<div><div class="frame-label">${label}</div>${html}<div class="note">${note}</div></div>`).join('');
+</script>
+</body>
+</html>
