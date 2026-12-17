@@ -109,7 +109,23 @@ Exactly these three fields. Written by the client in every batch that changes `d
 | `country_count` | Int | No | Size of `countries` |
 | `updated_at` | Timestamp | Yes | Server timestamp |
 
-Written only by `onFartCreated` (+1 fart, maybe +1 day, the streak, maybe a country), `onFartRemoved` (−1 fart) and `onReactionWritten` (±1 received), through `backend/functions/src/lib/userStats.ts`, and only while `users/{uid}/private/account` exists, so nothing is re-created after an account deletion. Readable by the owner only; no client writes. A missing doc means all zeros. Repair or backfill (dev): `npm run backfill:stats -- --project fart-map-dev`.
+Written only by `onFartCreated` (+1 fart, maybe +1 day, the streak, maybe a country), `onFartRemoved` (−1 fart) and `onReactionWritten` (±1 received), through `backend/functions/src/lib/userStats.ts`, and only while `users/{uid}/private/account` exists, so nothing is re-created after an account deletion. Readable by the owner only; no client writes. A missing doc means all zeros. Repair or backfill (dev): `npm run backfill:stats -- --project fart-map-dev`. The public subset is copied to `public_stats` (§3.1b); the rest (reactions, days active, the country list) stays owner-only.
+
+### 3.1b `public_stats/{userId}` (server-written, signed-in read; other-profiles decision 16)
+
+The streak and counts other people see on a profile. A copy of §3.1a, so it counts **every fart, PRIVATE included**, the same numbers as the owner's own profile (owner decision 2026-12-17: "private" hides the pin, not the count). Accepted consequences: a PRIVATE log can show as a rise in `fart_count` or the streak, and a PRIVATE fart in a new country as a rise in `country_count` (never which country). The doc has no block or age-band check on purpose: a refusal only between blocked users would tell the blocked person they were blocked, and a teen's numbers are shown to adults like anyone's (other-profiles decision 2).
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `user_id` | String | Yes | Equals path `userId` |
+| `current_streak` | Int | Yes | As §3.1a (0 when none); clients show 0 once `last_streak_day` is before yesterday in their local date |
+| `best_streak` | Int | Yes | As §3.1a (0 when none) |
+| `last_streak_day` | String | Yes | `YYYY-MM-DD`, or null when the user has no streak yet |
+| `fart_count` | Int | Yes | As §3.1a; clients show `max(0, n)` |
+| `country_count` | Int | Yes | As §3.1a (0 when none) |
+| `updated_at` | Timestamp | Yes | Server timestamp of the copy |
+
+Kept by `onUserStatsWritten` (`triggers/publicStats.ts`): on every `user_stats` write it copies the live counters when one of these fields changed (a reaction alone changes nothing here, so no copy write), and deletes the copy when `user_stats` is deleted. Backfill (dev): `npm run backfill:publicProfile -- --project fart-map-dev`. A missing doc means the user has no stats yet (clients show zeros). Removed on account deletion (§3.18).
 
 ---
 
@@ -230,6 +246,19 @@ Kept by functions (`triggers/friendFarts.ts`):
 
 Account deletion removes the user's own list with the profile tree, and their farts' copies through the fart deletes. Clients never write it.
 
+## 3.5c `follow_gates/{userId}` (server-written, single-doc read; other-profiles decision 17)
+
+Tells a viewer whether a profile can be followed, without exposing the owner-only age band.
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `mode` | String enum | Yes | `OPEN` (the user is 18+: anyone follows at once) or `REQUEST` (the user is 13-17: only a 13-17 viewer may ask, §3.5) |
+| `updated_at` | Timestamp | Yes | Server timestamp |
+
+Written by `onAccountWrittenFollowGate` (`triggers/followGate.ts`) when `users/{uid}/private/account` is created (the age band is immutable, a changed band rewrites it). An unknown or missing band writes nothing (fails closed). Backfill (dev): `npm run backfill:publicProfile -- --project fart-map-dev`. Removed on account deletion (§3.18).
+
+Read by document id only (`get`, never a list). The read is denied when the viewer is the target (the app never needs its own gate), when there is a block either way, when the mode is `REQUEST` and the viewer is not 13-17, and when the doc is missing. The client treats any denied or missing read as "no Follow button and no farts list", which covers adult to teen and the blocked side without saying which.
+
 ## 3.6 `blocks/{blockerId_blockedId}`
 
 | Field | Type | Required |
@@ -346,7 +375,7 @@ Restricted moderation collection. The document id is `{reporter_user_id}_{target
 |---|---|---|
 | `report_id` | String | Yes |
 | `reporter_user_id` | String | Yes |
-| `target_type` | String enum | Yes | FART / COMMENT / USER (Phase 1 clients file FART only; profiles join with EPIC-01-07) |
+| `target_type` | String enum | Yes | FART / COMMENT / USER (the app files FART from the fart sheet and USER from other people's profiles, `other-profiles` decision 19; `onReportCreated` counts FART only, a USER report is stored for moderators and triggers no automation) |
 | `target_id` | String | Yes |
 | `reason_code` | String | Yes | HARASSMENT / PRIVATE_INFO / MINOR_SAFETY / SEXUAL / ILLEGAL / SPAM / OTHER (`ReportReason`, STORY-01-05-03). Review MINOR_SAFETY first (`ContentSafety.md` §5) |
 | `status` | String enum | Yes | OPEN / UNDER_REVIEW / ACTIONED / DISMISSED |
@@ -468,7 +497,7 @@ Written by the `deleteAccount` callable after the data pass and before the Auth 
 
 ### 3.18 Account deletion coverage
 
-`deleteUserData` in `backend/functions/src/callables/deleteAccount.ts` lists every collection that holds per-user data (§3.1–§3.3 with §3.1a stats, §3.5 / §3.5a follows and decline markers in both directions, §3.6, §3.12 filed reports, §3.14–§3.16). **A story that adds a per-user collection or field outside these (comments, progress, XP, achievements, challenges, leaderboards) extends `deleteUserData` and its emulator test in the same PR.** The caller's reactions are found through a collection-group query on `reactions.user_id` (field override in `firestore.indexes.json`). The same applies outside Firestore: the story that sends the uid to a third party (RevenueCat app user id, an Analytics user id, push providers) adds its delete call to the `deleteAccount` callable, or clears it at sign-out where the processor has no delete API. Today no uid leaves Firebase.
+`deleteUserData` in `backend/functions/src/callables/deleteAccount.ts` lists every collection that holds per-user data (§3.1–§3.3 with §3.1a stats, §3.1b `public_stats`, §3.5c `follow_gates`, §3.5 / §3.5a follows and decline markers in both directions, §3.6, §3.12 filed reports, §3.14–§3.16). **A story that adds a per-user collection or field outside these (comments, progress, XP, achievements, challenges, leaderboards) extends `deleteUserData` and its emulator test in the same PR.** The caller's reactions are found through a collection-group query on `reactions.user_id` (field override in `firestore.indexes.json`). The same applies outside Firestore: the story that sends the uid to a third party (RevenueCat app user id, an Analytics user id, push providers) adds its delete call to the `deleteAccount` callable, or clears it at sign-out where the processor has no delete API. Today no uid leaves Firebase.
 
 ## 3.19 `region_counts/{cell}` (server-written, signed-in read; ADR-0023, explore-map decision 13)
 
@@ -522,7 +551,7 @@ This section defines required behavior; exact rule code lives in implementation.
 
 **Writing PUBLIC:** only authors in the 18+ band (from `users/{uid}/private/account`) may create a PUBLIC fart or switch one to PUBLIC (ADR-0023 amendment, 2026-11-23).
 
-**Queries (implemented in STORY-01-01-04):** rules can only authorize a query from its constraints, so list reads are allowed for exactly two shapes: `visibility_mode == PUBLIC && is_hidden == false && is_removed == false` (the map, plus the geohash range of EPIC-01-03) and `author_user_id == auth.uid` (own profile; the Profile history orders it `timestamp_epoch_ms desc, __name__ desc` with `is_removed == false`, `my-profile` decision 20). Hidden or removed farts are visible to their author only. Friends-map and followed-Feed lists read the owner-only `users/{uid}/friend_farts` copies that a function keeps (`follow-graph` decision 11); a single FOLLOWERS fart read uses the per-doc rule above. PUBLIC reads are not block-filtered by rules; the client hides blocked authors.
+**Queries (implemented in STORY-01-01-04):** rules can only authorize a query from its constraints, so list reads are allowed for exactly three shapes: `visibility_mode == PUBLIC && is_hidden == false && is_removed == false` (the map, plus the geohash range of EPIC-01-03), `visibility_mode == FOLLOWERS && is_hidden == false && is_removed == false` with the author pinned (`author_user_id == X`) when the caller is an APPROVED follower of X and neither blocked the other (a profile's "farts by author", `other-profiles` decision 18; the query `author_user_id == X, visibility_mode in [PUBLIC, FOLLOWERS], is_hidden == false, is_removed == false, order by timestamp_epoch_ms desc` is accepted for an approved follower and rejected for anyone else, and is served by the author + hidden + removed + visibility + time index; two single-mode queries also work), and `author_user_id == auth.uid` (own profile; the Profile history orders it `timestamp_epoch_ms desc, __name__ desc` with `is_removed == false`, `my-profile` decision 20). Hidden or removed farts are visible to their author only. Friends-map and followed-Feed lists read the owner-only `users/{uid}/friend_farts` copies that a function keeps (`follow-graph` decision 11); a single FOLLOWERS fart read uses the per-doc rule above. PUBLIC reads are not block-filtered by rules; the client hides blocked authors.
 
 ### 5.3 Follow and block constraints
 
@@ -545,6 +574,8 @@ This section defines required behavior; exact rule code lives in implementation.
 
 - `users/{userId}` (public profile fields only) is readable by any signed-in user; `users/{userId}/private/account` (age band, providers, anonymity, suspension) only by its owner (ADR-0025).
 - `user_stats/{userId}` (activity counters) is readable by its owner only and written by functions only (§3.1a, Proposed ADR-0027).
+- `public_stats/{userId}` is readable by any signed-in user and written by functions only (§3.1b); it counts PRIVATE farts too (owner decision 2026-12-17).
+- `follow_gates/{userId}`: single-doc `get` only, by a signed-in viewer who isn't the target, with no block either way, and only when `mode == OPEN` or the viewer is 13-17; no list, no client write (§3.5c).
 - Following list identities readable only when owner opted in (`is_following_list_public == true`) or by owner.
 - Follower count may remain public.
 

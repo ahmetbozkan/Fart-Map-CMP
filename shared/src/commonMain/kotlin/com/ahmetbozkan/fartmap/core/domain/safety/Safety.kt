@@ -31,6 +31,12 @@ interface SafetyRepository {
     /** Files the caller's report of [fartId]; one per user per fart (the rules refuse a second). */
     fun reportFart(uid: String, fartId: String, reason: ReportReason): AppResult<Unit>
 
+    /**
+     * Files the caller's report of the person [targetUid] (their profile: name or avatar; other-profiles decision 11).
+     * One per user per person; it only reaches the moderation queue (no automation, backend decision 19).
+     */
+    fun reportUser(uid: String, targetUid: String, reason: ReportReason): AppResult<Unit>
+
     /** Blocks [blockedUid] for the caller. The blocked user is never told. */
     fun blockUser(uid: String, blockedUid: String): AppResult<Unit>
 

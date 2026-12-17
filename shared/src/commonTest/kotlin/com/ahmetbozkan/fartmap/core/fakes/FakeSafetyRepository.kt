@@ -36,6 +36,14 @@ class FakeSafetyRepository : SafetyRepository {
         return result
     }
 
+    /** (reported uid, reason) per user report. */
+    val userReports = mutableListOf<Pair<String, ReportReason>>()
+
+    override fun reportUser(uid: String, targetUid: String, reason: ReportReason): AppResult<Unit> {
+        userReports += targetUid to reason
+        return result
+    }
+
     override fun blockUser(uid: String, blockedUid: String): AppResult<Unit> {
         blocks += blockedUid
         return result

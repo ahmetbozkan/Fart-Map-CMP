@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.firebase.profile
 
 import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
+import com.ahmetbozkan.fartmap.core.domain.profile.FOLLOWING_LIST_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.profile.NewProfile
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileEdit
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
@@ -140,6 +141,16 @@ class FirestoreProfileRepository(
         val doc = profileDoc(uid)
         writes.launchWrite(op = AVATAR_WRITE_OP) {
             doc.update("avatar_id" to update.avatarId, "updated_at" to update.updatedAt)
+        }
+        return AppResult.Success(Unit)
+    }
+
+    override fun setFollowingListPublic(uid: String, public: Boolean): AppResult<Unit> {
+        if (uid.isBlank()) return AppResult.Failure(AppError.ValidationFailed("uid"))
+        val doc = profileDoc(uid)
+        // Exactly the two fields the rules' update allows for it; the cache shows the switch at once.
+        writes.launchWrite(op = FOLLOWING_LIST_WRITE_OP) {
+            doc.update("is_following_list_public" to public, "updated_at" to Timestamp.ServerTimestamp)
         }
         return AppResult.Success(Unit)
     }

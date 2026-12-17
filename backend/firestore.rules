@@ -61,6 +61,12 @@ service cloud.firestore {
       return exists(rel) && get(rel).data.status == 'APPROVED';
     }
 
+    // The owner-only age band (ADR-0025); null without an account doc.
+    function ageBand(userId) {
+      let account = /databases/$(database)/documents/users/$(userId)/private/account;
+      return exists(account) ? get(account).data.age_band : null;
+    }
+
     // A cosmetic of the given type (AVATAR / SOUND) the caller may use: a catalog item of that type that is active
     // and free, or granted in their entitlements (ADR-0016). The rewarded-token path is added with EPIC-01-06
     // (ADR-0017). Fails closed: unknown items, wrong types and missing entitlements are denied. An owned item stays
@@ -226,13 +232,20 @@ service cloud.firestore {
       // Single document reads apply the full visibility rule.
       allow get: if canReadFart(resource.data);
 
-      // Queries must be provably safe from their constraints alone: public, visible farts (the map, EPIC-01-03)
-      // or the caller's own farts (profile). Follower lists read users/{uid}/friend_farts (follow-graph decision 11).
+      // Queries must be provably safe from their constraints alone: public, visible farts (the map, EPIC-01-03), the
+      // caller's own farts (profile), or one author's visible FOLLOWERS farts for an approved, unblocked follower
+      // (other-profiles decision 18; the query must pin author_user_id, visibility_mode, is_hidden and is_removed).
+      // The Friends list reads users/{uid}/friend_farts (follow-graph decision 11).
       allow list: if signedIn() && (
         resource.data.author_user_id == uid()
         || (resource.data.visibility_mode == 'PUBLIC'
           && resource.data.is_hidden == false
-          && resource.data.is_removed == false));
+          && resource.data.is_removed == false)
+        || (resource.data.visibility_mode == 'FOLLOWERS'
+          && resource.data.is_hidden == false
+          && resource.data.is_removed == false
+          && approvedFollower(uid(), resource.data.author_user_id)
+          && !blockedEitherWay(uid(), resource.data.author_user_id)));
 
       // `is_official` (official landmark markers, explore-map decision 12) is server-only: it is absent from the
       // create allowlist below and from the update allowlist, so only the Admin SDK can set it.
@@ -329,11 +342,6 @@ service cloud.firestore {
     }
 
     // ---------- follow graph (ADR-0034, follow-graph decisions 1–8) ----------
-
-    function ageBand(userId) {
-      let account = /databases/$(database)/documents/users/$(userId)/private/account;
-      return exists(account) ? get(account).data.age_band : null;
-    }
 
     // `{from}_{to}`. An 18+ target is followed at once (APPROVED); a 13–17 target only by another 13–17 user, as a
     // PENDING request the target approves. Adults never follow a 13–17 user. Counters are kept by onFollowWritten.
@@ -450,11 +458,31 @@ service cloud.firestore {
 
     // ---------- activity counters (server-written, STORY-01-07-04, Proposed ADR-0027) ----------
 
-    // Farts logged, reactions received, days active: kept by the fart and reaction triggers, read by the owner only
-    // (a public count would show others when someone logs a PRIVATE fart).
+    // Farts logged, reactions received, days active, streak, countries: kept by the fart and reaction triggers, read by
+    // the owner only. The public subset lives in `public_stats` below.
     match /user_stats/{userId} {
       allow read: if isUser(userId);
       allow write: if false;
+    }
+
+    // The public copy of the streak and counts for other people's profiles (other-profiles decision 16). It counts every
+    // fart, PRIVATE included: the owner accepted that on 2026-12-17 ("private" hides the pin, not the count). Copied by
+    // onUserStatsWritten, never written by a client.
+    match /public_stats/{userId} {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+
+    // Whether a profile may be followed at once (OPEN, 18+) or by request from a 13-17 user (REQUEST), written by
+    // onAccountWrittenFollowGate from the age band (other-profiles decision 17). One document read only. A denied read
+    // (the viewer is the target, a block either way, an adult looking at a 13-17 user) and a missing doc both mean "no
+    // Follow button, no farts list" and do not say which. The viewer reading their own gate is denied on purpose.
+    match /follow_gates/{userId} {
+      allow get: if signedIn()
+        && uid() != userId
+        && !blockedEitherWay(uid(), userId)
+        && (resource.data.mode == 'OPEN' || ageBand(uid()) == 'AGE_13_17');
+      allow list, write: if false;
     }
 
     // Per-day public fart counts per geohash-3/4 cell for the zoomed-out map (ADR-0023, explore-map decision 13).

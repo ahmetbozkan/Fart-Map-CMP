@@ -185,6 +185,21 @@ describe("moderation reports (DataContracts §5.6)", () => {
     await assertFails(user(env, BOB).doc(`moderation_reports/${bob.id}`).set(bob.data));
   });
 
+  it("allows reporting a user (target_type USER, other-profiles decision 19), once per target", async () => {
+    const r = report(BOB, { target_type: "USER", target_id: ALICE });
+    await assertSucceeds(user(env, BOB).doc(`moderation_reports/${r.id}`).set(r.data));
+    await assertFails(user(env, BOB).doc(`moderation_reports/${r.id}`).set(r.data));
+    const anon = report("anon-1", { target_type: "USER", target_id: ALICE });
+    await assertSucceeds(anonymous(env, "anon-1").doc(`moderation_reports/${anon.id}`).set(anon.data));
+  });
+
+  it("denies a USER report filed as someone else or by a signed-out caller", async () => {
+    const spoof = report(ALICE, { target_type: "USER", target_id: CAROL });
+    await assertFails(user(env, BOB).doc(`moderation_reports/${spoof.id}`).set(spoof.data));
+    const out = report(BOB, { target_type: "USER", target_id: ALICE });
+    await assertFails(signedOut(env).doc(`moderation_reports/${out.id}`).set(out.data));
+  });
+
   it("allows every ReportReason code", async () => {
     for (const code of ["HARASSMENT", "PRIVATE_INFO", "MINOR_SAFETY", "SEXUAL", "ILLEGAL", "SPAM", "OTHER"]) {
       const r = report(BOB, { reason_code: code, target_id: `pub-${code}` });

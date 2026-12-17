@@ -30,6 +30,8 @@
 
 - [ ] **Backfill the dev stats once (STORY-01-07-04).** The Rank tab's counters (`user_stats`) only count farts and reactions written after the story's dev deploy, so older dev accounts show too-low numbers. Once, after that deploy and while nobody is logging: `npm --prefix backend/functions run backfill:stats -- --project fart-map-dev` (same `gcloud auth application-default login` as the seeds). It recomputes every account from its farts and reactions, so re-running it later is also a repair. Prod needs nothing (no users yet).
 
+- [ ] **Backfill public stats and follow gates on dev once (other-profiles chunk 2).** Someone's profile shows their public numbers from `public_stats` and decides the Follow button from `follow_gates`; both are only written for activity after the chunk's dev deploy, so older dev accounts show zeros and no Follow button. Once, after that deploy: `npm --prefix backend/functions run backfill:publicProfile -- --project fart-map-dev` (same `gcloud auth application-default login` as the seeds). Safe to re-run. Prod needs nothing (no users yet).
+
 - [ ] **Review reports (STORY-01-05-03, ongoing once testers or users exist).** Reports are readable only in the Firebase console (Admin path), never in the app (DataContracts §3.12, §5.6). Nobody else looks at them.
   1. Firebase console → Firestore → `moderation_reports`, filter `status == OPEN`. Check at least weekly, and daily once the app is public.
   2. Do `reason_code == MINOR_SAFETY` first. Child-safety reports may need legal or authority escalation (`ContentSafety.md` §5).

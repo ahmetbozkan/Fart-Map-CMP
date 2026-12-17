@@ -18,10 +18,15 @@ data class PublicProfile(
     val avatarId: String? = null,
     /** Server-written supporter flag (fart-detail decision 15); absent or anything but true is false. */
     val isSupporter: Boolean = false,
+    /** "Show who I follow" (ADR-0012, other-profiles decision 10): others may open the Following list only when true. */
+    val followingListPublic: Boolean = false,
 )
 
 /** The write op of an avatar change, shared by the repository and the shell that surfaces its rejection. */
 const val AVATAR_WRITE_OP = "profile.avatar"
+
+/** The write op of the "Show who I follow" switch. */
+const val FOLLOWING_LIST_WRITE_OP = "profile.following_list"
 
 /** The public profile doc `users/{uid}` (implemented in `firebaseData`). */
 interface ProfileRepository {
@@ -56,6 +61,12 @@ interface ProfileRepository {
      * A blank uid or an edit that changes nothing is `ValidationFailed`.
      */
     suspend fun saveProfile(uid: String, edit: ProfileEdit): AppResult<Unit>
+
+    /**
+     * Turns the owner's "Show who I follow" on or off (ADR-0012, other-profiles decision 10), fire-and-forget through
+     * AppWriteScope (op [FOLLOWING_LIST_WRITE_OP]); works offline. A blank uid is a `ValidationFailed`.
+     */
+    fun setFollowingListPublic(uid: String, public: Boolean): AppResult<Unit>
 
     /** The owner's rename guard (`users/{uid}/private/rename_guard`), live; null when there is none or it's unreadable. */
     fun observeRenameGuard(uid: String): Flow<RenameGuard?>

@@ -127,6 +127,18 @@ describe("onReportCreated: official landmark markers (explore-map decision 12)",
   });
 });
 
+describe("onReportCreated: user reports (other-profiles decision 19)", () => {
+  it("ignores a USER report: nothing is counted or hidden, even when the id matches a fart", async () => {
+    await seedFart("alice");
+    const userReport = { target_type: "USER", target_id: "alice", reporter_user_id: "bob" };
+    for (let i = 0; i < 4; i++) {
+      expect(await handleReportCreated(db, `evt-user${i}`, { ...userReport, reporter_user_id: `r${i}` }))
+        .toBe("skipped_target");
+    }
+    expect(await fart("alice")).toMatchObject({ report_count: 0, is_hidden: false });
+  });
+});
+
 describe("onReportCreated: system reports (log-fart decision 19)", () => {
   it("neither counts nor hides on system reports, however many there are", async () => {
     await seedFart("f-sys");

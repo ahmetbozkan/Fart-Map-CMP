@@ -57,6 +57,16 @@ class PublicProfileReadTest {
         assertFalse(read("""{"display_name":"Zesty Tuba 12"}""")!!.isSupporter)
     }
 
+    /** ADR-0012, other-profiles decision 10: "Show who I follow" maps; absent is private. */
+    @Test
+    fun theFollowingListFlagMapsAndDefaultsToPrivate() {
+        assertEquals(
+            PublicProfile("Zesty Tuba 12", followingListPublic = true),
+            read("""{"display_name":"Zesty Tuba 12","is_following_list_public":true}"""),
+        )
+        assertFalse(read("""{"display_name":"Zesty Tuba 12"}""")!!.followingListPublic)
+    }
+
     @Test
     fun aBlankOrMissingNameReadsAsNoProfile() {
         assertNull(read("""{"display_name":"   "}"""))

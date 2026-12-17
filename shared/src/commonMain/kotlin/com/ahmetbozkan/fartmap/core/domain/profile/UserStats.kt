@@ -29,14 +29,20 @@ data class UserStats(
      * The streak to show on [today] (the user's local date): the kept streak while its last day is today or yesterday,
      * otherwise 0, because the day after it was missed. The best streak is never affected (decision 5).
      */
-    fun displayStreak(today: LocalDate): Int {
-        val last = lastStreakDay ?: return 0
-        return if (last >= today.minus(DatePeriod(days = 1))) currentStreak else 0
-    }
+    fun displayStreak(today: LocalDate): Int = streakShownOn(today, currentStreak, lastStreakDay)
 
     companion object {
         val ZERO = UserStats(fartsLogged = 0, reactionsReceived = 0, daysActive = 0)
     }
+}
+
+/**
+ * The streak to show on [today]: [currentStreak] while [lastStreakDay] is today or yesterday, otherwise 0 (the day
+ * after it was missed). Shared by the owner's stats and the public copy others see.
+ */
+internal fun streakShownOn(today: LocalDate, currentStreak: Int, lastStreakDay: LocalDate?): Int {
+    val last = lastStreakDay ?: return 0
+    return if (last >= today.minus(DatePeriod(days = 1))) currentStreak else 0
 }
 
 /** One step of the stats listener. */

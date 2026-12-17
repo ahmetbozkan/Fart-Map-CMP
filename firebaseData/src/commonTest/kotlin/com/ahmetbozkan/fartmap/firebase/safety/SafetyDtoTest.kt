@@ -32,7 +32,7 @@ class SafetyDtoTest {
 
     @Test
     fun aReportCarriesTheRuleShapedIdAndAnOpenFartTarget() {
-        val dto = SafetyDocs.report("bob", "fart-1", ReportReason.MINOR_SAFETY)
+        val dto = SafetyDocs.report("bob", SafetyDocs.TARGET_FART, "fart-1", ReportReason.MINOR_SAFETY)
 
         assertEquals("bob_FART_fart-1", dto.reportId, "the rules require {reporter}_{type}_{target}")
         assertEquals("bob", dto.reporterUserId)
@@ -42,6 +42,16 @@ class SafetyDtoTest {
         assertEquals("OPEN", dto.status)
         assertEquals(Timestamp.ServerTimestamp, dto.createdAt)
         assertEquals(Timestamp.ServerTimestamp, dto.updatedAt)
+    }
+
+    @Test
+    fun aUserReportTargetsTheUidAsAUser() {
+        val dto = SafetyDocs.report("bob", SafetyDocs.TARGET_USER, "carol", ReportReason.HARASSMENT)
+
+        assertEquals("bob_USER_carol", dto.reportId, "the rules require {reporter}_{type}_{target}")
+        assertEquals("USER", dto.targetType)
+        assertEquals("carol", dto.targetId)
+        assertEquals("HARASSMENT", dto.reasonCode)
     }
 
     @Test

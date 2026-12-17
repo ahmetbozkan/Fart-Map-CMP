@@ -24,6 +24,8 @@ import { handleReactionCreated } from "./triggers/reactionPush";
 import { handleReactionWritten } from "./triggers/reactionWritten";
 import { handlePruneRegionCounts } from "./triggers/regionCountPrune";
 import { handleRegionCountWritten } from "./triggers/regionCountWritten";
+import { handleFollowGate } from "./triggers/followGate";
+import { handleUserStatsWritten } from "./triggers/publicStats";
 import { handleReportCreated } from "./triggers/reportCreated";
 
 initializeApp();
@@ -322,6 +324,34 @@ export const onFollowPush = onDocumentWritten(
       event.data?.after.data(),
       Number.isNaN(eventTimeMs) ? now : eventTimeMs,
       now,
+    );
+  },
+);
+
+/**
+ * Mirrors `user_stats/{uid}` into the public `public_stats/{uid}` and deletes the copy with it (other-profiles decision
+ * 16, triggers/publicStats.ts). `retry: true` with `runOnce` keyed on the event; a write that changes no copied field
+ * does nothing.
+ */
+export const onUserStatsWritten = onDocumentWritten(
+  { document: "user_stats/{uid}", region: REGION, retry: true },
+  async (event) => {
+    await handleUserStatsWritten(
+      getFirestore(), event.id, event.params.uid, event.data?.before.data(), event.data?.after.data(),
+    );
+  },
+);
+
+/**
+ * Writes `follow_gates/{uid}` (OPEN for an 18+ user, REQUEST for 13-17) when the owner-only account doc is created
+ * (other-profiles decision 17, triggers/followGate.ts). `retry: true` with `runOnce` keyed on the event; an unknown
+ * age band writes nothing.
+ */
+export const onAccountWrittenFollowGate = onDocumentWritten(
+  { document: "users/{uid}/private/account", region: REGION, retry: true },
+  async (event) => {
+    await handleFollowGate(
+      getFirestore(), event.id, event.params.uid, "account", event.data?.before.data(), event.data?.after.data(),
     );
   },
 );

@@ -16,11 +16,17 @@ internal data class PublicProfileReadDto(
     @SerialName("avatar_id") val avatarId: String = "",
     // Only the server writes it (fart-detail decision 15); absent means not a supporter.
     @SerialName("is_supporter") val isSupporter: Boolean = false,
+    // ADR-0012: private unless the owner opts in; absent means private.
+    @SerialName("is_following_list_public") val isFollowingListPublic: Boolean = false,
 )
 
 /** Null for a blank name: such a doc can't be shown, so the caller falls back. A blank avatar id is null. */
 internal fun PublicProfileReadDto.toDomain(): PublicProfile? =
-    if (displayName.isBlank()) null else PublicProfile(displayName, avatarId.ifBlank { null }, isSupporter)
+    if (displayName.isBlank()) {
+        null
+    } else {
+        PublicProfile(displayName, avatarId.ifBlank { null }, isSupporter, isFollowingListPublic)
+    }
 
 /**
  * The public-profile listener's error handling: logged and retried with backoff, so the flow never ends. The log
