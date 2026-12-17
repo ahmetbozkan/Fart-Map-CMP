@@ -337,7 +337,7 @@ private val activeState = ProfileState(
  * nothing new) asks again once the last request settles. The ViewModel ignores a request it can't serve.
  */
 @Composable
-private fun PagingTrigger(listState: LazyListState, history: HistoryState, onLoadMore: () -> Unit) {
+internal fun PagingTrigger(listState: LazyListState, history: HistoryState, onLoadMore: () -> Unit) {
     val currentOnLoadMore by rememberUpdatedState(onLoadMore)
     val nearEnd by remember(listState) {
         derivedStateOf {

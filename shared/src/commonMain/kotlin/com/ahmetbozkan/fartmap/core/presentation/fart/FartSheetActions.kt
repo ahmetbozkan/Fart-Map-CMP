@@ -14,4 +14,9 @@ class FartSheetActions(
     val onSetExpanded: (Boolean) -> Unit = {},
     /** The sound card's "In the Store ›" tag: opens the Store tab (fart-detail decision 7). */
     val onOpenStore: () -> Unit = {},
+    /**
+     * The author row: opens their profile (other-profiles screen decision 12). Null where the host offers no profile
+     * (the Feed until its epic); the row is never tappable on an official marker or the viewer's own fart.
+     */
+    val onOpenAuthor: (() -> Unit)? = null,
 )

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Someone's profile · all states</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .scroll { position: absolute; top: 44px; left: 0; right: 0; bottom: 34px; overflow: hidden; padding: 0 16px; }
+  .scroll.scrolled > .inner { transform: translateY(-300px); }
+  .ident { display: flex; align-items: center; gap: 14px; margin: 8px 0 10px; }
+  .ident .name { font: var(--type-title-large); color: var(--on-surface); }
+  .ident .ava { position: relative; cursor: pointer; }
+  .ident .ava::after { content: '✨'; position: absolute; right: -2px; bottom: -2px; font-size: 14px; }
+  .counts { font: var(--type-label-large); color: var(--on-surface-variant); margin: 2px 0 8px; }
+  .counts b { color: var(--on-surface); font-family: var(--font-numeric); }
+  .counts .link { color: var(--primary); }
+  .follow { display: flex; gap: 8px; margin-bottom: 12px; }
+  .follow .c-btn { flex: 1; min-height: 48px; }
+  .streak { border-radius: 18px; background: var(--surface-container-high); padding: 12px 14px; margin-bottom: 10px; }
+  .streak .big { display: flex; align-items: center; gap: 14px; }
+  .streak .n { font: 800 40px var(--font-numeric); color: var(--warning, #ffa530); line-height: 1; }
+  .streak .n.zero { color: var(--on-surface-variant); }
+  .streak .lbls { display: flex; flex-direction: column; justify-content: center; }
+  .streak .lbl1 { font: var(--type-title-large); color: var(--on-surface); }
+  .streak .best { font: var(--type-label-large); color: var(--warning, #ffa530); opacity: .85; margin-top: 2px; }
+  .streak .hint { font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 8px; }
+  .totals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+  .totals .c-stat { padding: 10px; min-width: 0; }
+  .hrow { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--outline-variant); }
+  .hrow .main { flex: 1; min-width: 0; }
+  .hrow .top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .hrow .story { font: var(--type-body-medium); color: var(--on-surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+  .hrow .meta { font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 2px; }
+  .hrow .end { font: var(--type-label-large); color: var(--on-surface); white-space: nowrap; }
+  .friends { font: 700 10px var(--font-numeric); letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; background: rgba(91,228,255,.14); border: 1px solid rgba(91,228,255,.55); color: var(--tertiary, #5be4ff); }
+  .quiet { padding: 18px 8px; text-align: center; font: var(--type-body-medium); color: var(--on-surface-variant); }
+  .retry { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 14px; background: var(--surface-container); margin: 8px 0; font: var(--type-body-small); color: var(--on-surface-variant); }
+  .retry span { flex: 1; }
+  .sheetwrap { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+  .sheetwrap .c-sheet { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; padding-bottom: 40px; }
+  .menu { position: absolute; top: 88px; right: 14px; width: 200px; border-radius: 14px; background: var(--surface-container-highest, #2a2a2a); box-shadow: 0 8px 24px rgba(0,0,0,.5); padding: 6px 0; }
+  .menu div { padding: 12px 16px; font: var(--type-body-large); color: var(--on-surface); }
+  .menu .danger { color: #ff8a8a; }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+  .reason { display: flex; gap: 10px; align-items: center; padding: 11px 4px; border-bottom: 1px solid var(--outline-variant); font: var(--type-body-large); color: var(--on-surface); }
+  .reason small { display: block; font: var(--type-body-small); color: var(--on-surface-variant); }
+  .reason.first { color: #ffb4b4; }
+  .center { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 40px 16px; }
+  .snackpos { position: absolute; left: 12px; right: 12px; bottom: 48px; }
+  .look { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; margin: 4px 0 14px; }
+  .look .art { width: 120px; height: 120px; border-radius: 28px; background: var(--surface-container-high); display: flex; align-items: center; justify-content: center; font-size: 64px; }
+  .prem { padding: 1px 8px; border-radius: 999px; font: 800 10px var(--font-numeric); background: var(--secondary); color: #111; }
+  .mapbg { position: absolute; inset: 0; background: radial-gradient(circle at 40% 30%, #1b2a1b, #0b0f0b 70%); }
+  .author { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; background: rgba(124,255,58,.08); border: 1px dashed rgba(124,255,58,.45); }
+  .author .nm { flex: 1; font: var(--type-title-small); color: var(--on-surface); }
+  .author .chev { color: var(--primary); font-weight: 800; }
+  .sk { margin-bottom: 10px; }
+  .topoff { margin: 0 -16px 8px; }
+</style>
+</head>
+<body>
+<h1>Someone's profile · all states</h1>
+<p class="sub">other-profiles chunk 3 · 2026-12-17 · screen file <code>screens/someone-profile.md</code>. Full screen over the current tab (no bottom bar). Mirrors My profile: identity → counts → Follow → streak → stat cards → their farts (20 per page). Copy is a proposal; avatars are emoji stand-ins for catalog art. Visual polish is deferred (function first).</p>
+<div class="frames" id="frames"></div>
+
+<script>
+const topBar = (title='') => `<div class="c-topbar" style="margin:0 -4px"><div class="c-iconbtn" aria-label="Back">←</div><div class="c-topbar__title">${title}</div><div class="c-iconbtn" aria-label="More">⋯</div></div>`;
+const topPlain = `<div class="c-topbar" style="margin:0 -4px"><div class="c-iconbtn" aria-label="Back">←</div><div class="c-topbar__title"></div><div style="width:44px"></div></div>`;
+const ident = (name='Zesty Tuba 12', art='👑', followers='42', following='17', openList=true) => `<div class="ident"><div class="c-avatar c-avatar--lg ava"><span class="c-avatar__art">${art}</span></div><div><div class="name">${name}</div><div class="counts"><b>${followers}</b> followers · ${openList?`<span class="link"><b>${following}</b> following ›</span>`:`<b>${following}</b> following`}</div></div></div>`;
+const btn = (kind) => ({
+  follow: `<div class="follow"><button class="c-btn c-btn--primary">➕ Follow</button></div>`,
+  request: `<div class="follow"><button class="c-btn c-btn--primary">🙋 Request</button></div>`,
+  requested: `<div class="follow"><button class="c-btn c-btn--tonal">⏳ Requested</button></div>`,
+  following: `<div class="follow"><button class="c-btn c-btn--tonal">✓ Following</button></div>`,
+  busy: `<div class="follow"><button class="c-btn c-btn--primary"><span class="c-spinner" style="width:18px;height:18px"></span></button></div>`,
+  none: '',
+})[kind];
+const streak = (n, best, line='', zero=false) => `<div class="streak"><div class="big"><span class="n ${zero?'zero':''}">🔥 ${n}</span><div class="lbls"><span class="lbl1">day streak</span><span class="best">${best>0?`best ${best}`:'no best yet'}</span></div></div>${line?`<div class="hint">${line}</div>`:''}</div>`;
+const stat = (icon, label, value) => `<div class="c-stat"><div class="c-stat__bubble">${icon}</div><div><div class="c-stat__label">${label}</div><div class="c-stat__value">${value}</div></div></div>`;
+const totals = (f='128', c='4') => `<div class="totals">${stat('💨','Farts',f)}${stat('🌍','Countries',c)}</div>`;
+const sec = `<div class="c-section"><span>Their farts</span></div>`;
+const row = (ava, flavor, c, intensity, story, when, reacts, friends=false) => `<div class="hrow"><div class="c-avatar c-avatar--sm"><span class="c-avatar__art">${ava}</span></div><div class="main"><div class="top"><span class="c-badge" style="--c:var(--flavor-${c})">${flavor}</span>${friends?'<span class="friends">👥 FRIENDS</span>':''}</div>${story?`<div class="story">${story}</div>`:''}<div class="meta">${intensity} · ${when}</div></div><span class="end">${reacts}</span></div>`;
+const pub = [
+  row('👑','🧀 Stinky',3,'Rattler 72%','Elevator, floor 9. Zero regrets.','2 h ago','😵 12'),
+  row('👑','💀 Lethal',5,'Earthquake 100%','Library. Silent but historic.','Yesterday','😵 31'),
+  row('👑','🌸 Fresh',1,'Whisper 20%','','Dec 12','😵 2'),
+].join('');
+const withFriends = [
+  row('👑','🧀 Stinky',3,'Rattler 72%','Elevator, floor 9. Zero regrets.','2 h ago','😵 12'),
+  row('👑','☣ Toxic',4,'Thunder 90%','Family dinner. Grandma knows.','5 h ago','😵 4', true),
+  row('👑','💀 Lethal',5,'Earthquake 100%','Library. Silent but historic.','Yesterday','😵 31'),
+  row('👑','🌶️ Spicy',3,'Rattler 55%','Group chat call, unmuted','Dec 13','😵 7', true),
+].join('');
+const phone = (inner, {scrolled=false, offline=false, overlay='', bare=false}={}) => `<div class="phone"><div class="status"><span>9:41</span><span>●●● 100%</span></div><div class="scroll ${scrolled?'scrolled':''}"><div class="inner">${bare?'':topBar()}${offline?`<div class="topoff"><div class="c-offline">📡 You're offline. Showing what we've got.</div></div>`:''}${inner}</div></div>${overlay}<div class="home-ind"></div></div>`;
+const normal = (b='follow', list=pub) => ident() + btn(b) + streak(5, 9) + totals() + sec + list;
+
+const unfollowSheet = `<div class="sheetwrap"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="t-title-large" style="margin:4px 0 6px">Unfollow Zesty Tuba 12?</div><div class="t-body-small muted" style="margin-bottom:14px">They won't be told. Their friends-only farts leave your map right away.</div><button class="c-btn c-btn--destructive c-btn--block">Unfollow</button><button class="c-btn c-btn--text c-btn--block" style="margin-top:6px">Cancel</button></div></div>`;
+const cancelSheet = `<div class="sheetwrap"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="t-title-large" style="margin:4px 0 6px">Cancel request?</div><div class="t-body-small muted" style="margin-bottom:14px">You can ask again later.</div><button class="c-btn c-btn--destructive c-btn--block">Cancel request</button><button class="c-btn c-btn--text c-btn--block" style="margin-top:6px">Keep it</button></div></div>`;
+const menu = `<div class="dim"></div><div class="menu"><div>🚩 Report</div><div class="danger">🚫 Block</div></div>`;
+const reasons = [
+  ['first','🧒','Puts a kid at risk','Reviewed first. If someone is in danger, call local emergency services.'],
+  ['','😠','Harassment or hate',''],['','📍','Shares private info',''],['','🔞','Sexual content',''],['','⚖️','Illegal stuff',''],['','📢','Spam or fake',''],['','🤷','Something else',''],
+].map(([c,i,t,s]) => `<div class="reason ${c}"><span style="font-size:20px">${i}</span><div>${t}${s?`<small>${s}</small>`:''}</div></div>`).join('');
+const reportSheet = `<div class="sheetwrap"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="t-title-large" style="margin:4px 0 2px">Report Zesty Tuba 12</div><div class="t-body-small muted" style="margin-bottom:6px">About their name or avatar. They won't know it was you.</div>${reasons}</div></div>`;
+const blockDialog = `<div class="sheetwrap"><div class="c-dialog" style="position:absolute;left:24px;right:24px;top:260px"><div class="c-dialog__title">Block Zesty Tuba 12?</div><div class="c-dialog__body">You won't see each other's farts, and any follows between you end. They won't be told.</div><div class="c-dialog__actions"><button class="c-btn c-btn--text">Cancel</button><button class="c-btn c-btn--destructive">Block</button></div></div></div>`;
+const blocked = `<div class="center"><div class="c-avatar c-avatar--lg"><span class="c-avatar__art">👑</span></div><div class="t-title-large">Zesty Tuba 12</div><div class="t-body-medium muted">You blocked them. Out of sight, out of nose.</div><button class="c-btn c-btn--secondary">Unblock</button></div>`;
+const gone = `<div class="c-state" style="padding:60px 8px"><div class="c-state__art placeholder-art">empty-chair illo</div><div class="c-state__title">This farter has left the building</div><div class="c-state__body">The profile's gone. Only the echo remains.</div><button class="c-btn c-btn--secondary">Back</button></div>`;
+const failed = `<div class="c-state" style="padding:60px 8px"><div class="c-state__art placeholder-art">broken-pipe illo</div><div class="c-state__title">Couldn't sniff this one out</div><div class="c-state__body">The profile got stuck somewhere in the pipes.</div><button class="c-btn c-btn--primary">Retry</button></div>`;
+const skel = `<div class="ident"><div class="c-skeleton" style="width:72px;height:72px;border-radius:50%"></div><div style="flex:1"><div class="c-skeleton sk" style="height:22px;width:70%"></div><div class="c-skeleton" style="height:14px;width:55%"></div></div></div>
+  <div class="c-skeleton sk" style="height:48px"></div><div class="c-skeleton sk" style="height:76px"></div><div class="c-skeleton sk" style="height:62px"></div>
+  ${sec}<div class="c-skeleton sk" style="height:58px"></div><div class="c-skeleton sk" style="height:58px"></div>`;
+const lookSheet = (premium) => `<div class="sheetwrap"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="look"><div class="art">${premium?'👑':'🫘'}</div><div class="t-title-large">${premium?'Royal Rumble':'Plain Bean'}</div>${premium?'<span class="prem">PREMIUM</span>':'<span class="t-label-large muted">Free for everyone</span>'}<div class="t-body-small muted">${premium?'Zesty Tuba 12 is rocking this one. It could be yours.':'A classic. Already in your closet.'}</div></div>${premium?'<button class="c-btn c-btn--primary c-btn--block">🛍️ See in Store</button>':'<button class="c-btn c-btn--primary c-btn--block">😎 Wear it</button>'}<button class="c-btn c-btn--text c-btn--block" style="margin-top:6px">Close</button></div></div>`;
+const snack = (txt, action='') => `<div class="snackpos"><div class="c-snack">${txt}${action?` <b style="color:var(--primary);margin-left:auto">${action}</b>`:''}</div></div>`;
+const entry = `<div class="phone"><div class="status"><span>9:41</span><span>●●● 100%</span></div><div class="mapbg"></div><div class="c-sheet" style="position:absolute;left:0;right:0;bottom:0;border-radius:24px 24px 0 0;padding-bottom:44px"><div class="c-sheet__grab"></div>
+  <div class="author"><div class="c-avatar c-avatar--sm"><span class="c-avatar__art">👑</span></div><div class="nm">Zesty Tuba 12<div class="t-body-small muted">2 h ago</div></div><span class="chev">›</span></div>
+  <div style="margin-top:12px" class="t-body-medium">🧀 Stinky · Rattler 72%</div><div class="t-body-medium muted" style="margin-top:4px">"Elevator, floor 9. Zero regrets."</div><div class="t-body-small muted" style="margin-top:14px">… reactions, player, ⋯ as today (fart-detail)</div></div><div class="home-ind"></div></div>`;
+
+const F = [
+  ['0 · Way in: fart sheet author row', entry, 'The author row on the map sheet (Everyone and Friends tabs) becomes tappable with a ›. Not on official markers or your own fart. Tap → this profile, full screen over the Map; Back returns to the map with the sheet still open. Android follow-push taps land on the same page.'],
+  ['1 · Can follow (adult viewing adult)', phone(normal('follow')), 'Identity, counts (Following › only because they turned "Show who I follow" on; Followers never tappable), Follow (gate OPEN), streak, two stat cards, their PUBLIC farts newest first. Tap a row → Map with its sheet; Back comes back here. Tap the avatar (✨) → Get this look.'],
+  ['2 · Following', phone(normal('following', withFriends)), 'After Follow: the button turns to ✓ Following (instant for an 18+ target). Their friends-only farts now appear with a 👥 FRIENDS tag. Their farts also reach your Friends map tab.'],
+  ['3 · Unfollow confirm', phone(normal('following', withFriends), {overlay: unfollowSheet}), 'Tapping ✓ Following opens this sheet. Silent to them. Analytics unfollowed.'],
+  ['4 · Follow in flight', phone(normal('busy')), 'Spinner while the server answers (bounded). The rest of the page stays usable.'],
+  ['5 · Teen viewing a teen: Request', phone(ident('Bubbly Comet 23','🦄','8','11',false) + btn('request') + streak(2, 4) + totals('19','1') + sec + `<div class="quiet">No public farts. Their best stuff is friends-only.</div>`), 'Gate REQUEST: 🙋 Request. A teen\'s farts are friends-only, so the list is empty until they approve. Following count not tappable here (list not shown).'],
+  ['6 · Requested', phone(ident('Bubbly Comet 23','🦄','8','11',false) + btn('requested') + streak(2, 4) + totals('19','1') + sec + `<div class="quiet">No public farts. Their best stuff is friends-only.</div>`, {overlay: cancelSheet}), '⏳ Requested; a tap opens "Cancel request?". A silent decline keeps showing Requested for 7 days.'],
+  ['7 · No button (gate NONE)', phone(ident('Bubbly Comet 23','🦄','8','11',false) + btn('none') + streak(2, 4) + totals('19','1') + sec + `<div class="quiet">Nothing public here yet.</div>`), 'An adult viewing a teen, either side of a block, or no gate yet: no button, no list, and nothing says why.'],
+  ['8 · No farts yet', phone(ident('Gusty Baron 88','🎺','3','0',false) + btn('follow') + streak(0, 0, 'No streak yet. Everyone starts somewhere.', true) + totals('0','0') + sec + `<div class="quiet">Not a single toot on record. Suspicious.</div>`), 'Can follow, nothing visible. Zero streak: calm line, no hints meant for the owner.'],
+  ['9 · ⋯ menu', phone(normal('follow'), {overlay: menu}), 'Report and Block. On someone you blocked the menu isn\'t shown (Unblock is on the card).'],
+  ['10 · Report a user', phone(normal('follow'), {overlay: reportSheet}), 'A USER report: same reasons, kid safety first with its notice. After sending: "Thanks, we\'ll take a look" + "Also block them?" (as today). Goes to the review queue only.'],
+  ['11 · Block confirm', phone(normal('follow'), {overlay: blockDialog}), 'Confirm → the page turns into the blocked card. Follows both ways end (server).'],
+  ['12 · Blocked by you', phone(blocked), 'Only name, avatar and Unblock. Unblock → the normal profile with Follow; nothing is restored.'],
+  ['13 · Not available', phone(gone, {bare:true}).replace('<div class="inner">', `<div class="inner">${topPlain}`), 'A deleted or missing user. Back returns where you came from.'],
+  ['14 · Get this look (premium)', phone(normal('follow'), {overlay: lookSheet(true)}), 'Tap their avatar. Premium and not owned → See in Store (Store tab). No ad option, no countdown. Analytics look_viewed, look_tapped(store).'],
+  ['15 · Get this look (free or owned)', phone(ident('Gusty Baron 88','🫘','3','0',false) + btn('follow') + streak(1, 1) + totals('4','1') + sec + pub.replaceAll('👑','🫘'), {overlay: lookSheet(false)}), 'Free or already owned → Wear it swaps your avatar (today\'s write path). look_tapped(wear).'],
+  ['16 · Loading', phone(skel), 'Placeholder blocks until the profile, gate, counts and stats arrive; cached data replaces them at once.'],
+  ['17 · Profile failed', phone(failed, {bare:true}).replace('<div class="inner">', `<div class="inner">${topPlain}`), 'Profile read failed: funny line + Retry.'],
+  ['18 · Offline, Follow tapped', phone(normal('follow'), {offline:true, overlay: snack('Following needs a connection. Your nose will have to wait.')}), 'Cached data with the quiet offline line. Follow is online-only: a tap shows this snackbar. Online failure: "That didn\'t stick" + Retry.'],
+  ['19 · Older farts failed', phone(normal('following', withFriends) + `<div class="retry"><span>The older stuff didn't load. It's lurking somewhere.</span><button class="c-btn c-btn--secondary c-btn--sm">Retry</button></div>`, {scrolled:true}), 'Next page failed: inline Retry row; loaded rows stay. A spinner row shows while a page loads.'],
+];
+document.getElementById('frames').innerHTML = F.map(([label, html, note]) => `<div><div class="frame-label">${label}</div>${html}<div class="note">${note}</div></div>`).join('');
+</script>
+</body>
+</html>

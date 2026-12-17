@@ -317,6 +317,7 @@
     <string name="fart_sheet_more">More options</string>
     <string name="fart_sheet_collapse">Back to the preview</string>
     <string name="fart_sheet_name_loading">Loading name</string>
+    <string name="fart_sheet_open_author">Open their profile</string>
     <!-- translator: fart detail (full-height sheet), fart-detail chunk 3. Short card labels (shown in caps). -->
     <string name="fart_detail_flavor_label">Flavor</string>
     <string name="fart_detail_intensity_label">Intensity</string>
@@ -597,4 +598,86 @@
     </plurals>
     <string name="component_gallery_title">Component gallery</string>
     <string name="component_gallery_entry">Component gallery (dev only)</string>
+    <!-- Someone's profile (other-profiles chunk 3, screens/someone-profile.md) -->
+    <string name="user_more">More options</string>
+    <string name="user_menu_report">Report</string>
+    <string name="user_menu_block">Block</string>
+    <!-- translator: the two counts under a name, e.g. "42 followers · 17 following". Keep the order; the dot is a separator. -->
+    <string name="user_counts">%1$s · %2$s</string>
+    <plurals name="user_followers">
+        <item quantity="one">%1$d follower</item>
+        <item quantity="other">%1$d followers</item>
+    </plurals>
+    <plurals name="user_following">
+        <item quantity="one">%1$d following</item>
+        <item quantity="other">%1$d following</item>
+    </plurals>
+    <string name="user_follow">Follow</string>
+    <string name="user_request">Request</string>
+    <string name="user_requested">Requested</string>
+    <string name="user_following_button">Following</string>
+    <string name="user_follow_cd">Follow %1$s</string>
+    <string name="user_request_cd">Ask to follow %1$s</string>
+    <string name="user_requested_cd">Request sent to %1$s. Double tap to cancel it.</string>
+    <string name="user_following_cd">Following %1$s. Double tap to unfollow.</string>
+    <string name="user_unfollow_title">Unfollow %1$s?</string>
+    <string name="user_unfollow_body">They won\'t be told. Their friends-only farts leave your map right away.</string>
+    <string name="user_unfollow_confirm">Unfollow</string>
+    <string name="user_unfollow_cancel">Cancel</string>
+    <string name="user_cancel_request_title">Cancel request?</string>
+    <string name="user_cancel_request_body">You can ask again later.</string>
+    <string name="user_cancel_request_confirm">Cancel request</string>
+    <string name="user_cancel_request_keep">Keep it</string>
+    <!-- translator: shown when following failed. "Didn't stick" / "lost in the wind": light jokes, keep them short and kind. -->
+    <string name="user_follow_failed_1">That follow didn\'t stick. Try again?</string>
+    <string name="user_follow_failed_2">The follow got lost in the wind.</string>
+    <string name="user_follow_failed_3">Couldn\'t reach the server. Give it another go.</string>
+    <string name="user_follow_offline">You\'re offline. Following needs a connection.</string>
+    <string name="user_their_farts">Their farts</string>
+    <string name="user_friends_tag">Friends</string>
+    <string name="user_friends_description">Friends only</string>
+    <!-- translator: someone has no farts the viewer can see. Teasing the situation, never the person. -->
+    <string name="user_farts_empty_1">Not a single toot on record. Suspicious.</string>
+    <string name="user_farts_empty_2">Quiet as a mouse. A very polite mouse.</string>
+    <string name="user_farts_empty_3">Nothing on the map yet. The calm before the storm.</string>
+    <string name="user_farts_friends_only">No public farts. Their best stuff is friends-only.</string>
+    <string name="user_nothing_public">Nothing public here yet.</string>
+    <string name="user_farts_failed">Their farts didn\'t load. They\'re lurking somewhere.</string>
+    <!-- translator: someone else's streak is 0 and never started. Calm, no pressure, no judgment. -->
+    <string name="user_streak_new_1">No streak yet. Everyone starts somewhere.</string>
+    <string name="user_streak_new_2">No streak yet. Big things take time.</string>
+    <string name="user_streak_new_3">Streak still warming up.</string>
+    <!-- translator: someone else's streak lapsed. Calm, never "lost" or a countdown. -->
+    <string name="user_streak_lapsed_1">Taking a breather.</string>
+    <string name="user_streak_lapsed_2">On a little break. It happens.</string>
+    <string name="user_streak_lapsed_3">Recharging. The best ones come back.</string>
+    <!-- translator: the profile didn't load. "Sniff out" = find; "pipes" = plumbing joke. -->
+    <string name="user_failed_title">Couldn\'t sniff this one out</string>
+    <string name="user_failed_body_1">The profile got stuck somewhere in the pipes.</string>
+    <string name="user_failed_body_2">Something clogged the pipes. Give it another go.</string>
+    <string name="user_failed_body_3">This one\'s playing hard to get. Try again.</string>
+    <!-- translator: the account is gone (deleted). Riff on "Elvis has left the building"; adapt freely. -->
+    <string name="user_gone_title">This farter has left the building</string>
+    <string name="user_gone_body">The profile\'s gone. Only the echo remains.</string>
+    <string name="user_back">Back</string>
+    <!-- translator: "Out of sight, out of nose" plays on "out of sight, out of mind". -->
+    <string name="user_blocked_body">You blocked them. Out of sight, out of nose.</string>
+    <string name="user_report_title">Report %1$s</string>
+    <string name="user_report_body">About their name or avatar. They won\'t know it was you.</string>
+    <string name="user_block_title">Block %1$s?</string>
+    <string name="user_block_body">You won\'t see each other\'s farts, and any follows between you end. They won\'t be told. You can unblock them in Settings.</string>
+    <string name="user_avatar_cd">See %1$s\'s look</string>
+    <string name="user_look_premium">Premium</string>
+    <string name="user_look_free">Free for everyone</string>
+    <string name="user_look_owned">In your closet</string>
+    <!-- translator: "rocking" = wearing it well. Friendly, no pressure to buy. -->
+    <string name="user_look_premium_body">%1$s is rocking this one. It could be yours.</string>
+    <string name="user_look_free_body">A classic. Yours for the taking.</string>
+    <string name="user_look_owned_body">Already in your closet. Put it on?</string>
+    <string name="user_look_wearing_body">You\'re already wearing it. Twins!</string>
+    <string name="user_look_store">See in Store</string>
+    <string name="user_look_wear">Wear it</string>
+    <string name="user_look_close">Close</string>
+    <string name="user_look_worn">New look on. Looking sharp.</string>
+    <string name="user_loading">Loading their profile</string>
 </resources>

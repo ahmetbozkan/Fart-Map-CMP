@@ -30,8 +30,8 @@ Flow map: [`mockups/flow.html`](mockups/flow.html).
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done (#109) |
-| 2 | Backend: public stats copy (streak, best, last streak day, farts, country count) kept by functions; follow signal gated by rules (hides Follow for adult→teen and across a block); "farts by author" query + index + rules (PUBLIC, plus FOLLOWERS for approved followers); USER reports from the app; `deleteUserData`, DataContracts, emulator tests | backend | M | In review |
-| 3 | Screen: someone's profile (identity, counts, public stats, Follow / Request / Requested / Following, their farts, ⋯ Report user / Block, blocked and not-available variants), author tap on the fart sheet, Android social push hand-off | screen | L | Not started |
+| 2 | Backend: public stats copy (streak, best, last streak day, farts, country count) kept by functions; follow signal gated by rules (hides Follow for adult→teen and across a block); "farts by author" query + index + rules (PUBLIC, plus FOLLOWERS for approved followers); USER reports from the app; `deleteUserData`, DataContracts, emulator tests | backend | M | Done (#110) |
+| 3 | Screen: someone's profile (identity, counts, public stats, Follow / Request / Requested / Following, their farts, ⋯ Report user / Block, blocked and not-available variants), author tap on the fart sheet, Android social push hand-off | screen | L | In review |
 | 4 | Screen: Followers / Following lists (Remove, Unfollow, teen request inbox, "+N young fans", "Show who I follow" switch, their Following list) + Followers · Following counts on My profile | screen | M | Not started |
 | 5 | Journey close: end-to-end check, launch bar, `test-plan.md` | close | S | Not started |
 

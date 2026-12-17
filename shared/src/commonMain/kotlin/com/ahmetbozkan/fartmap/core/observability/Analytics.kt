@@ -87,6 +87,9 @@ sealed interface AnalyticsEvent {
 
         /** A row of "My farts" on Profile (my-profile journey decision 1). */
         PROFILE("profile"),
+
+        /** A row of "Their farts" on someone's profile (other-profiles screen decision 7). */
+        USER_PROFILE("user_profile"),
     }
 
     /** A tapped push was opened into the app, whatever the outcome (Observability §11 "deep link resolved"). */
@@ -141,6 +144,41 @@ sealed interface AnalyticsEvent {
         override val name = "unfollowed"
         override val params: Map<String, Any> get() = emptyMap()
     }
+
+    /** Someone else's profile was opened (other-profiles decision 14); [source] is the way in. Never a uid. */
+    data class ProfileViewed(val source: ProfileSource) : AnalyticsEvent {
+        override val name = "profile_viewed"
+        override val params: Map<String, Any>
+            get() = mapOf("source" to source.wireName)
+    }
+
+    /** The author row on a fart's map sheet, a tapped follow push, or a row of a Followers/Following list. */
+    enum class ProfileSource(val wireName: String) {
+        MAP_SHEET("map_sheet"),
+        PUSH("push"),
+        LIST("list"),
+        ;
+
+        companion object {
+            /** Unknown input (a restored route from an older build) counts as the map sheet, the main way in. */
+            fun fromWire(raw: String?): ProfileSource = entries.firstOrNull { it.wireName == raw } ?: MAP_SHEET
+        }
+    }
+
+    /** "Get this look" opened from someone's avatar (other-profiles screen decision 11). No ids. */
+    data object LookViewed : AnalyticsEvent {
+        override val name = "look_viewed"
+        override val params: Map<String, Any> get() = emptyMap()
+    }
+
+    /** A button on "Get this look": wear it (owned or free) or see it in the Store. No ids. */
+    data class LookTapped(val target: LookTarget) : AnalyticsEvent {
+        override val name = "look_tapped"
+        override val params: Map<String, Any>
+            get() = mapOf("target" to target.wireName)
+    }
+
+    enum class LookTarget(val wireName: String) { WEAR("wear"), STORE("store") }
 
     /** The user removed one of their followers. No ids. */
     data object FollowerRemoved : AnalyticsEvent {

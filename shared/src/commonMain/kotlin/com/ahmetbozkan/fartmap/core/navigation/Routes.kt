@@ -49,6 +49,14 @@ sealed interface TabRoute {
     }
 }
 
+/**
+ * Someone else's profile (`18-other-profiles/screens/someone-profile.md`), pushed over the current tab without the bar.
+ * [uid] is validated before it gets here and never the viewer's own; [source] is `AnalyticsEvent.ProfileSource`'s wire
+ * name (a String restores everywhere). [returning]: pushed again on the way back from one of their farts (not a new view).
+ */
+@Serializable
+data class UserProfileRoute(val uid: String, val source: String, val returning: Boolean = false)
+
 /** Settings (STORY-01-07-01), pushed from the Profile tab without the bottom bar. */
 @Serializable
 data object SettingsRoute

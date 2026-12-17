@@ -66,6 +66,12 @@ enum class StreakHint {
 
     /** Logged today: no line. */
     NONE,
+
+    /** Someone else's profile with no streak ever: a calm line, no "log one" nudge (other-profiles decision 6). */
+    OTHER_NEW,
+
+    /** Someone else's lapsed streak: a calm line, no loss framing (other-profiles decision 6). */
+    OTHER_LAPSED,
 }
 
 /**

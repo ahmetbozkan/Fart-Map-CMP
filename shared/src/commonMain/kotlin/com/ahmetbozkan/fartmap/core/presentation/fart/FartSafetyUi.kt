@@ -89,18 +89,30 @@ private val reasonOptions: List<ReasonOption> = listOf(
 /**
  * The report flow over the detail sheet (MOD-01, `screens/report-sheet.md`): pick a reason, send, then a private
  * thank-you that can offer to block the author. Shown for [SafetyStep.REPORT_PICK] and [SafetyStep.REPORT_SENT]; no
- * purchase prompt ever appears here (Monetization.md §6).
+ * purchase prompt ever appears here (Monetization.md §6). [title] and [body] replace the fart wording when a person
+ * is reported from their profile (other-profiles screen decision 8).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReportReasonSheet(state: FartSafetyState, onAction: (FartSafetyAction) -> Unit, modifier: Modifier = Modifier) {
+fun ReportReasonSheet(
+    state: FartSafetyState,
+    onAction: (FartSafetyAction) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    body: String? = null,
+) {
     ModalBottomSheet(onDismissRequest = { onAction(FartSafetyAction.Dismiss) }, modifier = modifier) {
-        ReportReasonContent(state = state, onAction = onAction)
+        ReportReasonContent(state = state, onAction = onAction, title = title, body = body)
     }
 }
 
 @Composable
-private fun ReportReasonContent(state: FartSafetyState, onAction: (FartSafetyAction) -> Unit) {
+private fun ReportReasonContent(
+    state: FartSafetyState,
+    onAction: (FartSafetyAction) -> Unit,
+    title: String? = null,
+    body: String? = null,
+) {
     Column(
         modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screenEdge).padding(bottom = Spacing.xl),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
@@ -108,20 +120,25 @@ private fun ReportReasonContent(state: FartSafetyState, onAction: (FartSafetyAct
         if (state.step == SafetyStep.REPORT_SENT) {
             ReportThanks(canBlock = state.canBlock, onAction = onAction)
         } else {
-            ReportPick(picked = state.reason, onAction = onAction)
+            ReportPick(picked = state.reason, onAction = onAction, title = title, body = body)
         }
     }
 }
 
 @Composable
-private fun ColumnScope.ReportPick(picked: ReportReason?, onAction: (FartSafetyAction) -> Unit) {
+private fun ColumnScope.ReportPick(
+    picked: ReportReason?,
+    onAction: (FartSafetyAction) -> Unit,
+    title: String?,
+    body: String?,
+) {
     Text(
-        text = stringResource(Res.string.safety_report_title),
+        text = title ?: stringResource(Res.string.safety_report_title),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.SemiBold,
     )
     Text(
-        text = stringResource(Res.string.safety_report_body),
+        text = body ?: stringResource(Res.string.safety_report_body),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -178,14 +195,22 @@ private fun ColumnScope.ReportThanks(canBlock: Boolean, onAction: (FartSafetyAct
     }
 }
 
-/** The block confirmation (PRIV-01). Says where to undo it: Settings → Blocked people (STORY-01-07-02). */
+/**
+ * The block confirmation (PRIV-01). Says where to undo it: Settings → Blocked people (STORY-01-07-02). [title] and
+ * [body] name the person when it is opened from their profile.
+ */
 @Composable
-fun BlockUserDialog(onAction: (FartSafetyAction) -> Unit, modifier: Modifier = Modifier) {
+fun BlockUserDialog(
+    onAction: (FartSafetyAction) -> Unit,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    body: String? = null,
+) {
     AlertDialog(
         onDismissRequest = { onAction(FartSafetyAction.Dismiss) },
         modifier = modifier,
-        title = { Text(stringResource(Res.string.safety_block_title)) },
-        text = { Text(stringResource(Res.string.safety_block_body)) },
+        title = { Text(title ?: stringResource(Res.string.safety_block_title)) },
+        text = { Text(body ?: stringResource(Res.string.safety_block_body)) },
         confirmButton = {
             TextButton(
                 onClick = { onAction(FartSafetyAction.ConfirmBlock) },

@@ -64,6 +64,8 @@ fun FartSheetHost(
     onExpand: () -> Unit = {},
     myLocation: DeviceLocation? = null,
     bottomInset: Dp = 0.dp,
+    /** The author row opens [MapFart.authorUid]'s profile; null where the host has none (other-profiles decision 12). */
+    onOpenAuthor: ((String) -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val sheetState = rememberStandardBottomSheetState(initialValue = SheetValue.Hidden, skipHiddenState = false)
@@ -101,6 +103,7 @@ fun FartSheetHost(
                     actions = { react ->
                         if (!live) return@SheetBody FartSheetActions()
                         liveActions(shown, react, onSafetyAction, onRequestDelete, onPlaySound, onOpenStore, expand)
+                            .withAuthor(shown, onOpenAuthor)
                     },
                     // Measured only at half height: at full height the text is longer and "Open full fart" is gone.
                     onPreviewSize = { if (!expanded) previewPx = it },
@@ -141,6 +144,18 @@ private fun liveActions(
     onPlaySound = onPlaySound,
     onSetExpanded = onSetExpanded,
     onOpenStore = onOpenStore,
+)
+
+/** The same actions with the author row wired to [onOpenAuthor], when the host offers profiles. */
+private fun FartSheetActions.withAuthor(fart: MapFart, onOpenAuthor: ((String) -> Unit)?) = FartSheetActions(
+    onReaction = onReaction,
+    onReport = onReport,
+    onBlock = onBlock,
+    onDelete = onDelete,
+    onPlaySound = onPlaySound,
+    onSetExpanded = onSetExpanded,
+    onOpenStore = onOpenStore,
+    onOpenAuthor = onOpenAuthor?.let { open -> { open(fart.authorUid) } },
 )
 
 /**

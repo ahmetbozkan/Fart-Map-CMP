@@ -14,6 +14,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,7 +23,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -41,6 +44,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.ahmetbozkan.fartmap.core.design.ComponentSize
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.components.FartNavBar
@@ -55,10 +59,12 @@ import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.LogEntry
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogSheetHost
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
+import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsHost
 import com.ahmetbozkan.fartmap.feature.social.presentation.SocialRoute
@@ -108,6 +114,7 @@ import com.ahmetbozkan.fartmap.resources.tab_map
 import com.ahmetbozkan.fartmap.resources.tab_profile
 import com.ahmetbozkan.fartmap.resources.tab_store
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -122,6 +129,7 @@ private data class TabItem(val route: TabRoute, val label: StringResource, val g
 
 /** Full screens pushed over a tab; they hide the bottom bar. */
 private val pushedRoutes = listOf(
+    UserProfileRoute::class,
     SettingsRoute::class,
     BlockedPeopleRoute::class,
     ComponentGalleryRoute::class,
@@ -158,6 +166,11 @@ private val tabItems = listOf(
  * link stays in the inbox, so the draft is never interrupted.
  *
  * "View" on the logged card and a row of Profile's "My farts" hand the map a fart the same way ([FartLink], once).
+ *
+ * Someone's profile (`18-other-profiles`) is pushed over the current tab: from a fart sheet's author row or a tapped
+ * follow push (Android; the link waits in [DeepLinkInbox.social] like a fart link). A row of "Their farts" pops the
+ * profile, opens the fart on the Map tab and remembers where it came from ([ProfileReturn]): closing that sheet, or
+ * Back on the Map, pushes the profile again (journey decision 4). So the stack never grows past one profile.
  */
 @Composable
 fun MainShell(
@@ -177,28 +190,26 @@ fun MainShell(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onMapTab = destination?.hasRoute(TabRoute.Map::class) == true
     LaunchedEffect(onMapTab) { viewModel.onAction(MainShellAction.MapTabVisible(onMapTab)) }
+    var loggedOpen by remember { mutableStateOf<FartLink?>(null) }
+    val openOnMap: (FartLink) -> Unit = { link -> loggedOpen = link.also { navController.switchTab(TabRoute.Map) } }
+    val profiles = rememberProfileHandOff(navController, onMapTab, openOnMap)
     val openLog: (LogEntry) -> Unit = { entry ->
+        profiles.clear()
         viewModel.onAction(MainShellAction.DismissIdleNudge)
         viewModel.onAction(MainShellAction.DismissConfirmation)
         navController.switchTab(TabRoute.Map)
         logEntryWire = entry.wireName
     }
-    var loggedOpen by remember { mutableStateOf<FartLink?>(null) }
-    val openOnMap: (FartLink) -> Unit = { link -> loggedOpen = link.also { navController.switchTab(TabRoute.Map) } }
-    ShellEffects(state, viewModel::onAction, viewModel.events, snackbar, { openLog(LogEntry.REJECTED) }) {
-        openOnMap(FartLink(it, DeepLinkOrigin.LoggedCard))
+    val nav = ShellNav(navController, openRestoredLog = { openLog(LogEntry.REJECTED) }, openOnMap = openOnMap)
+    ShellEffects(state, viewModel::onAction, viewModel.events, snackbar, nav)
+    SocialPushHandOff(deepLinks, navController, logOpen = logEntry != null) {
+        viewModel.onAction(MainShellAction.SocialPushOpened(it))
     }
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (showTabBar) {
-                TabBar(
-                    destination = destination,
-                    navController = navController,
-                    onLogFart = { openLog(LogEntry.FAB) },
-                )
-            }
+            if (showTabBar) TabBar(destination, navController, onLogFart = { openLog(LogEntry.FAB) })
         },
     ) { padding ->
         // The bar's top strip, where 💨 rises, is transparent: the map runs under it. Lists on other tabs keep the full
@@ -213,6 +224,7 @@ fun MainShell(
                 loggedOpen = loggedOpen,
                 onLoggedOpenConsume = { loggedOpen = null },
                 onOpenOwnFart = { openOnMap(FartLink(it, DeepLinkOrigin.Profile)) },
+                profiles = profiles,
             )
             // Above 💨, inside the content so its ✕ stays tappable (the bar's bounds would cut off its touches).
             if (showTabBar && onMapTab && state.showIdleNudge) {
@@ -230,7 +242,68 @@ fun MainShell(
 /** The log sheet's open state, owned by [MainShell] (💨 lives in the bar), opened and closed from the tabs. */
 private class LogSheetOpen(val entry: LogEntry?, val open: (LogEntry) -> Unit, val close: () -> Unit)
 
+/** A fart opened from someone's profile: the profile to push again once [fartId]'s sheet closes (or on Back). */
+private data class ProfileReturn(val route: UserProfileRoute, val fartId: String)
+
+/**
+ * The shell's side of someone's profile: the [pending] way back, a row's fart opening on the Map ([openFart]) and
+ * going back to the profile ([goBack]).
+ */
+@Stable
+private class UserProfileHandOff(
+    private val navController: NavHostController,
+    private val openOnMap: (FartLink) -> Unit,
+) {
+    var pending by mutableStateOf<ProfileReturn?>(null)
+        private set
+
+    fun clear() {
+        pending = null
+    }
+
+    /** The profile goes without saving its state (its listeners stop); it is pushed fresh on the way back. */
+    fun openFart(route: UserProfileRoute, fartId: String) {
+        navController.popBackStack()
+        pending = ProfileReturn(route, fartId)
+        openOnMap(FartLink(fartId, DeepLinkOrigin.UserProfile))
+    }
+
+    fun goBack() {
+        val back = pending ?: return
+        pending = null
+        navController.pushProfile(back.route.copy(returning = true))
+    }
+}
+
+/** Anywhere but the Map tab, the way back to a profile is gone (a tab switch, or the profile itself again). */
+@Composable
+private fun rememberProfileHandOff(
+    navController: NavHostController,
+    onMapTab: Boolean,
+    openOnMap: (FartLink) -> Unit,
+): UserProfileHandOff {
+    val currentOpenOnMap by rememberUpdatedState(openOnMap)
+    val handOff = remember(navController) { UserProfileHandOff(navController) { currentOpenOnMap(it) } }
+    LaunchedEffect(onMapTab) { if (!onMapTab) handOff.clear() }
+    return handOff
+}
+
+/** Where the shell's events lead: a restored log, the logged card's fart, someone's profile or the Profile tab. */
+private class ShellNav(
+    private val navController: NavHostController,
+    val openRestoredLog: () -> Unit,
+    private val openOnMap: (FartLink) -> Unit,
+) {
+    fun viewFart(fartId: String) = openOnMap(FartLink(fartId, DeepLinkOrigin.LoggedCard))
+
+    fun openUser(uid: String, source: AnalyticsEvent.ProfileSource) =
+        navController.pushProfile(UserProfileRoute(uid, source.wireName))
+
+    fun openOwnProfile() = navController.switchTab(TabRoute.Profile)
+}
+
 /** The tabs and pushed screens, with the hand-offs between them (logged fart, "View on Map", deep links). */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 private fun ShellNavHost(
     navController: NavHostController,
@@ -241,6 +314,7 @@ private fun ShellNavHost(
     loggedOpen: FartLink?,
     onLoggedOpenConsume: () -> Unit,
     onOpenOwnFart: (String) -> Unit,
+    profiles: UserProfileHandOff,
 ) {
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
     var mapFocus by remember { mutableStateOf<MapCamera?>(null) }
@@ -256,6 +330,8 @@ private fun ShellNavHost(
         modifier = Modifier.fillMaxSize(),
     ) {
         composable<TabRoute.Map> {
+            // Composed before the map, so an open sheet's own Back handling goes first.
+            BackHandler(enabled = profiles.pending != null, onBack = profiles::goBack)
             LogSheetHost(entry = log.entry, onClose = log.close, onFinish = onLogged) { adjust, onAdjustMove ->
                 MapRoute(
                     modifier = Modifier.reportsActivity { onAction(MainShellAction.MapActivity) },
@@ -278,6 +354,9 @@ private fun ShellNavHost(
                     leash = adjust?.leash,
                     leashStart = adjust?.start,
                     onLeashCamera = onAdjustMove,
+                    onOpenUser = { onAction(MainShellAction.OpenUser(it, AnalyticsEvent.ProfileSource.MAP_SHEET)) },
+                    returnOnClose = profiles.pending?.fartId,
+                    onReturn = profiles::goBack,
                 )
             }
         }
@@ -292,6 +371,58 @@ private fun ShellNavHost(
             )
         }
         profileScreens(navController)
+        userProfile(navController, onOpenFart = profiles::openFart)
+    }
+}
+
+/** Pushes [route], unless that person's profile is already on top (a double tap, or their push while it's open). */
+private fun NavHostController.pushProfile(route: UserProfileRoute) {
+    val top = currentBackStackEntry
+    val open = top?.destination?.hasRoute(UserProfileRoute::class) == true && top.toRoute<UserProfileRoute>().uid == route.uid
+    if (!open) navigate(route)
+}
+
+/** Someone's profile, pushed over the current tab: Back pops it; "See in Store" swaps it for the Store tab. */
+private fun NavGraphBuilder.userProfile(
+    navController: NavHostController,
+    onOpenFart: (UserProfileRoute, String) -> Unit,
+) {
+    composable<UserProfileRoute> { entry ->
+        val route = entry.toRoute<UserProfileRoute>()
+        UserProfileHost(
+            uid = route.uid,
+            source = AnalyticsEvent.ProfileSource.fromWire(route.source),
+            returning = route.returning,
+            onClose = { navController.popBackStack() },
+            onOpenFart = { fartId -> onOpenFart(route, fartId) },
+            onOpenStore = {
+                navController.popBackStack()
+                navController.switchTab(TabRoute.Store)
+            },
+        )
+    }
+}
+
+/**
+ * Takes each tapped follow push that opens someone's profile (follow-graph decision 5), once the shell is shown and
+ * the log sheet is closed, and consumes it. A link to the Followers list waits for that list (chunk 4).
+ */
+@Composable
+private fun SocialPushHandOff(
+    deepLinks: DeepLinkInbox,
+    navController: NavHostController,
+    logOpen: Boolean,
+    onOpen: (SocialLink.User) -> Unit,
+) {
+    val isLogOpen by rememberUpdatedState(logOpen)
+    val currentOnOpen by rememberUpdatedState(onOpen)
+    LaunchedEffect(deepLinks, navController) {
+        deepLinks.social.filterIsInstance<SocialLink.User>().collect { link ->
+            navController.currentBackStackEntryFlow.first()
+            snapshotFlow { isLogOpen }.first { !it }
+            currentOnOpen(link)
+            deepLinks.consume(link)
+        }
     }
 }
 
@@ -356,8 +487,8 @@ private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
 }
 
 /**
- * The consent dialog, and the shell events: snackbars, "View" on the logged card ([onViewFart]) and "Open" on a
- * restored log's snackbar ([onOpenRestoredLog]).
+ * The consent dialog, and the shell events: snackbars, and where the others lead ([ShellNav]): "View" on the logged
+ * card, "Open" on a restored log's snackbar, and someone's (or the viewer's own) profile.
  */
 @Composable
 private fun ShellEffects(
@@ -365,8 +496,7 @@ private fun ShellEffects(
     onAction: (MainShellAction) -> Unit,
     events: Flow<MainShellEvent>,
     snackbar: SnackbarHostState,
-    onOpenRestoredLog: () -> Unit,
-    onViewFart: (fartId: String) -> Unit,
+    nav: ShellNav,
 ) {
     if (state.consentPrompt) {
         ConsentDialog(
@@ -374,19 +504,20 @@ private fun ShellEffects(
             onDecline = { onAction(MainShellAction.AnswerConsent(granted = false)) },
         )
     }
-    val currentOnOpenLogged by rememberUpdatedState(onViewFart)
-    val currentOnOpenRestoredLog by rememberUpdatedState(onOpenRestoredLog)
+    val currentNav by rememberUpdatedState(nav)
     LaunchedEffect(events) {
         events.collect { event ->
             // Launched, so a showing snackbar never holds back the collector (the host queues the messages).
             when (event) {
-                is MainShellEvent.OpenLogged -> currentOnOpenLogged(event.fartId)
+                is MainShellEvent.OpenLogged -> currentNav.viewFart(event.fartId)
+                is MainShellEvent.OpenUserProfile -> currentNav.openUser(event.uid, event.source)
+                MainShellEvent.OpenOwnProfile -> currentNav.openOwnProfile()
                 MainShellEvent.FartRejectedRestored -> launch {
                     val result = snackbar.showSnackbar(
                         message = getString(Res.string.log_rejected_restored),
                         actionLabel = getString(Res.string.log_rejected_open),
                     )
-                    if (result == SnackbarResult.ActionPerformed) currentOnOpenRestoredLog()
+                    if (result == SnackbarResult.ActionPerformed) currentNav.openRestoredLog()
                 }
                 else -> event.messageResource()?.let { message -> launch { snackbar.showSnackbar(getString(message)) } }
             }
@@ -501,7 +632,8 @@ private val visibilityNames = mapOf(
 /** The plain snackbar for an event; null for the ones handled above (they open something or carry an action). */
 private fun MainShellEvent.messageResource(): StringResource? = when (this) {
     MainShellEvent.FartRejected -> Res.string.log_rejected
-    MainShellEvent.FartRejectedRestored, is MainShellEvent.OpenLogged -> null
+    MainShellEvent.FartRejectedRestored, is MainShellEvent.OpenLogged, is MainShellEvent.OpenUserProfile,
+    MainShellEvent.OpenOwnProfile -> null
     MainShellEvent.AvatarRejected -> Res.string.avatar_rejected
     MainShellEvent.LinkNudgeLinked -> Res.string.link_card_success
     MainShellEvent.LinkNudgeConflict -> Res.string.link_card_conflict

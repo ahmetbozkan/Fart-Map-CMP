@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +60,7 @@ import com.ahmetbozkan.fartmap.resources.fart_detail_supporter_a11y
 import com.ahmetbozkan.fartmap.resources.fart_sheet_collapse
 import com.ahmetbozkan.fartmap.resources.fart_sheet_more
 import com.ahmetbozkan.fartmap.resources.fart_sheet_name_loading
+import com.ahmetbozkan.fartmap.resources.fart_sheet_open_author
 import com.ahmetbozkan.fartmap.resources.fart_sheet_open_full
 import com.ahmetbozkan.fartmap.resources.fart_sheet_you
 import com.ahmetbozkan.fartmap.resources.log_visibility_followers
@@ -185,9 +187,21 @@ private fun GrabHandle(expanded: Boolean, actions: FartSheetActions) {
     }
 }
 
+private const val AUTHOR_CHEVRON = "›"
+
 @Composable
 private fun IdentityRow(content: FartDetailContent, author: AuthorName, actions: FartSheetActions) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
+    val openAuthor = actions.onOpenAuthor?.takeIf { !content.isOwn && !content.isOfficial }
+    val openLabel = stringResource(Res.string.fart_sheet_open_author)
+    Row(
+        modifier = if (openAuthor != null) {
+            Modifier.clickable(role = Role.Button, onClickLabel = openLabel, onClick = openAuthor)
+        } else {
+            Modifier
+        },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
         Avatar(
             content = if (content.isOfficial) OFFICIAL_MARKER_GLYPH else avatarGlyph(content.avatarId),
             size = AvatarScale.Small,
@@ -199,6 +213,14 @@ private fun IdentityRow(content: FartDetailContent, author: AuthorName, actions:
                 text = metaText(content),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (openAuthor != null) {
+            Text(
+                text = AUTHOR_CHEVRON,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clearAndSetSemantics {},
             )
         }
         MoreMenu(content = content, actions = actions)
