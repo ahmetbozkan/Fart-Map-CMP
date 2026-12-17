@@ -56,6 +56,12 @@ import com.ahmetbozkan.fartmap.resources.profile_streak_open_2
 import com.ahmetbozkan.fartmap.resources.profile_streak_open_3
 import com.ahmetbozkan.fartmap.resources.profile_streak_value
 import com.ahmetbozkan.fartmap.resources.state_retry
+import com.ahmetbozkan.fartmap.resources.user_streak_lapsed_1
+import com.ahmetbozkan.fartmap.resources.user_streak_lapsed_2
+import com.ahmetbozkan.fartmap.resources.user_streak_lapsed_3
+import com.ahmetbozkan.fartmap.resources.user_streak_new_1
+import com.ahmetbozkan.fartmap.resources.user_streak_new_2
+import com.ahmetbozkan.fartmap.resources.user_streak_new_3
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -68,6 +74,13 @@ private val openLines = listOf(
 private val lapsedLines =
     listOf(Res.string.profile_streak_lapsed_1, Res.string.profile_streak_lapsed_2, Res.string.profile_streak_lapsed_3)
 
+/** Someone else's calm lines (other-profiles screen decision 6). */
+private val otherLines = mapOf(
+    StreakHint.OTHER_NEW to listOf(Res.string.user_streak_new_1, Res.string.user_streak_new_2, Res.string.user_streak_new_3),
+    StreakHint.OTHER_LAPSED to
+        listOf(Res.string.user_streak_lapsed_1, Res.string.user_streak_lapsed_2, Res.string.user_streak_lapsed_3),
+)
+
 /** One line of the pool, stable for a given streak/best so it doesn't change on every recomposition. */
 private fun pick(
     pool: List<StringResource>,
@@ -76,15 +89,11 @@ private fun pick(
 
 /** The streak: a big "🔥 N" with "day streak" and "best M" stacked beside it, then the calm hint (decision 4). */
 @Composable
-internal fun StreakBlock(stats: ProfileStats, modifier: Modifier = Modifier) {
+internal fun StreakBlock(stats: ProfileStats, modifier: Modifier = Modifier, seed: Int = stats.best) {
     val colors = MaterialTheme.colorScheme
     val warm = FartMap.semantic.warning
-    val description = pluralStringResource(
-        Res.plurals.profile_streak_description,
-        stats.streak,
-        stats.streak,
-        stats.best
-    )
+    val description =
+        pluralStringResource(Res.plurals.profile_streak_description, stats.streak, stats.streak, stats.best)
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -123,6 +132,7 @@ internal fun StreakBlock(stats: ProfileStats, modifier: Modifier = Modifier) {
             StreakHint.NEW -> Res.string.profile_streak_new
             StreakHint.TODAY_OPEN -> pick(openLines, stats.streak)
             StreakHint.LAPSED -> pick(lapsedLines, stats.best)
+            StreakHint.OTHER_NEW, StreakHint.OTHER_LAPSED -> pick(otherLines.getValue(stats.hint), seed)
             StreakHint.NONE -> null
         }
         hint?.let {
@@ -172,6 +182,26 @@ internal fun StatCards(stats: ProfileStats, onOpenCountries: () -> Unit, modifie
                         Modifier
                     },
                 ),
+        )
+    }
+}
+
+/** Someone else's Farts and Countries (other-profiles screen decision 1): numbers only, nothing to open. */
+@Composable
+internal fun PublicStatCards(stats: ProfileStats, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+        StatCard(
+            icon = FARTS_ICON,
+            label = stringResource(Res.string.profile_stat_farts),
+            value = stats.farts.toString(),
+            modifier = Modifier.weight(1f),
+        )
+        StatCard(
+            icon = COUNTRIES_ICON,
+            label = stringResource(Res.string.profile_stat_countries),
+            value = stats.countryCount.toString(),
+            accent = stats.countryCount > 0,
+            modifier = Modifier.weight(1f),
         )
     }
 }

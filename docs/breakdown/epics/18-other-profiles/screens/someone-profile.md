@@ -5,7 +5,7 @@
 | Epic / chunk | `other-profiles` / 3 |
 | Size | L |
 | Mockup | `mockups/someone-profile.html` (Mockup approved 2026-12-17) |
-| Status | Building |
+| Status | Built |
 
 ## Purpose
 A fart's author row on the map sheet, or a follow push (Android) → someone's profile, full screen over the current tab → Follow, open one of their farts on the Map (Back returns here), open their Following list (chunk 4), or report or block them.
@@ -63,7 +63,8 @@ Agreed with the owner on 2026-12-17. Journey decisions 1–15 and backend decisi
 
 ## Existing code
 - Kept: `StreakBlock`, `StatCards`, `HistoryRow`, `ProfileHeader` (gains a variant without Edit, avatar tappable), the report sheet and block dialog (generalized from a fart to a user), the `FartLink` hand-off (new origin UserProfile), `DeepLinkInbox.social`.
-- New: `UserProfileRoute(uid)`, `UserProfileViewModel`, `UserProfileScreen`, the Get this look sheet, the author-row tap on `FartSheetContent`, the social hand-off in `MainShell`.
+- New: `UserProfileRoute(uid, source)`, `UserProfileViewModel`, `UserProfileScreen` + `UserProfileHost`, the Get this look sheet, the author-row tap on `FartSheetContent`, the social push hand-off and the back-to-profile hand-off (`UserProfileHandOff`) in `MainShell`.
+- Build note: back from a fart to the profile pushes the profile fresh, so its scroll position and loaded pages start over.
 
 ## Out of scope
 - Followers / Following lists (chunk 4), iOS push taps (`push-ios`), feed author taps (`feed`), search, share-profile links.

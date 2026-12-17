@@ -291,6 +291,7 @@ class MapViewModel(
             DeepLinkOrigin.Link -> MarkerSource.LINK
             DeepLinkOrigin.LoggedCard -> MarkerSource.LOGGED_CARD
             DeepLinkOrigin.Profile -> MarkerSource.PROFILE
+            DeepLinkOrigin.UserProfile -> MarkerSource.USER_PROFILE
         }
         analytics.track(AnalyticsEvent.MarkerOpened(isOwn = isOwn, source = source))
     }

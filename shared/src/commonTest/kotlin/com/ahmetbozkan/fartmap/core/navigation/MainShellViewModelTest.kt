@@ -110,6 +110,50 @@ class MainShellViewModelTest {
     }
 
     @Test
+    fun someoneElsesUidOpensTheirProfileAndTheViewersOwnOpensTheProfileTab() = runTest {
+        val vm = viewModel()
+        val events = collect(vm)
+
+        vm.onAction(MainShellAction.OpenUser("u2", AnalyticsEvent.ProfileSource.MAP_SHEET))
+        vm.onAction(MainShellAction.OpenUser("u1", AnalyticsEvent.ProfileSource.MAP_SHEET))
+
+        assertEquals(
+            listOf(
+                MainShellEvent.OpenUserProfile("u2", AnalyticsEvent.ProfileSource.MAP_SHEET),
+                MainShellEvent.OpenOwnProfile,
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun aFollowPushTracksTheOpenAndOpensTheProfile() = runTest {
+        val vm = viewModel()
+        val events = collect(vm)
+
+        vm.onAction(
+            MainShellAction.SocialPushOpened(SocialLink.User("u2", AnalyticsEvent.NotificationType.NEW_FOLLOWER))
+        )
+
+        assertEquals(
+            listOf<MainShellEvent>(MainShellEvent.OpenUserProfile("u2", AnalyticsEvent.ProfileSource.PUSH)),
+            events
+        )
+        assertTrue(AnalyticsEvent.NotificationOpened(AnalyticsEvent.NotificationType.NEW_FOLLOWER) in tracked)
+    }
+
+    @Test
+    fun noProfileOpensWithoutAnActiveSession() = runTest {
+        sessions.set(SessionState.SignedOut)
+        val vm = viewModel()
+        val events = collect(vm)
+
+        vm.onAction(MainShellAction.OpenUser("u2", AnalyticsEvent.ProfileSource.MAP_SHEET))
+
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
     fun onlyFartAndAvatarRejectionsReachTheUser() = runTest {
         val vm = viewModel()
         val events = collect(vm)

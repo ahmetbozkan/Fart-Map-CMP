@@ -64,6 +64,11 @@ class FakeSafetyRepository : SafetyRepository {
 
     suspend fun emitBlocked(vararg uids: String) = blocked.emit(Signal.Set(uids.toSet()))
 
+    /** [emitBlocked] for set-up outside a coroutine: the replay keeps it for the next subscriber. */
+    fun startBlocked(vararg uids: String) {
+        blocked.tryEmit(Signal.Set(uids.toSet()))
+    }
+
     suspend fun failBlocked() = blocked.emit(Signal.End)
 
     /** Drops the replayed value, so the next subscriber starts with nothing (a listener with no snapshot yet). */

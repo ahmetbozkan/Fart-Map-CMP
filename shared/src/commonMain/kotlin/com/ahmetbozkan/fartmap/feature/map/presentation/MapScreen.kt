@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -126,7 +127,9 @@ import com.ahmetbozkan.fartmap.resources.state_loading
 import com.ahmetbozkan.fartmap.resources.state_retry
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -150,6 +153,9 @@ import org.koin.compose.viewmodel.koinViewModel
  * [bottomCard] is the shell's logged confirmation (`10-log-fart/screens/logged-confirmation.md`): while non-null it
  * takes the bottom slot over every map card, so the two never stack. [onMapTap] reports a tap on the map or a
  * marker (the card closes on it).
+ *
+ * [onOpenUser] opens the profile of a fart's author from its sheet (other-profiles screen decision 12). [returnOnClose]
+ * is a fart opened from someone's profile: once its sheet has opened and closed, [onReturn] goes back there.
  */
 @Composable
 fun MapRoute(
@@ -170,6 +176,9 @@ fun MapRoute(
     onLeashCamera: (lat: Double, lng: Double) -> Unit = { _, _ -> },
     bottomCard: (@Composable (Modifier) -> Unit)? = null,
     onMapTap: () -> Unit = {},
+    onOpenUser: ((String) -> Unit)? = null,
+    returnOnClose: String? = null,
+    onReturn: () -> Unit = {},
     viewModel: MapViewModel = koinViewModel(),
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
@@ -190,6 +199,7 @@ fun MapRoute(
     MapEvents(viewModel.events, cameraMoves, deleter, soundPlayer, onOpenLogFart, onOpenProfile, onOpenSettings)
     LeashCamera(leash = leash, start = leashStart, camera = state.camera, cameraMoves = cameraMoves)
     DropStaleSafetyFlow(state.selectedFart?.id, safety.fartId) { safetyViewModel.onAction(FartSafetyAction.Dismiss) }
+    ReturnOnSheetClose(fartId = returnOnClose, openFartId = { state.selectedFart?.id }, onReturn = onReturn)
     MapHandOffs(
         camera = state.camera,
         lastCamera = lastCamera,
@@ -226,7 +236,25 @@ fun MapRoute(
         onLeashCamera = onLeashCamera,
         bottomCard = bottomCard,
         onMapTap = onMapTap,
+        onOpenAuthor = onOpenUser,
     )
+}
+
+/**
+ * A fart opened from someone's profile (other-profiles journey decision 4): once its sheet has opened ([fartId]) and
+ * then no sheet is open any more, [onReturn] takes the user back to that profile.
+ */
+@Composable
+private fun ReturnOnSheetClose(fartId: String?, openFartId: () -> String?, onReturn: () -> Unit) {
+    val currentOpenFartId by rememberUpdatedState(openFartId)
+    val currentOnReturn by rememberUpdatedState(onReturn)
+    LaunchedEffect(fartId) {
+        if (fartId == null) return@LaunchedEffect
+        snapshotFlow { currentOpenFartId() }
+            .dropWhile { it != fartId }
+            .first { it == null }
+        currentOnReturn()
+    }
 }
 
 /**
@@ -343,6 +371,7 @@ fun MapScreen(
     onLeashCamera: (lat: Double, lng: Double) -> Unit = { _, _ -> },
     bottomCard: (@Composable (Modifier) -> Unit)? = null,
     onMapTap: () -> Unit = {},
+    onOpenAuthor: ((String) -> Unit)? = null,
 ) {
     // The open fart's sheet sits over the whole screen; at half height the map above it stays live.
     FartSheetHost(
@@ -359,6 +388,7 @@ fun MapScreen(
         onExpand = { onAction(MapAction.SheetExpanded) },
         myLocation = state.myLocation,
         bottomInset = ComponentSize.fabDockOffset,
+        onOpenAuthor = onOpenAuthor,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // One map either way, so adjust mode never rebuilds the native view.

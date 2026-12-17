@@ -117,6 +117,15 @@ sealed interface MainShellAction {
 
     /** "View" on the card: the fart's sheet opens and the card goes. */
     data object ViewLogged : MainShellAction
+
+    /**
+     * Someone's profile was asked for (other-profiles screen decision 12): the author row on a fart's sheet or a list
+     * row. The viewer's own uid goes to the Profile tab instead.
+     */
+    data class OpenUser(val uid: String, val source: AnalyticsEvent.ProfileSource) : MainShellAction
+
+    /** A tapped follow push asks for someone's profile (follow-graph decision 5): `notification_opened`, then open it. */
+    data class SocialPushOpened(val link: SocialLink.User) : MainShellAction
 }
 
 sealed interface MainShellEvent {
@@ -141,6 +150,12 @@ sealed interface MainShellEvent {
 
     /** The consent answer couldn't be stored; collection stays off and the dialog returns on the next start. */
     data class ConsentSaveFailed(val error: AppError) : MainShellEvent
+
+    /** Push someone's profile over the current tab. */
+    data class OpenUserProfile(val uid: String, val source: AnalyticsEvent.ProfileSource) : MainShellEvent
+
+    /** The viewer tapped their own name: the Profile tab. */
+    data object OpenOwnProfile : MainShellEvent
 }
 
 /**
@@ -273,7 +288,18 @@ class MainShellViewModel(
             MainShellAction.MapActivity -> onMapActivity()
             MainShellAction.MapCameraIdle -> restartIdleTimer()
             MainShellAction.DismissIdleNudge -> endIdleNudgeIfShown()
+            is MainShellAction.OpenUser -> openUser(action.uid, action.source)
+            is MainShellAction.SocialPushOpened -> {
+                analytics.track(AnalyticsEvent.NotificationOpened(action.link.type))
+                openUser(action.link.uid, AnalyticsEvent.ProfileSource.PUSH)
+            }
         }
+    }
+
+    /** Only with an Active session; the uid was validated where it came from (a fart doc or a parsed link). */
+    private fun openUser(uid: String, source: AnalyticsEvent.ProfileSource) {
+        val own = sessions.session.value.uidOrNull() ?: return
+        sendEvent(if (uid == own) MainShellEvent.OpenOwnProfile else MainShellEvent.OpenUserProfile(uid, source))
     }
 
     private var idleTimer: Job? = null

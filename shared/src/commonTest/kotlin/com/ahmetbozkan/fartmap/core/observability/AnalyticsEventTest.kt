@@ -43,6 +43,22 @@ class AnalyticsEventTest {
     }
 
     @Test
+    fun profileAndLookEventsCarryOnlyCategories() {
+        assertEquals("profile_viewed", AnalyticsEvent.ProfileViewed(AnalyticsEvent.ProfileSource.PUSH).name)
+        assertEquals(
+            mapOf("source" to "push"),
+            AnalyticsEvent.ProfileViewed(AnalyticsEvent.ProfileSource.PUSH).params,
+        )
+        assertEquals(
+            listOf(AnalyticsEvent.ProfileSource.LIST, AnalyticsEvent.ProfileSource.MAP_SHEET),
+            listOf("list", "nope").map(AnalyticsEvent.ProfileSource::fromWire),
+        )
+        assertEquals("look_viewed", AnalyticsEvent.LookViewed.name)
+        assertEquals(emptyMap(), AnalyticsEvent.LookViewed.params)
+        assertEquals(mapOf("target" to "store"), AnalyticsEvent.LookTapped(AnalyticsEvent.LookTarget.STORE).params)
+    }
+
+    @Test
     fun followPushTypesParseFromTheirWireNames() {
         val types = listOf("new_follower", "follow_request", "follow_accepted", "reaction", "nope", null)
             .map(AnalyticsEvent.NotificationType::fromWire)

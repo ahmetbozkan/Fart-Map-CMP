@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.NumericFamily
 import com.ahmetbozkan.fartmap.core.design.Spacing
@@ -56,6 +57,8 @@ import com.ahmetbozkan.fartmap.resources.profile_history_open
 import com.ahmetbozkan.fartmap.resources.profile_history_posting
 import com.ahmetbozkan.fartmap.resources.profile_history_reactions
 import com.ahmetbozkan.fartmap.resources.state_retry
+import com.ahmetbozkan.fartmap.resources.user_friends_description
+import com.ahmetbozkan.fartmap.resources.user_friends_tag
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
@@ -69,12 +72,20 @@ private const val NO_REACTIONS_GLYPH = "—"
 /**
  * One fart of "My farts" (screen decision 7): avatar · flavor · visibility · badges, the story on one line, then
  * intensity and age, with the reaction count at the end. No location at all. A tap opens it on the Map tab.
+ * [theirs]: a row of someone else's "Their farts" (other-profiles screen decision 7): no visibility tag and no
+ * badges, only a "Friends" tag on a followers-only fart.
  */
 @Composable
-internal fun HistoryRow(fart: MapFart, nowEpochMs: Long, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun HistoryRow(
+    fart: MapFart,
+    nowEpochMs: Long,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    theirs: Boolean = false,
+) {
     val colors = MaterialTheme.colorScheme
     val meta = metaText(fart, nowEpochMs)
-    val description = rowDescription(fart, meta)
+    val description = if (theirs) theirRowDescription(fart, meta) else rowDescription(fart, meta)
     val openLabel = stringResource(Res.string.profile_history_open)
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -90,7 +101,7 @@ internal fun HistoryRow(fart: MapFart, nowEpochMs: Long, onClick: () -> Unit, mo
         ) {
             Avatar(content = avatarGlyph(fart.avatarId), size = AvatarScale.Small)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                RowTags(fart)
+                if (theirs) TheirRowTags(fart) else RowTags(fart)
                 fart.description?.takeIf { it.isNotBlank() }?.let {
                     Text(
                         text = it,
@@ -143,6 +154,32 @@ private fun rowDescription(fart: MapFart, meta: String): String {
         meta,
         reactions,
     ).joinToString(separator = ". ") // strings-ok: screen-reader sentence break, not visible text
+}
+
+/** Someone else's row for screen readers: flavor, "Friends only" when it is, story, meta, reactions. */
+@Composable
+private fun theirRowDescription(fart: MapFart, meta: String): String {
+    val reactions = if (fart.reactionCount > 0) {
+        pluralStringResource(Res.plurals.profile_history_reactions, fart.reactionCount, fart.reactionCount)
+    } else {
+        stringResource(Res.string.profile_history_no_reactions)
+    }
+    return listOfNotNull(
+        stringResource(flavorName(fart.flavorLevel)),
+        if (fart.isFriendsOnly) stringResource(Res.string.user_friends_description) else null,
+        fart.description,
+        meta,
+        reactions,
+    ).joinToString(separator = ". ") // strings-ok: screen-reader sentence break, not visible text
+}
+
+/** Someone else's row: the flavor, and "Friends" on a followers-only fart (a word, not color alone). */
+@Composable
+private fun TheirRowTags(fart: MapFart) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs), verticalAlignment = Alignment.CenterVertically) {
+        FlavorBadge(step = fart.flavorLevel)
+        if (fart.isFriendsOnly) Tag(text = stringResource(Res.string.user_friends_tag), color = FartMap.semantic.info)
+    }
 }
 
 /** Flavor, visibility, and the HIDDEN / POSTING… badges (never color alone: each is a word). */
