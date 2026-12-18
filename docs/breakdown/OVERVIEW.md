@@ -88,7 +88,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 | 14 | [Push on iOS and push routing](epics/14-push-ios/epic.md) | Foundation | S | 4 | `owner-apple`, `fart-detail` | `launch-readiness` | Not started |
 | 15 | [Feed](epics/15-feed/epic.md) | Journey | S | 4 | `fart-detail`, `follow-graph` | `launch-readiness` | Owner test |
 | 16 | [My profile and progress](epics/16-my-profile/epic.md) | Journey | M | 4 | `fart-detail` | `other-profiles`, `store`, `settings-safety` | Owner test |
-| 17 | [Share a fart](epics/17-share-fart/epic.md) | Journey | M | 4 | `fart-detail` | `launch-readiness` | Not started |
+| 17 | [Share a fart](epics/17-share-fart/epic.md) | Journey | M | 4 | `fart-detail` | `launch-readiness` | Building |
 | 18 | [Other people](epics/18-other-profiles/epic.md) | Journey | M | 5 | `my-profile`, `follow-graph` | `launch-readiness` | Owner test |
 | 19 | [Settings and safety](epics/19-settings-safety/epic.md) | Journey | M | 5 | `my-profile`, `monetization-plumbing` | `launch-readiness` | Not started |
 | 20 | [Store and cosmetics](epics/20-store/epic.md) | Journey | L | 5 | `monetization-plumbing`, `my-profile`, `log-fart` | `launch-readiness` | Not started |
@@ -97,6 +97,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 ## Global open questions
 - Empty-map problem at launch: seeded official markers, one-city soft launch or worldwide at once? (growth scan; settle in `explore-map`, confirm in `launch-readiness`).
 - Creator/short-video plan for launch week (growth scan): owner's marketing call, outside the app.
+- ADR-0035 (Proposed): share card links to the stores only at launch; landing page, App Links and Install Referrer deferred (amends ADR-0023). Chosen in the `share-fart` framing; accept to update `Growth.md` and `features/share.md`.
 
 ## Viewing the graph
 Open `graph.html` in a browser. After editing `graph.json`, regenerate:
