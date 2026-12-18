@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -57,10 +58,10 @@ import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
 import com.ahmetbozkan.fartmap.core.design.components.gallery.ComponentGalleryScreen
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
-import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.LogEntry
+import com.ahmetbozkan.fartmap.feature.feed.presentation.FeedRoute
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogSheetHost
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.FollowListsHost
@@ -69,7 +70,6 @@ import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsHost
-import com.ahmetbozkan.fartmap.feature.social.presentation.SocialRoute
 import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeHost
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.avatar_rejected
@@ -147,8 +147,8 @@ private val tabItems = listOf(
 /**
  * The root: Map · Feed · (💨) · Store · Profile (ADR-0031; `docs/breakdown/epics/07-explore-map/screens/app-shell.md`),
  * Map first and default. Each tab keeps its own back stack; reselecting the current tab pops it to its root, and Back
- * from a non-Map tab returns to Map before leaving the app. Feed shows today's Social screen and Store today's
- * Wardrobe until their epics rebuild them.
+ * from a non-Map tab returns to Map before leaving the app; reselecting Feed also scrolls it to the top. Store shows
+ * today's Wardrobe until its epic rebuilds it.
  *
  * 💨 opens the log sheet over the Map tab from any tab (`10-log-fart/screens/log-sheet.md`). The idle nudge sits above
  * it ([MainShellViewModel] decides when); map touches and camera rests reset its clock.
@@ -159,8 +159,9 @@ private val tabItems = listOf(
  * the leash to the map and the map's camera rests back to the sheet. Server rejections of fart writes
  * ([MainShellViewModel]) show up in the same snackbar host.
  *
- * The Social tab (STORY-01-07-07) hands the map a camera the same way ("View on Map": the shell switches to the Map tab
- * and passes the camera once), and its empty state opens the log sheet on the Map tab.
+ * The Feed tab (`15-feed`) hands the map a fart the same way ("View on Map", [FartLink] with origin Feed) and remembers
+ * it came from there: Back on the Map returns to the Feed until the user leaves the Map tab or opens the log sheet.
+ * Its empty states open the log sheet, the Map, or the Map on the Everyone filter ("Find people").
  *
  * A deep link (STORY-01-08-04, a tapped push or a `fartmap://` URL) waits in [DeepLinkInbox] until this shell is
  * composed, which needs an Active session past the age gate. The shell then switches to the Map tab, hands the link
@@ -195,8 +196,10 @@ fun MainShell(
     var loggedOpen by remember { mutableStateOf<FartLink?>(null) }
     val openOnMap: (FartLink) -> Unit = { link -> loggedOpen = link.also { navController.switchTab(TabRoute.Map) } }
     val profiles = rememberProfileHandOff(navController, onMapTab, openOnMap)
+    val feed = rememberFeedHandOff(navController, onMapTab, profiles, openOnMap)
     val openLog: (LogEntry) -> Unit = { entry ->
         profiles.clear()
+        feed.clearReturn()
         viewModel.onAction(MainShellAction.DismissIdleNudge)
         viewModel.onAction(MainShellAction.DismissConfirmation)
         navController.switchTab(TabRoute.Map)
@@ -211,7 +214,7 @@ fun MainShell(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (showTabBar) TabBar(destination, navController, onLogFart = { openLog(LogEntry.FAB) })
+            if (showTabBar) TabBar(destination, navController, { openLog(LogEntry.FAB) }, feed::reselect)
         },
     ) { padding ->
         // The bar's top strip, where 💨 rises, is transparent: the map runs under it. Lists on other tabs keep the full
@@ -227,6 +230,7 @@ fun MainShell(
                 onLoggedOpenConsume = { loggedOpen = null },
                 onOpenOwnFart = { openOnMap(FartLink(it, DeepLinkOrigin.Profile)) },
                 profiles = profiles,
+                feed = feed,
             )
             // Above 💨, inside the content so its ✕ stays tappable (the bar's bounds would cut off its touches).
             if (showTabBar && onMapTab && state.showIdleNudge) {
@@ -243,6 +247,67 @@ fun MainShell(
 
 /** The log sheet's open state, owned by [MainShell] (💨 lives in the bar), opened and closed from the tabs. */
 private class LogSheetOpen(val entry: LogEntry?, val open: (LogEntry) -> Unit, val close: () -> Unit)
+
+/**
+ * The shell's side of the Feed (`15-feed`): [returnPending] while a fart opened from it shows on the Map ([goBack]
+ * returns, journey decision 5), [reselects] counts taps on the already shown Feed tab (each scrolls it to the top), and
+ * [showEveryone] asks the Map once for the Everyone filter ("Find people on the map").
+ */
+@Stable
+private class FeedHandOff(
+    private val navController: NavHostController,
+    private val profiles: UserProfileHandOff,
+    private val openOnMap: (FartLink) -> Unit,
+) {
+    var returnPending by mutableStateOf(false)
+        private set
+    var reselects by mutableIntStateOf(0)
+        private set
+    var showEveryone by mutableStateOf(false)
+        private set
+
+    fun openFart(link: FartLink) {
+        profiles.clear()
+        returnPending = true
+        openOnMap(link)
+    }
+
+    fun goBack() {
+        returnPending = false
+        navController.switchTab(TabRoute.Feed)
+    }
+
+    fun clearReturn() {
+        returnPending = false
+    }
+
+    fun reselect() {
+        reselects++
+    }
+
+    fun findPeople() {
+        showEveryone = true
+        navController.switchTab(TabRoute.Map)
+    }
+
+    fun everyoneShown() {
+        showEveryone = false
+    }
+}
+
+/** Anywhere but the Map tab, the way back to the Feed is gone. */
+@Composable
+private fun rememberFeedHandOff(
+    navController: NavHostController,
+    onMapTab: Boolean,
+    profiles: UserProfileHandOff,
+    openOnMap: (FartLink) -> Unit,
+): FeedHandOff {
+    val currentOpenOnMap by rememberUpdatedState(openOnMap)
+    val handOff = remember(navController) { FeedHandOff(navController, profiles) { currentOpenOnMap(it) } }
+    LaunchedEffect(onMapTab) { if (!onMapTab) handOff.clearReturn() }
+    return handOff
+}
 
 /** A fart opened from someone's profile: the profile to push again once [fartId]'s sheet closes (or on Back). */
 private data class ProfileReturn(val route: UserProfileRoute, val fartId: String)
@@ -319,9 +384,9 @@ private fun ShellNavHost(
     onLoggedOpenConsume: () -> Unit,
     onOpenOwnFart: (String) -> Unit,
     profiles: UserProfileHandOff,
+    feed: FeedHandOff,
 ) {
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
-    var mapFocus by remember { mutableStateOf<MapCamera?>(null) }
     var mapOpen by rememberDeepLinkHandOff(deepLinks, navController, logOpen = log.entry != null)
     val onLogged: (LoggedFart) -> Unit = { logged ->
         lastLogged = logged
@@ -336,6 +401,7 @@ private fun ShellNavHost(
         composable<TabRoute.Map> {
             // Composed before the map, so an open sheet's own Back handling goes first.
             BackHandler(enabled = profiles.pending != null, onBack = profiles::goBack)
+            BackHandler(enabled = feed.returnPending && profiles.pending == null, onBack = feed::goBack)
             LogSheetHost(entry = log.entry, onClose = log.close, onFinish = onLogged) { adjust, onAdjustMove ->
                 MapRoute(
                     modifier = Modifier.reportsActivity { onAction(MainShellAction.MapActivity) },
@@ -346,8 +412,8 @@ private fun ShellNavHost(
                     onOpenStore = { navController.switchTab(TabRoute.Store) },
                     logged = lastLogged,
                     onLoggedConsume = { lastLogged = null },
-                    focus = mapFocus,
-                    onFocusConsume = { mapFocus = null },
+                    showEveryone = feed.showEveryone,
+                    onShowEveryoneConsume = feed::everyoneShown,
                     openFart = mapOpen ?: loggedOpen,
                     onOpenFartConsume = {
                         mapOpen = null
@@ -364,7 +430,12 @@ private fun ShellNavHost(
                 )
             }
         }
-        feedTab(navController, onFocusMap = { mapFocus = it }, onOpenLog = { log.open(LogEntry.FEED_EMPTY) })
+        feedTab(
+            navController = navController,
+            feed = feed,
+            onOpenUser = { onAction(MainShellAction.OpenUser(it, AnalyticsEvent.ProfileSource.FEED)) },
+            onOpenLog = { log.open(LogEntry.FEED_EMPTY) },
+        )
         composable<TabRoute.Store> { WardrobeHost(onClose = null) }
         profileTab(navController, onOpenFart = onOpenOwnFart, onOpenLog = { log.open(LogEntry.PROFILE_EMPTY) })
         profileScreens(navController)
@@ -505,21 +576,23 @@ private fun rememberDeepLinkHandOff(
 }
 
 /**
- * The Feed tab (today's Social screen) and its hand-offs to the Map tab: "View on Map" passes the camera through
- * [onFocusMap] and switches tabs; the empty state's CTA opens the log sheet on the Map tab ([onOpenLog]).
+ * The Feed tab (`15-feed`): "View on Map" goes through [feed] (Back returns here), an author opens their profile
+ * ([onOpenUser]), and the empty states open the log sheet ([onOpenLog]), the Map, or the Map on Everyone.
  */
 private fun NavGraphBuilder.feedTab(
     navController: NavHostController,
-    onFocusMap: (MapCamera) -> Unit,
+    feed: FeedHandOff,
+    onOpenUser: (String) -> Unit,
     onOpenLog: () -> Unit,
 ) {
     composable<TabRoute.Feed> {
-        SocialRoute(
-            onViewOnMap = { camera ->
-                onFocusMap(camera)
-                navController.switchTab(TabRoute.Map)
-            },
-            onOpenLogFart = { _ -> onOpenLog() },
+        FeedRoute(
+            onOpenOnMap = feed::openFart,
+            onOpenUser = onOpenUser,
+            onOpenLog = onOpenLog,
+            onOpenMap = { navController.switchTab(TabRoute.Map) },
+            onFindPeople = feed::findPeople,
+            scrollToTopSignal = feed.reselects,
             onOpenStore = { navController.switchTab(TabRoute.Store) },
         )
     }
@@ -720,14 +793,22 @@ private fun ConsentDialogPreview() = FartMapTheme { ConsentDialog(onAccept = {},
  * flat destinations, so the selected one is the current destination's tab.
  */
 @Composable
-private fun TabBar(destination: NavDestination?, navController: NavHostController, onLogFart: () -> Unit) {
+private fun TabBar(
+    destination: NavDestination?,
+    navController: NavHostController,
+    onLogFart: () -> Unit,
+    onReselectFeed: () -> Unit,
+) {
     val haptics = LocalHapticFeedback.current
     val items = tabItems.map { NavItem(label = stringResource(it.label), icon = it.glyph) }
     val selected = tabItems.indexOfFirst { destination?.hasRoute(it.route::class) == true }
     FartNavBar(
         items = items,
         selectedIndex = selected,
-        onSelect = { index -> navController.switchTab(tabItems[index].route) },
+        onSelect = { index ->
+            if (index == selected && tabItems[index].route == TabRoute.Feed) onReselectFeed()
+            navController.switchTab(tabItems[index].route)
+        },
         centerAction = {
             LogFartAction(
                 onClick = {

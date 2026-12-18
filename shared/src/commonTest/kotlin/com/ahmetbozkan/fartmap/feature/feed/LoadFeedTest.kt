@@ -65,6 +65,8 @@ class LoadFeedTest {
         val started = start(load.nearbyStart(lat, lng, limit))
 
         assertTrue(started.area.widened)
+        // Istanbul: a geohash-6 cell is about 0.61 km tall and 0.92 km wide; 2.5 cells of the shorter side.
+        assertTrue(started.area.reachMeters in 1_450..1_600, "reach ${started.area.reachMeters}")
         assertEquals(Geohash.ring(Geohash.encode(lat, lng), radius = 2), started.area.cells)
         assertEquals(listOf("a", "b"), started.page.items.map { it.fart.id })
         assertEquals(listOf(9, 21), feed.nearbyRequests.map { it.cells.size })
@@ -97,7 +99,7 @@ class LoadFeedTest {
 
     @Test
     fun laterNearbyPagesKeepTheSettledArea() = runTest {
-        val area = NearbyArea(Geohash.ring(Geohash.encode(lat, lng), radius = 2), widened = true)
+        val area = NearbyArea(Geohash.ring(Geohash.encode(lat, lng), radius = 2), widened = true, reachMeters = 1_500)
         val cursor = OwnFartsCursor(5, "e")
 
         load.nearbyNext(area, cursor, limit)

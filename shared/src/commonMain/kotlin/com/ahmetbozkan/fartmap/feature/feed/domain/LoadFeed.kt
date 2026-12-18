@@ -12,12 +12,15 @@ import com.ahmetbozkan.fartmap.core.observability.AppResult
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.roundToInt
 
 /**
  * The cells a Nearby list reads; [widened] when the 3 × 3 block was too thin and the rounded 5 × 5 one (21 cells, see
  * [Geohash.ring]) is used.
  */
-data class NearbyArea(val cells: List<String>, val widened: Boolean)
+data class NearbyArea(val cells: List<String>, val widened: Boolean, val reachMeters: Int = 0)
 
 /**
  * One feed row's fart. [countsKnown] is false for a Following row whose live fart couldn't be read (offline): its copy
@@ -58,7 +61,7 @@ class LoadFeed(
     }
 
     private suspend fun startAround(centre: String, limit: Int): AppResult<NearbyStart> {
-        val narrow = NearbyArea(Geohash.neighbourhood(centre), widened = false)
+        val narrow = NearbyArea(Geohash.neighbourhood(centre), widened = false, reachMeters = reach(centre, radius = 1))
         val first = when (val result = feed.nearbyPage(narrow.cells, after = null, limit = limit)) {
             is AppResult.Failure -> return result
             is AppResult.Success -> result.value
@@ -69,12 +72,27 @@ class LoadFeed(
     }
 
     private suspend fun widen(centre: String, narrow: NearbyArea, first: OwnFartsPage, limit: Int): NearbyStart {
-        val wide = NearbyArea(Geohash.ring(centre, radius = WIDE_RADIUS), widened = true)
+        val wide = NearbyArea(
+            Geohash.ring(centre, radius = WIDE_RADIUS),
+            widened = true,
+            reachMeters = reach(centre, WIDE_RADIUS),
+        )
         return when (val widened = feed.nearbyPage(wide.cells, after = null, limit = limit)) {
             is AppResult.Success -> NearbyStart(wide, widened.value.asFeedPage())
             // The wider read failed (logged by the repository): the narrow page is still a valid answer.
             is AppResult.Failure -> NearbyStart(narrow, first.asFeedPage())
         }
+    }
+
+    /**
+     * How far the area reaches from its centre along its narrower axis, for the header's "within ~N km": [radius] cells
+     * plus half the centre cell, on the cell's shorter side (longitude cells narrow towards the poles).
+     */
+    private fun reach(centre: String, radius: Int): Int {
+        val box = Geohash.bounds(centre)
+        val height = box.latSize * METERS_PER_DEGREE
+        val width = box.lngSize * METERS_PER_DEGREE * cos(box.centerLat * PI / HALF_TURN_DEGREES)
+        return ((radius + HALF) * minOf(height, width)).roundToInt()
     }
 
     /** The geohash-6 cell of the centre; null for coordinates outside the globe. */
@@ -122,5 +140,8 @@ class LoadFeed(
 
         /** The rounded 5 × 5 block: 21 cells, inside [FeedRepository.MAX_NEARBY_CELLS]. */
         private const val WIDE_RADIUS = 2
+        private const val METERS_PER_DEGREE = 111_320.0
+        private const val HALF_TURN_DEGREES = 180.0
+        private const val HALF = 0.5
     }
 }

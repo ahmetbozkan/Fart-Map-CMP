@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Where the map last looked, in memory only (a Koin single). `MapRoute` syncs it from the map's camera (which only
- * changes on camera idle); the Social tab reads it when there is no device fix (STORY-01-07-07). Null until the Map
+ * changes on camera idle); the Feed reads it when there is no device fix (feed decision 6). Null until the Map
  * tab has been shown. Never logged.
  */
 class LastMapCamera {

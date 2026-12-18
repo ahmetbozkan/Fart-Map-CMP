@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Feed · all states</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background:#000; color:#ddd; margin:0; padding:32px; font-family:system-ui,sans-serif; }
+  h1 { font-size:22px; margin:0 0 4px; color:#fff; }
+  p.sub { color:#999; margin:0 0 24px; font-size:14px; max-width:1100px; }
+  .frames { display:flex; flex-wrap:wrap; gap:32px; align-items:flex-start; }
+  .frame-label { color:#fff; font:600 14px system-ui; margin-bottom:8px; }
+  .note { width:390px; color:#aaa; font-size:12.5px; line-height:1.5; margin-top:8px; }
+  .scr { position:absolute; top:44px; left:0; right:0; bottom:118px; overflow:hidden; padding:0 16px; }
+  .nav { position:absolute; left:0; right:0; bottom:0; }
+  .segs { margin:2px 0 8px; }
+  .hdr { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font:var(--type-body-small); color:var(--on-surface-variant); margin:4px 2px 8px; }
+  .chipsm { min-height:32px; padding:0 12px; font:var(--type-label-medium); }
+  .frow { background:var(--surface); border:1px solid var(--outline-variant); border-radius:18px; padding:12px; margin-bottom:10px; }
+  .frow .top, .sh .top { display:flex; align-items:center; gap:10px; }
+  .id { flex:1; min-width:0; }
+  .who { font:var(--type-title-small); color:var(--on-surface); }
+  .who.link { text-decoration:underline; text-decoration-color:var(--outline); text-underline-offset:3px; }
+  .who.you { color:var(--primary); }
+  .namesk { display:inline-block; width:90px; height:14px; vertical-align:middle; }
+  .meta { font:var(--type-body-small); color:var(--on-surface-variant); display:flex; gap:4px; }
+  .intens { display:flex; gap:3px; margin:10px 0 0; }
+  .intens i { flex:1; height:4px; border-radius:2px; background:var(--surface-container-high); }
+  .intens i.on { background:var(--c); }
+  .desc { font:var(--type-body-medium); color:var(--on-surface); margin-top:8px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .foot { display:flex; align-items:center; justify-content:space-between; margin-top:10px; }
+  .cnt { font:var(--type-label-large); color:var(--on-surface); min-height:40px; display:flex; align-items:center; gap:4px; }
+  .cnt b { font-family:var(--font-numeric); }
+  .muted { color:var(--on-surface-variant); font-weight:400; }
+  .vom { min-height:40px; }
+  .btns { display:flex; flex-direction:column; gap:8px; width:100%; max-width:300px; margin-top:6px; }
+  .placeholder-art { display:grid; place-items:center; font-size:48px; background:var(--surface-container-high); border:1px dashed var(--outline); }
+  .pgerr { display:flex; align-items:center; justify-content:center; gap:6px; padding:10px; font:var(--type-body-small); color:var(--on-surface-variant); }
+  .offbar { margin:0 0 8px; }
+  .sheetwrap { position:absolute; inset:0; background:rgba(0,0,0,.55); }
+  .sh { position:absolute; left:0; right:0; bottom:0; padding:12px 16px 40px; display:flex; flex-direction:column; gap:12px; }
+  .shnote { font:var(--type-body-small); color:var(--on-surface-variant); }
+</style></head><body>
+<h1>Feed: all states</h1>
+<p class="sub">Epic 15 · chunk 2 · 2026-12-18. Decisions in <code>screens/feed.md</code>. Placeholder art is the emoji in dashed boxes; avatars are emoji stand-ins for the avatar cosmetics. Copy is a proposal in the product voice.</p>
+<div class="frames">
+<div class="frame"><div class="frame-label">1 · Nearby, content</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-seg segs"><div class="is-selected">Nearby</div><div class="">Following</div></div><div class="hdr">Within ~1 km of you</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦖</div><div class="id"><span class="who link">Gassy Gary</span><div class="meta"><span>4 min ago</span><span>· ~300 m away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-4)">Toxic</span></div>
+  <div class="intens" style="--c:var(--flavor-4)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div>
+  <div class="desc">Elevator. 14th floor. Doors closed. No regrets.</div>
+  <div class="foot"><span class="cnt"><b>12</b> 😂🤢</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🐸</div><div class="id"><span class="who you">You</span><div class="meta"><span>12 min ago</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-2)">Hmm</span></div>
+  <div class="intens" style="--c:var(--flavor-2)"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div>
+  <div class="desc">Quiet one in the library. Nobody suspects the frog.</div>
+  <div class="foot"><span class="cnt"><b>3</b> 🤫</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦄</div><div class="id"><span class="who link">Toot Queen</span><div class="meta"><span>38 min ago</span><span>· Under 1 km away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-5)">Lethal</span></div>
+  <div class="intens" style="--c:var(--flavor-5)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  
+  <div class="foot"><span class="cnt"><b>41</b> 💀🔥</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🐙</div><div class="id"><span class="who link">Squid Vicious</span><div class="meta"><span>1 h ago</span><span>· ~1.2 km away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-3)">Stinky</span></div>
+  <div class="intens" style="--c:var(--flavor-3)"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></div>
+  <div class="desc">Post-taco situation developing.</div>
+  <div class="foot"><span class="cnt muted">Be the first to react</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="home-ind"></div></div>
+<div class="note">Newest first. Your own row says <b>You</b> (no author link, no distance). A row with no reactions yet says ‘Be the first to react’. Row or count → sheet; author → profile; <b>View on Map</b> → Map tab with the sheet open.</div></div><div class="frame"><div class="frame-label">2 · Nearby, widened</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-seg segs"><div class="is-selected">Nearby</div><div class="">Following</div></div><div class="hdr">Within ~2 km of you · it's quiet nearby, so we looked further</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦄</div><div class="id"><span class="who link">Toot Queen</span><div class="meta"><span>38 min ago</span><span>· Under 1 km away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-5)">Lethal</span></div>
+  <div class="intens" style="--c:var(--flavor-5)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  
+  <div class="foot"><span class="cnt"><b>41</b> 💀🔥</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🐙</div><div class="id"><span class="who link">Squid Vicious</span><div class="meta"><span>1 h ago</span><span>· ~1.2 km away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-3)">Stinky</span></div>
+  <div class="intens" style="--c:var(--flavor-3)"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></div>
+  <div class="desc">Post-taco situation developing.</div>
+  <div class="foot"><span class="cnt muted">Be the first to react</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦖</div><div class="id"><span class="who link">Gassy Gary</span><div class="meta"><span>4 min ago</span><span>· ~300 m away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-4)">Toxic</span></div>
+  <div class="intens" style="--c:var(--flavor-4)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div>
+  <div class="desc">Elevator. 14th floor. Doors closed. No regrets.</div>
+  <div class="foot"><span class="cnt"><b>12</b> 😂🤢</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="home-ind"></div></div>
+<div class="note">The 3×3 cells held fewer than 20, so the list was read again from the wider (21-cell) area and <b>replaced</b>. The extra clause shows only when widened.</div></div><div class="frame"><div class="frame-label">3 · Nearby, no location</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-seg segs"><div class="is-selected">Nearby</div><div class="">Following</div></div><div class="hdr">Around where your map was <span class="c-chip chipsm">📍 Use my location</span></div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦖</div><div class="id"><span class="who link">Gassy Gary</span><div class="meta"><span>4 min ago</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-4)">Toxic</span></div>
+  <div class="intens" style="--c:var(--flavor-4)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div>
+  <div class="desc">Elevator. 14th floor. Doors closed. No regrets.</div>
+  <div class="foot"><span class="cnt"><b>12</b> 😂🤢</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🐸</div><div class="id"><span class="who you">You</span><div class="meta"><span>12 min ago</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-2)">Hmm</span></div>
+  <div class="intens" style="--c:var(--flavor-2)"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div>
+  <div class="desc">Quiet one in the library. Nobody suspects the frog.</div>
+  <div class="foot"><span class="cnt"><b>3</b> 🤫</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦄</div><div class="id"><span class="who link">Toot Queen</span><div class="meta"><span>38 min ago</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-5)">Lethal</span></div>
+  <div class="intens" style="--c:var(--flavor-5)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  
+  <div class="foot"><span class="cnt"><b>41</b> 💀🔥</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="home-ind"></div></div>
+<div class="note">No device fix: centre = the map's last camera, rows show no distance. The chip asks for location only when tapped; granted → Nearby reloads around you. Nothing asks on open.</div></div><div class="frame"><div class="frame-label">4 · Following, content</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-seg segs"><div class="">Nearby</div><div class="is-selected">Following</div></div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦄</div><div class="id"><span class="who link">Toot Queen</span><div class="meta"><span>2 min ago</span><span>· 3,200 km away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-3)">Stinky</span></div>
+  <div class="intens" style="--c:var(--flavor-3)"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></div>
+  <div class="desc">Airport security line. Sorry, everyone.</div>
+  <div class="foot"><span class="cnt"><b>7</b> 😂</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🐻</div><div class="id"><span class="who link">Brrrr-ian</span><div class="meta"><span>25 min ago</span><span>· ~2 km away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-1)">Fresh</span></div>
+  <div class="intens" style="--c:var(--flavor-1)"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></div>
+  <div class="desc">Gentle breeze, nothing to see here.</div>
+  <div class="foot"><span class="cnt"></span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦖</div><div class="id"><span class="who link">Gassy Gary</span><div class="meta"><span>3 h ago</span><span>· ~300 m away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-5)">Lethal</span></div>
+  <div class="intens" style="--c:var(--flavor-5)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <div class="desc">Gym, leg day. The squat rack knows.</div>
+  <div class="foot"><span class="cnt"><b>58</b> 💀😂</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="home-ind"></div></div>
+<div class="note">Farts from people you follow, anywhere. Brrrr-ian's live counts couldn't be read (offline hiccup), so the row hides its count instead of a false 0. Distance only with a device fix.</div></div><div class="frame"><div class="frame-label">5 · First load</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-seg segs"><div class="">Nearby</div><div class="is-selected">Following</div></div><div class="frow"><div class="top"><div class="c-skeleton" style="width:40px;height:40px;border-radius:50%"></div><div class="id"><div class="c-skeleton" style="width:120px;height:14px"></div><div class="c-skeleton" style="width:80px;height:10px;margin-top:6px"></div></div></div><div class="c-skeleton" style="height:12px;margin-top:12px"></div><div class="c-skeleton" style="height:12px;width:60%;margin-top:6px"></div></div><div class="frow"><div class="top"><div class="c-skeleton" style="width:40px;height:40px;border-radius:50%"></div><div class="id"><div class="c-skeleton" style="width:120px;height:14px"></div><div class="c-skeleton" style="width:80px;height:10px;margin-top:6px"></div></div></div><div class="c-skeleton" style="height:12px;margin-top:12px"></div><div class="c-skeleton" style="height:12px;width:60%;margin-top:6px"></div></div><div class="frow"><div class="top"><div class="c-skeleton" style="width:40px;height:40px;border-radius:50%"></div><div class="id"><div class="c-skeleton" style="width:120px;height:14px"></div><div class="c-skeleton" style="width:80px;height:10px;margin-top:6px"></div></div></div><div class="c-skeleton" style="height:12px;margin-top:12px"></div><div class="c-skeleton" style="height:12px;width:60%;margin-top:6px"></div></div><div class="frow"><div class="top"><div class="c-skeleton" style="width:40px;height:40px;border-radius:50%"></div><div class="id"><div class="c-skeleton" style="width:120px;height:14px"></div><div class="c-skeleton" style="width:80px;height:10px;margin-top:6px"></div></div></div><div class="c-skeleton" style="height:12px;margin-top:12px"></div><div class="c-skeleton" style="height:12px;width:60%;margin-top:6px"></div></div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="home-ind"></div></div>
+<div class="note">Four skeleton rows while the first page loads. The segment switch is usable at once.</div></div><div class="frame"><div class="frame-label">6 · Nearby, empty</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-seg segs"><div class="is-selected">Nearby</div><div class="">Following</div></div><div class="hdr">Within ~2 km of you</div><div class="c-state"><div class="c-state__art placeholder-art">🌬️</div><div class="c-state__title">Dead air around here.</div><div class="c-state__body">Not a single toot within reach. Someone has to go first.</div><div class="btns"><span class="c-btn c-btn--primary c-btn--block">💨 Log the first one</span><span class="c-btn c-btn--text c-btn--block">Open the map</span></div></div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="home-ind"></div></div>
+<div class="note">Even the widened area is empty. ‘Log the first one’ opens the log sheet; ‘Open the map’ switches to the Map tab. Other lines: ‘Suspiciously fresh air.’ / ‘The silence is deafening.’</div></div><div class="frame"><div class="frame-label">7 · Following, follows nobody</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-seg segs"><div class="">Nearby</div><div class="is-selected">Following</div></div><div class="c-state"><div class="c-state__art placeholder-art">🫥</div><div class="c-state__title">Your people list is empty.</div><div class="c-state__body">Find someone funny on the map, tap their name, hit Follow. Their farts land here.</div><div class="btns"><span class="c-btn c-btn--primary c-btn--block">🗺️ Find people on the map</span></div></div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="home-ind"></div></div>
+<div class="note">No search at launch: the map's author row is the way in. The button opens the Map tab on Everyone.</div></div><div class="frame"><div class="frame-label">8 · Following, all quiet</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-seg segs"><div class="">Nearby</div><div class="is-selected">Following</div></div><div class="c-state"><div class="c-state__art placeholder-art">🤐</div><div class="c-state__title">Your people are holding it in.</div><div class="c-state__body">Nothing from the folks you follow yet. Nearby might be livelier.</div><div class="btns"><span class="c-btn c-btn--tonal c-btn--block">Check Nearby</span></div></div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="home-ind"></div></div>
+<div class="note">You follow people, but none of their farts are visible to you. ‘Check Nearby’ switches the segment.</div></div><div class="frame"><div class="frame-label">9 · Page error</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-seg segs"><div class="is-selected">Nearby</div><div class="">Following</div></div><div class="hdr">Within ~1 km of you</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦖</div><div class="id"><span class="who link">Gassy Gary</span><div class="meta"><span>4 min ago</span><span>· ~300 m away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-4)">Toxic</span></div>
+  <div class="intens" style="--c:var(--flavor-4)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div>
+  <div class="desc">Elevator. 14th floor. Doors closed. No regrets.</div>
+  <div class="foot"><span class="cnt"><b>12</b> 😂🤢</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🐸</div><div class="id"><span class="who you">You</span><div class="meta"><span>12 min ago</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-2)">Hmm</span></div>
+  <div class="intens" style="--c:var(--flavor-2)"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div>
+  <div class="desc">Quiet one in the library. Nobody suspects the frog.</div>
+  <div class="foot"><span class="cnt"><b>3</b> 🤫</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="pgerr">That one got stuck. <span class="c-btn c-btn--text c-btn--sm">Try again</span></div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="home-ind"></div></div>
+<div class="note">A failed next page keeps what you were reading; the footer retries just that page.</div></div><div class="frame"><div class="frame-label">10 · First-load error</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-seg segs"><div class="is-selected">Nearby</div><div class="">Following</div></div><div class="c-state"><div class="c-state__art placeholder-art">🧯</div><div class="c-state__title">The feed got clogged.</div><div class="c-state__body">We couldn't load anything. Give it another push.</div><div class="btns"><span class="c-btn c-btn--primary c-btn--block">Try again</span></div></div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="home-ind"></div></div>
+<div class="note">Nothing loaded at all (and nothing cached). Other lines: ‘Something's blocking the pipes.’ / ‘Backed up. Try again.’</div></div><div class="frame"><div class="frame-label">11 · Offline</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-offline offbar">📡 Offline · showing what we had</div><div class="c-seg segs"><div class="is-selected">Nearby</div><div class="">Following</div></div><div class="hdr">Within ~1 km of you</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦖</div><div class="id"><span class="who link">Gassy Gary</span><div class="meta"><span>4 min ago</span><span>· ~300 m away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-4)">Toxic</span></div>
+  <div class="intens" style="--c:var(--flavor-4)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div>
+  <div class="desc">Elevator. 14th floor. Doors closed. No regrets.</div>
+  <div class="foot"><span class="cnt"><b>12</b> 😂🤢</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🐸</div><div class="id"><span class="who you">You</span><div class="meta"><span>12 min ago</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-2)">Hmm</span></div>
+  <div class="intens" style="--c:var(--flavor-2)"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div>
+  <div class="desc">Quiet one in the library. Nobody suspects the frog.</div>
+  <div class="foot"><span class="cnt"><b>3</b> 🤫</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦄</div><div class="id"><span class="who link">Toot Queen</span><div class="meta"><span>38 min ago</span><span>· Under 1 km away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-5)">Lethal</span></div>
+  <div class="intens" style="--c:var(--flavor-5)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  
+  <div class="foot"><span class="cnt"><b>41</b> 💀🔥</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="home-ind"></div></div>
+<div class="note">Cached rows under the offline bar; no load-more and no auto refresh until back online. Pull to refresh says ‘You're offline’.</div></div><div class="frame"><div class="frame-label">12 · Sheet over the Feed</div>
+<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>
+<div class="scr"><div class="c-topbar"><div class="c-topbar__title">Feed</div></div><div class="c-seg segs"><div class="is-selected">Nearby</div><div class="">Following</div></div><div class="hdr">Within ~1 km of you</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦖</div><div class="id"><span class="who link">Gassy Gary</span><div class="meta"><span>4 min ago</span><span>· ~300 m away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-4)">Toxic</span></div>
+  <div class="intens" style="--c:var(--flavor-4)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></div>
+  <div class="desc">Elevator. 14th floor. Doors closed. No regrets.</div>
+  <div class="foot"><span class="cnt"><b>12</b> 😂🤢</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🐸</div><div class="id"><span class="who you">You</span><div class="meta"><span>12 min ago</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-2)">Hmm</span></div>
+  <div class="intens" style="--c:var(--flavor-2)"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></div>
+  <div class="desc">Quiet one in the library. Nobody suspects the frog.</div>
+  <div class="foot"><span class="cnt"><b>3</b> 🤫</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div><div class="frow">
+  <div class="top"><div class="c-avatar c-avatar--sm">🦄</div><div class="id"><span class="who link">Toot Queen</span><div class="meta"><span>38 min ago</span><span>· Under 1 km away</span></div></div>
+  <span class="c-badge" style="--c:var(--flavor-5)">Lethal</span></div>
+  <div class="intens" style="--c:var(--flavor-5)"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  
+  <div class="foot"><span class="cnt"><b>41</b> 💀🔥</span><span class="c-btn c-btn--tonal c-btn--sm vom">📍 View on Map</span></div>
+</div></div>
+<div class="nav"><div class="c-navbar">
+<div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab is-selected"><span class="c-tab__icon">📰</span>Feed</div>
+<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>
+<div class="c-tab"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div><div class="sheetwrap"><div class="c-sheet sh"><div class="c-sheet__grab"></div>
+<div class="top"><div class="c-avatar c-avatar--sm">🦖</div><div class="id"><span class="who link">Gassy Gary</span><div class="meta">4 min ago · ~300 m away</div></div><span class="c-badge" style="--c:var(--flavor-4)">Toxic</span></div>
+<div class="desc">Elevator. 14th floor. Doors closed. No regrets.</div>
+<div class="c-reacts"><div class="c-react">😂 <b>8</b></div><div class="c-react is-mine">🤢 <b>4</b></div><div class="c-react">💀 <b>0</b></div><div class="c-react">🔥 <b>0</b></div></div>
+<div class="shnote">The shared fart sheet (fart-detail): react, sound, report / block in ⋯, author row → profile, View on Map.</div></div></div><div class="home-ind"></div></div>
+<div class="note">Row tap opens the shared sheet over the Feed; dismiss returns to the list at the same scroll position.</div></div>
+</div>
+</body></html>
