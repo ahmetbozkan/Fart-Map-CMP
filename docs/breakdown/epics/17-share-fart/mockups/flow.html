@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Share a fart · journey flow</title>
+
+<style>
+  :root { --primary:#7CFF3A; --secondary:#E9FF4A; --tertiary:#5BE4FF; --background:#08090A; --on-surface:#EAFBE7; --surface-container-high:#1B201B; --on-surface-variant:#83977F; --outline:#3A5A33; --outline-variant:#263026; --error:#FF5A6E; } /* kit.css values, so the page renders standalone */
+  body { background: var(--background); color: var(--on-surface); font-family: system-ui, sans-serif; margin: 0; padding: 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 24px; font-size: 14px; }
+  svg { width: 100%; max-width: 1240px; height: auto; display: block; }
+  .box { fill: var(--surface-container-high); stroke: var(--outline); stroke-width: 1.5; }
+  .box.main { stroke: var(--primary); stroke-width: 2; }
+  .box.ext { fill: none; stroke: var(--outline-variant); stroke-dasharray: 5 4; }
+  .box.os { fill: none; stroke: var(--tertiary); stroke-width: 1.5; }
+  .box.no { fill: none; stroke: var(--error); stroke-width: 1.2; stroke-dasharray: 3 3; }
+  .t { fill: var(--on-surface); font: 600 14px system-ui, sans-serif; }
+  .s { fill: var(--on-surface-variant); font: 12px system-ui, sans-serif; }
+  .x { fill: var(--error); font: 12px system-ui, sans-serif; }
+  .e { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .e.alt { stroke: var(--tertiary); marker-end: url(#b); }
+  .l { fill: var(--secondary); font: 11px ui-monospace, monospace; }
+  ul { color: var(--on-surface-variant); font-size: 13px; line-height: 1.6; max-width: 1240px; }
+  b { color: var(--on-surface); }
+</style>
+</head>
+<body>
+<h1>Share a fart: journey flow</h1>
+<p class="sub">Epic 17 · framing, 2026-12-19. Boxes are screens or sheets; arrows carry the state passed. Dashed = owned by another epic; cyan = the operating system; red = never.</p>
+
+<svg viewBox="0 0 1240 640" role="img" aria-label="Share a fart journey flow diagram">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7CFF3A"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5BE4FF"/></marker>
+  </defs>
+
+  <!-- Entry 1: own fart sheet -->
+  <rect class="box ext" x="20" y="40" width="270" height="130" rx="12"/>
+  <text class="t" x="34" y="68">Your fart's sheet</text>
+  <text class="s" x="34" y="90">FartSheetHost (fart-detail 08)</text>
+  <text class="s" x="34" y="108">over Map · Feed · profiles</text>
+  <text class="s" x="34" y="126">[Share] only when isOwn && !isHidden</text>
+  <text class="s" x="34" y="144">any visibility · any age band</text>
+  <text class="s" x="34" y="162">pending (offline) farts too</text>
+
+  <!-- Entry 2: post-log card -->
+  <rect class="box ext" x="20" y="210" width="270" height="110" rx="12"/>
+  <text class="t" x="34" y="238">Post-log confirmation card</text>
+  <text class="s" x="34" y="260">log-fart (10) decision 8</text>
+  <text class="s" x="34" y="278">voice line · [View] · [Share]</text>
+  <text class="s" x="34" y="296">the fart you just logged</text>
+
+  <!-- Never -->
+  <rect class="box no" x="20" y="360" width="270" height="90" rx="12"/>
+  <text class="t" x="34" y="388">Someone else's fart</text>
+  <text class="x" x="34" y="410">no Share button</text>
+  <text class="s" x="34" y="428">(consent; their streak would leak</text>
+  <text class="s" x="34" y="444"> PRIVATE logs via public_stats)</text>
+
+  <!-- Preview sheet -->
+  <rect class="box main" x="380" y="40" width="420" height="410" rx="16"/>
+  <text class="t" x="398" y="68">Share preview (sheet)</text>
+  <text class="s" x="398" y="90">input: fart content + surface (detail | post_log)</text>
+  <text class="s" x="398" y="108">       + my display name + my current streak</text>
+  <text class="s" x="398" y="136">the 9:16 card, drawn on the device:</text>
+  <text class="s" x="398" y="154">  avatar · flavor name + colour · intensity word + meter</text>
+  <text class="s" x="398" y="172">  caption (voice line when empty) · display name</text>
+  <text class="s" x="398" y="190">  🔥 streak when ≥ 2 days</text>
+  <text class="s" x="398" y="208">  decorative made-up map pattern behind the marker</text>
+  <text class="s" x="398" y="226">  footer: "Fart Map · on the App Store &amp; Google Play"</text>
+  <text class="x" x="398" y="252">never: location, place name, real map, time &lt; hour,</text>
+  <text class="x" x="398" y="270">       fart id, in-app link, QR</text>
+  <text class="s" x="398" y="298">actions: [Share]  [Save image]  · close → back where I was</text>
+  <text class="s" x="398" y="324">render → 1080×1920 PNG in app cache</text>
+  <text class="s" x="398" y="350">states: rendering · ready · render failed + retry</text>
+  <text class="s" x="398" y="368">        save denied (iOS Photos) → message, Share still works</text>
+  <text class="s" x="398" y="394">no paywall · no prompt · no ad</text>
+  <text class="s" x="398" y="420">share_card_previewed(surface)</text>
+
+  <!-- OS share sheet -->
+  <rect class="box os" x="890" y="40" width="330" height="170" rx="14"/>
+  <text class="t" x="906" y="68">System share sheet</text>
+  <text class="s" x="906" y="90">Android chooser (FileProvider URI)</text>
+  <text class="s" x="906" y="108">iOS UIActivityViewController</text>
+  <text class="s" x="906" y="132">payload: PNG + text</text>
+  <text class="s" x="906" y="150">  voice line + App Store + Google Play links</text>
+  <text class="s" x="906" y="168">  (Play only until the App Store id exists)</text>
+  <text class="s" x="906" y="194">share_created(surface, target bucket)</text>
+
+  <!-- Targets -->
+  <rect class="box ext" x="890" y="250" width="330" height="90" rx="14"/>
+  <text class="t" x="906" y="278">Stories · TikTok · chats · X …</text>
+  <text class="s" x="906" y="300">Stories / TikTok keep the image only</text>
+  <text class="s" x="906" y="318">chats keep the text with store links</text>
+
+  <!-- Save -->
+  <rect class="box os" x="890" y="380" width="330" height="110" rx="14"/>
+  <text class="t" x="906" y="408">Gallery / Photos</text>
+  <text class="s" x="906" y="430">Android 10+: MediaStore, no permission</text>
+  <text class="s" x="906" y="448">iOS: add-only Photos access, asked once</text>
+  <text class="s" x="906" y="474">share_image_saved(surface)</text>
+
+  <!-- Store -->
+  <rect class="box ext" x="890" y="530" width="330" height="80" rx="14"/>
+  <text class="t" x="906" y="558">App Store / Google Play</text>
+  <text class="s" x="906" y="580">store links only (ADR-0035, Proposed)</text>
+  <text class="s" x="906" y="598">no landing page · no App Links</text>
+
+  <!-- Edges -->
+  <path class="e" d="M290,100 L378,100"/>
+  <text class="l" x="296" y="92">Share · fart, detail</text>
+
+  <path class="e" d="M290,260 C335,260 335,180 378,170"/>
+  <text class="l" x="296" y="252">Share · fart, post_log</text>
+
+  <path class="e alt" d="M800,110 L888,110"/>
+  <text class="l" x="806" y="102">[Share] · PNG + text</text>
+
+  <path class="e alt" d="M800,420 L888,430"/>
+  <text class="l" x="806" y="412">[Save image] · PNG</text>
+
+  <path class="e alt" d="M1055,210 L1055,248"/>
+  <path class="e alt" d="M1055,340 C1240,400 1240,560 1222,570"/>
+  <text class="l" x="1110" y="470">a friend taps the link</text>
+</svg>
+
+<ul>
+  <li><b>Analytics (no ids, no location):</b> <code>share_card_previewed(surface)</code> · <code>share_created(surface, target)</code> · <code>share_image_saved(surface)</code>. <code>share_link_opened</code> waits for the landing page.</li>
+  <li><b>Backend:</b> none. The streak comes from the <code>UserStats</code> the app already observes.</li>
+  <li><b>Chunks:</b> 2 card + platform capability (M) → 3 preview sheet + entry points (M) → 4 close (S).</li>
+  <li><b>Out of scope:</b> others' farts, animated or video cards, card themes, QR codes, place names, landing page, App Links / Universal Links, Install Referrer.</li>
+</ul>
+</body>
+</html>
