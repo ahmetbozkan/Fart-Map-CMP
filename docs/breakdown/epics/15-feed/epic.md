@@ -9,7 +9,7 @@
 | Depends on | `fart-detail`, `follow-graph` |
 | Unlocks | `launch-readiness` |
 | Launch bar | Core loop, no dead ends |
-| Status | Building |
+| Status | Owner test |
 
 ## Goal
 Feed tab rebuilt: nearby public farts plus farts from people you follow, each with 'View on Map' and opening the detail screen.
@@ -25,11 +25,21 @@ taps Feed → scrolls nearby and followed farts → opens one → 'View on Map'
 ## Chunks
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
-| 1 | Feed data layer: paged Nearby (3×3 → 5×5 widen) and Following (`friend_farts`) queries, live counts for Following rows, author names, no rules change expected | data | M | In review |
-| 2 | Feed screen: Nearby / Following segments, feed row, sheet in place, View on Map, author taps (`screens/feed.md`, `mockups/feed.html`) | screen | M | In review |
-| 3 | Close: end-to-end pass, launch-bar check, `test-plan.md` | close | S | Not started |
+| 1 | Feed data layer: paged Nearby (3×3 → 5×5 widen) and Following (`friend_farts`) queries, live counts for Following rows, author names, no rules change expected | data | M | Done (#115) |
+| 2 | Feed screen: Nearby / Following segments, feed row, sheet in place, View on Map, author taps (`screens/feed.md`, `mockups/feed.html`) | screen | M | Done (#116) |
+| 3 | Close: end-to-end pass, launch-bar check, `test-plan.md` | close | S | In review |
 
 Flow map: `mockups/flow.html`.
+
+## Launch-bar check (close, 2026-12-18)
+Device test plan: [`test-plan.md`](test-plan.md).
+- **Done when** (scroll nearby and followed farts, open one, jump to it on the map): met in code on Android and iOS (shared Compose; iOS verified by the CI build only until the owner test).
+- **Core loop, no dead ends:** met. Every row opens the fart sheet and has View on Map; Back on the Map returns to the Feed (and no longer does after a deep link takes over the Map); authors open profiles with `feed`; every empty state has a way out (log, Map, Map on Everyone, Nearby); loading, page-error, first-load error and offline states exist; no placeholder screens.
+- **Rules that apply:**
+  - Feed is never the default tab: met (`TabRoute.default` is Map).
+  - Every item has 'View on Map': met.
+  - Minors never in discovery: met (Nearby is PUBLIC only, which rules restrict to 18+; Following is the approved-follower `friend_farts` fan-out).
+- Close clean-up: the unused Nearby live listener from the old Social tab (`observeNearbyFarts`, `ObserveVisibleMapFarts.nearby`) is removed.
 
 ## Builds on
 - Social feed paging, `follow-graph` queries, detail screen
@@ -63,5 +73,5 @@ Agreed with the owner on 2026-12-18.
 11. **Safety and money:** blocked authors are hidden on the client (`ObserveVisibleMapFarts` block set), as on the map; report and block live in the sheet. No purchase prompts in the Feed (Monetization.md).
 12. **Analytics (no ids):** `marker_opened.source` gains `feed` (replacing `social_tab`); `profile_viewed.source` gains `feed`; new `feed_segment_viewed(segment: nearby | following, widened)`. Added to `Observability.md` in the chunk that ships them.
 13. **Backend:** none expected. The Nearby query fits the existing PUBLIC list rule and the nearby index; `friend_farts` is owner-readable and ordered by time; per-row reads go through `canReadFart`. Chunk 1 confirms this and stops for the owner if an index or rule is needed.
-14. **Kept vs rebuilt.** Kept: the client block filter, `FartSheetHost` and its ViewModels, the shell's `OpenUser` and `FartLink` flows. Rebuilt: `FeedViewModel`, the Feed screen and a shared feed row in `core/design`. The old `feature/social` slice is deleted.
+14. **Kept vs rebuilt.** Kept: the client block filter, `FartSheetHost` and its ViewModels, the shell's `OpenUser` and `FartLink` flows. Rebuilt: `FeedViewModel`, the Feed screen and its row (built in `feature/feed`, not `core/design`: only the Feed uses it). The old `feature/social` slice is deleted.
 15. **Out of scope:** comments, place names (reverse geocoding), ranking boosts, a "new farts" pill, search.

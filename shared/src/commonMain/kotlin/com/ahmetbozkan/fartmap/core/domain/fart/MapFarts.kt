@@ -89,18 +89,6 @@ sealed interface MapArea {
 
 data class MapQuery(val source: MapSource, val area: MapArea)
 
-/** Nearby PUBLIC, not hidden, not removed farts in [cells] (geohash-6, at most 30), newest first, at most [limit]. */
-data class NearbyQuery(val cells: List<String>, val limit: Int) {
-    init {
-        require(limit > 0) { "limit must be positive" }
-        require(cells.size <= MAX_CELLS) { "at most $MAX_CELLS cells" }
-    }
-
-    companion object {
-        const val MAX_CELLS = 30
-    }
-}
-
 /**
  * One result of a live map query. [Failed] ends the flow; the caller re-subscribes to retry. [Loaded.isTruncated]: a
  * listener hit its document limit, so more farts may exist in the area than were returned.
@@ -136,12 +124,6 @@ interface MapFartRepository {
      * already validated id (`DeepLinkParser.isValidFartId`).
      */
     suspend fun fetchFart(fartId: String): FartFetch
-
-    /**
-     * The Social tab's live list, newest first. [MapFartsUpdate.Loaded.isTruncated] means the listener returned
-     * `limit` documents, so more may exist; [MapFartsUpdate.Failed] ends the flow.
-     */
-    fun observeNearbyFarts(query: NearbyQuery): Flow<MapFartsUpdate>
 
     /**
      * The precise point of the caller's own fart [fartId] (`farts/{id}/private/location`, owner-only, ADR-0019), server

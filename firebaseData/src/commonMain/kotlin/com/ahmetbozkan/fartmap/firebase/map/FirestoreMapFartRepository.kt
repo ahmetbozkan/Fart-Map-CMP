@@ -9,7 +9,6 @@ import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartsUpdate
 import com.ahmetbozkan.fartmap.core.domain.fart.MapQuery
 import com.ahmetbozkan.fartmap.core.domain.fart.MapSource
-import com.ahmetbozkan.fartmap.core.domain.fart.NearbyQuery
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppError
@@ -153,25 +152,6 @@ class FirestoreMapFartRepository(
                 )
             }
         }
-    }
-
-    /**
-     * One live listener over the user's geohash-6 cell and its neighbours (STORY-01-07-06): PUBLIC, not hidden, not
-     * removed, newest first. Never filtered on the client; the rules admit exactly this shape. No cells or content are
-     * logged.
-     */
-    override fun observeNearbyFarts(query: NearbyQuery): Flow<MapFartsUpdate> {
-        if (query.cells.isEmpty()) return flowOf(MapFartsUpdate.Loaded(emptyList(), isFromCache = false))
-        return listen(
-            baseQuery(MapSource.Public)
-                .where { "coarse_location_key" inArray query.cells }
-                .orderBy("timestamp_epoch_ms", Direction.DESCENDING)
-                .limit(query.limit),
-            query.limit,
-            operation = "observe_nearby",
-        )
-            .map { result -> MapFartsUpdate.Loaded(result.farts, result.isFromCache, result.isTruncated) }
-            .failAsUpdate(operation = "observe_nearby", event = "nearby_listen_failed")
     }
 
     /**
