@@ -5,7 +5,7 @@
 | Epic / chunk | `feed` / 2 |
 | Size | M |
 | Mockup | `mockups/feed.html` (Mockup approved 2026-12-18) |
-| Status | Building |
+| Status | Built (in review) |
 
 ## Purpose
 The Feed tab (never the default) → Nearby or Following, newest first → open a fart in its sheet, jump to it on the map, or open its author's profile.
@@ -18,7 +18,7 @@ Agreed with the owner on 2026-12-18. Journey decisions 1–15 in `epic.md` apply
    - Your own rows say "You", aren't tappable as an author and show no distance.
    - Names come from `ProfileRepository`, cached per uid. Until a name loads, the row shows a short placeholder; a missing or deleted user reads "Someone" and isn't tappable.
    - Counts only on rows: reacting happens in the sheet. A row whose counts couldn't be read (`countsKnown = false`) hides them rather than showing 0.
-   - Distance only with a device fix ("~800 m away", "3,200 km away"; `FeedDistance`), never from the map camera.
+   - Distance only with a device fix ("Under 1 km away", "~3 km away"; the existing `DistanceBucket`), never from the map camera.
 3. **Taps:** the row or its count → the shared fart sheet over the Feed. [View on Map] → Map tab with that fart's sheet (`FartLink`, origin Feed). Back on the Map returns to the Feed; closing the sheet stays on the map.
 4. **Nearby header** (amends journey decision 6): "Within ~N km of you", N computed from the area actually read, larger once widened. Without a device location: "Around where your map was" plus a [Use my location] chip. The chip asks for permission only when tapped; nothing asks on open, and no nag returns on later opens. Once granted, Nearby reloads around you.
 5. **Empty states, one per case:**
@@ -27,7 +27,7 @@ Agreed with the owner on 2026-12-18. Journey decisions 1–15 in `epic.md` apply
    - Following, but nobody has posted: "Your people are holding it in." + [Check Nearby].
 6. **Loading and errors:** the first load shows 4 skeleton rows. A failed next page keeps the rows, with a footer "That one got stuck. [Try again]". A failed first load shows a full-list card with retry. Offline: the cached rows (if any) under a thin "Offline · showing what we had" bar, with no load-more until back online.
 7. **Paging and freshness:** pages of 20, infinite scroll, no cap; pull to refresh; an automatic refresh when you return to the tab after 5+ minutes. A widened Nearby start replaces the list (never appends).
-8. **Accessibility:** each row is one screen-reader item ("Spicy fart by Gary, 4 minutes ago, 12 reactions, 800 m away") with View on Map and the author as separate actions; touch targets at least 48 dp; text scales.
+8. **Accessibility:** each row is one screen-reader item ("Spicy fart by Gary, 4 minutes ago, 12 reactions, under 1 km away") with View on Map and the author as separate actions; touch targets at least 48 dp; text scales.
 9. **Voice:** every empty and error state has at least 3 lines in the product voice; the copy here is a proposal, settled in the mockup and build.
 
 ## States
@@ -70,4 +70,9 @@ Agreed with the owner on 2026-12-18. Journey decisions 1–15 in `epic.md` apply
 
 ## Build notes
 - The Map's Back-to-Feed hand-off mirrors `UserProfileHandOff` (one pending return, cleared when leaving the Map tab).
-- LocalData.md still describes the Social tab's live listener; replace that line.
+- Built as planned, with these deviations:
+  - distances use the existing `DistanceBucket` (see decision 2), so `FeedDistance` was dropped;
+  - row times use the sheet's hour granularity for others' farts ("less than an hour ago");
+  - each empty state has one copy line, not three rotating variants;
+  - the row lives in `feature/feed/presentation/FeedScreen.kt`, not `core/design` (only the Feed uses it).
+- The old Social slice (`feature/social`) is deleted; the Nearby live listener it used (`MapFartRepository.observeNearbyFarts`, `ObserveVisibleMapFarts.nearby`) has no caller left (follow-up to remove).

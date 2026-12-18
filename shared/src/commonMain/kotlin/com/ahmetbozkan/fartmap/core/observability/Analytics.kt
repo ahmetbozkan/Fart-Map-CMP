@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.observability
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
+import com.ahmetbozkan.fartmap.core.domain.feed.FeedSegment
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.safety.ReportReason
@@ -75,7 +76,9 @@ sealed interface AnalyticsEvent {
     /** [PUSH]: opened from a tapped push; [LINK]: from a `fartmap://` URL that isn't a push (STORY-01-08-04). */
     enum class MarkerSource(val wireName: String) {
         MAP("map"),
-        SOCIAL_TAB("social_tab"),
+
+        /** A row of the Feed tab, or "View on Map" on one (feed decision 12; replaced `social_tab`). */
+        FEED("feed"),
         PUSH("push"),
         LINK("link"),
 
@@ -152,17 +155,31 @@ sealed interface AnalyticsEvent {
             get() = mapOf("source" to source.wireName)
     }
 
-    /** The author row on a fart's map sheet, a tapped follow push, or a row of a Followers/Following list. */
+    /**
+     * The author row on a fart's map sheet, a tapped follow push, a row of a Followers/Following list, or an author on
+     * the Feed (a row or the sheet opened from it, feed decision 4).
+     */
     enum class ProfileSource(val wireName: String) {
         MAP_SHEET("map_sheet"),
         PUSH("push"),
         LIST("list"),
+        FEED("feed"),
         ;
 
         companion object {
             /** Unknown input (a restored route from an older build) counts as the map sheet, the main way in. */
             fun fromWire(raw: String?): ProfileSource = entries.firstOrNull { it.wireName == raw } ?: MAP_SHEET
         }
+    }
+
+    /**
+     * A Feed segment's first page was shown (feed decision 12): on open and on each switch. [widened]: Nearby read the
+     * wider area (always false for Following). No ids, no cells.
+     */
+    data class FeedSegmentViewed(val segment: FeedSegment, val widened: Boolean) : AnalyticsEvent {
+        override val name = "feed_segment_viewed"
+        override val params: Map<String, Any>
+            get() = mapOf("segment" to segment.wireName, "widened" to widened)
     }
 
     /** "Get this look" opened from someone's avatar (other-profiles screen decision 11). No ids. */

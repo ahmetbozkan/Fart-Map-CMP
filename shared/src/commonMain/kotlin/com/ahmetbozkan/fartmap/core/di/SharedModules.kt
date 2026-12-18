@@ -50,6 +50,7 @@ import com.ahmetbozkan.fartmap.core.presentation.fart.ReactionsViewModel
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockSheetViewModel
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthViewModel
 import com.ahmetbozkan.fartmap.feature.feed.domain.LoadFeed
+import com.ahmetbozkan.fartmap.feature.feed.presentation.FeedViewModel
 import com.ahmetbozkan.fartmap.feature.logfart.data.DataStoreLogDraftRepository
 import com.ahmetbozkan.fartmap.feature.logfart.domain.LogDraftRepository
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartViewModel
@@ -63,7 +64,6 @@ import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileViewModel
 import com.ahmetbozkan.fartmap.feature.settings.domain.ObserveBlockedPeople
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleViewModel
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsViewModel
-import com.ahmetbozkan.fartmap.feature.social.presentation.SocialViewModel
 import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -220,7 +220,13 @@ private val featureModule = module {
             follows = get(),
         )
     }
-    viewModel { SocialViewModel(get(), get(), get(), get(), get(), clock = Clock.System) }
+    viewModel {
+        FeedViewModel(
+            load = get(), sessions = get(), location = get(), lastCamera = get(), preferences = get(),
+            follows = get(), profiles = get(), safety = get(), network = get(), analytics = get(),
+            clock = Clock.System,
+        )
+    }
     viewModelOf(::FartSafetyViewModel)
     factory { OwnFartDeleter(get(), get(), get(), get()) }
     viewModel { (fartId: String, isOwn: Boolean) -> ReactionsViewModel(fartId, isOwn, get(), get(), get(), get()) }

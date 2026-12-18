@@ -21,23 +21,49 @@
     <string name="tab_store">Store</string>
     <string name="tab_profile">Profile</string>
 
-    <string name="social_title">Social</string>
-    <!-- translator: Pun on "let one rip" (to fart loudly). Adapt to a local fart idiom; PG-13, no swearing. -->
-    <string name="social_empty_title">Nobody has let one rip nearby yet.</string>
-    <string name="social_empty_body">Be the first. History is waiting.</string>
-    <string name="social_empty_cta">Log a fart</string>
-    <string name="social_error_title">Could not load nearby activity. The wind changed.</string>
-    <string name="social_offline">You're offline. These are the last whiffs we caught; new ones sync later.</string>
-    <string name="social_card_you">You</string>
-    <string name="social_card_someone">Someone nearby</string>
-    <string name="social_card_flavor_intensity">Flavor %1$d · %2$d%% intensity</string>
-    <plurals name="social_card_reactions">
+    <string name="feed_title">Feed</string>
+    <string name="feed_segment_nearby">Nearby</string>
+    <string name="feed_segment_following">Following</string>
+    <!-- translator: header over the nearby list; %1$d is a rough radius in whole km. -->
+    <plurals name="feed_reach_km">
+        <item quantity="one">Within ~%1$d km of you</item>
+        <item quantity="other">Within ~%1$d km of you</item>
+    </plurals>
+    <!-- translator: header over the nearby list when it is centred on the map's last position instead of the reader. -->
+    <string name="feed_reach_camera">Around where your map was</string>
+    <string name="feed_reach_widened">It's quiet nearby, so we looked further.</string>
+    <string name="feed_use_location">Use my location</string>
+    <string name="feed_you">You</string>
+    <string name="feed_someone">Someone</string>
+    <string name="feed_author_open">Open %1$s's profile</string>
+    <plurals name="feed_reactions">
         <item quantity="one">%1$d reaction</item>
         <item quantity="other">%1$d reactions</item>
     </plurals>
-    <string name="social_view_on_map">View on Map</string>
-    <string name="social_load_more">Sniff out more</string>
-    <string name="social_end">That's everything nearby. The map has the rest.</string>
+    <string name="feed_first_reaction">Be the first to react</string>
+    <string name="feed_distance_under_km">Under 1 km away</string>
+    <plurals name="feed_distance_km">
+        <item quantity="one">~%1$d km away</item>
+        <item quantity="other">~%1$d km away</item>
+    </plurals>
+    <string name="feed_view_on_map">View on Map</string>
+    <!-- translator: "dead air" = no farts at all around; keep it light, PG-13. -->
+    <string name="feed_nearby_empty_title">Dead air around here.</string>
+    <string name="feed_nearby_empty_body">Not a single toot within reach. Someone has to go first.</string>
+    <string name="feed_nearby_empty_log">Log the first one</string>
+    <string name="feed_open_map">Open the map</string>
+    <string name="feed_following_none_title">Your people list is empty.</string>
+    <string name="feed_following_none_body">Find someone funny on the map, tap their name, hit Follow. Their farts land here.</string>
+    <string name="feed_following_none_cta">Find people on the map</string>
+    <!-- translator: the people you follow haven't farted; "holding it in" is the joke. PG-13. -->
+    <string name="feed_following_quiet_title">Your people are holding it in.</string>
+    <string name="feed_following_quiet_body">Nothing from the folks you follow yet. Nearby might be livelier.</string>
+    <string name="feed_following_quiet_cta">Check Nearby</string>
+    <string name="feed_page_error">That one got stuck.</string>
+    <!-- translator: the whole list failed to load; "clogged" plays on pipes. -->
+    <string name="feed_error_title">The feed got clogged.</string>
+    <string name="feed_error_body">We couldn't load anything. Give it another push.</string>
+    <string name="feed_offline">Offline · showing what we had</string>
     <string name="profile_name_loading">Sniffing out your name…</string>
     <string name="profile_name_pending">Your name is on its way</string>
     <string name="profile_wearing">Wearing: %1$s</string>

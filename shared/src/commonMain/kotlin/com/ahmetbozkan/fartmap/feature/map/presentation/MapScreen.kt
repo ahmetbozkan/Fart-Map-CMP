@@ -142,9 +142,10 @@ import org.koin.compose.viewmodel.koinViewModel
  * tabs and the data states. [onOpenProfile] and [onOpenSettings] are the HUD's avatar and settings (the shell owns tab
  * switching). [onOpenLogFart] opens the log sheet; [logged] is a fart the log sheet just handed off (the shell passes it
  * back once),
- * and [onLoggedConsume] tells the shell it was taken. [focus] is a camera "View on Map" handed over from the Social tab
- * (same hand-off, [onFocusConsume]). [openFart] is a push or `fartmap://` link to open (STORY-01-08-04; same
- * hand-off, [onOpenFartConsume]). [onCameraIdle] fires each time the camera comes to rest (the shell's idle clock).
+ * and [onLoggedConsume] tells the shell it was taken. [focus] is a camera to centre on (same hand-off,
+ * [onFocusConsume]); [showEveryone] switches to the Everyone filter once (the Feed's "Find people on the map",
+ * [onShowEveryoneConsume]). [openFart] is a push or `fartmap://` link to open (STORY-01-08-04; same hand-off,
+ * [onOpenFartConsume]). [onCameraIdle] fires each time the camera comes to rest (the shell's idle clock).
  *
  * [leash] is the log sheet's adjust mode (`10-log-fart/screens/log-sheet.md` decision 3): the camera flies to
  * [leashStart], the map hides its HUD and farts, draws the 500 m circle and keeps its target inside it, and each camera
@@ -179,6 +180,8 @@ fun MapRoute(
     onOpenUser: ((String) -> Unit)? = null,
     returnOnClose: String? = null,
     onReturn: () -> Unit = {},
+    showEveryone: Boolean = false,
+    onShowEveryoneConsume: () -> Unit = {},
     viewModel: MapViewModel = koinViewModel(),
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
@@ -200,6 +203,14 @@ fun MapRoute(
     LeashCamera(leash = leash, start = leashStart, camera = state.camera, cameraMoves = cameraMoves)
     DropStaleSafetyFlow(state.selectedFart?.id, safety.fartId) { safetyViewModel.onAction(FartSafetyAction.Dismiss) }
     ReturnOnSheetClose(fartId = returnOnClose, openFartId = { state.selectedFart?.id }, onReturn = onReturn)
+    // The Feed's "Find people on the map" (feed screen decision 5): the Everyone filter, once.
+    val currentOnShowEveryoneConsume by rememberUpdatedState(onShowEveryoneConsume)
+    LaunchedEffect(showEveryone) {
+        if (showEveryone) {
+            viewModel.onAction(MapAction.FilterSelected(MapFilter.EVERYONE))
+            currentOnShowEveryoneConsume()
+        }
+    }
     MapHandOffs(
         camera = state.camera,
         lastCamera = lastCamera,

@@ -48,7 +48,7 @@ import com.ahmetbozkan.fartmap.resources.error_permission
 import com.ahmetbozkan.fartmap.resources.error_timeout
 import com.ahmetbozkan.fartmap.resources.error_unknown
 import com.ahmetbozkan.fartmap.resources.error_validation
-import com.ahmetbozkan.fartmap.resources.social_empty_body
+import com.ahmetbozkan.fartmap.resources.feed_nearby_empty_body
 import com.ahmetbozkan.fartmap.resources.state_loading
 import com.ahmetbozkan.fartmap.resources.state_retry
 import org.jetbrains.compose.resources.StringResource
@@ -211,6 +211,6 @@ private fun ErrorStatePreview() = FartMapTheme { ErrorState(AppError.NetworkUnav
 private fun EmptyStatePreview() = FartMapTheme {
     EmptyState(
         "Nothing here yet",
-        body = stringResource(Res.string.social_empty_body)
+        body = stringResource(Res.string.feed_nearby_empty_body)
     )
 }
