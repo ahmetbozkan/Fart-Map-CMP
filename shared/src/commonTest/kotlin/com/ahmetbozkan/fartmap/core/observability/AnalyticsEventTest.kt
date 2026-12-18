@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.observability
 
+import com.ahmetbozkan.fartmap.core.domain.feed.FeedSegment
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.LocationPermissionResult
@@ -85,10 +86,19 @@ class AnalyticsEventTest {
     }
 
     @Test
-    fun markerOpenedFromTheSocialTabUsesItsWireName() {
-        val event = MarkerOpened(isOwn = false, source = MarkerSource.SOCIAL_TAB)
+    fun markerOpenedFromTheFeedUsesItsWireName() {
+        val event = MarkerOpened(isOwn = false, source = MarkerSource.FEED)
 
-        assertEquals("social_tab", event.params["source"])
+        assertEquals("feed", event.params["source"])
+    }
+
+    @Test
+    fun feedSegmentViewedCarriesOnlyTheSegmentAndWhetherItWidened() {
+        val event = AnalyticsEvent.FeedSegmentViewed(FeedSegment.NEARBY, widened = true)
+
+        assertEquals("feed_segment_viewed", event.name)
+        assertEquals(mapOf("segment" to "nearby", "widened" to true), event.params)
+        assertEquals("feed", AnalyticsEvent.ProfileSource.fromWire("feed").wireName)
     }
 
     @Test

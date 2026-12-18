@@ -32,7 +32,7 @@ sealed interface TabRoute {
     @Serializable
     data object Map : TabRoute
 
-    /** Today's Social screen until the `feed` epic rebuilds it. */
+    /** The Feed: Nearby and Following (`15-feed`). */
     @Serializable
     data object Feed : TabRoute
 

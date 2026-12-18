@@ -59,4 +59,37 @@ class GeohashNeighbourhoodTest {
         assertFailsWith<IllegalArgumentException> { Geohash.neighbourhood("") }
         assertFailsWith<IllegalArgumentException> { Geohash.neighbourhood("a") }
     }
+
+    @Test
+    fun ringTwoIsTheFiveByFiveBlockWithoutItsCorners() {
+        val cell = Geohash.encode(41.0082, 28.9784)
+        val home = Geohash.bounds(cell)
+
+        val cells = Geohash.ring(cell, radius = 2)
+
+        assertEquals(21, cells.size)
+        assertTrue(Geohash.neighbourhood(cell).all { it in cells }, "the 3 x 3 block sits inside")
+        cells.forEach { other ->
+            val box = Geohash.bounds(other)
+            val latSteps = abs(home.centerLat - box.centerLat) / home.latSize
+            val lngSteps = abs(home.centerLng - box.centerLng) / home.lngSize
+            assertTrue(latSteps < 2 + epsilon && lngSteps < 2 + epsilon)
+            assertTrue(latSteps < 1.5 || lngSteps < 1.5, "no corner cell")
+        }
+    }
+
+    @Test
+    fun ringOneIsTheNeighbourhood() {
+        val cell = Geohash.encode(41.0082, 28.9784)
+
+        assertEquals(Geohash.neighbourhood(cell), Geohash.ring(cell, radius = 1))
+    }
+
+    @Test
+    fun ringZeroIsTheCellAloneAndANegativeRadiusThrows() {
+        val cell = Geohash.encode(41.0082, 28.9784)
+
+        assertEquals(listOf(cell), Geohash.ring(cell, radius = 0))
+        assertFailsWith<IllegalArgumentException> { Geohash.ring(cell, radius = -1) }
+    }
 }

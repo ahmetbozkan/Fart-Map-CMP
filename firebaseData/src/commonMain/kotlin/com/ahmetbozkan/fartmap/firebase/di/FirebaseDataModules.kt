@@ -6,6 +6,7 @@ import com.ahmetbozkan.fartmap.core.domain.fart.AuthorFartsRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.FartRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFartRepository
 import com.ahmetbozkan.fartmap.core.domain.fart.OwnFartsRepository
+import com.ahmetbozkan.fartmap.core.domain.feed.FeedRepository
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowRepository
 import com.ahmetbozkan.fartmap.core.domain.map.RegionCountRepository
 import com.ahmetbozkan.fartmap.core.domain.moderation.BannedTermsSource
@@ -26,6 +27,7 @@ import com.ahmetbozkan.fartmap.firebase.cosmetics.FirestoreCosmeticRepository
 import com.ahmetbozkan.fartmap.firebase.fart.FirestoreAuthorFartsRepository
 import com.ahmetbozkan.fartmap.firebase.fart.FirestoreFartRepository
 import com.ahmetbozkan.fartmap.firebase.fart.FirestoreOwnFartsRepository
+import com.ahmetbozkan.fartmap.firebase.feed.FirestoreFeedRepository
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreLocalDataReset
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
@@ -81,6 +83,7 @@ private val firestoreModule = module {
     single<FartRepository> { FirestoreFartRepository(get(), get()) }
     single<OwnFartsRepository> { FirestoreOwnFartsRepository(get(), get()) }
     single<AuthorFartsRepository> { FirestoreAuthorFartsRepository(get(), get()) }
+    single<FeedRepository> { FirestoreFeedRepository(get(), get()) }
     single<ReactionRepository> { FirestoreReactionRepository(get(), get(), get()) }
     single<CosmeticRepository> { FirestoreCosmeticRepository(get(), get()) }
     single<SafetyRepository> { FirestoreSafetyRepository(get(), get(), get()) }

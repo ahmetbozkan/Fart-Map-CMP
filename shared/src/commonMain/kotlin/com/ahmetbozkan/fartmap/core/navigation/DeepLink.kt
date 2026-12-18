@@ -18,6 +18,9 @@ sealed interface DeepLinkOrigin {
 
     /** A row of "Their farts" on someone's profile (`18-other-profiles`, screen decision 7). */
     data object UserProfile : DeepLinkOrigin
+
+    /** "View on Map" on a Feed row or its sheet (feed decision 5). */
+    data object Feed : DeepLinkOrigin
 }
 
 /** `fartmap://fart/{fartId}` (Architecture.md "Deep links"); [fartId] is already validated. */
