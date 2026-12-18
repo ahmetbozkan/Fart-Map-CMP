@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.ahmetbozkan.fartmap.core.domain.feed.FeedSegment
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
@@ -125,6 +126,22 @@ class DataStorePreferencesRepositoryTest {
 
         store.edit { it[stringPreferencesKey("map_filter_last_selected")] = "FRIENDS" }
         assertEquals(MapFilter.EVERYONE, repo.mapFilter(), "an unknown stored value reads as EVERYONE")
+    }
+
+    @Test
+    fun feedSegmentIsNullUntilSetRoundTripsAndIsClearedOnSignOut() = runTest {
+        val store = newStore()
+        val repo = DataStorePreferencesRepository(store, logger)
+        assertNull(repo.feedSegment())
+
+        assertEquals(AppResult.Success(Unit), repo.setFeedSegment(FeedSegment.FOLLOWING))
+        assertEquals(FeedSegment.FOLLOWING, repo.feedSegment())
+
+        repo.clearUserScoped()
+        assertNull(repo.feedSegment(), "the segment is user-scoped")
+
+        store.edit { it[stringPreferencesKey("feed_segment_last_selected")] = "EVERYONE" }
+        assertNull(repo.feedSegment(), "an unknown stored value reads as never set")
     }
 
     @Test

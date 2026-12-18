@@ -49,6 +49,7 @@ import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
 import com.ahmetbozkan.fartmap.core.presentation.fart.ReactionsViewModel
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockSheetViewModel
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthViewModel
+import com.ahmetbozkan.fartmap.feature.feed.domain.LoadFeed
 import com.ahmetbozkan.fartmap.feature.logfart.data.DataStoreLogDraftRepository
 import com.ahmetbozkan.fartmap.feature.logfart.domain.LogDraftRepository
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogFartViewModel
@@ -208,6 +209,7 @@ private val featureModule = module {
     viewModelOf(::WardrobeViewModel)
     // A fresh use case per map ViewModel: it remembers the last block list across the map's re-subscriptions.
     factory { ObserveVisibleMapFarts(get(), get()) }
+    factoryOf(::LoadFeed)
     viewModel {
         MapViewModel(
             get(), get(), get(), get(), get(),

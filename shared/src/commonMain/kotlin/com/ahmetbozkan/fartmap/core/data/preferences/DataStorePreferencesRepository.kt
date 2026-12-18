@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.ahmetbozkan.fartmap.core.domain.feed.FeedSegment
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
@@ -66,6 +67,14 @@ class DataStorePreferencesRepository(
 
     override suspend fun setMapFilter(filter: MapFilter): AppResult<Unit> = write("write_map_filter") {
         store.edit { it[MAP_FILTER_LAST_SELECTED] = filter.wireName }
+    }
+
+    override suspend fun feedSegment(): FeedSegment? = guarded("read_feed_segment", fallback = null) {
+        FeedSegment.fromWire(store.data.first()[FEED_SEGMENT_LAST_SELECTED])
+    }
+
+    override suspend fun setFeedSegment(segment: FeedSegment): AppResult<Unit> = write("write_feed_segment") {
+        store.edit { it[FEED_SEGMENT_LAST_SELECTED] = segment.wireName }
     }
 
     override suspend fun consumeAccountLinkNudge(): Boolean = guarded("consume_link_nudge", fallback = false) {
@@ -163,6 +172,7 @@ class DataStorePreferencesRepository(
         private val FIRST_OPEN_DONE = booleanPreferencesKey("first_open_done")
         private val AGE_GATE_BLOCKED = booleanPreferencesKey("age_gate_blocked")
         private val MAP_FILTER_LAST_SELECTED = stringPreferencesKey("map_filter_last_selected")
+        private val FEED_SEGMENT_LAST_SELECTED = stringPreferencesKey("feed_segment_last_selected")
         private val PLAY_MARKER_SOUNDS_ENABLED = booleanPreferencesKey("play_marker_sounds_enabled")
         private val TELEMETRY_CONSENT = stringPreferencesKey("telemetry_consent")
 
@@ -196,6 +206,7 @@ class DataStorePreferencesRepository(
         private val USER_SCOPED_KEYS: List<Preferences.Key<*>> =
             listOf(
                 LAST_VISIBILITY_MODE,
+                FEED_SEGMENT_LAST_SELECTED,
                 LOG_DRAFT,
                 LOG_SENT_COPY,
                 ACCOUNT_LINK_NUDGE_SHOWN,

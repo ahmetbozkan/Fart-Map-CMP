@@ -25,7 +25,7 @@ taps Feed → scrolls nearby and followed farts → opens one → 'View on Map'
 ## Chunks
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
-| 1 | Feed data layer: paged Nearby (3×3 → 5×5 widen) and Following (`friend_farts`) queries, live counts for Following rows, author names, no rules change expected | data | M | Not started |
+| 1 | Feed data layer: paged Nearby (3×3 → 5×5 widen) and Following (`friend_farts`) queries, live counts for Following rows, author names, no rules change expected | data | M | In review |
 | 2 | Feed screen: Nearby / Following segments, feed row, sheet in place, View on Map, author taps (screen file and mockup come with the chunk) | screen | M | Not started |
 | 3 | Close: end-to-end pass, launch-bar check, `test-plan.md` | close | S | Not started |
 
@@ -55,7 +55,7 @@ Agreed with the owner on 2026-12-18.
 3. **Ranking:** newest first in both (answers "newest only?"). No boost at launch; one can come later as an experiment.
 4. **Author on rows:** name and avatar, tap → their profile over the Feed via `MainShellAction.OpenUser` with a new `ProfileSource.FEED`. Your own rows say "You" and aren't tappable. Names come from `ProfileRepository`, as on the map sheet.
 5. **Row tap** opens the shared fart sheet (`FartSheetHost`) over the Feed: react, report, block, sound, author row. **View on Map** switches to the Map tab with that fart's sheet open (`FartLink` with a new origin `Feed`). System Back on the Map returns to the Feed; closing the sheet stays on the map.
-6. **Nearby area:** your geohash-6 cell and its 8 neighbours. If that gives fewer than 20 farts, it widens to the 5×5 ring (25 cells, still one `in` query). The header says how far it reaches. The centre is the device fix, else the map's last camera; the Feed never asks for location permission.
+6. **Nearby area:** your geohash-6 cell and its 8 neighbours. If that gives fewer than 20 farts, it widens to the 5×5 block without its corners (21 cells, one `in` query; 25 would break Firestore's 100-filter limit, found in chunk 1). The header says how far it reaches. The centre is the device fix, else the map's last camera; the Feed never asks for location permission.
 7. **Paging:** cursor pages of 20 (timestamp, id), infinite scroll, no cap. Pull to refresh, and an automatic refresh when you return to the tab after 5+ minutes. No live listener and no "new farts" pill.
 8. **Reaction counts on every row** (total plus top emoji). Following rows read each fart's live doc after the page loads (the `friend_farts` copies carry no counters, and rules don't allow listing several authors' FOLLOWERS farts in one query).
 9. **Distance on every row** ("~800 m away", "3,200 km away"), rounded and taken from the fuzzed public point, never finer than 100 m. Shown only when the device location is known (not from the map camera).
