@@ -117,39 +117,6 @@ class ObserveVisibleMapFartsTest {
         assertEquals(MapFartsUpdate.Failed(AppError.NetworkUnavailable), seen.last())
     }
 
-    private val nearbyQuery = NearbyQuery(cells = listOf("sxk3tz", "sxk3tx"), limit = 20)
-
-    @Test
-    fun nearbyPassesTheQueryThrough() = runTest(UnconfinedTestDispatcher()) {
-        backgroundScope.launch { useCase.nearby(nearbyQuery, "me").collect {} }
-
-        assertEquals(listOf(nearbyQuery), farts.nearbyQueries)
-        assertEquals(emptyList(), farts.queries)
-    }
-
-    @Test
-    fun nearbyHidesBlockedAuthorsButNotOwn() = runTest(UnconfinedTestDispatcher()) {
-        val seen = mutableListOf<MapFartsUpdate>()
-        backgroundScope.launch { useCase.nearby(nearbyQuery, "me").toList(seen) }
-        farts.emitNearby(MapFartsUpdate.Loaded(listOf(mine, bobs, carols), isFromCache = false, isTruncated = true))
-
-        safety.emitBlocked("bob", "me")
-
-        assertEquals(listOf("m", "c"), ids(seen.last()))
-        assertEquals(true, (seen.last() as MapFartsUpdate.Loaded).isTruncated, "metadata is kept")
-    }
-
-    @Test
-    fun nearbyPassesFailuresThrough() = runTest(UnconfinedTestDispatcher()) {
-        val seen = mutableListOf<MapFartsUpdate>()
-        backgroundScope.launch { useCase.nearby(nearbyQuery, "me").toList(seen) }
-        safety.emitBlocked("bob")
-
-        farts.emitNearby(MapFartsUpdate.Failed(AppError.NetworkUnavailable))
-
-        assertEquals(MapFartsUpdate.Failed(AppError.NetworkUnavailable), seen.last())
-    }
-
     // lookUp (STORY-01-08-04)
 
     private fun found(

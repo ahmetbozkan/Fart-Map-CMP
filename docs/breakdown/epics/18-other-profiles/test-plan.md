@@ -8,7 +8,6 @@ Covers chunks 2–4 (#110–#112). This epic built:
 
 Not built yet, so don't report these as bugs:
 - **iOS push taps** come with `push-ios`, which waits on the Apple account. On iOS, check everything except tapping a push.
-- **Author taps from the feed** come with `feed`.
 - There is **no people search** at launch (journey decision 5).
 - "Unblock in Settings" in the block dialog points at `settings-safety`; today you unblock from the profile itself.
 

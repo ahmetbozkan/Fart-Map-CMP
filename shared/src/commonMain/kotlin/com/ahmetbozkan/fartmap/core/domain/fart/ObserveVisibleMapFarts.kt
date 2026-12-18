@@ -43,10 +43,6 @@ class ObserveVisibleMapFarts(
     operator fun invoke(query: MapQuery, uid: String): Flow<MapFartsUpdate> =
         placeOwn(hideBlocked(farts.observeMapFarts(query), uid), uid)
 
-    /** The Social tab's nearby farts, with the same blocked-author hiding. */
-    fun nearby(query: NearbyQuery, uid: String): Flow<MapFartsUpdate> =
-        placeOwn(hideBlocked(farts.observeNearbyFarts(query), uid), uid)
-
     /**
      * The caller's own farts at their precise point, for the caller only (owner test: their pins sat up to ~600 m off).
      * Each update shows at once with the points already known. Own farts without one are read (at most [POINT_READS]

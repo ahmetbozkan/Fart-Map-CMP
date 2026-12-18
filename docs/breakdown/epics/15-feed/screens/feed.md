@@ -5,7 +5,7 @@
 | Epic / chunk | `feed` / 2 |
 | Size | M |
 | Mockup | `mockups/feed.html` (Mockup approved 2026-12-18) |
-| Status | Built (in review) |
+| Status | Built (#116) |
 
 ## Purpose
 The Feed tab (never the default) → Nearby or Following, newest first → open a fart in its sheet, jump to it on the map, or open its author's profile.
@@ -75,4 +75,4 @@ Agreed with the owner on 2026-12-18. Journey decisions 1–15 in `epic.md` apply
   - row times use the sheet's hour granularity for others' farts ("less than an hour ago");
   - each empty state has one copy line, not three rotating variants;
   - the row lives in `feature/feed/presentation/FeedScreen.kt`, not `core/design` (only the Feed uses it).
-- The old Social slice (`feature/social`) is deleted; the Nearby live listener it used (`MapFartRepository.observeNearbyFarts`, `ObserveVisibleMapFarts.nearby`) has no caller left (follow-up to remove).
+- The old Social slice (`feature/social`) is deleted; the Nearby live listener it used (`MapFartRepository.observeNearbyFarts`, `ObserveVisibleMapFarts.nearby`) had no caller left and was removed in the close.

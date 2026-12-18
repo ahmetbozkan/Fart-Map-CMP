@@ -387,7 +387,7 @@ private fun ShellNavHost(
     feed: FeedHandOff,
 ) {
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
-    var mapOpen by rememberDeepLinkHandOff(deepLinks, navController, logOpen = log.entry != null)
+    var mapOpen by rememberDeepLinkHandOff(deepLinks, navController, log.entry != null, feed::clearReturn)
     val onLogged: (LoggedFart) -> Unit = { logged ->
         lastLogged = logged
         log.close()
@@ -551,22 +551,26 @@ private fun SocialPushHandOff(
 
 /**
  * Takes each pending deep link while the shell is shown: switches to the Map tab, holds the link in the returned state
- * until the map takes it (it sets the state back to null) and consumes it from the inbox (STORY-01-08-04).
+ * until the map takes it (it sets the state back to null) and consumes it from the inbox (STORY-01-08-04). [onOpen]
+ * runs as a link opens: a link isn't something the Feed opened, so Back on the Map no longer returns there.
  */
 @Composable
 private fun rememberDeepLinkHandOff(
     deepLinks: DeepLinkInbox,
     navController: NavHostController,
     logOpen: Boolean,
+    onOpen: () -> Unit,
 ): MutableState<FartLink?> {
     val open = remember { mutableStateOf<FartLink?>(null) }
     val isLogOpen by rememberUpdatedState(logOpen)
+    val currentOnOpen by rememberUpdatedState(onOpen)
     LaunchedEffect(deepLinks, navController) {
         deepLinks.pending.filterNotNull().collect { link ->
             // Waits for the NavHost to set its graph (a cold start has the link before the first layout) and for the
             // log sheet to close: the link never interrupts a draft.
             navController.currentBackStackEntryFlow.first()
             snapshotFlow { isLogOpen }.first { !it }
+            currentOnOpen()
             open.value = link
             navController.switchTab(TabRoute.Map)
             deepLinks.consume(link)
