@@ -64,13 +64,24 @@ object Geohash {
      * [cell] and its same-precision neighbours (up to 8), distinct and sorted. Longitude wraps at the antimeridian; rows
      * past a pole are dropped. Throws like [bounds] on an invalid cell.
      */
-    fun neighbourhood(cell: String): List<String> {
+    fun neighbourhood(cell: String): List<String> = ring(cell, radius = 1)
+
+    /**
+     * The same-precision cells within [radius] steps of [cell] in a rounded block: every (dLat, dLng) step with
+     * dLat² + dLng² ≤ radius² + 1. Radius 1 is the full 3 × 3 [neighbourhood]; radius 2 is the 5 × 5 block without its
+     * four corners (21 cells), the area the Feed widens to (feed decision 6). Distinct and sorted; longitude wraps at the
+     * antimeridian; rows past a pole are dropped. Throws like [bounds] on an invalid cell, and on a negative [radius].
+     */
+    fun ring(cell: String, radius: Int): List<String> {
+        require(radius >= 0) { "radius must not be negative" }
         val box = bounds(cell)
+        val reach = radius * radius + 1
         val cells = mutableSetOf<String>()
-        for (dLat in -1..1) {
+        for (dLat in -radius..radius) {
             val lat = box.centerLat + dLat * box.latSize
             if (lat < -MAX_LAT || lat > MAX_LAT) continue
-            for (dLng in -1..1) {
+            for (dLng in -radius..radius) {
+                if (dLat * dLat + dLng * dLng > reach) continue
                 val lng = wrapLongitude(box.centerLng + dLng * box.lngSize)
                 cells += encode(lat, lng, cell.length)
             }

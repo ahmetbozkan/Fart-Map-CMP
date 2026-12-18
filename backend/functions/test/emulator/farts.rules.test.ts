@@ -543,6 +543,22 @@ describe("farts: nearby query (STORY-01-07-06)", () => {
     await assertFails(safe(signedOut(env)).get());
   });
 
+  // Firestore counts an `in` as one disjunction per value: 21 cells x 4 equality filters + 2 sort orders = 86 of the
+  // 100 allowed. 25 cells would be 102 and fail, which is why the widened block drops its corners.
+  it("allows the Feed's cursor page of the safe shape (feed decision 7), also over the widened 21 cells", async () => {
+    const cells = Array.from({ length: 21 }, (_, i) => `sxk9${"0123456789bcdefghjkmnpqrs"[i]}b`);
+    const page = (db: Db): Query => db.collection("farts")
+      .where("visibility_mode", "==", "PUBLIC")
+      .where("is_hidden", "==", false)
+      .where("is_removed", "==", false)
+      .where("coarse_location_key", "in", cells)
+      .orderBy("timestamp_epoch_ms", "desc")
+      .orderBy(firebase.firestore.FieldPath.documentId(), "desc");
+    await assertSucceeds(page(user(env, BOB)).limit(20).get());
+    await assertSucceeds(page(user(env, BOB)).startAfter(Date.now(), "zzz").limit(20).get());
+    await assertFails(page(signedOut(env)).limit(20).get());
+  });
+
   it("denies a nearby query without the PUBLIC filter, or asking for another visibility", async () => {
     await assertFails(nearby(user(env, BOB).collection("farts")
       .where("is_hidden", "==", false)

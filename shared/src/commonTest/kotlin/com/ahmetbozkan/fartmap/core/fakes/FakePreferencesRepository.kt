@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.fakes
 
+import com.ahmetbozkan.fartmap.core.domain.feed.FeedSegment
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
@@ -49,6 +50,17 @@ class FakePreferencesRepository : PreferencesRepository {
     override suspend fun setMapFilter(filter: MapFilter): AppResult<Unit> {
         savedMapFilter = filter
         mapFilterWrites++
+        return AppResult.Success(Unit)
+    }
+
+    var savedFeedSegment: FeedSegment? = null
+    var feedSegmentWrites = 0
+
+    override suspend fun feedSegment(): FeedSegment? = savedFeedSegment
+
+    override suspend fun setFeedSegment(segment: FeedSegment): AppResult<Unit> {
+        savedFeedSegment = segment
+        feedSegmentWrites++
         return AppResult.Success(Unit)
     }
 

@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.domain.preferences
 
+import com.ahmetbozkan.fartmap.core.domain.feed.FeedSegment
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AppResult
@@ -32,6 +33,14 @@ interface PreferencesRepository {
     suspend fun mapFilter(): MapFilter
 
     suspend fun setMapFilter(filter: MapFilter): AppResult<Unit>
+
+    /**
+     * The Feed segment last used (`feed_segment_last_selected`, user-scoped: who you follow is per account). Null when
+     * never set, unknown or unreadable, so the Feed picks its first-open default (feed decision 2).
+     */
+    suspend fun feedSegment(): FeedSegment?
+
+    suspend fun setFeedSegment(segment: FeedSegment): AppResult<Unit>
 
     /**
      * True exactly once per signed-in user: the first call records that the account-link nudge was shown and returns
