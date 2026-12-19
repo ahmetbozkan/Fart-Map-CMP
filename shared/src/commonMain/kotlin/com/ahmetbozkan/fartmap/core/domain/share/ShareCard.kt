@@ -103,3 +103,23 @@ enum class ShareTarget(val analyticsValue: String) {
         }
     }
 }
+
+/**
+ * The fart a share preview is drawn from: your own fart's sheet or the post-log card (epic decision 3). Card fields
+ * only: no id, no coordinates, nothing that could locate you.
+ */
+data class ShareSubject(
+    val avatarId: String?,
+    /** 1..5. */
+    val flavorStep: Int,
+    /** 0.0..1.0. */
+    val intensity: Double,
+    val description: String?,
+    val loggedAtEpochMs: Long,
+)
+
+/** Where a share started (`surface` on the share events). */
+enum class ShareSurface(val analyticsValue: String) {
+    DETAIL("detail"),
+    POST_LOG("post_log"),
+}

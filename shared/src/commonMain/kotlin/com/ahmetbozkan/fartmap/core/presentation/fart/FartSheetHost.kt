@@ -75,13 +75,11 @@ fun FartSheetHost(
         onDismiss()
     }
     SheetEffects(open = fart, sheetState = sheetState, onDismiss = dismiss, onExpand = onExpand)
-    // The last fart stays drawn while the sheet slides away after the caller cleared it, inert and hidden from screen
-    // readers; once the sheet is hidden nothing is composed in it.
+    // The cleared fart stays drawn, inert and unannounced, while the sheet slides away; hidden, nothing is composed.
     var lastFart by remember { mutableStateOf(fart) }
     LaunchedEffect(fart) { if (fart != null) lastFart = fart }
     val sliding = sheetState.currentValue != SheetValue.Hidden || sheetState.targetValue != SheetValue.Hidden
     val shown = fart ?: lastFart?.takeIf { sliding }
-    val live = fart != null
     var previewPx by remember { mutableIntStateOf(0) }
     val expanded = sheetState.targetValue == SheetValue.Expanded
     val scope = rememberCoroutineScope()
@@ -89,6 +87,7 @@ fun FartSheetHost(
         scope.launch { if (full) sheetState.expand() else sheetState.partialExpand() }
     }
     val peek = bottomInset + if (previewPx > 0) with(LocalDensity.current) { previewPx.toDp() } else DEFAULT_PEEK
+    val share = rememberFartShareState()
     BottomSheetScaffold(
         sheetContent = {
             if (shown != null) {
@@ -101,15 +100,16 @@ fun FartSheetHost(
                     safety = safety,
                     onSafetyAction = onSafetyAction,
                     actions = { react ->
-                        if (!live) return@SheetBody FartSheetActions()
+                        if (fart == null) return@SheetBody FartSheetActions()
                         liveActions(shown, react, onSafetyAction, onRequestDelete, onPlaySound, onOpenStore, expand)
                             .withAuthor(shown, onOpenAuthor)
+                            .withShare(shown, uid) { share.sharing = shown }
                     },
                     // Measured only at half height: at full height the text is longer and "Open full fart" is gone.
                     onPreviewSize = { if (!expanded) previewPx = it },
                     modifier = Modifier
                         .padding(bottom = bottomInset)
-                        .then(if (live) Modifier else Modifier.clearAndSetSemantics {}),
+                        .then(if (fart != null) Modifier else Modifier.clearAndSetSemantics {}),
                 )
             }
         },
@@ -122,9 +122,11 @@ fun FartSheetHost(
         sheetDragHandle = null,
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
+        snackbarHost = { FartShareSnackbar(share, bottomInset) },
     ) {
         content()
     }
+    FartSharePreview(share)
 }
 
 @Suppress("LongParameterList") // the open fart plus each flow its buttons start
@@ -147,16 +149,8 @@ private fun liveActions(
 )
 
 /** The same actions with the author row wired to [onOpenAuthor], when the host offers profiles. */
-private fun FartSheetActions.withAuthor(fart: MapFart, onOpenAuthor: ((String) -> Unit)?) = FartSheetActions(
-    onReaction = onReaction,
-    onReport = onReport,
-    onBlock = onBlock,
-    onDelete = onDelete,
-    onPlaySound = onPlaySound,
-    onSetExpanded = onSetExpanded,
-    onOpenStore = onOpenStore,
-    onOpenAuthor = onOpenAuthor?.let { open -> { open(fart.authorUid) } },
-)
+private fun FartSheetActions.withAuthor(fart: MapFart, onOpenAuthor: ((String) -> Unit)?) =
+    copy(onOpenAuthor = onOpenAuthor?.let { open -> { open(fart.authorUid) } })
 
 /**
  * Opens the sheet at half height for each new [open] fart and hides it when the caller clears it. A drag down to

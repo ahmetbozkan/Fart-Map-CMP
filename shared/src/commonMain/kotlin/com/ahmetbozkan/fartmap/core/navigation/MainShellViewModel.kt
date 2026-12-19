@@ -66,6 +66,8 @@ data class MainShellState(
     val notificationPrompt: NotificationPrompt = NotificationPrompt.HIDDEN,
     val idleNudge: IdleNudge = IdleNudge.WAITING,
     val confirmation: LoggedConfirmation? = null,
+    /** The share preview is open for [confirmation]'s fart; the card stays up without its countdown meanwhile. */
+    val sharingLogged: Boolean = false,
 ) {
     /** "Pressure building?" above 💨 (ADR-0031): never over an app-wide dialog or the logged card. */
     val showIdleNudge: Boolean get() = idleNudge == IdleNudge.VISIBLE && !consentPrompt && confirmation == null
@@ -117,6 +119,13 @@ sealed interface MainShellAction {
 
     /** "View" on the card: the fart's sheet opens and the card goes. */
     data object ViewLogged : MainShellAction
+
+    /**
+     * [Share] on the card ([open] true; share-fart screen decision 2): the share preview opens and the card's
+     * auto-hide stops; ignored while the card asks its question. [open] false: the preview closed (shared or not),
+     * and the card goes with it.
+     */
+    data class ShareLogged(val open: Boolean) : MainShellAction
 
     /**
      * Someone's profile was asked for (other-profiles screen decision 12): the author row on a fart's sheet or a list
@@ -290,6 +299,7 @@ class MainShellViewModel(
             MainShellAction.AcceptLinkNudge -> acceptNudge()
             MainShellAction.DismissConfirmation -> dismissConfirmation()
             MainShellAction.ViewLogged -> viewLogged()
+            is MainShellAction.ShareLogged -> onShareLogged(action.open)
             is MainShellAction.MapTabVisible -> onMapTabVisible(action.visible)
             MainShellAction.MapActivity -> onMapActivity()
             MainShellAction.MapCameraIdle -> restartIdleTimer()
@@ -413,11 +423,26 @@ class MainShellViewModel(
         sendEvent(MainShellEvent.OpenLogged(fartId))
     }
 
+    private fun onShareLogged(open: Boolean) {
+        if (!open) return closeCard()
+        val current = state.value
+        if (current.confirmation == null || current.showLinkNudge || current.showNotificationPrompt) return
+        // Stops the countdown, and with it a question that hasn't grown out of the card yet.
+        cardJob?.cancel()
+        cardJob = null
+        setState { copy(sharingLogged = true) }
+    }
+
     private fun closeCard() {
         cardJob?.cancel()
         cardJob = null
         setState {
-            copy(confirmation = null, linkNudge = LinkNudge.HIDDEN, notificationPrompt = NotificationPrompt.HIDDEN)
+            copy(
+                confirmation = null,
+                sharingLogged = false,
+                linkNudge = LinkNudge.HIDDEN,
+                notificationPrompt = NotificationPrompt.HIDDEN,
+            )
         }
     }
 

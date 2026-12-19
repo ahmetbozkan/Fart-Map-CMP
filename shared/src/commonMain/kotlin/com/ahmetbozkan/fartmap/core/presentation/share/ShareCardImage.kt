@@ -23,7 +23,8 @@ import androidx.compose.ui.unit.dp
 import com.ahmetbozkan.fartmap.core.domain.share.ShareCardContent
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
-import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 
 /** The card's layout size; drawn at [ShareCardSpec.SCALE]× it is the 1080 × 1920 PNG. */
 object ShareCardSpec {
@@ -37,15 +38,16 @@ object ShareCardSpec {
 /** Holds the recorded card so it can be turned into the 1080 × 1920 share image. */
 @Stable
 class ShareCardCaptureState internal constructor(internal val layer: GraphicsLayer) {
-    /** Completed by the first draw: the layer holds nothing before it. */
-    internal val firstDraw = CompletableDeferred<Unit>()
+    /** The [ShareCardImage] `drawTag` the layer last recorded; null before the first draw (the layer is empty). */
+    internal val lastDrawnTag = MutableStateFlow<Int?>(null)
 
     /**
-     * The card as a PNG, ready for [com.ahmetbozkan.fartmap.core.platform.ShareSheet]. Waits for the first draw, so a
-     * quick Share tap never captures an empty layer; a failed encode is [AppError.Unknown].
+     * The card as a PNG, ready for [com.ahmetbozkan.fartmap.core.platform.ShareSheet]. Waits until the layer holds a
+     * draw tagged [drawTag], so a capture never reads an empty layer or the previous content; a failed encode is
+     * [AppError.Unknown].
      */
-    suspend fun capturePng(): AppResult<ByteArray> {
-        firstDraw.await()
+    suspend fun capturePng(drawTag: Int): AppResult<ByteArray> {
+        lastDrawnTag.first { it == drawTag }
         val png = layer.toImageBitmap().encodePng()
         return if (png != null) AppResult.Success(png) else AppResult.Failure(AppError.Unknown)
     }
@@ -58,6 +60,7 @@ fun rememberShareCardCaptureState(): ShareCardCaptureState {
 }
 
 /**
+ * [drawTag] names what is drawn (the share preview passes its render attempt); each draw records it in [state].
  * The [ShareCard] laid out at exactly [ShareCardSpec.WIDTH_PX] × [ShareCardSpec.HEIGHT_PX] pixels whatever the device
  * density or font scale, recorded into [state] at that size, and drawn scaled to fit this 9:16 box. So the preview
  * shows exactly the image that gets shared.
@@ -68,6 +71,7 @@ fun ShareCardImage(
     mapRotation: Float,
     state: ShareCardCaptureState,
     modifier: Modifier = Modifier,
+    drawTag: Int = 0,
 ) {
     val fullSize = IntSize(ShareCardSpec.WIDTH_PX, ShareCardSpec.HEIGHT_PX)
     Box(
@@ -75,7 +79,7 @@ fun ShareCardImage(
             .aspectRatio(ShareCardSpec.WIDTH_PX.toFloat() / ShareCardSpec.HEIGHT_PX)
             .drawWithContent {
                 state.layer.record(size = fullSize) { this@drawWithContent.drawContent() }
-                state.firstDraw.complete(Unit)
+                state.lastDrawnTag.value = drawTag
                 scale(scale = size.width / fullSize.width, pivot = Offset.Zero) { drawLayer(state.layer) }
             },
     ) {

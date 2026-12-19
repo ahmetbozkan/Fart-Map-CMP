@@ -313,4 +313,41 @@ class MainShellLoggedCardTest {
 
         assertEquals(null, vm.state.value.confirmation)
     }
+
+    @Test
+    fun shareOnTheCardStopsItsCountdownUntilThePreviewCloses() = runTest {
+        sessions.set(SessionState.Active("u1", SessionState.Kind.LINKED, AgeBand.ADULT))
+        val vm = viewModel()
+        handOff(vm)
+
+        vm.onAction(MainShellAction.ShareLogged(open = true))
+        advanceTimeBy(AFTER_QUESTION_TO_FADE + 5.seconds)
+        runCurrent()
+        assertTrue(vm.state.value.sharingLogged)
+        assertTrue(vm.state.value.confirmation != null, "the card stays while the preview is open")
+
+        vm.onAction(MainShellAction.ShareLogged(open = false))
+        assertFalse(vm.state.value.sharingLogged)
+        assertEquals(null, vm.state.value.confirmation)
+    }
+
+    @Test
+    fun shareIsIgnoredWhileTheCardAsksItsQuestion() = runTest {
+        val vm = askableViewModel()
+        handOff(vm)
+        assertTrue(vm.state.value.showNotificationPrompt)
+
+        vm.onAction(MainShellAction.ShareLogged(open = true))
+
+        assertFalse(vm.state.value.sharingLogged)
+    }
+
+    @Test
+    fun shareWithoutACardDoesNothing() = runTest {
+        val vm = viewModel()
+
+        vm.onAction(MainShellAction.ShareLogged(open = true))
+
+        assertFalse(vm.state.value.sharingLogged)
+    }
 }

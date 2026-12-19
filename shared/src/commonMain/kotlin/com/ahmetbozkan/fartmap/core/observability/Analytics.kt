@@ -5,6 +5,8 @@ import com.ahmetbozkan.fartmap.core.domain.feed.FeedSegment
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.safety.ReportReason
+import com.ahmetbozkan.fartmap.core.domain.share.ShareSurface
+import com.ahmetbozkan.fartmap.core.domain.share.ShareTarget
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 
@@ -407,6 +409,28 @@ sealed interface AnalyticsEvent {
     data object CollectionViewed : AnalyticsEvent {
         override val name = "collection_viewed"
         override val params: Map<String, Any> get() = emptyMap()
+    }
+
+    /** The share preview opened (share-fart screen decision 3); once per open. No ids, no location. */
+    data class ShareCardPreviewed(val surface: ShareSurface) : AnalyticsEvent {
+        override val name = "share_card_previewed"
+        override val params: Map<String, Any> get() = mapOf("surface" to surface.analyticsValue)
+    }
+
+    /**
+     * The OS share sheet reported a target (iOS: completed; Android: the app picked). [target] is the bucket only,
+     * never a raw package name or activity type.
+     */
+    data class ShareCreated(val surface: ShareSurface, val target: ShareTarget) : AnalyticsEvent {
+        override val name = "share_created"
+        override val params: Map<String, Any>
+            get() = mapOf("surface" to surface.analyticsValue, "target" to target.analyticsValue)
+    }
+
+    /** The card was saved to the gallery. */
+    data class ShareImageSaved(val surface: ShareSurface) : AnalyticsEvent {
+        override val name = "share_image_saved"
+        override val params: Map<String, Any> get() = mapOf("surface" to surface.analyticsValue)
     }
 
     /** A tap on Profile's Collection card: Store › / Browse, or a locked tile (which opens the unlock sheet). */

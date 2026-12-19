@@ -76,6 +76,7 @@ import com.ahmetbozkan.fartmap.resources.map_detail_when
 import com.ahmetbozkan.fartmap.resources.map_detail_when_recent
 import com.ahmetbozkan.fartmap.resources.map_official_tag
 import com.ahmetbozkan.fartmap.resources.map_official_title
+import com.ahmetbozkan.fartmap.resources.share_action
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -117,14 +118,19 @@ fun FartSheetContent(
             DescriptionText(content = content, expanded = expanded)
             if (content.isOwn) VisibilityPill(content.visibility)
             if (!expanded) {
-                if (content.hasSound) {
-                    FartButton(
-                        text = stringResource(Res.string.map_detail_play_sound),
-                        onClick = actions.onPlaySound,
-                        variant = ButtonVariant.Tonal,
-                        size = ButtonSize.Small,
-                        leading = PLAY_GLYPH,
-                    )
+                if (content.hasSound || actions.onShare != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
+                        if (content.hasSound) {
+                            FartButton(
+                                text = stringResource(Res.string.map_detail_play_sound),
+                                onClick = actions.onPlaySound,
+                                variant = ButtonVariant.Tonal,
+                                size = ButtonSize.Small,
+                                leading = PLAY_GLYPH,
+                            )
+                        }
+                        actions.onShare?.let { share -> ShareButton(onClick = share) }
+                    }
                 }
                 ReactionBar(own = own, breakdown = reactionBreakdown, onToggle = actions.onReaction)
                 TextButton(
@@ -147,6 +153,21 @@ fun FartSheetContent(
         }
     }
 }
+
+/** Opens the share preview for your own fart (share-fart screen decision 1). */
+@Composable
+internal fun ShareButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    FartButton(
+        text = stringResource(Res.string.share_action),
+        onClick = onClick,
+        modifier = modifier,
+        variant = ButtonVariant.Tonal,
+        size = ButtonSize.Small,
+        leading = SHARE_GLYPH,
+    )
+}
+
+private const val SHARE_GLYPH = "↗" // strings-ok: decorative glyph beside the label
 
 /** Up to 3 lines in the preview, all of it at full height; at full height no words reads "No words. Just vibes." */
 @Composable

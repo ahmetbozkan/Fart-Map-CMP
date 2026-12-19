@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Share a fart · share preview</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font: var(--type-body-medium); margin: 0; padding: 32px; }
+  h1 { font: var(--type-headline-small); margin: 0 0 4px; }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 24px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .frame-label { font: var(--type-label-large); color: var(--secondary); margin-bottom: 8px; }
+  .note { color: var(--on-surface-variant); font: var(--type-body-small); max-width: 390px; margin-top: 10px; line-height: 1.5; }
+  .placeholder { font: var(--type-label-small); color: var(--warning); }
+
+  /* Phone frame 390 × 844 with a fake map underneath. */
+  .phone { position: relative; width: 390px; height: 844px; border-radius: 36px; overflow: hidden; border: 1px solid var(--outline-variant);
+    background: radial-gradient(60% 40% at 40% 30%, #142014, #0B0D0B 70%); }
+  .phone .mapbg { position: absolute; inset: 0; opacity: .35; }
+  .phone .status { position: absolute; top: 0; left: 0; right: 0; height: 47px; display: flex; justify-content: space-between; padding: 14px 28px; font: var(--type-label-medium); color: var(--on-surface); z-index: 3; }
+  .phone .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.55); z-index: 1; }
+  .phone .bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; }
+  .phone .home { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 134px; height: 5px; border-radius: 3px; background: #d8d8d8; z-index: 4; }
+  .pin { position: absolute; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 18px; background: var(--surface-container-high); border: 2px solid var(--c); box-shadow: 0 0 12px var(--c); }
+
+  /* Fart sheet (half height) — own fart. */
+  .fsheet { padding-bottom: 34px; }
+  .idrow { display: flex; gap: 12px; align-items: center; }
+  .idrow .who { flex: 1; } .idrow .who b { display: block; font: var(--type-title-small); } .idrow .who span { font: var(--type-body-small); color: var(--on-surface-variant); }
+  .desc { margin: 12px 0; font: var(--type-body-medium); }
+  .pill { display: inline-flex; gap: 6px; padding: 4px 10px; border-radius: var(--radius-pill); border: 1px solid var(--outline-variant); font: var(--type-label-medium); color: var(--on-surface-variant); }
+  .actions { display: flex; gap: 8px; margin: 12px 0; }
+  .new { outline: 2px dashed var(--secondary); outline-offset: 3px; }
+
+  /* Logged card. */
+  .logged { margin: 0 12px 110px; padding: 14px 10px 14px 14px; border-radius: 20px; background: var(--surface-container-high); border: 1px solid var(--primary); box-shadow: var(--glow-sm); }
+  .logged .row { display: flex; gap: 10px; align-items: center; }
+  .logged .row .t { flex: 1; } .logged .t b { display: block; font: var(--type-title-small); } .logged .t span { font: var(--type-body-small); color: var(--on-surface-variant); }
+  .fade { height: 3px; margin-top: 10px; border-radius: 2px; background: var(--outline-variant); }
+  .fade i { display: block; height: 3px; width: 55%; border-radius: 2px; background: var(--primary); }
+  .fade.paused i { opacity: .4; }
+  .navbar { position: absolute; bottom: 0; left: 0; right: 0; height: 90px; background: #0C0E0C; border-top: 1px solid var(--outline-variant); z-index: 2; }
+
+  /* Preview sheet. */
+  .psheet { padding: 12px 18px 34px; }
+  .psheet .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .psheet .head b { font: var(--type-title-medium); }
+  .stage { width: 288px; height: 512px; margin: 0 auto; border-radius: 16px; overflow: hidden; border: 1px solid var(--outline-variant); position: relative; }
+  .stage > .card { transform: scale(.8); transform-origin: top left; }
+  .stage .c-skeleton { position: absolute; inset: 0; border-radius: 0; }
+  .stage .err { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; background: var(--surface-container); }
+  .stage .err .e { font-size: 48px; } .stage .err b { font: var(--type-title-medium); } .stage .err span { color: var(--on-surface-variant); font: var(--type-body-small); }
+  .pbtns { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .snack-wrap { position: absolute; left: 12px; right: 12px; z-index: 5; }
+
+  /* The card: 360 × 640 dp, rendered at 3× = 1080 × 1920 px. */
+  .card { position: relative; width: 360px; height: 640px; border-radius: 0; overflow: hidden;
+    background: radial-gradient(120% 70% at 50% 34%, #142014 0%, var(--background) 70%); display: flex; flex-direction: column; }
+  .card > * { flex: none; }
+  .card .map { position: absolute; inset: 0 0 auto 0; height: 380px; opacity: .55; }
+  .card .map svg { width: 100%; height: 100%; }
+  .card .top { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 22px 22px 0; }
+  .card .wordmark { font: 900 22px/1 var(--font-display); letter-spacing: .5px; color: var(--primary); text-shadow: var(--glow-sm); }
+  .card .date { font: var(--type-label-medium); color: var(--on-surface-variant); font-family: var(--font-numeric); }
+
+  .card .marker { position: relative; margin: 70px auto 0; width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 60px; background: var(--surface-container-high); border: 4px solid var(--c); box-shadow: 0 0 28px var(--c), 0 0 60px color-mix(in srgb, var(--c) 40%, transparent); }
+  .card .marker::after { content: ""; position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); border: 10px solid transparent; border-top: 12px solid var(--c); }
+  .card .puff { position: absolute; font-size: 22px; opacity: .8; }
+
+  .card .word { position: relative; text-align: center; margin-top: 44px; font: 900 52px/1 var(--font-display); color: var(--c); text-shadow: 0 0 18px var(--c); text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
+  .card .word.long { font-size: 40px; line-height: 52px; }
+  .card .meter { position: relative; margin: 14px 44px 0; }
+  .card .meter .c-gauge { height: 12px; margin: 0; }
+  .card .meta { position: relative; display: flex; justify-content: center; gap: 10px; margin-top: 14px; align-items: center; }
+  .card .flav { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--c) 18%, transparent); border: 1px solid var(--c); font: var(--type-label-large); color: var(--c); }
+  .card .flav .c-dots { margin: 0; gap: 3px; } .card .flav .c-dots > i { width: 8px; height: 8px; }
+  .card .pct { font: var(--type-label-large); font-family: var(--font-numeric); color: var(--on-surface-variant); }
+
+  .card .cap { position: relative; margin: 22px 30px 0; text-align: center; font: 600 19px/26px var(--font-body); color: var(--on-surface);
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .cap.vibes { color: var(--on-surface-variant); font-style: italic; }
+  .card .by { position: relative; text-align: center; margin-top: 12px; font: var(--type-title-small); color: var(--on-surface-variant); }
+  .card .by b { color: var(--on-surface); }
+  .card .streak { position: relative; margin: 12px auto 0; padding: 6px 14px; border-radius: var(--radius-pill); background: var(--secondary-container); color: var(--on-secondary-container); font: var(--type-label-large); width: max-content; }
+
+  .card .foot { margin-top: auto; position: relative; padding: 16px 22px 22px; text-align: center; border-top: 1px solid var(--outline-variant); }
+  .card .foot .cta { font: 800 15px/20px var(--font-body); color: var(--on-surface); }
+  .card .foot .stores { font: var(--type-label-medium); color: var(--on-surface-variant); margin-top: 2px; }
+</style>
+</head>
+<body>
+<h1>Share preview + Share entry points</h1>
+<p class="sub">Epic 17 · chunk 3 · screen file <code>screens/share-preview.md</code>. Phone frames 390 × 844, dark theme. The card is chunk 2's approved card (<code>mockups/share-card.html</code>), scaled to fit. <span style="outline:2px dashed var(--secondary);padding:0 4px">Dashed yellow outline</span> = new in this chunk. Copy is a proposal. <span class="placeholder">Avatars are emoji stand-ins.</span></p>
+
+<div class="frames" id="frames"></div>
+
+<script>
+const FLAVORS = { 1: "Fresh", 2: "Hmm", 3: "Stinky", 4: "Toxic", 5: "Lethal" };
+const word = p => p >= 80 ? "Window-shaker" : p >= 60 ? "Rattler" : p >= 40 ? "Rumble" : p >= 20 ? "Toot" : "Whisper";
+function map(rot) {
+  const roads = ["M-20,120 C80,90 160,160 380,110", "M60,-10 C90,120 70,240 120,400", "M-10,260 C120,230 240,300 380,250", "M250,-10 C230,140 300,260 270,400", "M-10,40 L380,70"];
+  const blocks = [[20,150,60,40],[140,60,70,50],[200,180,90,45],[40,300,80,50],[290,300,60,40],[150,250,50,35]];
+  return `<svg viewBox="0 0 360 380" preserveAspectRatio="xMidYMid slice"><g transform="rotate(${rot} 180 190)">
+    ${blocks.map(([x,y,w,h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#1B201B" stroke="#263026"/>`).join("")}
+    ${roads.map(d => `<path d="${d}" stroke="#3A5A33" stroke-width="7" fill="none" stroke-linecap="round"/>`).join("")}
+    ${roads.slice(0,3).map(d => `<path d="${d}" stroke="#0E110E" stroke-width="2" fill="none" stroke-dasharray="6 8"/>`).join("")}
+  </g></svg>`;
+}
+function card(f) {
+  const dots = [1,2,3,4,5].map(i => `<i class="${i <= f.flavor ? "on" : ""}"></i>`).join("");
+  return `<div class="card" style="--c:var(--flavor-${f.flavor})">
+    <div class="map">${map(f.rot)}</div>
+    <div class="top"><span class="wordmark">FART MAP</span><span class="date">${f.date}</span></div>
+    <div class="marker">${f.avatar}<span class="puff" style="left:-30px;top:20px">💨</span></div>
+    <div class="word ${f.intensity >= 80 ? "long" : ""}">${word(f.intensity)}</div>
+    <div class="meter"><div class="c-gauge"><b style="width:${f.intensity}%"></b></div></div>
+    <div class="meta"><span class="flav"><span class="c-dots">${dots}</span>${FLAVORS[f.flavor]}</span><span class="pct">${f.intensity}%</span></div>
+    <div class="cap ${f.text ? "" : "vibes"}">${f.text ? `“${f.text}”` : f.vibes}</div>
+    <div class="by">dropped by <b>${f.name}</b></div>
+    ${f.streak >= 2 ? `<div class="streak">🔥 ${f.streak}-day streak</div>` : ""}
+    <div class="foot"><div class="cta">Smell the map. Leave your mark.</div><div class="stores">Fart Map · on the App Store &amp; Google Play</div></div>
+  </div>`;
+}
+
+const F = { flavor: 4, intensity: 72, avatar: "🦝", name: "GassyRaccoon", streak: 12, date: "DEC 19", rot: 0,
+  text: "Elevator. 14th floor. Doors open on 9. I stayed in." };
+
+const mapbg = `<div class="mapbg">${map(30)}</div>`;
+const pins = `<div class="pin" style="--c:var(--flavor-2);left:70px;top:180px">🐸</div>
+  <div class="pin" style="--c:var(--flavor-4);left:200px;top:300px">🦝</div>
+  <div class="pin" style="--c:var(--flavor-5);left:290px;top:150px">🐻</div>`;
+const status = `<div class="status"><span>9:41</span><span>●●● 100%</span></div>`;
+const phone = (inner, { scrim = false } = {}) =>
+  `<div class="phone">${mapbg}${pins}${status}${scrim ? `<div class="scrim"></div>` : ""}${inner}<div class="home"></div></div>`;
+
+const fartSheet = `<div class="bottom"><div class="c-sheet fsheet">
+  <div class="c-sheet__grab"></div>
+  <div class="idrow"><div class="c-avatar" style="border-color:var(--flavor-4)"><span class="c-avatar__art">🦝</span></div>
+    <div class="who"><b>You</b><span>Toxic · Rattler · 12 min ago</span></div><div class="c-iconbtn">⋯</div></div>
+  <div class="desc">Elevator. 14th floor. Doors open on 9. I stayed in.</div>
+  <span class="pill">👥 Followers</span>
+  <div class="actions"><button class="c-btn c-btn--tonal c-btn--sm">▶ Play sound</button><button class="c-btn c-btn--tonal c-btn--sm new">↗ Share</button></div>
+  <div class="c-reacts"><div class="c-react">😂<b>4</b></div><div class="c-react">🤢<b>2</b></div><div class="c-react">💨</div><div class="c-react">🫡</div></div>
+  <button class="c-btn c-btn--text c-btn--block" style="margin-top:8px">Open full fart</button>
+</div></div>`;
+
+const logged = (paused) => `<div class="bottom"><div class="logged">
+  <div class="row"><div class="c-avatar c-avatar--sm"><span class="c-avatar__art">🦝</span></div>
+    <div class="t"><b>Logged. The world felt it.</b><span>Toxic · Rattler · Followers</span></div>
+    <button class="c-btn c-btn--tonal c-btn--sm new">↗ Share</button><button class="c-btn c-btn--tonal c-btn--sm">View</button></div>
+  <div class="fade ${paused ? "paused" : ""}"><i></i></div>
+</div></div><div class="navbar"></div>`;
+
+const preview = (stage, { share = true, save = "idle", snack = "" } = {}) => `
+  <div class="bottom"><div class="c-sheet psheet new">
+    <div class="c-sheet__grab"></div>
+    <div class="head"><b>Your fart, framed</b><div class="c-iconbtn">✕</div></div>
+    <div class="stage">${stage}</div>
+    <div class="pbtns">
+      <button class="c-btn c-btn--primary c-btn--block" ${share ? "" : "disabled"}>Share it</button>
+      <button class="c-btn c-btn--secondary c-btn--block" ${save === "off" ? "disabled" : ""}>${save === "busy" ? `<span class="c-spinner"></span> Saving…` : "⤓ Save image"}</button>
+    </div>
+  </div></div>
+  ${snack ? `<div class="snack-wrap" style="bottom:200px">${snack}</div>` : ""}`;
+
+const cardStage = `${card(F)}`;
+const skeleton = `<div class="c-skeleton"></div>`;
+const failed = `<div class="err"><div class="e">🫣</div><b>The card got stage fright.</b><span>It froze up before the big moment. Give it another go.</span><button class="c-btn c-btn--tonal c-btn--sm">Try again</button></div>`;
+const snack = (msg, action) => `<div class="c-snack"><span style="flex:1">${msg}</span>${action ? `<button class="c-btn c-btn--text">${action}</button>` : ""}</div>`;
+
+const frames = [
+  ["1 · Entry: your fart's sheet", phone(fartSheet),
+    "Own, non-hidden farts only. [Share] sits beside [Play sound] (alone when there's no sound) and also in the full view's action area. Others' farts never show it."],
+  ["2 · Entry: post-log card", phone(logged(false)),
+    "[Share] beside [View]. Tapping Share pauses the fade bar and opens the preview over the map. Hidden while the card asks its question (e.g. linking an account)."],
+  ["3 · Preview: drawing", phone(preview(skeleton, { share: false, save: "off" }), { scrim: true }),
+    "Card-shaped shimmer while the 1080 × 1920 PNG renders (normally well under a second). Both buttons disabled."],
+  ["4 · Preview: ready", phone(preview(cardStage), { scrim: true }),
+    "The exact image you'll post, scaled to fit. [Share it] opens the Android chooser / iOS share sheet with the PNG + share text. Swipe down, ✕ or Back closes it. Fires share_card_previewed(surface)."],
+  ["5 · Preview: render failed", phone(preview(failed, { share: false, save: "off" }), { scrim: true }),
+    "Voice error with [Try again]; buttons stay disabled until a card exists."],
+  ["6 · Saving → saved", phone(preview(cardStage, { save: "busy", snack: snack("Saved to your Photos. Frame it.") }), { scrim: true }),
+    "One save at a time: [Save image] shows a spinner, [Share it] stays live. Snackbar on success (\"Gallery\" on Android). Fires share_image_saved(surface)."],
+  ["7 · Save refused", phone(preview(cardStage, { snack: snack("Can't save without photo access.", "Open Settings") }), { scrim: true }),
+    "iOS add-only Photos / Android 9- storage refused. Clear copy (privacy = clear first), [Open Settings] goes to the app's settings page. Share keeps working. Other failures: \"Couldn't save. Try again?\""],
+  ["8 · Shared", phone(`<div class="snack-wrap" style="bottom:110px">${snack("Out in the wild. Godspeed. 💨")}</div><div class="navbar"></div>`),
+    "When the OS reports a target, the preview closes and this snackbar shows over where you were. Fires share_created(surface, target). Backing out of the OS sheet leaves the preview open and sends nothing."],
+];
+document.getElementById("frames").innerHTML = frames.map(([l, p, n]) =>
+  `<div><div class="frame-label">${l}</div>${p}<div class="note">${n}</div></div>`).join("");
+</script>
+</body>
+</html>
