@@ -43,5 +43,5 @@ n/a
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the epic session
-- Bundled vs downloaded sounds
+- Bundled vs downloaded sounds (today: bundled WAV; the art bible §5.5 spec keeps them under 180 KB each)
 - How many sounds at launch
