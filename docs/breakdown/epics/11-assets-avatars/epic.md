@@ -43,4 +43,5 @@ n/a
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the epic session
-- How many avatars at launch (free / paid split)?
+- How many avatars at launch (free / paid split)? The catalog has 2 free + 8 paid with briefs in the art bible §5.2; confirm or change.
+- Image tool chosen and logged in `art/LICENCES.md`? Rendering images in `Avatar`, `FartMarker` and the iOS MapKit marker views replaces the emoji `avatarGlyph()`.

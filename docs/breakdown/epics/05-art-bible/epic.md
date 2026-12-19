@@ -9,7 +9,7 @@
 | Depends on | `design-system` |
 | Unlocks | `assets-avatars`, `assets-sounds`, `assets-brand` |
 | Launch bar | Store-safe, stable, voiced |
-| Status | Not started |
+| Status | Owner test |
 
 ## Goal
 Style references matched to the design direction, a prompt template per asset type (avatar/pin, sound, icon, illustration), sizes, formats and naming.
@@ -24,11 +24,24 @@ n/a
 - Prompt template per asset type: avatar/pin, sound, app icon, illustration
 - Sizes, formats, file naming, catalog id conventions, loudness/length targets for sounds
 
-## Chunks (rough, refined in `frame`)
-| # | Chunk | Kind | Status |
-|---|---|---|---|
-| 1 | Style references + avatar/pin template | docs | Not started |
-| 2 | Sound, icon and illustration templates + specs | docs | Not started |
+## Chunks
+| # | Chunk | Kind | Size | Status |
+|---|---|---|---|---|
+| 1 | Style references + avatar/pin template | docs | S | Done (2026-12-19) |
+| 2 | Sound, icon and illustration templates + specs | docs | S | Done (2026-12-19) |
+| 3 | Close: owner review (`test-plan.md`) | close | S | Owner test (2026-12-19) |
+
+The art bible is `planning/design/ArtBible.md`; the visual reference sheet is `mockups/style.html`; the licence log is `art/LICENCES.md`.
+
+## Decisions (2026-12-19, owner)
+- **One mascot, many costumes:** a pale-mint (`#EAFBE7`) gas-cloud creature; every avatar is that character in a costume. Bean Bandit is its bean-shaped cousin.
+- **Cel-shaded sticker** render: flat shapes, 2-step shading, thick dark outline, thin neon rim; transparent background.
+- **Pins:** the art inside today's flavor ring; one square file serves pin, avatar, wardrobe tile and share card (80 % safe circle).
+- **Paid vs free:** richer costume and a prop for paid, same quality, no rarity tiers or effects.
+- **App icon:** the mascot with a map pin on near-black with a neon glow; dev variant gets a DEV band.
+- **Image tool:** not chosen; templates are tool-neutral, with a licence checklist and a per-asset log.
+- **Sounds:** an AI sound-effect generator; no brand sting; WAV 16-bit mono 44.1 kHz, 0.4–2.0 s, -16 LUFS, peak ≤ -1 dBTP; no voices, not wet.
+- Claude's calls: 1024 px masters kept in `art/masters/`, shipped 384 px WebP `<item_id>.webp` (illustrations `illo_<slot>.webp`); UI icons stay vector, not AI.
 
 ## Builds on
 - Cosmetic catalog (`cosmetic_items`, `cosmetic_packs`) and bundled sound playback
@@ -46,6 +59,4 @@ n/a
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the epic session
-- Which AI tools for images and audio, and their licence terms for commercial use
-- Avatar style: characters, objects or emoji-like?
-- Do sounds need a voice/brand sting?
+- Image tool: the owner picks one before the first `assets-*` batch and records its terms in `art/LICENCES.md` (art bible §2).

@@ -32,6 +32,7 @@
 | **Design** | |
 | Tokens, components, navigation, motion, accessibility | `design/DesignSpecification.md` |
 | Voice: humor limits (PG-13), clear-first strings, patterns, glossary | `design/VoiceGuide.md` |
+| Art: mascot, prompt templates, asset sizes, formats, naming, licences | `design/ArtBible.md` |
 | Screen specs (canonical per screen) | `design/screens/*.md` |
 | Flows and Phase 1 handoff | `design/UXFlowCatalog.md`, `design/HANDOFF-UXF-01-04-MVP.md`, `design/ScreenSpecificationTemplate.md` |
 | **History (not authority, don't read for tasks)** | `archive/` |

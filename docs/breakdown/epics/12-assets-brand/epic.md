@@ -45,4 +45,5 @@ n/a
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the epic session
-- Mascot or abstract icon?
+- ~~Mascot or abstract icon?~~ Decided in the art bible: the mascot with a map pin (§5.3).
+- The full list of illustration slots (art bible §5.4 has examples).

@@ -20,7 +20,7 @@ const allow = fs.existsSync(allowFile)
   ? fs.readFileSync(allowFile, 'utf8').split(NL).map(s => s.split(CR).join('').trim()).filter(s => s && !s.startsWith('#'))
   : [];
 const ignored = p => { try { execSync('git check-ignore -q "' + p + '"', { stdio: 'ignore' }); return true; } catch { return false; } };
-const prefixes = /^(planning|\.claude|scripts|backend|shared|firebaseData|umbrella|androidApp|iosApp|gradle|\.github)\//;
+const prefixes = /^(planning|\.claude|scripts|backend|shared|firebaseData|umbrella|androidApp|iosApp|gradle|\.github|art)\//;
 let bad = 0;
 for (const f of files) {
   const text = fs.readFileSync(f, 'utf8');
