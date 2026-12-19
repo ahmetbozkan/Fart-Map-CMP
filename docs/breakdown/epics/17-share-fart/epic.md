@@ -26,8 +26,8 @@ on a fart's detail → taps Share → sees the branded card preview → picks St
 ## Chunks
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
-| 1 | Framing: journey decisions, flow map, ADR-0035 (Proposed) | frame | S | In review |
-| 2 | Card + platform: the 9:16 card composable rendered to a 1080×1920 PNG, and a `ShareSheet` capability (share image + text, save to Photos/Gallery, completion target) on Android and iOS | platform | M | Not started |
+| 1 | Framing: journey decisions, flow map, ADR-0035 (Proposed) | frame | S | Done (#118) |
+| 2 | Card + platform: the 9:16 card composable rendered to a 1080×1920 PNG, and a `ShareSheet` capability (share image + text, save to Photos/Gallery, completion target) on Android and iOS (`screens/share-card.md`, `mockups/share-card.html`) | platform | M | In review |
 | 3 | Screen: share preview sheet, Share in your own fart's sheet and on the post-log confirmation card, analytics | screen | M | Not started |
 | 4 | Close: end-to-end pass, launch-bar check, `test-plan.md` | close | S | Not started |
 

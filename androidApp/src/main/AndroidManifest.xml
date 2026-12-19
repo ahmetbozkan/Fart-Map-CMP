@@ -9,6 +9,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Reaction pings, asked once after the first log (STORY-01-08-01). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Save image on Android 9 and older only, asked when the user taps Save (share-fart). 10+ uses MediaStore. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <application
         android:name=".FartMapApplication"
@@ -65,6 +69,21 @@
                     android:scheme="fartmap" />
             </intent-filter>
         </activity>
+
+        <!-- The share card file for the chooser; read access is granted per share (share-fart). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.shareprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
+        <!-- The chooser's pick, for share_created's target bucket. Only the chooser's PendingIntent reaches it. -->
+        <receiver
+            android:name="com.ahmetbozkan.fartmap.core.platform.ShareTargetReceiver"
+            android:exported="false" />
 
         <service
             android:name="com.ahmetbozkan.fartmap.firebase.push.FartMapMessagingService"

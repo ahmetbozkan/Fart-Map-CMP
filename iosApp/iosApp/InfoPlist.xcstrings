@@ -12,6 +12,18 @@
           }
         }
       }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "iOS add-only Photos prompt, shown when the user taps Save image on a share card. Clear first (VoiceGuide §3): it only adds images and never reads the library. No joke.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fart Map saves your share card to Photos. It only adds images and never looks at your library."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
