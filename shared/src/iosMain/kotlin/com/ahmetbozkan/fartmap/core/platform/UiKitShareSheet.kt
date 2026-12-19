@@ -26,6 +26,7 @@ import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
 import platform.UIKit.UIViewController
 import platform.UIKit.UIWindowScene
+import platform.UIKit.popoverPresentationController
 import kotlin.coroutines.resume
 
 /**
@@ -53,12 +54,12 @@ internal class UiKitShareSheet(private val logger: Logger) : ShareSheet {
                     if (completed) chosen.tryEmit(ShareTarget.fromIdentifier(activityType))
                 }
                 // iPad shows the sheet as a popover, which needs an anchor: the middle of the presenting view.
+                // popoverPresentationController is a UIViewController category property: an extension in K/N.
                 controller.popoverPresentationController?.let { popover ->
                     popover.sourceView = presenter.view
                     presenter.view.bounds.useContents {
                         popover.sourceRect = CGRectMake(size.width / 2, size.height / 2, 0.0, 0.0)
                     }
-                    popover.permittedArrowDirections = 0u
                 }
                 presenter.presentViewController(controller, animated = true, completion = null)
                 AppResult.Success(Unit)
