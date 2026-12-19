@@ -46,7 +46,7 @@ class ShareCardTest {
     }
 
     @Test
-    fun `day is the local date in the given zone, never finer`() {
+    fun `day is the local date in the given zone and never finer`() {
         assertEquals(LocalDate(2026, 12, 19), card().day)
         assertEquals(LocalDate(2026, 12, 20), card(timeZone = TimeZone.of("Europe/Berlin")).day)
     }
@@ -61,7 +61,7 @@ class ShareCardTest {
     }
 
     @Test
-    fun `share text has the lead, then each store link on its own line`() {
+    fun `share text has the lead then each store link on its own line`() {
         val withBoth = ShareText.build("Just dropped a Rattler", StoreLinks.appStoreUrl("123"))
         assertEquals(
             "Just dropped a Rattler\nhttps://apps.apple.com/app/id123\n${StoreLinks.PLAY_STORE_URL}",
