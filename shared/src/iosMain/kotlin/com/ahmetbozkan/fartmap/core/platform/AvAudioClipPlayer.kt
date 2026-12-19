@@ -74,6 +74,6 @@ internal class AvAudioClipPlayer(private val logger: Logger) : AudioClipPlayer {
 }
 
 /** Copies the clip into an `NSData` (the Kotlin array's memory is pinned only for the copy). */
-private fun ByteArray.toNSData(): NSData = usePinned { pinned ->
+internal fun ByteArray.toNSData(): NSData = usePinned { pinned ->
     NSData.create(bytes = pinned.addressOf(0), length = size.toULong())
 }

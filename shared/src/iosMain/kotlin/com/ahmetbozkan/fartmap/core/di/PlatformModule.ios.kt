@@ -10,6 +10,8 @@ import com.ahmetbozkan.fartmap.core.platform.MapKitMapHost
 import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
 import com.ahmetbozkan.fartmap.core.platform.NotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.platform.NwPathNetworkStatus
+import com.ahmetbozkan.fartmap.core.platform.ShareSheet
+import com.ahmetbozkan.fartmap.core.platform.UiKitShareSheet
 import com.ahmetbozkan.fartmap.core.platform.UserNotificationsPermissionProvider
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.dsl.module
@@ -26,6 +28,7 @@ internal actual val platformModule = module {
     single<NetworkStatus> { NwPathNetworkStatus() }
     single<NotificationPermissionProvider> { UserNotificationsPermissionProvider(logger = get()) }
     single<AudioClipPlayer> { AvAudioClipPlayer(logger = get()) }
+    single<ShareSheet> { UiKitShareSheet(logger = get()) }
 }
 
 @OptIn(ExperimentalForeignApi::class)

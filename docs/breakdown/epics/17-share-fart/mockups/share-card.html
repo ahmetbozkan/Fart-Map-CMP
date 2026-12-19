@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Share a fart · share card</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font: var(--type-body-medium); margin: 0; padding: 32px; }
+  h1 { font: var(--type-headline-small); margin: 0 0 4px; }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 24px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .frame-label { font: var(--type-label-large); color: var(--secondary); margin-bottom: 8px; }
+  .note { color: var(--on-surface-variant); font: var(--type-body-small); max-width: 360px; margin-top: 10px; }
+
+  /* The card: 360 × 640 dp, rendered at 3× = 1080 × 1920 px. */
+  .card { position: relative; width: 360px; height: 640px; border-radius: 0; overflow: hidden;
+    background: radial-gradient(120% 70% at 50% 34%, #142014 0%, var(--background) 70%); display: flex; flex-direction: column; }
+  .card > * { flex: none; }
+  .card .map { position: absolute; inset: 0 0 auto 0; height: 380px; opacity: .55; }
+  .card .map svg { width: 100%; height: 100%; }
+  .card .top { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 22px 22px 0; }
+  .card .wordmark { font: 900 22px/1 var(--font-display); letter-spacing: .5px; color: var(--primary); text-shadow: var(--glow-sm); }
+  .card .date { font: var(--type-label-medium); color: var(--on-surface-variant); font-family: var(--font-numeric); }
+
+  .card .marker { position: relative; margin: 70px auto 0; width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 60px; background: var(--surface-container-high); border: 4px solid var(--c); box-shadow: 0 0 28px var(--c), 0 0 60px color-mix(in srgb, var(--c) 40%, transparent); }
+  .card .marker::after { content: ""; position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); border: 10px solid transparent; border-top: 12px solid var(--c); }
+  .card .puff { position: absolute; font-size: 22px; opacity: .8; }
+
+  .card .word { position: relative; text-align: center; margin-top: 44px; font: 900 52px/1 var(--font-display); color: var(--c); text-shadow: 0 0 18px var(--c); text-transform: uppercase; letter-spacing: 1px; white-space: nowrap; }
+  .card .word.long { font-size: 40px; line-height: 52px; }
+  .card .meter { position: relative; margin: 14px 44px 0; }
+  .card .meter .c-gauge { height: 12px; margin: 0; }
+  .card .meta { position: relative; display: flex; justify-content: center; gap: 10px; margin-top: 14px; align-items: center; }
+  .card .flav { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--c) 18%, transparent); border: 1px solid var(--c); font: var(--type-label-large); color: var(--c); }
+  .card .flav .c-dots { margin: 0; gap: 3px; } .card .flav .c-dots > i { width: 8px; height: 8px; }
+  .card .pct { font: var(--type-label-large); font-family: var(--font-numeric); color: var(--on-surface-variant); }
+
+  .card .cap { position: relative; margin: 22px 30px 0; text-align: center; font: 600 19px/26px var(--font-body); color: var(--on-surface);
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .card .cap.vibes { color: var(--on-surface-variant); font-style: italic; }
+  .card .by { position: relative; text-align: center; margin-top: 12px; font: var(--type-title-small); color: var(--on-surface-variant); }
+  .card .by b { color: var(--on-surface); }
+  .card .streak { position: relative; margin: 12px auto 0; padding: 6px 14px; border-radius: var(--radius-pill); background: var(--secondary-container); color: var(--on-secondary-container); font: var(--type-label-large); width: max-content; }
+
+  .card .foot { margin-top: auto; position: relative; padding: 16px 22px 22px; text-align: center; border-top: 1px solid var(--outline-variant); }
+  .card .foot .cta { font: 800 15px/20px var(--font-body); color: var(--on-surface); }
+  .card .foot .stores { font: var(--type-label-medium); color: var(--on-surface-variant); margin-top: 2px; }
+
+  .anatomy { max-width: 560px; color: var(--on-surface-variant); font: var(--type-body-small); line-height: 1.6; }
+  .anatomy b { color: var(--on-surface); }
+  .placeholder { font: var(--type-label-small); color: var(--warning); }
+</style>
+</head>
+<body>
+<h1>Share card</h1>
+<p class="sub">Epic 17 · chunk 2 · screen file <code>screens/share-card.md</code>. The image that goes to the share sheet: 360 × 640 dp drawn at 3× = <b>1080 × 1920 PNG</b>, 9:16 for Stories and TikTok. Shown here at 1×. Copy is a proposal. <span class="placeholder">Avatar art is the emoji stand-in until the avatar assets epic; the map pattern is made up, with no real geography.</span></p>
+
+<div class="frames" id="frames"></div>
+
+<div class="anatomy" style="margin-top:32px">
+  <div class="frame-label">Rules on every card</div>
+  <b>Never on it:</b> coordinates, geohash, a place name, real map tiles, a time of day, the fart id or the in-app link. The date is the day only.<br>
+  <b>Map pattern:</b> drawn from a fixed set of shapes with a random rotation per render; it never comes from where the fart was logged.<br>
+  <b>Caption:</b> at most 4 lines, then "…". With no caption, it shows a voice line in muted italics.<br>
+  <b>Streak:</b> shown at 2 days or more ("🔥 2-day streak"); hidden at 0 or 1.<br>
+  <b>Intensity word:</b> Whisper · Toot · Rumble · Rattler · Window-shaker (same words and thresholds as the detail sheet), in the flavor color, always one line (the type shrinks to fit).<br>
+  <b>Footer:</b> no URL, no QR (ADR-0035). The store links travel in the share text: <i>"Just dropped a Rattler on Fart Map 💨 Get it: &lt;App Store&gt; · &lt;Google Play&gt;"</i>.<br>
+  <b>Rendering:</b> this card exists only as the image. Chunk 3's preview sheet shows it scaled to fit.
+</div>
+
+<script>
+const FLAVORS = { 1: "Fresh", 2: "Hmm", 3: "Stinky", 4: "Toxic", 5: "Lethal" };
+const word = p => p >= 80 ? "Window-shaker" : p >= 60 ? "Rattler" : p >= 40 ? "Rumble" : p >= 20 ? "Toot" : "Whisper";
+function map(rot) {
+  const roads = ["M-20,120 C80,90 160,160 380,110", "M60,-10 C90,120 70,240 120,400", "M-10,260 C120,230 240,300 380,250", "M250,-10 C230,140 300,260 270,400", "M-10,40 L380,70"];
+  const blocks = [[20,150,60,40],[140,60,70,50],[200,180,90,45],[40,300,80,50],[290,300,60,40],[150,250,50,35]];
+  return `<svg viewBox="0 0 360 380" preserveAspectRatio="xMidYMid slice"><g transform="rotate(${rot} 180 190)">
+    ${blocks.map(([x,y,w,h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#1B201B" stroke="#263026"/>`).join("")}
+    ${roads.map(d => `<path d="${d}" stroke="#3A5A33" stroke-width="7" fill="none" stroke-linecap="round"/>`).join("")}
+    ${roads.slice(0,3).map(d => `<path d="${d}" stroke="#0E110E" stroke-width="2" fill="none" stroke-dasharray="6 8"/>`).join("")}
+  </g></svg>`;
+}
+function card(f) {
+  const dots = [1,2,3,4,5].map(i => `<i class="${i <= f.flavor ? "on" : ""}"></i>`).join("");
+  return `<div class="card" style="--c:var(--flavor-${f.flavor})">
+    <div class="map">${map(f.rot)}</div>
+    <div class="top"><span class="wordmark">FART MAP</span><span class="date">${f.date}</span></div>
+    <div class="marker">${f.avatar}<span class="puff" style="left:-30px;top:20px">💨</span></div>
+    <div class="word ${f.intensity >= 80 ? "long" : ""}">${word(f.intensity)}</div>
+    <div class="meter"><div class="c-gauge"><b style="width:${f.intensity}%"></b></div></div>
+    <div class="meta"><span class="flav"><span class="c-dots">${dots}</span>${FLAVORS[f.flavor]}</span><span class="pct">${f.intensity}%</span></div>
+    <div class="cap ${f.text ? "" : "vibes"}">${f.text ? `“${f.text}”` : f.vibes}</div>
+    <div class="by">dropped by <b>${f.name}</b></div>
+    ${f.streak >= 2 ? `<div class="streak">🔥 ${f.streak}-day streak</div>` : ""}
+    <div class="foot"><div class="cta">Smell the map. Leave your mark.</div><div class="stores">Fart Map · on the App Store &amp; Google Play</div></div>
+  </div>`;
+}
+const frames = [
+  ["Full card", { flavor: 4, intensity: 72, avatar: "🦝", name: "GassyRaccoon", streak: 12, date: "DEC 19", rot: 0,
+    text: "Elevator. 14th floor. Doors open on 9. I stayed in." },
+    "Toxic (4/5), 72% = Rattler. Caption in quotes. Name and a 12-day streak. Flavor color drives the ring, the glow, the word and the chip."],
+  ["No caption · no streak", { flavor: 1, intensity: 8, avatar: "🐸", name: "TootSoft42", streak: 1, date: "DEC 19", rot: 18, text: "",
+    vibes: "No words. Just vibes." },
+    "Fresh (1/5), 8% = Whisper. No caption → the voice line in muted italics. Streak of 1 → no chip, and the layout closes up."],
+  ["Longest caption", { flavor: 5, intensity: 96, avatar: "🐻", name: "WindowShakerSupreme", streak: 230, date: "JAN 3", rot: -12,
+    text: "Wrote this whole caption at a wedding during the vows because honestly the moment needed to be documented for history and the groom's uncle definitely felt it first, then the flower girl, then the entire third row of guests" },
+    "Lethal (5/5), 96% = Window-shaker. A 4-line clamp with \"…\". A long name fits; a 3-digit streak fits. Each render gets its own map rotation."],
+];
+document.getElementById("frames").innerHTML = frames.map(([l, f, n]) =>
+  `<div><div class="frame-label">${l}</div>${card(f)}<div class="note">${n}</div></div>`).join("");
+</script>
+</body>
+</html>

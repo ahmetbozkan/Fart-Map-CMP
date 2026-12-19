@@ -24,6 +24,8 @@
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
 	<!-- English base value; keep it identical to InfoPlist.xcstrings, which holds the translations. -->
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Fart Map saves your share card to Photos. It only adds images and never looks at your library.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Fart Map uses your location only to center the map on you. Nobody else sees where you are.</string>
 </dict>

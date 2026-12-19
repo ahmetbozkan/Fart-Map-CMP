@@ -769,4 +769,37 @@
     <string name="lists_loading">Loading the list</string>
     <!-- translator: separator between "42 followers" and "17 following" under a name. -->
     <string name="lists_counts_separator">·</string>
+    <!-- Share card (share-fart). The card is an image posted to Stories / TikTok; it never shows a place or a time of day. -->
+    <string name="share_card_wordmark">Fart Map</string>
+    <!-- translator: day stamp on the card, e.g. "DEC 19" (shown in caps). %1$s = short month, %2$d = day of month. -->
+    <string name="share_card_date">%1$s %2$d</string>
+    <string name="share_card_month_1">Jan</string>
+    <string name="share_card_month_2">Feb</string>
+    <string name="share_card_month_3">Mar</string>
+    <string name="share_card_month_4">Apr</string>
+    <string name="share_card_month_5">May</string>
+    <string name="share_card_month_6">Jun</string>
+    <string name="share_card_month_7">Jul</string>
+    <string name="share_card_month_8">Aug</string>
+    <string name="share_card_month_9">Sep</string>
+    <string name="share_card_month_10">Oct</string>
+    <string name="share_card_month_11">Nov</string>
+    <string name="share_card_month_12">Dec</string>
+    <string name="share_card_percent">%1$d%%</string>
+    <!-- translator: the user's own caption in quotation marks; use your language's quotes. -->
+    <string name="share_card_caption">“%1$s”</string>
+    <!-- translator: under the caption. "dropped" = logged a fart, playful. %1$s = the user's display name. -->
+    <string name="share_card_dropped_by">dropped by %1$s</string>
+    <!-- translator: shown only from 2 days. "streak" = days in a row with a logged fart. -->
+    <plurals name="share_card_streak">
+        <item quantity="one">🔥 %1$d-day streak</item>
+        <item quantity="other">🔥 %1$d-day streak</item>
+    </plurals>
+    <!-- translator: card footer slogan, a cheeky invite to join. Keep it short (about 35 characters). -->
+    <string name="share_card_tagline">Smell the map. Leave your mark.</string>
+    <string name="share_card_stores">Fart Map · on the App Store &amp; Google Play</string>
+    <!-- Screen reader label for the card image. %1$s = intensity word, %2$s = flavor, %3$s = display name. -->
+    <string name="share_card_description">Share card: %1$s, %2$s, dropped by %3$s</string>
+    <!-- translator: first line of the text sent with the card; store links follow on their own lines. %1$s = intensity word (Whisper, Toot, Rumble, Rattler, Window-shaker). Playful, PG-13. -->
+    <string name="share_text_lead">Just dropped a %1$s on Fart Map 💨 Get it:</string>
 </resources>

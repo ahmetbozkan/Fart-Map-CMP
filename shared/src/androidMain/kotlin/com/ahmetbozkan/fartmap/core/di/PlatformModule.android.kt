@@ -6,6 +6,7 @@ import com.ahmetbozkan.fartmap.core.platform.AndroidGoogleIdTokenProvider
 import com.ahmetbozkan.fartmap.core.platform.AndroidLocationProvider
 import com.ahmetbozkan.fartmap.core.platform.AndroidNetworkStatus
 import com.ahmetbozkan.fartmap.core.platform.AndroidNotificationPermissionProvider
+import com.ahmetbozkan.fartmap.core.platform.AndroidShareSheet
 import com.ahmetbozkan.fartmap.core.platform.AudioClipPlayer
 import com.ahmetbozkan.fartmap.core.platform.CurrentActivityTracker
 import com.ahmetbozkan.fartmap.core.platform.FollowsNotificationChannel
@@ -18,6 +19,7 @@ import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
 import com.ahmetbozkan.fartmap.core.platform.NotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.platform.ReactionPushNotifier
 import com.ahmetbozkan.fartmap.core.platform.ReactionsNotificationChannel
+import com.ahmetbozkan.fartmap.core.platform.ShareSheet
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -45,4 +47,6 @@ internal actual val platformModule = module {
     single { ReactionPushNotifier(androidContext(), get()) }
     single<NetworkStatus> { AndroidNetworkStatus(context = androidContext(), logger = get()) }
     single<AudioClipPlayer> { MediaPlayerClipPlayer(logger = get()) }
+    // One instance: ShareTargetReceiver reports the chooser's pick to it.
+    single<ShareSheet> { AndroidShareSheet(context = androidContext(), activities = get(), logger = get()) }
 }
