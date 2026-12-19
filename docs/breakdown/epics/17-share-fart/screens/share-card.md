@@ -5,7 +5,7 @@
 | Epic / chunk | `share-fart` / 2 |
 | Size | M |
 | Mockup | `mockups/share-card.html` (approved 2026-12-19) |
-| Status | Building |
+| Status | Done (#119) |
 
 ## Purpose
 The image that a share hands to the system share sheet. Chunk 3's preview sheet draws it scaled → [Share] or [Save image] → the OS takes it from there.

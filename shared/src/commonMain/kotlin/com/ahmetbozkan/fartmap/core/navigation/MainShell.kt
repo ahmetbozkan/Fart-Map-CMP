@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -58,9 +59,12 @@ import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
 import com.ahmetbozkan.fartmap.core.design.components.gallery.ComponentGalleryScreen
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
+import com.ahmetbozkan.fartmap.core.domain.share.ShareSubject
+import com.ahmetbozkan.fartmap.core.domain.share.ShareSurface
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.LogEntry
+import com.ahmetbozkan.fartmap.core.presentation.share.SharePreviewRoute
 import com.ahmetbozkan.fartmap.feature.feed.presentation.FeedRoute
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogSheetHost
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
@@ -111,6 +115,8 @@ import com.ahmetbozkan.fartmap.resources.notification_prompt_body
 import com.ahmetbozkan.fartmap.resources.notification_prompt_confirm
 import com.ahmetbozkan.fartmap.resources.notification_prompt_dismiss
 import com.ahmetbozkan.fartmap.resources.notification_prompt_title
+import com.ahmetbozkan.fartmap.resources.share_action
+import com.ahmetbozkan.fartmap.resources.share_shared
 import com.ahmetbozkan.fartmap.resources.tab_feed
 import com.ahmetbozkan.fartmap.resources.tab_map
 import com.ahmetbozkan.fartmap.resources.tab_profile
@@ -627,6 +633,7 @@ private fun ShellEffects(
     snackbar: SnackbarHostState,
     nav: ShellNav,
 ) {
+    LoggedSharePreview(state, onAction, snackbar)
     if (state.consentPrompt) {
         ConsentDialog(
             onAccept = { onAction(MainShellAction.AnswerConsent(granted = true)) },
@@ -655,6 +662,32 @@ private fun ShellEffects(
             }
         }
     }
+}
+
+/** The share preview opened from the logged card (share-fart screen decision 2). */
+@Composable
+private fun LoggedSharePreview(
+    state: MainShellState,
+    onAction: (MainShellAction) -> Unit,
+    snackbar: SnackbarHostState,
+) {
+    // Before the early returns: the "shared" line is launched as the preview closes, which ends the preview's part.
+    val scope = rememberCoroutineScope()
+    val sharedLine = stringResource(Res.string.share_shared)
+    val logged = state.confirmation?.logged ?: return
+    if (!state.sharingLogged) return
+    SharePreviewRoute(
+        subject = ShareSubject(
+            avatarId = logged.avatarId,
+            flavorStep = logged.flavorStep,
+            intensity = logged.intensity,
+            description = logged.description,
+            loggedAtEpochMs = logged.loggedAtEpochMs,
+        ),
+        surface = ShareSurface.POST_LOG,
+        onDismiss = { onAction(MainShellAction.ShareLogged(open = false)) },
+        onShareComplete = { scope.launch { snackbar.showSnackbar(sharedLine) } },
+    )
 }
 
 /** The logged card as the map's bottom-slot content, or null while there is none. */
@@ -694,7 +727,36 @@ private fun LoggedConfirmationCard(
             stringResource(visibilityNames.getValue(logged.visibility)),
         )
     }
-    val question = when {
+    val question = loggedQuestion(state)
+    LoggedCard(
+        avatar = avatarGlyph(logged.avatarId),
+        line = line,
+        detail = detail,
+        viewLabel = stringResource(Res.string.logged_view),
+        onView = { onAction(MainShellAction.ViewLogged) },
+        onDismiss = { onAction(MainShellAction.DismissConfirmation) },
+        modifier = modifier,
+        offline = logged.queuedOffline,
+        autoHideMs = if (state.sharingLogged) null else LoggedConfirmation.AUTO_HIDE_MS,
+        shareLabel = stringResource(Res.string.share_action),
+        onShare = { onAction(MainShellAction.ShareLogged(open = true)) },
+        question = question,
+        onConfirm = {
+            onAction(
+                if (state.showNotificationPrompt) {
+                    MainShellAction.AcceptNotificationPrompt
+                } else {
+                    MainShellAction.AcceptLinkNudge
+                },
+            )
+        },
+    )
+}
+
+/** The one question that may grow out of the logged card: the notification soft-ask or the link question. */
+@Composable
+private fun loggedQuestion(state: MainShellState): LoggedCardQuestion? {
+    return when {
         state.showNotificationPrompt -> LoggedCardQuestion(
             emoji = "🔔", // strings-ok: decorative emoji
             title = stringResource(Res.string.notification_prompt_title),
@@ -713,27 +775,6 @@ private fun LoggedConfirmationCard(
         )
         else -> null
     }
-    LoggedCard(
-        avatar = avatarGlyph(logged.avatarId),
-        line = line,
-        detail = detail,
-        viewLabel = stringResource(Res.string.logged_view),
-        onView = { onAction(MainShellAction.ViewLogged) },
-        onDismiss = { onAction(MainShellAction.DismissConfirmation) },
-        modifier = modifier,
-        offline = logged.queuedOffline,
-        autoHideMs = LoggedConfirmation.AUTO_HIDE_MS,
-        question = question,
-        onConfirm = {
-            onAction(
-                if (state.showNotificationPrompt) {
-                    MainShellAction.AcceptNotificationPrompt
-                } else {
-                    MainShellAction.AcceptLinkNudge
-                },
-            )
-        },
-    )
 }
 
 private val loggedLines = listOf(

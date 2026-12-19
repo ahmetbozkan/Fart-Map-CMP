@@ -193,7 +193,8 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `purchase_started` / `purchase_completed` / `purchase_failed` | store flow | `item_type`, `result_category` | Conversion |
 | `rewarded_ad_requested` / `rewarded_ad_completed` / `rewarded_unlock_consumed` | ad flow | `item_type` | Ad funnel, cap monitoring |
 | `write_rejected` | `PendingWriteMonitor` sees a server rejection | `operation`, `error_category` | Correctness |
-| `share_created` / `share_link_opened` | share sheet completed / landing page or app link opened | `surface` | Virality (ADR-0023) |
+| `share_card_previewed` / `share_created` / `share_image_saved` | the share preview opened / the OS share sheet reported a target (iOS: completed; Android: the app picked) / the card saved to the gallery (share-fart decision 13) | `surface` (`detail`/`post_log`); `share_created` adds `target` (`instagram`/`tiktok`/`snapchat`/`whatsapp`/`messages`/`other`, a bucket, never a package or activity id) | Virality (ADR-0023) |
+| `share_link_opened` | landing page or app link opened | `surface` | Post-launch: waits for the landing page (ADR-0035) |
 | `profile_edited` | An Edit profile save the server accepted, one per changed field (edit-profile decision 8) | `field` (`name` / `avatar`); never the name | Identity investment |
 | `collection_viewed` / `collection_tapped` | Profile's Collection card shown (once per visit) / tapped (my-profile screen decision 15) | `collection_viewed`: none; `collection_tapped`: `target` (`store` = Store › or Browse, `locked_item` = a locked tile, which opens the unlock sheet) | Monetization funnel |
 | `streak_extended` | the server-kept streak rose while the app was open (fired once by the shell; never on app start) | `length_bucket` (`2` / `3_6` / `7_13` / `14_29` / `30_plus`) | Retention habit |

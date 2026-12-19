@@ -27,6 +27,8 @@ import com.ahmetbozkan.fartmap.core.domain.session.LocalResetMarker
 import com.ahmetbozkan.fartmap.core.domain.session.RetryPendingLocalReset
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SignOut
+import com.ahmetbozkan.fartmap.core.domain.share.ShareSubject
+import com.ahmetbozkan.fartmap.core.domain.share.ShareSurface
 import com.ahmetbozkan.fartmap.core.domain.write.AppWriteScope
 import com.ahmetbozkan.fartmap.core.domain.write.PendingWriteMonitor
 import com.ahmetbozkan.fartmap.core.navigation.DeepLinkInbox
@@ -47,6 +49,7 @@ import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSoundViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
 import com.ahmetbozkan.fartmap.core.presentation.fart.ReactionsViewModel
+import com.ahmetbozkan.fartmap.core.presentation.share.SharePreviewViewModel
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockSheetViewModel
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthViewModel
 import com.ahmetbozkan.fartmap.feature.feed.domain.LoadFeed
@@ -232,6 +235,19 @@ private val featureModule = module {
     viewModel { (fartId: String, isOwn: Boolean) -> ReactionsViewModel(fartId, isOwn, get(), get(), get(), get()) }
     viewModel { (soundId: String, isOwn: Boolean) -> FartSoundViewModel(soundId, isOwn, get(), get()) }
     viewModel { (authorUid: String) -> FartAuthorViewModel(authorUid, get()) }
+    viewModel { (subject: ShareSubject, surface: ShareSurface) ->
+        SharePreviewViewModel(
+            subject = subject,
+            surface = surface,
+            sessions = get(),
+            profiles = get(),
+            userStats = get(),
+            shareSheet = get(),
+            location = get(),
+            analytics = get(),
+            logger = get(),
+        )
+    }
     viewModelOf(::MainShellViewModel)
     viewModel { (target: UnlockTarget) -> UnlockSheetViewModel(target, get(), get(), get(), get()) }
     viewModel { (entry: AnalyticsEvent.LogEntry) ->

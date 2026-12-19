@@ -68,6 +68,9 @@ fun LoggedCard(
     autoHideMs: Int? = null,
     question: LoggedCardQuestion? = null,
     onConfirm: () -> Unit = {},
+    /** [Share] beside [View] (share-fart screen decision 2); hidden while the card asks its [question]. */
+    shareLabel: String? = null,
+    onShare: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val accent = if (offline) FartMap.semantic.warning else colors.primary
@@ -97,6 +100,15 @@ fun LoggedCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(line, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
                 Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+            if (shareLabel != null && onShare != null && question == null) {
+                FartButton(
+                    text = shareLabel,
+                    onClick = onShare,
+                    variant = ButtonVariant.Tonal,
+                    size = ButtonSize.Small,
+                    enabled = !busy,
+                )
             }
             FartButton(
                 text = viewLabel,

@@ -464,6 +464,10 @@ class LogFartViewModelTest {
             queuedOffline = false,
             avatarId = vm.state.value.avatarId,
             flavorStep = DEFAULT_FLAVOR,
+            // What the logged card's Share draws (share-fart chunk 3).
+            intensity = vm.state.value.intensity,
+            description = null,
+            loggedAtEpochMs = vm.state.value.timestampEpochMs,
         )
         assertEquals(listOf(LogFartEvent.Ripped(null), LogFartEvent.Finished(logged)), events)
         assertEquals("fart-1", drafts.sent?.first)

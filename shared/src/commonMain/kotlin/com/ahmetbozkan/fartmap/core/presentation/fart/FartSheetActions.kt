@@ -4,7 +4,7 @@ import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 
 /** What the sheet's buttons do; the host wires them to the reactions, safety and delete flows. */
 @Suppress("LongParameterList") // one handler per sheet control, all defaulted
-class FartSheetActions(
+data class FartSheetActions(
     val onReaction: (ReactionType) -> Unit = {},
     val onReport: () -> Unit = {},
     val onBlock: () -> Unit = {},
@@ -19,4 +19,6 @@ class FartSheetActions(
      * (the Feed until its epic); the row is never tappable on an official marker or the viewer's own fart.
      */
     val onOpenAuthor: (() -> Unit)? = null,
+    /** [Share] opens the share preview (share-fart decision 1): set only for your own fart that isn't hidden. */
+    val onShare: (() -> Unit)? = null,
 )

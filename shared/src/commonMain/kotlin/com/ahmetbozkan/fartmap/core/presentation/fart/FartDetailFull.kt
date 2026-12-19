@@ -65,8 +65,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The fart detail below the preview part, at full height (`screens/fart-detail.md`): the Flavor and Intensity cards
- * (not for officials), the sound card, the labeled reaction grid and the coarse area footer. Report, block and delete
- * live only in the ⋯ menu above.
+ * (not for officials), the sound card, the labeled reaction grid, [Share] on your own fart and the coarse area
+ * footer. Report, block and delete live only in the ⋯ menu above.
  */
 @Composable
 internal fun FartDetailFull(
@@ -81,6 +81,7 @@ internal fun FartDetailFull(
         if (!content.isOfficial) StatCards(content)
         if (content.hasSound) SoundCard(sound = sound, actions = actions)
         ReactionBar(own = own, breakdown = reactionBreakdown, onToggle = actions.onReaction, expanded = true)
+        actions.onShare?.let { share -> ShareButton(onClick = share, modifier = Modifier.fillMaxWidth()) }
         AreaFooter(content)
     }
 }

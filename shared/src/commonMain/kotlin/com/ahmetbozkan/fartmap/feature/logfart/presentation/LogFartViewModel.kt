@@ -498,6 +498,9 @@ class LogFartViewModel(
             queuedOffline = offline,
             avatarId = state.value.avatarId,
             flavorStep = state.value.flavor,
+            intensity = state.value.intensity,
+            description = descriptionOrNull(state.value.description),
+            loggedAtEpochMs = state.value.timestampEpochMs,
         )
         sendEvent(LogFartEvent.Ripped(soundId))
         viewModelScope.launch {

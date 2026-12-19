@@ -802,4 +802,26 @@
     <string name="share_card_description">Share card: %1$s, %2$s, dropped by %3$s</string>
     <!-- translator: first line of the text sent with the card; store links follow on their own lines. %1$s = intensity word (Whisper, Toot, Rumble, Rattler, Window-shaker). Playful, PG-13. -->
     <string name="share_text_lead">Just dropped a %1$s on Fart Map 💨 Get it:</string>
+    <!-- Share preview (share-fart chunk 3). -->
+    <string name="share_action">Share</string>
+    <!-- translator: title of the sheet showing the card before posting. Playful: the fart, put in a picture frame. -->
+    <string name="share_preview_title">Your fart, framed</string>
+    <string name="share_preview_share">Share it</string>
+    <string name="share_preview_save">Save image</string>
+    <string name="share_preview_close">Close</string>
+    <string name="share_preview_drawing">Drawing your card</string>
+    <!-- translator: the card image failed to render. "Stage fright" = nervous freeze before performing. -->
+    <string name="share_render_failed_title">The card got stage fright.</string>
+    <string name="share_render_failed_body">It froze up before the big moment. Give it another go.</string>
+    <string name="share_retry">Try again</string>
+    <!-- translator: after the share sheet sent the card somewhere. "Godspeed" = good luck on your journey. -->
+    <string name="share_shared">Out in the wild. Godspeed. 💨</string>
+    <!-- translator: iOS; "Photos" is the iOS app name. "Frame it" = put it on the wall, a light joke. -->
+    <string name="share_saved_photos">Saved to your Photos. Frame it.</string>
+    <!-- translator: Android; "Gallery" = the phone's photo gallery. "Frame it" = put it on the wall, a light joke. -->
+    <string name="share_saved_gallery">Saved to your Gallery. Frame it.</string>
+    <string name="share_save_denied">Can\'t save without photo access.</string>
+    <string name="share_open_settings">Open Settings</string>
+    <string name="share_save_failed">Couldn\'t save. Try again?</string>
+    <string name="share_failed">The share sheet didn\'t open. Try again?</string>
 </resources>
