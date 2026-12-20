@@ -41,6 +41,9 @@ If a real config is ever committed: remove it from the index, rotate the affecte
 # Android (both flavors) and lint
 ./gradlew :androidApp:assembleDevDebug :androidApp:assembleProdDebug
 ./gradlew :androidApp:lintDevDebug
+# Minified release (R8). Unsigned unless androidApp/secrets.properties has the RELEASE_* upload-key lines;
+# signed Play bundles come from the "Release Android" workflow
+./gradlew :androidApp:assembleProdRelease -Pfartmap.uploadCrashlyticsMapping=false
 
 # Shared tests (Android host + iOS simulator)
 ./gradlew :shared:allTests
