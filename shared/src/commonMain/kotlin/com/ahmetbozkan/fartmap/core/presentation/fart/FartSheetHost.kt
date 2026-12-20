@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.presentation.fart
 
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -11,7 +12,6 @@ import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -22,7 +22,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,9 +37,9 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * The open fart's sheet over [content] (`screens/fart-sheet-preview.md`): one sheet, two heights. It opens at half
- * height with no scrim, so the map (or list) above stays live: another tap swaps the fart, and the caller closes it by
- * setting [fart] to null. Dragging up (or "Open full fart") gives full height; dragging down, or back from half
+ * The open fart's sheet over [content] (`screens/fart-sheet-preview.md`): one sheet, one layout, two heights. It opens
+ * at half the screen with no scrim, so the map (or list) above stays live: another tap swaps the fart, and the caller closes it by
+ * setting [fart] to null. Dragging up (or tapping the grab handle) gives full height; dragging down, or back from half
  * height, closes it through [onDismiss]; back from full height returns to half. Reactions are one ViewModel per fart,
  * the author name one per author; the report/block flow is drawn over it while it belongs to this fart. Shared by the
  * Map and the Feed tab; the caller owns [safety] and what delete, dismiss and sound do. [bottomInset] is the strip at
@@ -67,7 +66,7 @@ fun FartSheetHost(
     /** The author row opens [MapFart.authorUid]'s profile; null where the host has none (other-profiles decision 12). */
     onOpenAuthor: ((String) -> Unit)? = null,
     content: @Composable () -> Unit,
-) {
+) = BoxWithConstraints(modifier) {
     val sheetState = rememberStandardBottomSheetState(initialValue = SheetValue.Hidden, skipHiddenState = false)
     val scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = sheetState)
     val dismiss: () -> Unit = {
@@ -80,13 +79,12 @@ fun FartSheetHost(
     LaunchedEffect(fart) { if (fart != null) lastFart = fart }
     val sliding = sheetState.currentValue != SheetValue.Hidden || sheetState.targetValue != SheetValue.Hidden
     val shown = fart ?: lastFart?.takeIf { sliding }
-    var previewPx by remember { mutableIntStateOf(0) }
     val expanded = sheetState.targetValue == SheetValue.Expanded
     val scope = rememberCoroutineScope()
     val expand: (Boolean) -> Unit = { full ->
         scope.launch { if (full) sheetState.expand() else sheetState.partialExpand() }
     }
-    val peek = bottomInset + if (previewPx > 0) with(LocalDensity.current) { previewPx.toDp() } else DEFAULT_PEEK
+    val peek = bottomInset + (maxHeight - bottomInset) * PEEK_FRACTION
     val share = rememberFartShareState()
     BottomSheetScaffold(
         sheetContent = {
@@ -105,15 +103,12 @@ fun FartSheetHost(
                             .withAuthor(shown, onOpenAuthor)
                             .withShare(shown, uid) { share.sharing = shown }
                     },
-                    // Measured only at half height: at full height the text is longer and "Open full fart" is gone.
-                    onPreviewSize = { if (!expanded) previewPx = it },
                     modifier = Modifier
                         .padding(bottom = bottomInset)
                         .then(if (fart != null) Modifier else Modifier.clearAndSetSemantics {}),
                 )
             }
         },
-        modifier = modifier,
         scaffoldState = scaffoldState,
         sheetPeekHeight = peek,
         sheetShape = SheetShape,
@@ -204,7 +199,6 @@ private fun SheetBody(
     safety: FartSafetyState,
     onSafetyAction: (FartSafetyAction) -> Unit,
     actions: ((ReactionType) -> Unit) -> FartSheetActions,
-    onPreviewSize: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val content = fart.toDetailContent(uid, nowEpochMs, myLocation)
@@ -238,7 +232,6 @@ private fun SheetBody(
         actions = actions { reactions.onAction(ReactionsAction.Toggle(it)) },
         modifier = modifier,
         sound = sound,
-        onPreviewSize = onPreviewSize,
     )
     if (safety.fartId != fart.id) return
     when (safety.step) {
@@ -249,4 +242,6 @@ private fun SheetBody(
 }
 
 private const val SHEET_ALPHA = 0.97f
-private val DEFAULT_PEEK = 320.dp
+
+/** Half height: the share of the visible area (above [FartSheetHost]'s bottom inset) the sheet opens at. */
+private const val PEEK_FRACTION = 0.5f

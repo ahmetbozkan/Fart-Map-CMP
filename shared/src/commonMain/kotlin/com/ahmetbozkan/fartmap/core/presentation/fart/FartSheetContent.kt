@@ -21,7 +21,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -70,7 +68,6 @@ import com.ahmetbozkan.fartmap.resources.map_carousel_meta
 import com.ahmetbozkan.fartmap.resources.map_detail_block
 import com.ahmetbozkan.fartmap.resources.map_detail_delete
 import com.ahmetbozkan.fartmap.resources.map_detail_no_words
-import com.ahmetbozkan.fartmap.resources.map_detail_play_sound
 import com.ahmetbozkan.fartmap.resources.map_detail_report
 import com.ahmetbozkan.fartmap.resources.map_detail_when
 import com.ahmetbozkan.fartmap.resources.map_detail_when_recent
@@ -81,12 +78,11 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The open fart's sheet body (`screens/fart-sheet-preview.md`). The top part is the half-height preview: avatar, the
- * author line, up to 3 lines of text (all of it when [expanded]), the sound, the reactions and the ⋯ menu.
- * [onPreviewSize] reports that part's height in px, so the host can make it the sheet's half height. At full height
- * ([expanded]) the reaction row and play button give way to the fart detail (`FartDetailFull`, fart-detail chunk 3):
- * stat cards, the sound card ([sound]), the labeled reaction grid and the area footer. An own fart hidden after
- * reports shows the hidden banner at both heights.
+ * The open fart's sheet body (`screens/fart-sheet-preview.md`): one layout at every height, like a native sheet. The
+ * host opens it at half height and a drag up shows the rest. Avatar, the author line and the ⋯ menu, the whole text,
+ * then the fart detail (`FartDetailFull`, fart-detail chunk 3): stat cards, the sound card ([sound]), the labeled
+ * reaction grid, Share and the area footer. [expanded] only labels the grab handle, which toggles the two heights. An
+ * own fart hidden after reports shows the hidden banner on top.
  */
 @Composable
 fun FartSheetContent(
@@ -98,7 +94,6 @@ fun FartSheetContent(
     actions: FartSheetActions,
     modifier: Modifier = Modifier,
     sound: SoundLabel = SoundLabel(),
-    onPreviewSize: (Int) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -107,50 +102,20 @@ fun FartSheetContent(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = Spacing.screenEdge)
             .padding(bottom = Spacing.xl),
+        verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Column(
-            modifier = Modifier.onSizeChanged { onPreviewSize(it.height) },
-            verticalArrangement = Arrangement.spacedBy(Spacing.md),
-        ) {
-            GrabHandle(expanded = expanded, actions = actions)
-            if (content.isHidden) HiddenBanner(byFilter = content.hiddenByFilter)
-            IdentityRow(content = content, author = author, actions = actions)
-            DescriptionText(content = content, expanded = expanded)
-            if (content.isOwn) VisibilityPill(content.visibility)
-            if (!expanded) {
-                if (content.hasSound || actions.onShare != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
-                        if (content.hasSound) {
-                            FartButton(
-                                text = stringResource(Res.string.map_detail_play_sound),
-                                onClick = actions.onPlaySound,
-                                variant = ButtonVariant.Tonal,
-                                size = ButtonSize.Small,
-                                leading = PLAY_GLYPH,
-                            )
-                        }
-                        actions.onShare?.let { share -> ShareButton(onClick = share) }
-                    }
-                }
-                ReactionBar(own = own, breakdown = reactionBreakdown, onToggle = actions.onReaction)
-                TextButton(
-                    onClick = { actions.onSetExpanded(true) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.minTouchTarget),
-                ) {
-                    Text(stringResource(Res.string.fart_sheet_open_full))
-                }
-            }
-        }
-        if (expanded) {
-            FartDetailFull(
-                content = content,
-                sound = sound,
-                own = own,
-                reactionBreakdown = reactionBreakdown,
-                actions = actions,
-                modifier = Modifier.padding(top = Spacing.md),
-            )
-        }
+        GrabHandle(expanded = expanded, actions = actions)
+        if (content.isHidden) HiddenBanner(byFilter = content.hiddenByFilter)
+        IdentityRow(content = content, author = author, actions = actions)
+        DescriptionText(content = content)
+        if (content.isOwn) VisibilityPill(content.visibility)
+        FartDetailFull(
+            content = content,
+            sound = sound,
+            own = own,
+            reactionBreakdown = reactionBreakdown,
+            actions = actions,
+        )
     }
 }
 
@@ -169,10 +134,10 @@ internal fun ShareButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 private const val SHARE_GLYPH = "↗" // strings-ok: decorative glyph beside the label
 
-/** Up to 3 lines in the preview, all of it at full height; at full height no words reads "No words. Just vibes." */
+/** The whole text; no words reads "No words. Just vibes." */
 @Composable
-private fun DescriptionText(content: FartDetailContent, expanded: Boolean) {
-    val text = content.description ?: if (expanded) stringResource(Res.string.map_detail_no_words) else return
+private fun DescriptionText(content: FartDetailContent) {
+    val text = content.description ?: stringResource(Res.string.map_detail_no_words)
     Text(
         text = text,
         style = MaterialTheme.typography.bodyLarge,
@@ -181,8 +146,6 @@ private fun DescriptionText(content: FartDetailContent, expanded: Boolean) {
         } else {
             MaterialTheme.colorScheme.onSurface
         },
-        maxLines = if (expanded) Int.MAX_VALUE else PREVIEW_LINES,
-        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -393,8 +356,6 @@ internal fun visibilityLabel(mode: VisibilityMode): StringResource = when (mode)
 
 /** Full height leaves a strip of the map (or list) showing, so it still reads as a sheet. */
 private const val FULL_HEIGHT_FRACTION = 0.92f
-private const val PREVIEW_LINES = 3
-private const val PLAY_GLYPH = "▶"
 private const val MORE_GLYPH = "⋯"
 private val NAME_PLACEHOLDER_WIDTH = 110.dp
 

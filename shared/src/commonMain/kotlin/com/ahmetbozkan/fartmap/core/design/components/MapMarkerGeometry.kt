@@ -42,7 +42,7 @@ internal object MapMarkerGeometry {
     val officialTagCorner = 6.dp
     val star = 14.dp
     val glowPad = 8.dp
-    const val GLYPH_SP = 23f
+    const val GLYPH_SP = 29f
     const val CLUSTER_SP = 16f
     const val TAG_SP = 9f
     const val STAR_SP = 14f

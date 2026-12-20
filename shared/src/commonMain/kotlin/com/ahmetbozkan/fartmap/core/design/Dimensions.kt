@@ -84,6 +84,9 @@ object ComponentSize {
     /** My / Friends / Global and other segmented controls. */
     val segmentedHeight: Dp = 40.dp
 
-    /** The map's My / Global tabs (`mockups/map.html`). */
-    val mapTabsWidth: Dp = 200.dp
+    /** The map's My / Friends / Global tabs (`mockups/map.html`); wide enough that "Friends" never truncates. */
+    val mapTabsWidth: Dp = 264.dp
+
+    /** The offline banner under the map tabs. */
+    val mapBannerWidth: Dp = 300.dp
 }

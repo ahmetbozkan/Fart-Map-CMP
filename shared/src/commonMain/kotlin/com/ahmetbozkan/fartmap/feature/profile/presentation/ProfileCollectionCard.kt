@@ -2,12 +2,14 @@ package com.ahmetbozkan.fartmap.feature.profile.presentation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,7 +88,11 @@ internal fun CollectionCard(
                 size = ButtonSize.Small,
             )
         }
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        // Packed from the start: with only a few looks, SpaceBetween flung them to opposite edges.
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+        ) {
             collection.tiles.forEach { tile -> Tile(tile, onStore = onStore, onUnlock = onUnlock) }
         }
         BrowseRow(collection.remaining, onStore)

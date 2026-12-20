@@ -55,6 +55,30 @@ private val avatarGlyphs = mapOf(
     "avatar_free_cloud" to "☁️",
 )
 
+/**
+ * The glyph a sound cosmetic id stands for on the Log Fart sound tiles: picked by a keyword in the id (catalog ids are
+ * descriptive, e.g. `sound_paid_tuba`), the neutral 🔊 when nothing matches.
+ */
+fun soundGlyph(soundId: String): String =
+    soundGlyphs.firstOrNull { (keyword, _) -> soundId.contains(keyword) }?.second ?: DEFAULT_SOUND_GLYPH
+
+private const val DEFAULT_SOUND_GLYPH = "🔊"
+private val soundGlyphs = listOf(
+    "chair" to "🪑",
+    "classic" to "💨",
+    "thunder" to "⛈️",
+    "squeak" to "🐭",
+    "tuba" to "📯",
+    "trumpet" to "🎺",
+    "foghorn" to "🚢",
+    "duck" to "🦆",
+    "balloon" to "🎈",
+    "drum" to "🥁",
+    "motorboat" to "🚤",
+    "bubble" to "🛁",
+    "rapid" to "💥",
+)
+
 /** The glyph inside an official landmark marker (`mockups/map.html` frame 1). */
 const val OFFICIAL_MARKER_GLYPH = "🏛️"
 
@@ -84,7 +108,7 @@ fun FartMarker(
             .clearAndSetSemantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        Text(content, style = TextStyle(fontSize = 23.sp))
+        Text(content, style = TextStyle(fontSize = MapMarkerGeometry.GLYPH_SP.sp))
     }
 }
 

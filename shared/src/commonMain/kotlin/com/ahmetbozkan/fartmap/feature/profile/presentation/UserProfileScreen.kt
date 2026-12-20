@@ -50,6 +50,7 @@ import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.Avatar
 import com.ahmetbozkan.fartmap.core.design.components.AvatarScale
+import com.ahmetbozkan.fartmap.core.design.components.ButtonSize
 import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
 import com.ahmetbozkan.fartmap.core.design.components.EmptyState
 import com.ahmetbozkan.fartmap.core.design.components.FartBottomSheet
@@ -273,10 +274,7 @@ private fun ReadyContent(state: UserProfileState, onAction: (UserProfileAction) 
                 counts = state.counts,
                 onAvatar = { onAction(UserProfileAction.AvatarTapped) },
                 onFollowing = if (state.followingOpen) ({ onAction(UserProfileAction.OpenFollowing) }) else null,
-            )
-        }
-        if (state.button != FollowButton.HIDDEN) {
-            item(key = "follow") {
+            ) {
                 FollowButtonRow(state.button, state.followBusy, state.header.displayName.orEmpty()) {
                     onAction(UserProfileAction.FollowTapped)
                 }
@@ -315,13 +313,17 @@ private fun MoreMenu(onAction: (UserProfileAction) -> Unit) {
     }
 }
 
-/** Avatar (tap → "Get this look"), name, then "N followers · M following" once the counts arrive. */
+/**
+ * Avatar (tap → "Get this look"), name, "N followers · M following" once the counts arrive, then [follow]: the small
+ * Follow button sits in the header, like the own profile's Edit button.
+ */
 @Composable
 private fun UserHeader(
     header: ProfileHeaderState,
     counts: FollowCounts?,
     onAvatar: () -> Unit,
     onFollowing: (() -> Unit)?,
+    follow: @Composable () -> Unit,
 ) {
     val name = header.displayName.orEmpty()
     val avatarLabel = stringResource(Res.string.user_avatar_cd, name)
@@ -344,11 +346,15 @@ private fun UserHeader(
                 // Followers is never tappable on someone else's profile (decision 5).
                 FollowCountsLine(counts, onFollowing = onFollowing?.let { openLabel to it })
             }
+            follow()
         }
     }
 }
 
-/** The Follow button (decision 2), full width, its state and the person in the screen-reader label (decision 15). */
+/**
+ * The Follow button (decision 2), small and in the header (issue #123), with its state and the person in the
+ * screen-reader label (decision 15).
+ */
 @Composable
 private fun FollowButtonRow(button: FollowButton, busy: Boolean, name: String, onClick: () -> Unit) {
     val look = when (button) {
@@ -374,8 +380,9 @@ private fun FollowButtonRow(button: FollowButton, busy: Boolean, name: String, o
         variant = look.variant,
         loading = busy,
         leading = look.glyph,
+        size = ButtonSize.Small,
         modifier = Modifier
-            .fillMaxWidth()
+            .padding(top = Spacing.xs)
             .clearAndSetSemantics {
                 contentDescription = label
                 role = Role.Button
