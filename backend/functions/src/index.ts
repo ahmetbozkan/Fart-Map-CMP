@@ -4,10 +4,13 @@ import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { onCall, onRequest } from "firebase-functions/v2/https";
 import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
+import { defineSecret } from "firebase-functions/params";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { deleteUserData, handleDeleteAccount, scheduleSweep } from "./callables/deleteAccount";
 import { handleSyncAccountProviders, syncAccountProviders as writeAccountProviders } from "./callables/syncAccountProviders";
 import type { FollowMessage, PushSender } from "./lib/push";
+import { errorCode } from "./lib/errors";
+import { logError } from "./lib/log";
 import { REGION } from "./region";
 import { handleAccountDeletionExpired } from "./triggers/accountDeletionExpired";
 import { handleBlockCreated } from "./triggers/blockCreated";
@@ -27,6 +30,7 @@ import { handleRegionCountWritten } from "./triggers/regionCountWritten";
 import { handleFollowGate } from "./triggers/followGate";
 import { handleUserStatsWritten } from "./triggers/publicStats";
 import { handleReportCreated } from "./triggers/reportCreated";
+import { handleRevenueCatWebhook, revenueCatSubscriberFetcher } from "./webhooks/revenueCatWebhook";
 
 initializeApp();
 
@@ -353,5 +357,50 @@ export const onAccountWrittenFollowGate = onDocumentWritten(
     await handleFollowGate(
       getFirestore(), event.id, event.params.uid, "account", event.data?.before.data(), event.data?.after.data(),
     );
+  },
+);
+
+/**
+ * Store sandbox purchases count only on the dev project (monetization-plumbing decision 7). Fails closed: prod, or a
+ * project id the runtime didn't provide, mirrors production purchases only.
+ */
+const SANDBOX_PROJECT_IDS = new Set(["fart-map-dev"]);
+
+/** The project the function runs in; empty when the runtime doesn't say (then sandbox stays off). */
+function runtimeProjectId(): string {
+  const fromEnv = process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT;
+  if (fromEnv) return fromEnv;
+  try {
+    const config = JSON.parse(process.env.FIREBASE_CONFIG ?? "{}") as { projectId?: unknown };
+    return typeof config.projectId === "string" ? config.projectId : "";
+  } catch (error) {
+    // Unparseable FIREBASE_CONFIG: treated as unknown, which keeps sandbox purchases off (fail closed).
+    logError("firebase_config_unreadable", { error: errorCode(error) });
+    return "";
+  }
+}
+// The Authorization header value set on the RevenueCat webhook, and the RevenueCat secret API key (v1, read access
+// to subscribers). Both live in Secret Manager per project (planning/OwnerTodo.md, RevenueCat).
+const revenueCatWebhookAuth = defineSecret("REVENUECAT_WEBHOOK_AUTH");
+const revenueCatApiKey = defineSecret("REVENUECAT_API_KEY");
+
+/**
+ * RevenueCat webhook → `user_entitlements/{uid}` and `users/{uid}.is_supporter` (ADR-0016, ADR-0028;
+ * webhooks/revenueCatWebhook.ts). Checks the shared Authorization header, runs once per event id, and rebuilds the
+ * mirror from the RevenueCat REST API; a 5xx makes RevenueCat retry.
+ */
+export const revenueCatWebhook = onRequest(
+  { region: REGION, secrets: [revenueCatWebhookAuth, revenueCatApiKey], maxInstances: 10, timeoutSeconds: 60 },
+  async (req, res) => {
+    const result = await handleRevenueCatWebhook(
+      { method: req.method, authorization: req.get("authorization"), body: req.body },
+      {
+        db: getFirestore(),
+        expectedAuthorization: revenueCatWebhookAuth.value().trim(),
+        fetchSubscriber: revenueCatSubscriberFetcher(revenueCatApiKey.value().trim()),
+        acceptSandbox: SANDBOX_PROJECT_IDS.has(runtimeProjectId()),
+      },
+    );
+    res.status(result.status).json(result.body);
   },
 );
