@@ -66,7 +66,9 @@ jobs:
         run: scripts/inject-config.sh --require-all
       - name: Build and test
         # detekt = static analysis (no swallowed errors, Compose rules); testAndroidHostTest includes the Konsist architecture tests.
-        run: ./gradlew detekt :androidApp:assembleDevDebug :androidApp:assembleProdDebug :shared:testAndroidHostTest :firebaseData:testAndroidHostTest :androidApp:lintDevDebug --stacktrace
+        # assembleProdRelease runs R8 (unsigned, no Crashlytics mapping upload) so a shrinking problem fails the PR,
+        # not the release workflow (.github/workflows/release-android.yml).
+        run: ./gradlew detekt :androidApp:assembleDevDebug :androidApp:assembleProdDebug :androidApp:assembleProdRelease :shared:testAndroidHostTest :firebaseData:testAndroidHostTest :androidApp:lintDevDebug -Pfartmap.uploadCrashlyticsMapping=false --stacktrace
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7

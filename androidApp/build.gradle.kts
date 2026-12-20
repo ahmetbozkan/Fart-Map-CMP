@@ -1,3 +1,4 @@
+import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -17,6 +18,21 @@ val secrets = Properties().apply {
 }
 
 fun secret(name: String): String = secrets.getProperty(name, "")
+
+// Release signing: the upload keystore, from CI env vars or untracked secrets.properties (never tracked). Without it
+// release builds come out unsigned, which is enough for CI to check R8; Play only accepts the signed bundle.
+fun releaseValue(name: String): String = System.getenv(name)?.takeIf { it.isNotBlank() } ?: secret(name)
+
+val releaseStoreFile = releaseValue("RELEASE_STORE_FILE")
+val hasReleaseSigning = listOf("RELEASE_STORE_FILE", "RELEASE_STORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD")
+    .all { releaseValue(it).isNotBlank() }
+
+// Local smoke tests of a minified build only (-Pfartmap.signReleaseWithDebug=true). Play rejects debug-signed uploads.
+val signReleaseWithDebug = providers.gradleProperty("fartmap.signReleaseWithDebug").orNull == "true"
+
+// CI passes these from the release workflow; local builds keep 1 / 1.0 (Play needs a higher code on each upload).
+val appVersionCode = providers.gradleProperty("fartmap.versionCode").orNull?.toInt() ?: 1
+val appVersionName = providers.gradleProperty("fartmap.versionName").orNull ?: "1.0"
 
 kotlin {
     compilerOptions {
@@ -43,8 +59,19 @@ android {
         applicationId = "com.ahmetbozkan.fartmap"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = rootProject.file(releaseStoreFile)
+                storePassword = releaseValue("RELEASE_STORE_PASSWORD")
+                keyAlias = releaseValue("RELEASE_KEY_ALIAS")
+                keyPassword = releaseValue("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
 
     // One dimension: which backend the build talks to (planning/architecture/Backend.md §8).
@@ -74,7 +101,19 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // R8 shrinks and obfuscates; the Crashlytics plugin uploads the mapping file so stack traces stay readable.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            // PR CI builds the minified app only to catch R8 problems; it passes false so no mapping is uploaded.
+            configure<CrashlyticsExtension> {
+                mappingFileUploadEnabled =
+                    providers.gradleProperty("fartmap.uploadCrashlyticsMapping").orNull != "false"
+            }
+            signingConfig = when {
+                hasReleaseSigning -> signingConfigs.getByName("release")
+                signReleaseWithDebug -> signingConfigs.getByName("debug")
+                else -> null
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

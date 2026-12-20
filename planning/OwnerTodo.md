@@ -87,10 +87,22 @@ The prod Firebase project exists but has only the basics. Repeat what dev has.
   - [ ] once you're ready for a first prod backend, run Actions → Deploy backend → Run workflow → `prod` and approve it.
 - [x] **Decide the reaction push throttle** (issue #62): decided 2026-12-13, batched per fart (`fart-detail` journey decision 4); built in its chunk 2.
 - [ ] **Authentication on `prod`:** Anonymous is on. Enable **Google**: Firebase console → `fart-map-1a558` → Authentication → Sign-in method → Google → Enable, then pick the support email. It can't be done from the CLI: the console creates the OAuth web client it needs.
-- [ ] **Android release signing:**
-  - create an upload keystore once (Android Studio → Build → Generate Signed Bundle) and keep it, plus its passwords, outside git with a backup (losing it is painful);
-  - register its SHAs on the prod Android app;
-  - once the app exists in Play Console with Play App Signing, also register the **App signing key** SHAs from Play Console → Setup → App signing. Store installs are signed with Google's key, not yours.
+- [ ] **Android release signing.** The build and the `Release Android` workflow are ready (`.github/workflows/release-android.yml`); they need the upload key.
+  1. Create an upload keystore once: Android Studio → Build → Generate Signed App Bundle → Create new. Save it **outside the repo** (for example `~/.fartmap/upload.jks`), and keep it and its passwords backed up, for example in a password manager. If you lose it, Play can reset the upload key, but that takes days.
+  2. Local signed builds (optional): fill the `RELEASE_*` lines in `androidApp/secrets.properties` (see the template).
+  3. GitHub → Settings → Environments → **prod** → add the secrets (Git Bash):
+     ```bash
+     base64 -w 0 ~/.fartmap/upload.jks | gh secret set RELEASE_KEYSTORE_BASE64 --env prod
+     gh secret set RELEASE_STORE_PASSWORD --env prod
+     gh secret set RELEASE_KEY_ALIAS --env prod
+     gh secret set RELEASE_KEY_PASSWORD --env prod
+     gh secret set MAPS_API_KEY_PROD --env prod      # the prod Maps key, item below
+     ```
+     The `gh secret set NAME` lines prompt for the value, so it never lands in your shell history.
+  4. Register the upload key's SHA-1 and SHA-256 on the prod Android app (Firebase → `fart-map-1a558` → Project settings → Fart Map Android). Print them with `keytool -list -v -keystore ~/.fartmap/upload.jks` (keytool is in Android Studio's `jbr/bin`).
+  5. Once the app exists in Play Console with Play App Signing, also register the **App signing key** SHAs from Play Console → Test and release → App integrity. Store installs are signed with Google's key, not yours, so Google sign-in fails without them.
+  6. Build: Actions → Release Android → Run workflow (version name, track `none`) → approve. The signed `.aab` and `mapping.txt` are in the run's artifacts. **The first upload to Play must be done by hand** in Play Console (it creates the app's package); later runs can upload by themselves (next item).
+- [ ] **Play uploads from CI (after the first manual upload):** Google Cloud console → `fart-map-1a558` → IAM → Service accounts → create `play-publisher` → Keys → add a JSON key. Play Console → Users and permissions → invite its email with *Release to testing tracks* on Fart Map. Then `gh secret set PLAY_SERVICE_ACCOUNT_JSON --env prod < key.json` and delete the local file. After that, picking track `internal` in the workflow uploads the bundle as a draft release. RevenueCat needs a Play service account too (`owner-store-setup`); it can be the same one if it also has the financial-data permissions.
 - [ ] **iOS prod app:** make sure `com.ahmetbozkan.fartmap` is registered in the prod Firebase project.
 - [ ] **Download the prod configs again** after the steps above, update `~/.fartmap/` and the `GOOGLE_SERVICES_JSON_PROD` / `GOOGLE_SERVICE_INFO_PLIST_PROD` secrets. CI has older prod files today, enough to compile but without the Google client.
 - [ ] **Seed the prod catalog, after STORY-01-06-03 (purchases) merges.** Earlier, users would see locked items nobody can unlock. Then: `gcloud auth application-default login` with an account that can write prod Firestore, and `npm --prefix backend/functions run seed:catalog -- --project fart-map-1a558 --confirm-prod`. Without `--confirm-prod` the script refuses prod.
