@@ -117,7 +117,7 @@ fun SegmentedControl(
                     .clip(PillShape)
                     .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(index) })
                     .semantics { stateDescription = state }
-                    .padding(horizontal = Spacing.md),
+                    .padding(horizontal = Spacing.sm),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

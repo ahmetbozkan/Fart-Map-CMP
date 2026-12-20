@@ -13,6 +13,8 @@ What you see the moment you open a fart: a half-height sheet over the live map w
 ## Decisions
 Agreed with the owner on 2026-12-12 (journey decision 1 sets the frame: one sheet, two heights).
 
+> **Changed 2026-12-20 (owner, issue #123):** no separate half-height layout and no "Open full fart" button. The sheet has one layout with all the content (the full detail) and opens at half the screen like a native sheet; dragging up, or tapping the grab handle, shows the rest. The "half height shows" list below now describes what is at the top of that one layout.
+
 - **Opening:** a marker, a carousel card, a push or a `fartmap://` link opens the sheet at half height. Drag up, or tap "Open full fart" (also the screen-reader path), for full height. Drag down to close.
 - **Half height shows:**
   - the avatar in its flavor ring (official: the gold look);
@@ -68,4 +70,4 @@ Agreed with the owner on 2026-12-12 (journey decision 1 sets the frame: one shee
 - Tapping the author to open their profile (`other-profiles`). Share (`share-fart`). Comments (post-launch).
 
 ## Build notes
-- Compose's `ModalBottomSheet` always scrims, so the sheet is Material's standard (non-modal) sheet in a `BottomSheetScaffold`. Its half height is the measured height of the preview part, plus the 💨 dock strip on the map.
+- Compose's `ModalBottomSheet` always scrims, so the sheet is Material's standard (non-modal) sheet in a `BottomSheetScaffold`. Its half height is half the area above the 💨 dock strip, plus that strip (issue #123; it used to be the measured preview part).

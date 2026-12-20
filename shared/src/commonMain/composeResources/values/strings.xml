@@ -485,6 +485,8 @@
     <string name="log_description_blocked">Keep it funny, not foul. Swap that word.</string>
     <string name="log_sound_title">Sound</string>
     <string name="log_sound_none">No sound</string>
+    <!-- translator: hint under the Sound title on the log sheet. "Soundtrack" = the fart's sound effect; keep it short and playful. -->
+    <string name="log_sound_hint">Give it a soundtrack. Tap one to hear it.</string>
     <!-- translator: link on the avatar and sound rows that opens the full list. -->
     <string name="log_picker_all">All ›</string>
     <string name="log_picker_all_avatars">See all avatars</string>

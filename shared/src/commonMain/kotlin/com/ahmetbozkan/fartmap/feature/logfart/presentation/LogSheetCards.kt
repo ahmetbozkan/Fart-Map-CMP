@@ -55,14 +55,11 @@ import com.ahmetbozkan.fartmap.resources.log_failed_title
 import com.ahmetbozkan.fartmap.resources.log_flavor_title
 import com.ahmetbozkan.fartmap.resources.log_intensity_header
 import com.ahmetbozkan.fartmap.resources.log_intensity_title
-import com.ahmetbozkan.fartmap.resources.log_locked
 import com.ahmetbozkan.fartmap.resources.log_picker_all
 import com.ahmetbozkan.fartmap.resources.log_picker_all_avatars
 import com.ahmetbozkan.fartmap.resources.log_picker_all_sounds
 import com.ahmetbozkan.fartmap.resources.log_restored
 import com.ahmetbozkan.fartmap.resources.log_restored_discard
-import com.ahmetbozkan.fartmap.resources.log_sound_none
-import com.ahmetbozkan.fartmap.resources.log_sound_title
 import com.ahmetbozkan.fartmap.resources.log_try_again
 import com.ahmetbozkan.fartmap.resources.log_visibility_followers
 import com.ahmetbozkan.fartmap.resources.log_visibility_followers_help
@@ -106,7 +103,7 @@ internal fun SheetSection(
 
 /** "All ›" on the avatar and sound rows (picker-sheet decision 1): opens that row's picker sheet. */
 @Composable
-private fun AllLink(type: CosmeticType, state: LogFartState, onAction: (LogFartAction) -> Unit) {
+internal fun AllLink(type: CosmeticType, state: LogFartState, onAction: (LogFartAction) -> Unit) {
     val description = stringResource(
         if (type == CosmeticType.AVATAR) Res.string.log_picker_all_avatars else Res.string.log_picker_all_sounds,
     )
@@ -181,7 +178,7 @@ internal fun FailedCard(error: AppError, onRetry: () -> Unit) {
 }
 
 /** Unlocked first (free and owned), then locked: the order the row shows (log-sheet decision 6). */
-private fun List<CosmeticOption>.rowOrder(): List<CosmeticOption> = sortedBy { it.isLocked }
+internal fun List<CosmeticOption>.rowOrder(): List<CosmeticOption> = sortedBy { it.isLocked }
 
 /**
  * The avatar row: a tap on a locked avatar opens the unlock sheet (the ViewModel decides). Its "All ›" link opens the
@@ -290,37 +287,6 @@ private val whenLabels: Map<WhenChip, StringResource> = mapOf(
     WhenChip.LAST_NIGHT to Res.string.log_when_night,
 )
 
-/** "No sound" first, then sounds (log-sheet decision 7); a tap selects and plays it once, a locked one unlocks. */
-@Composable
-internal fun SoundRow(state: LogFartState, onAction: (LogFartAction) -> Unit) {
-    SheetSection(
-        title = stringResource(Res.string.log_sound_title),
-        trailing = { AllLink(CosmeticType.SOUND, state, onAction) },
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
-            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-        ) {
-            FartChip(
-                label = stringResource(Res.string.log_sound_none),
-                selected = state.soundId == null,
-                onClick = { onAction(LogFartAction.SoundSelected(null)) },
-                enabled = state.isEditable,
-            )
-            state.sounds.rowOrder().forEach { option ->
-                val label = if (option.isLocked) stringResource(Res.string.log_locked, option.name) else option.name
-                FartChip(
-                    label = label,
-                    selected = !option.isLocked && option.id == state.soundId,
-                    onClick = { onAction(LogFartAction.SoundSelected(option.id)) },
-                    leading = if (option.isLocked) LOCK_GLYPH else PLAY_GLYPH,
-                    enabled = state.isEditable,
-                )
-            }
-        }
-    }
-}
-
 private val visibilityLabels: Map<VisibilityMode, StringResource> = mapOf(
     VisibilityMode.PUBLIC to Res.string.log_visibility_public,
     VisibilityMode.FOLLOWERS to Res.string.log_visibility_followers,
@@ -363,5 +329,3 @@ internal fun VisibilitySection(state: LogFartState, onSelect: (VisibilityMode) -
 }
 
 private const val PERCENT = 100
-private const val PLAY_GLYPH = "▶" // strings-ok: a glyph, not text
-private const val LOCK_GLYPH = "🔒" // strings-ok: a glyph, not text

@@ -568,7 +568,7 @@ private fun StatusChips(status: MapDataStatus, showOffline: Boolean) {
     }
 }
 
-private val IntrinsicChipWidth = ComponentSize.mapTabsWidth + ComponentSize.mapTabsWidth / 2
+private val IntrinsicChipWidth = ComponentSize.mapBannerWidth
 
 /** "Sniffing…" while markers load (`mockups/map.html` frame 4). */
 @Composable

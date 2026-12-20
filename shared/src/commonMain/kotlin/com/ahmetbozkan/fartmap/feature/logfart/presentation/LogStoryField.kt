@@ -42,7 +42,9 @@ internal fun StorySection(state: LogFartState, onChange: (String) -> Unit) {
     SheetSection(title = title) {
         FartTextField(
             value = state.description,
-            onValueChange = { if (state.isEditable) onChange(it) },
+            onValueChange = onChange,
+            readOnly = !state.isEditable,
+            minLines = STORY_MIN_LINES,
             placeholder = stringResource(placeholders[state.placeholderIndex.mod(placeholders.size)]),
             maxLength = DESCRIPTION_SOFT_MAX,
             error = if (flagged) stringResource(Res.string.log_description_blocked) else null,
@@ -73,3 +75,4 @@ private class FlaggedWords(private val flags: List<BannedTermMatch>, private val
 }
 
 private const val HASH_PRIME = 31
+private const val STORY_MIN_LINES = 2

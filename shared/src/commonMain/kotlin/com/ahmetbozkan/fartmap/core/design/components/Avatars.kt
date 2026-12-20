@@ -48,6 +48,9 @@ enum class AvatarScale(val diameter: Dp) { Small(40.dp), Card(48.dp), Medium(54.
 enum class CollectionState { Equipped, Owned, Locked }
 
 private const val LOCKED_ALPHA = 0.4f
+
+/** The emoji fills this share of the avatar's diameter (emoji fonts carry their own padding, so half looks lost). */
+private const val GLYPH_FILL = 0.62f
 private val LockSize = 22.dp
 private val TileSize = 72.dp
 private val TileShape = RoundedCornerShape(14.dp)
@@ -105,7 +108,7 @@ fun Avatar(
         ) {
             Text(
                 text = content,
-                style = TextStyle(fontSize = (size.diameter.value / 2).sp),
+                style = TextStyle(fontSize = (size.diameter.value * GLYPH_FILL).sp),
                 modifier = Modifier.alpha(if (locked) LOCKED_ALPHA else 1f),
             )
         }

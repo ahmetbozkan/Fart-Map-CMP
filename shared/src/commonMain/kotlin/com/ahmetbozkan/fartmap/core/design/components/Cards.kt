@@ -18,8 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.NumericFamily
 import com.ahmetbozkan.fartmap.core.design.Spacing
@@ -27,6 +31,9 @@ import com.ahmetbozkan.fartmap.core.design.displayCaps
 
 private const val WARM_TINT_ALPHA = 0.18f
 private val StatBubble = 44.dp
+
+/** The emoji fills most of its bubble. */
+private const val STAT_ICON_SP = 26f
 
 /** A flat content card (`c-card`): surface, hairline outline, no glow. [raised] sits one tone higher. */
 @Composable
@@ -47,7 +54,10 @@ fun FartCard(
     )
 }
 
-/** One number with an icon bubble (`c-stat`): Total, Streak, Reactions. The value is set in the numeric family. */
+/**
+ * One number with an icon bubble (`c-stat`): Total, Streak, Reactions. Stacked (bubble, value, label) so a third of the
+ * screen is enough for the label at any text size. The value is set in the numeric family.
+ */
 @Composable
 fun StatCard(
     icon: String,
@@ -60,29 +70,34 @@ fun StatCard(
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.medium
     val bubble = if (warm) FartMap.semantic.warning.copy(alpha = WARM_TINT_ALPHA) else colors.primaryContainer
-    Row(
+    Column(
         modifier = modifier
             .background(colors.surface, shape)
             .border(1.dp, colors.outlineVariant, shape)
-            .padding(Spacing.md + 2.dp),
-        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = Spacing.sm, vertical = Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(modifier = Modifier.size(StatBubble).background(bubble, CircleShape), contentAlignment = Alignment.Center) {
-            Text(icon, style = MaterialTheme.typography.titleLarge)
+            Text(icon, style = TextStyle(fontSize = STAT_ICON_SP.sp))
         }
-        Column {
-            Text(label.displayCaps(), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-            Text(
-                text = value,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontFamily = NumericFamily,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = if (accent) colors.primary else colors.onSurface,
-                maxLines = 1,
-            )
-        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontFamily = NumericFamily,
+                fontWeight = FontWeight.Bold
+            ),
+            color = if (accent) colors.primary else colors.onSurface,
+            maxLines = 1,
+        )
+        Text(
+            text = label.displayCaps(),
+            style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
