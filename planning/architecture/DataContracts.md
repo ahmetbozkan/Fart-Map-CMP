@@ -48,7 +48,7 @@ Collection names are canonical for planning; implementation may add namespace pr
 | `follower_count` | Int | Yes | Denormalized, server-written |
 | `following_count` | Int | Yes | Denormalized, server-written |
 | `is_following_list_public` | Boolean | Yes | ADR-0012 flag; default false |
-| `is_supporter` | Boolean? | No | **Server-only** (Admin SDK). Absent = false. Supporter badge on the profile and fart detail (ADR-0028; fart-detail decision 15); the `store` epic sets it from the all-access entitlement |
+| `is_supporter` | Boolean? | No | **Server-only** (Admin SDK). Absent = false. Supporter badge on the profile and fart detail (ADR-0028; fart-detail decision 15); `revenueCatWebhook` sets it from the all-access entitlement (§3.14) |
 | `created_at` | Timestamp | Yes | Server timestamp |
 | `updated_at` | Timestamp | Yes | Server timestamp |
 
@@ -435,10 +435,21 @@ A pack is a store product that grants several items; a fart never references a p
 |---|---|---|---|
 | `user_id` | String | Yes | Must equal path |
 | `items` | Map<String, { `source`: PURCHASE / REWARDED_AD / EARNED / SUBSCRIPTION, `granted_at`: Timestamp, `expires_at`: Timestamp? }> | Yes | Keyed by `item_id` |
-| `premium_active` | Boolean | Yes | False until MON-02 ships |
+| `premium_active` | Boolean | Yes | The monthly all-access subscription (ADR-0028) is active: every active paid cosmetic is usable without being in `items` (monetization-plumbing decision 2) |
+| `premium_expires_at` | Timestamp? | No | When the current subscription period ends; null with `premium_active: false`. The rules also check it, so a missed expiry event can't keep premium on |
+| `rc_synced_at` | Timestamp? | No | When the webhook read the RevenueCat state it wrote. A write from an older read is dropped, so two events for one user racing can't leave stale state |
 | `updated_at` | Timestamp | Yes | |
 
-Written only by the Cloud Function that consumes RevenueCat webhooks. Readable by the owner.
+Written only by `revenueCatWebhook` (monetization-plumbing chunk 2), which re-reads the subscriber's current state from the RevenueCat REST API on every event instead of trusting the event body. That makes duplicate or out-of-order events harmless.
+- `items` with source PURCHASE are rebuilt from the store's one-time purchases. A pack grants each of its `item_ids`, and a refunded purchase drops out, so its item re-locks (decision 8).
+- Items with any other source are written back exactly as stored (`expires_at` included).
+- `granted_at` keeps the first grant time.
+- Each sync replaces the whole document, so a field another writer adds later must be kept explicitly in the webhook.
+- A uid with neither a profile nor a mirror (a deleted account) gets nothing written; the skip is logged as an error. RevenueCat app user ids are only used when they look like a Firebase uid (alphanumeric, at most 128).
+- Prod mirrors production purchases only; dev also accepts sandbox purchases (decision 7).
+- The webhook also sets `users/{uid}.is_supporter` to `premium_active` when the profile exists (§3.1).
+
+Readable by the owner.
 
 ## 3.15 `rewarded_unlocks/{userId}/tokens/{tokenId}` (backend-written, ADR-0017)
 
@@ -523,7 +534,7 @@ Aggregates for the zoomed-out map: a fart counts while it is PUBLIC, not hidden,
 6. Reaction doc identity enforces one reaction per user per fart.
 7. Follow transitions must respect lifecycle and block state constraints.
 8. XP and leaderboard writes are server-authoritative (not client-calculated final source).
-9. A fart using a non-free `avatar_id` or `sound_id` is accepted only if `user_entitlements` grants the item or an unconsumed `rewarded_unlocks` token names it; the token is consumed by the write trigger (ADR-0016, ADR-0017).
+9. A fart using a non-free `avatar_id` or `sound_id` is accepted only if `user_entitlements` grants the item, the all-access subscription is active (`premium_active` and `premium_expires_at` in the future; active catalog items only), or an unconsumed `rewarded_unlocks` token names it. The token is consumed by the write trigger (ADR-0016, ADR-0017, ADR-0028).
 10. `public_lat`/`public_lng` must lie inside the `coarse_location_key` cell; a function re-validates from the private location (ADR-0019).
 11. `description_text` is rejected above 500 characters (`features/` CREATE-03.1 Step 6). The rules count UTF-16 code units, so an emoji counts 2. The client validates with the same unit (STORY-01-04-01).
 12. `visibility_mode == PUBLIC` is accepted only when the author's `users/{uid}/private/account.age_band == AGE_18_PLUS` (ADR-0023 amendment); a missing account doc means no PUBLIC.

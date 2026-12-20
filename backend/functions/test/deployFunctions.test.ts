@@ -3,7 +3,11 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /** Exported functions that must not reach prod. Add a name only with a comment that gives the reason. */
-const DEV_ONLY_FUNCTIONS: string[] = [];
+const DEV_ONLY_FUNCTIONS: string[] = [
+  // monetization-plumbing chunk 2: needs the REVENUECAT_* secrets in prod's Secret Manager and a passed sandbox test
+  // (chunk 7) first; it reaches prod with the store launch.
+  "revenueCatWebhook",
+];
 
 const HOW_TO_FIX = "add it to PROD_FUNCTIONS on purpose, or to DEV_ONLY_FUNCTIONS in this test with a reason";
 const PREFIX = "functions:";
