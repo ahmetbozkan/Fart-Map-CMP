@@ -72,19 +72,21 @@ Windows can't build iOS, so nobody has run the iOS app by hand since the shell. 
 
 The prod Firebase project exists but has only the basics. Repeat what dev has.
 
-- [ ] **Backend deploy setup on `prod`** (same as dev, `backend/README.md`):
-  - Blaze plan;
-  - APIs including Cloud Run, Eventarc, Cloud Billing, Cloud Scheduler and Firebase Cloud Messaging API (V1);
-  - a deploy service account with the deploy roles, including Service Account User and Cloud Scheduler Admin;
-  - the three service-agent roles.
+- [x] **Backend deploy setup on `prod`** (same as dev, `backend/README.md`). Done 2026-12-20 by an agent with `gcloud`:
+  - Blaze plan (was already on);
+  - created the `(default)` Firestore database in europe-west1, with delete protection. Before this, prod only had a database named `fart-map-prod`, and the app and `firebase.json` use `(default)`;
+  - enabled the APIs dev has, plus App Check, Play Integrity, Secret Manager and API Keys;
+  - deploy service account `firebase-adminsdk-fbsvc@fart-map-1a558`: added Cloud Scheduler Admin and Service Usage Consumer, so its roles now match dev's;
+  - created the service agents and granted their roles: Eventarc, Pub/Sub, Scheduler, Functions, Artifact Registry and Cloud Build;
+  - removed three grants on prod that pointed at **dev's** service accounts (`492158149673-…`: Eventarc receiver, Run invoker, Pub/Sub token creator). The prod compute account has these roles now.
 
   Expect one retry for Eventarc permission propagation on the first deploy.
+- [ ] **Delete the empty `fart-map-prod` Firestore database** on prod. It has no collections and nothing uses it: `gcloud firestore databases delete --database=fart-map-prod --project fart-map-1a558`. Dev has a similar unused `fart-map-dev` database next to its `(default)`; check it is empty before deleting it too.
 - [ ] **GitHub `prod` environment:**
-  - create it with a **required reviewer** (Settings → Environments), so prod deploys wait for your approval;
-  - add its `FIREBASE_SERVICE_ACCOUNT` secret;
-  - then run Actions → Deploy backend → Run workflow → `prod` once.
+  - [x] it exists, has its `FIREBASE_SERVICE_ACCOUNT` secret, and requires your approval for each run (reviewer added 2026-12-20);
+  - [ ] once you're ready for a first prod backend, run Actions → Deploy backend → Run workflow → `prod` and approve it.
 - [x] **Decide the reaction push throttle** (issue #62): decided 2026-12-13, batched per fart (`fart-detail` journey decision 4); built in its chunk 2.
-- [ ] **Authentication on `prod`:** enable Anonymous and Google.
+- [ ] **Authentication on `prod`:** Anonymous is on. Enable **Google**: Firebase console → `fart-map-1a558` → Authentication → Sign-in method → Google → Enable, then pick the support email. It can't be done from the CLI: the console creates the OAuth web client it needs.
 - [ ] **Android release signing:**
   - create an upload keystore once (Android Studio → Build → Generate Signed Bundle) and keep it, plus its passwords, outside git with a backup (losing it is painful);
   - register its SHAs on the prod Android app;
@@ -92,7 +94,9 @@ The prod Firebase project exists but has only the basics. Repeat what dev has.
 - [ ] **iOS prod app:** make sure `com.ahmetbozkan.fartmap` is registered in the prod Firebase project.
 - [ ] **Download the prod configs again** after the steps above, update `~/.fartmap/` and the `GOOGLE_SERVICES_JSON_PROD` / `GOOGLE_SERVICE_INFO_PLIST_PROD` secrets. CI has older prod files today, enough to compile but without the Google client.
 - [ ] **Seed the prod catalog, after STORY-01-06-03 (purchases) merges.** Earlier, users would see locked items nobody can unlock. Then: `gcloud auth application-default login` with an account that can write prod Firestore, and `npm --prefix backend/functions run seed:catalog -- --project fart-map-1a558 --confirm-prod`. Without `--confirm-prod` the script refuses prod.
-- [ ] **Maps key for prod:** a separate key restricted to `com.ahmetbozkan.fartmap` + the release/Play SHAs (`MAPS_API_KEY_PROD`). See D.
+- [ ] **Maps key for prod:** created 2026-12-20 ("Maps Android (prod)" in `fart-map-1a558` → APIs & Services → Credentials). It only works with the Maps SDK for Android API, but it has **no app restriction yet**, because that needs the release SHA-1s.
+  1. put it in `androidApp/secrets.properties` as `MAPS_API_KEY_PROD=`. To get the value: `gcloud services api-keys get-key-string projects/724491219824/locations/global/keys/fe59fca0-8fab-4d88-a154-0f413f2c3a74`;
+  2. once the upload key and Play App Signing SHAs exist (item above), restrict it to Android apps: package `com.ahmetbozkan.fartmap` + those SHA-1s. Do this before the first public release.
 
 ## D. Map epic (EPIC-01-03)
 
@@ -131,7 +135,8 @@ A free account can run the app on a simulator and on your own phone for 7 days. 
 - [ ] **Replace the placeholder fart sounds (STORY-01-05-04 and -06-01, before launch).** All 12 sounds (3 free, 9 paid) are generated by a script (`scripts/generate-sounds.mjs`): they work, but they sound synthetic. Produced clips sell the paid sounds better.
   Done through the `assets-sounds` epic: generate each sound with an AI sound-effect generator from the template and briefs in `planning/design/ArtBible.md` §5.5, check the tool's licence (§2), log it in `art/LICENCES.md`, and drop the takes in `art/inbox/`. Claude normalizes, names and places them.
 - [ ] **Review the launch catalog before creating any store product (STORY-01-06-01).** `backend/catalog/launch-catalog.json` holds the 17 paid items and 2 packs: ids, names, descriptions and pack contents were written by the autopilot. Names and descriptions can change any time; **ids can't** once a store product uses them (Play and App Store never allow renaming or reusing a product id). Edit the file (or ask an agent) before the step below.
-- [ ] **Google Play developer account** (25 USD once): app record, internal testing track, Play App Signing (see C), store products for the catalog: one **non-consumable** (Play: one-time "in-app product") per item and pack, product id = the `item_id` / `pack_id` in `launch-catalog.json` (`store_product_id_android`). The free items get no product.
+- [ ] **Google Play developer account, start now: it is the longest lead time.** A *personal* account created after Nov 2023 must run a closed test with **at least 12 testers opted in for 14 days in a row** before it may apply for production ([Play help](https://support.google.com/googleplay/android-developer/answer/14151465)). An *organization* account skips that, but it needs a D-U-N-S number (can take up to 30 days). Line up the 12 testers early. A payments profile is also needed before in-app products can be sold.
+- [ ] **Google Play app setup** (25 USD once): app record, internal testing track, Play App Signing (see C), store products for the catalog: one **non-consumable** (Play: one-time "in-app product") per item and pack, product id = the `item_id` / `pack_id` in `launch-catalog.json` (`store_product_id_android`). The free items get no product.
 - [ ] **App Store Connect** products for the catalog (needs E): non-consumables with the same ids (`store_product_id_ios`).
 - [ ] **RevenueCat:** project with the Play and App Store apps, Offerings. Prices are an owner decision (STATE).
 - [ ] **AdMob:** app ids for Android and iOS, test rewarded ad units first, server-side verification callback URL (a Cloud Function).
