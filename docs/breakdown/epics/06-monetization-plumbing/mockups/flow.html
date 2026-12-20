@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Monetization plumbing · flow</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font-family: system-ui, sans-serif; margin: 0; padding: 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 28px 0 8px; color: var(--primary); }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 16px; font-size: 14px; }
+  svg { width: 100%; max-width: 1180px; height: auto; display: block; }
+  .box { fill: var(--surface-container-high); stroke: var(--outline); stroke-width: 1.5; }
+  .box.srv { stroke: var(--primary); stroke-width: 2; }
+  .box.ext { fill: none; stroke: var(--outline-variant); stroke-dasharray: 5 4; }
+  .box.db { fill: var(--surface-container); stroke: var(--secondary); stroke-width: 1.5; }
+  .t { fill: var(--on-surface); font: 600 14px system-ui, sans-serif; }
+  .s { fill: var(--on-surface-variant); font: 12px system-ui, sans-serif; }
+  .e { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .l { fill: var(--secondary); font: 11px ui-monospace, monospace; }
+  ul { color: var(--on-surface-variant); font-size: 13px; line-height: 1.6; max-width: 1180px; }
+  b { color: var(--on-surface); }
+</style>
+</head>
+<body>
+<h1>Monetization plumbing: flow</h1>
+<p class="sub">Epic 06 · framing, 2026-12-21. Solid green = Cloud Function (chunks 2–3); blue = Firestore; dashed = store, ad network or a later epic's UI. No screens here: the Buy / Watch-ad buttons belong to <code>store</code>.</p>
+
+<svg viewBox="0 0 1180 560" role="img" aria-label="Purchase, subscription and rewarded-ad flows">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7CFF3A"/></marker>
+  </defs>
+
+  <!-- Lane 1: purchase + subscription -->
+  <text class="t" x="20" y="24">1 · Purchase or subscription (chunks 2, 4)</text>
+  <rect class="box ext" x="20" y="40" width="180" height="70" rx="12"/>
+  <text class="t" x="34" y="68">Unlock sheet / paywall</text><text class="s" x="34" y="88">store epic · Buy tapped</text>
+  <rect class="box" x="250" y="40" width="190" height="70" rx="12"/>
+  <text class="t" x="264" y="68">Purchases contract</text><text class="s" x="264" y="88">RevenueCat SDK, user id = uid</text>
+  <rect class="box ext" x="490" y="40" width="170" height="70" rx="12"/>
+  <text class="t" x="504" y="68">Play Billing</text><text class="s" x="504" y="88">→ RevenueCat</text>
+  <rect class="box srv" x="710" y="40" width="200" height="70" rx="12"/>
+  <text class="t" x="724" y="68">revenueCatWebhook</text><text class="s" x="724" y="88">secret · runOnce · re-read REST</text>
+  <rect class="box db" x="960" y="30" width="200" height="90" rx="12"/>
+  <text class="t" x="974" y="56">user_entitlements</text><text class="s" x="974" y="76">items{id: PURCHASE}</text><text class="s" x="974" y="94">premium_active + expiry</text><text class="s" x="974" y="110">users.is_supporter</text>
+  <path class="e" d="M200,75 H248"/><text class="l" x="204" y="68">productId</text>
+  <path class="e" d="M440,75 H488"/>
+  <path class="e" d="M660,75 H708"/><text class="l" x="664" y="68">event</text>
+  <path class="e" d="M910,75 H958"/>
+  <path class="e" d="M1060,120 V160 H130 V112"/><text class="l" x="420" y="154">snapshot listener → sheet flips to UNLOCKED (already built)</text>
+
+  <!-- Lane 2: rewarded ad -->
+  <text class="t" x="20" y="214">2 · Rewarded ad (chunks 3, 5)</text>
+  <rect class="box ext" x="20" y="230" width="180" height="70" rx="12"/>
+  <text class="t" x="34" y="258">Unlock sheet</text><text class="s" x="34" y="278">"Watch ad" tapped</text>
+  <rect class="box" x="250" y="230" width="190" height="70" rx="12"/>
+  <text class="t" x="264" y="258">UMP consent</text><text class="s" x="264" y="278">first tap only · teens: under-age</text>
+  <rect class="box" x="490" y="230" width="170" height="70" rx="12"/>
+  <text class="t" x="504" y="258">Rewarded-ads contract</text><text class="s" x="504" y="278">AdMob · no location</text>
+  <rect class="box srv" x="710" y="230" width="200" height="70" rx="12"/>
+  <text class="t" x="724" y="258">admobSsv</text><text class="s" x="724" y="278">signature · cap 3 / rolling 24h</text>
+  <rect class="box db" x="960" y="220" width="200" height="90" rx="12"/>
+  <text class="t" x="974" y="246">rewarded_unlocks/</text><text class="s" x="974" y="264">{uid}/tokens/{id}</text><text class="s" x="974" y="282">item_id · expires +24h</text><text class="s" x="974" y="300">consumed_by_fart_id</text>
+  <path class="e" d="M200,265 H248"/><text class="l" x="204" y="258">itemId</text>
+  <path class="e" d="M440,265 H488"/><text class="l" x="444" y="258">consent</text>
+  <path class="e" d="M660,265 H708"/><text class="l" x="664" y="258">uid, item</text>
+  <path class="e" d="M910,265 H958"/>
+
+  <!-- Lane 3: token use -->
+  <text class="t" x="20" y="384">3 · Using a token (chunk 3)</text>
+  <rect class="box ext" x="20" y="400" width="180" height="70" rx="12"/>
+  <text class="t" x="34" y="428">Log a fart</text><text class="s" x="34" y="448">paid avatar / sound</text>
+  <rect class="box db" x="250" y="400" width="190" height="70" rx="12"/>
+  <text class="t" x="264" y="428">firestore.rules</text><text class="s" x="264" y="448">owned · premium · live token</text>
+  <rect class="box srv" x="490" y="400" width="170" height="70" rx="12"/>
+  <text class="t" x="504" y="428">onFartCreated</text><text class="s" x="504" y="448">consumes the token</text>
+  <rect class="box db" x="710" y="400" width="200" height="70" rx="12"/>
+  <text class="t" x="724" y="428">token consumed</text><text class="s" x="724" y="448">item re-locks</text>
+  <path class="e" d="M200,435 H248"/><text class="l" x="204" y="428">fart</text>
+  <path class="e" d="M440,435 H488"/><text class="l" x="444" y="428">accepted</text>
+  <path class="e" d="M660,435 H708"/>
+  <path class="e" d="M1060,310 V500 H345 V472"/><text class="l" x="600" y="494">rules read the live token</text>
+</svg>
+
+<h2>Decisions on this map</h2>
+<ul>
+  <li><b>All-access</b> is one flag: an item is usable if it's owned, premium is active, or a live token names it (decision 2).</li>
+  <li><b>Cap:</b> 3 tokens per rolling 24h, issued by <code>admobSsv</code> only; Remote Config server-side (3). <b>Token:</b> valid 24h, one fart (decisions 3–4).</li>
+  <li><b>Consent:</b> UMP at the first Watch-ad tap; 13–17 always tagged under-age (non-personalized) (decisions 5–6).</li>
+  <li><b>Environments:</b> the dev app (<code>.dev</code>, its own Play app) → dev webhook → <code>fart-map-dev</code>; prod → prod (decision 7).</li>
+  <li><b>Restore</b> moves purchases to the restoring account; refunds re-lock (decision 8).</li>
+</ul>
+</body>
+</html>

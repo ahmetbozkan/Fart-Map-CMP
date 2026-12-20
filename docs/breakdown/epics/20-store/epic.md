@@ -52,7 +52,7 @@ Profile → Store → browses avatars and sounds (1 free + a few paid) → taps 
 
 ## Decisions from the breakdown
 - One free + a few paid items, rewarded-unlockable (decision 1)
-- Monthly all-access sub + supporter badge (decision 8; Proposed ADR needed)
+- Monthly all-access sub + supporter badge (decision 8; ADR-0028, accepted)
 - L: store, unlock sheet and paywall share one purchase state and are tested together
 
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)

@@ -9,7 +9,7 @@
 | Depends on | `owner-store-setup` |
 | Unlocks | `store`, `settings-safety` |
 | Launch bar | Monetization and safety live |
-| Status | Not started |
+| Status | Building |
 
 ## Goal
 RevenueCat and AdMob SDKs behind shared contracts on both platforms, RevenueCat webhook mirroring entitlements and the subscription, AdMob SSV callback issuing single-use unlock tokens with the 3/day cap, ads consent (UMP/ATT).
@@ -26,14 +26,20 @@ n/a
 - AdMob SSV callback issuing single-use unlock tokens with the server-side 3/day cap
 - Ads consent: UMP and ATT
 
-## Chunks (rough, refined in `frame`)
-| # | Chunk | Kind | Status |
-|---|---|---|---|
-| 1 | Framing | frame | Not started |
-| 2 | RevenueCat webhook + entitlement mirror + tests | backend | Not started |
-| 3 | AdMob SSV + token issuing + cap + tests | backend | Not started |
-| 4 | Purchases contract + platform SDKs | shared | Not started |
-| 5 | Ads contract + platform SDKs + consent | shared | Not started |
+## Chunks
+Framed 2026-12-21. Android first; iOS parked until the paid Apple account exists (decision 1).
+
+| # | Chunk | Kind | Size | Status |
+|---|---|---|---|---|
+| 1 | Framing | frame | S | Done |
+| 2 | RevenueCat webhook, entitlement + all-access mirror, `is_supporter`, premium in the rules, tests | backend | M | Not started |
+| 3 | AdMob SSV callback, unlock tokens, rolling cap, token path in the rules, consumption on fart write, tests | backend | M | Not started |
+| 4 | Purchases contract + RevenueCat SDK (Android), Firebase Remote Config adapter | shared + Android | M | Not started |
+| 5 | Rewarded-ads contract + AdMob SDK (Android), UMP consent, teen under-age tagging | shared + Android | M | Not started |
+| 6 | iOS: RevenueCat, AdMob, UMP + ATT behind the same contracts | iOS | M | Parked (Apple account) |
+| 7 | Close: sandbox purchase, subscription and test ad end to end; test plan | close | S | Not started |
+
+Owner work it waits on (`owner-store-setup`, `planning/OwnerTodo.md` F): chunks 2–3 need nothing (emulator tests); chunk 4's sandbox check needs the dev Play app with products and RevenueCat; chunk 5 runs on Google's test ad units, and its real callback test needs the AdMob ad unit.
 
 ## Builds on
 - `user_entitlements`, `rewarded_unlocks/{uid}/tokens` rules, Remote Config `rewarded_ad_daily_cap`, `CosmeticUnlockSheet`
@@ -55,7 +61,23 @@ n/a
 
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
+## Journey decisions
+Agreed with the owner on 2026-12-21. They answer the breakdown's open questions.
+
+1. **iOS parked, not dropped.** Backend and Android are built now. Chunk 6 (iOS SDKs, UMP and ATT) waits for the paid Apple account, and the epic can't close without it (CLAUDE.md parity).
+2. **The subscription is one all-access flag.** `user_entitlements` carries `premium_active` and its expiry, mirrored from RevenueCat. The rules allow a paid item when it's in `items` **or** premium is active, so every future drop is covered with no backfill. On lapse only the flag drops; bought items stay (Monetization.md §4). The flag replaces the "False until MON-02 ships" note in DataContracts §3.14, per ADR-0028; chunk 2 updates the contract.
+3. **The rewarded cap is per rolling 24 hours.** At most 3 tokens are issued in any 24 hours, counted on the server. The number comes from the server-side Remote Config `rewarded_ad_daily_cap`; the client copy is display-only (ADR-0024).
+4. **An unused token is valid for 24 hours.** It unlocks exactly one fart and is used up by the fart write trigger (DataContracts §3.15). An expired token still counted toward the cap.
+5. **Teens get non-personalized ads only.** For 13–17 every ad request is tagged under the age of consent. 18+ follow their UMP choice. No ad request carries location (ADR-0017).
+6. **Consent is asked in context.** The UMP form runs at the first "Watch ad" tap, never at app start. It is separate from analytics consent (RULES.md).
+7. **Purchases are tested in a separate dev Play app.** An internal-only "Fart Map Dev" Play app (`com.ahmetbozkan.fartmap.dev`) gets the same product ids. RevenueCat holds both Android apps; the dev webhook writes only to `fart-map-dev`, and prod never sees test purchases.
+8. **Restore moves purchases.** RevenueCat's "transfer to new App User ID" behavior: restoring on another account (a guest after a reinstall) moves the purchases there, and the old account loses them. A refund or revocation re-locks the item.
+9. **Technical calls (agent's, owner informed):**
+   - The webhook checks a shared secret from Secret Manager (`defineSecret`) in the Authorization header.
+   - Each event runs once (`runOnce` on the event id) and re-reads the subscriber's current state from the RevenueCat REST API, so out-of-order or duplicate events can't corrupt the mirror.
+   - The webhook also sets `users.is_supporter` from the all-access state.
+   - The SSV callback verifies Google's ECDSA signature against its published keys and is idempotent on the transaction id.
+   - New identifiers (`app_user_id`, `signature`, transaction ids) join the redacted log keys.
+
 ## Open questions for the epic session
-- How the subscription entitlement maps onto per-item entitlements (all-access check)
-- Webhook idempotency and out-of-order events
-- Test devices/accounts for sandbox and AdMob test ads
+None open. The three from the breakdown are answered by Journey decisions 2, 9 and 7. Flow map: `mockups/flow.html`.
