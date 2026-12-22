@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap
 
 import android.app.Application
+import com.ahmetbozkan.fartmap.core.di.adsModule
 import com.ahmetbozkan.fartmap.core.di.purchasesModule
 import com.ahmetbozkan.fartmap.core.di.sharedModules
 import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
@@ -20,7 +21,8 @@ class FartMapApplication : Application() {
         startKoin {
             androidContext(this@FartMapApplication)
             modules(
-                sharedModules(environment) + firebaseDataModules() + purchasesModule(BuildConfig.REVENUECAT_API_KEY),
+                sharedModules(environment) + firebaseDataModules() + purchasesModule(BuildConfig.REVENUECAT_API_KEY) +
+                    adsModule(BuildConfig.ADMOB_REWARDED_UNIT),
             )
         }
     }

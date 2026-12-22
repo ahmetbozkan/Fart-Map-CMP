@@ -18,12 +18,17 @@ import com.ahmetbozkan.fartmap.core.domain.location.MapLeash
 import com.ahmetbozkan.fartmap.core.domain.moderation.BannedTermMatcher
 import com.ahmetbozkan.fartmap.core.domain.moderation.BannedTermsRepository
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
+import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedUnlockRepository
+import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedUnlocks
+import com.ahmetbozkan.fartmap.core.domain.rewards.UnlockToken
+import com.ahmetbozkan.fartmap.core.domain.rewards.tokensByItem
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.domain.visibility.allowedVisibilities
 import com.ahmetbozkan.fartmap.core.domain.visibility.defaultVisibility
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.RewardedUnlockConsumed
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
@@ -68,6 +73,7 @@ class LogFartViewModel(
     private val network: NetworkStatus,
     private val farts: FartRepository,
     private val cosmetics: CosmeticRepository,
+    private val unlocks: RewardedUnlockRepository,
     private val drafts: LogDraftRepository,
     private val bannedTerms: BannedTermsRepository,
     private val analytics: AnalyticsTracker,
@@ -78,6 +84,9 @@ class LogFartViewModel(
 
     private val openedAtMs = state.value.openedAtEpochMs
     private var isLocating = false
+
+    /** Item id to the rewarded-ad token that pays for it, for items usable only through one. */
+    private var tokens: Map<String, UnlockToken> = emptyMap()
 
     /** Close is running: a second swipe or back must not close twice. */
     private var isLeaving = false
@@ -236,13 +245,20 @@ class LogFartViewModel(
         combine(
             cosmetics.observeCatalog().map { it to true }.onStart { emit(emptyList<CosmeticItem>() to false) },
             cosmetics.observeOwnedItemIds(active.uid).map { it to true }.onStart { emit(emptySet<String>() to false) },
-        ) { (catalog, catalogLoaded), (owned, ownedLoaded) ->
+            unlocks.observeUnlocks(active.uid).map { it to true }.onStart { emit(RewardedUnlocks() to false) },
+        ) { (catalog, catalogLoaded), (owned, ownedLoaded), (rewarded, rewardedLoaded) ->
+            // Until the owned set is known, an owned item must not look like one that needs a token.
+            val tokens = if (ownedLoaded) tokensByItem(rewarded, catalog, owned) else emptyMap()
             OptionsUpdate(
-                avatars = cosmeticOptions(catalog, owned, CosmeticType.AVATAR),
-                sounds = cosmeticOptions(catalog, owned, CosmeticType.SOUND),
-                loaded = catalogLoaded && ownedLoaded,
+                avatars = cosmeticOptions(catalog, owned + tokens.keys, CosmeticType.AVATAR),
+                sounds = cosmeticOptions(catalog, owned + tokens.keys, CosmeticType.SOUND),
+                tokens = tokens,
+                loaded = catalogLoaded && ownedLoaded && rewardedLoaded,
             )
         }.collect { options ->
+            // Handing off spends the fart's tokens, which locks their items again: this form keeps what it sent.
+            if (state.value.status in HANDING_OFF) return@collect
+            tokens = options.tokens
             setState {
                 val next = withOptions(options.avatars, options.sounds).applyPending(options.loaded)
                 val unlocked = sheetUnlockedAvatarId
@@ -439,7 +455,7 @@ class LogFartViewModel(
 
     private fun onSubmit() {
         val current = state.value
-        if (!current.canSubmit) return
+        if (!current.canSubmit || lockExpiredPicks(current)) return
         val point = (current.location as LocationStep.Resolved).point
         val visibility = checkNotNull(current.visibility)
         val fart = newFart(current, point, visibility)
@@ -461,7 +477,10 @@ class LogFartViewModel(
             farts.createFart(uid, fart)
         }
         when (result) {
-            is AppResult.Success -> onHandedOff(result.value, point, visibility, offline, fart.soundId)
+            is AppResult.Success -> {
+                trackSpentTokens(fart)
+                onHandedOff(result.value, point, visibility, offline, fart.soundId)
+            }
             is AppResult.Failure -> onFailed(result.error)
         }
     }
@@ -478,7 +497,30 @@ class LogFartViewModel(
         soundId = state.soundId,
         visibility = visibility,
         timeZoneId = zone.id,
+        avatarUnlockTokenId = tokens[state.avatarId]?.id,
+        soundUnlockTokenId = state.soundId?.let { tokens[it]?.id },
     )
+
+    /**
+     * The tokens expire on a timer that stands still while the phone sleeps. A pick whose token ran out meanwhile would
+     * get the whole fart refused, so it is locked again instead, and the user sees the form before sending. True when
+     * that happened.
+     */
+    private fun lockExpiredPicks(current: LogFartState): Boolean {
+        val now = clock.now().toEpochMilliseconds()
+        val expired = listOfNotNull(current.avatarId, current.soundId)
+            .filterTo(mutableSetOf()) { id -> tokens[id]?.let { it.expiresAtMillis <= now } == true }
+        if (expired.isEmpty()) return false
+        tokens = tokens - expired
+        fun List<CosmeticOption>.locked() = map { if (it.id in expired) it.copy(isLocked = true) else it }
+        setState { withOptions(avatars.locked(), sounds.locked()) }
+        return true
+    }
+
+    private fun trackSpentTokens(fart: NewFart) {
+        if (fart.avatarUnlockTokenId != null) analytics.track(RewardedUnlockConsumed(CosmeticType.AVATAR))
+        if (fart.soundUnlockTokenId != null) analytics.track(RewardedUnlockConsumed(CosmeticType.SOUND))
+    }
 
     private fun onHandedOff(
         fartId: String,
@@ -544,10 +586,11 @@ class LogFartViewModel(
     }
 }
 
-/** New row options; [loaded] once the catalog and the owned set have both delivered real values. */
+/** New row options; [loaded] once the catalog, the owned set and the tokens have all delivered real values. */
 private data class OptionsUpdate(
     val avatars: List<CosmeticOption>,
     val sounds: List<CosmeticOption>,
+    val tokens: Map<String, UnlockToken>,
     val loaded: Boolean,
 )
 

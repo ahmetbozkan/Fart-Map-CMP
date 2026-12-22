@@ -15,6 +15,7 @@ import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.PublicStatsRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsRepository
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionRepository
+import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedUnlockRepository
 import com.ahmetbozkan.fartmap.core.domain.safety.SafetyRepository
 import com.ahmetbozkan.fartmap.core.domain.session.AccountDeleter
 import com.ahmetbozkan.fartmap.core.domain.session.AccountRepository
@@ -43,6 +44,8 @@ import com.ahmetbozkan.fartmap.firebase.profile.FirestorePublicStatsRepository
 import com.ahmetbozkan.fartmap.firebase.profile.FirestoreUserStatsRepository
 import com.ahmetbozkan.fartmap.firebase.push.pushTokenModule
 import com.ahmetbozkan.fartmap.firebase.reaction.FirestoreReactionRepository
+import com.ahmetbozkan.fartmap.firebase.rewards.FirestoreRewardedUnlockRepository
+import com.ahmetbozkan.fartmap.firebase.rewards.SpentUnlockTokens
 import com.ahmetbozkan.fartmap.firebase.safety.FirestoreSafetyRepository
 import com.ahmetbozkan.fartmap.firebase.session.FirebaseAccountDeleter
 import com.ahmetbozkan.fartmap.firebase.session.FirebaseAuthGateway
@@ -99,12 +102,14 @@ private val firestoreModule = module {
     single<LocalDataReset> { FirestoreLocalDataReset(get(), get()) }
     single<MapFartRepository> { FirestoreMapFartRepository(get(), get()) }
     single<RegionCountRepository> { FirestoreRegionCountRepository(get(), get()) }
-    single<FartRepository> { FirestoreFartRepository(get(), get()) }
+    single<FartRepository> { FirestoreFartRepository(get(), get(), get()) }
     single<OwnFartsRepository> { FirestoreOwnFartsRepository(get(), get()) }
     single<AuthorFartsRepository> { FirestoreAuthorFartsRepository(get(), get()) }
     single<FeedRepository> { FirestoreFeedRepository(get(), get()) }
     single<ReactionRepository> { FirestoreReactionRepository(get(), get(), get()) }
     single<CosmeticRepository> { FirestoreCosmeticRepository(get(), get(), Clock.System) }
+    single { SpentUnlockTokens() }
+    single<RewardedUnlockRepository> { FirestoreRewardedUnlockRepository(get(), get(), get(), Clock.System) }
     single<SafetyRepository> { FirestoreSafetyRepository(get(), get(), get()) }
     single<FollowRepository> { FirestoreFollowRepository(get(), get(), get()) }
     single<DeviceTokenRepository> { FirestoreDeviceTokenRepository(get(), get()) }

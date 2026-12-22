@@ -21,3 +21,7 @@
 -keepclassmembers class <2>$<3> {
     kotlinx.serialization.KSerializer serializer(...);
 }
+
+# The ads SDK pulls in an old WorkManager and Room, whose bundled rule keeps the generated database class but, in R8's
+# full mode, not the constructor Room calls by reflection. Without this every release build crashes at app start.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
