@@ -33,8 +33,8 @@ Framed 2026-12-21. Android first; iOS parked until the paid Apple account exists
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
 | 2 | RevenueCat webhook, entitlement + all-access mirror, `is_supporter`, premium in the rules, tests | backend | M | Done (#128, dev-only until chunk 7) |
-| 3 | AdMob SSV callback, unlock tokens, rolling cap, token path in the rules, consumption on fart write, tests | backend | M | Done (dev-only until chunk 7) |
-| 4 | Purchases contract + RevenueCat SDK (Android), Firebase Remote Config adapter | shared + Android | M | Not started |
+| 3 | AdMob SSV callback, unlock tokens, rolling cap, token path in the rules, consumption on fart write, tests | backend | M | Done (#129, dev-only until chunk 7) |
+| 4 | Purchases contract + RevenueCat SDK (Android), Firebase Remote Config adapter | shared + Android | M | Done (sandbox purchase waits for the dev Play app; chunk 7) |
 | 5 | Rewarded-ads contract + AdMob SDK (Android), UMP consent, teen under-age tagging | shared + Android | M | Not started |
 | 6 | iOS: RevenueCat, AdMob, UMP + ATT behind the same contracts | iOS | M | Parked (Apple account) |
 | 7 | Close: sandbox purchase, subscription and test ad end to end; test plan | close | S | Not started |
@@ -78,6 +78,11 @@ Agreed with the owner on 2026-12-21. They answer the breakdown's open questions.
    - The webhook also sets `users.is_supporter` from the all-access state.
    - The SSV callback verifies Google's ECDSA signature against its published keys and is idempotent on the transaction id.
    - New identifiers (`app_user_id`, `signature`, transaction ids) join the redacted log keys.
+
+## Handed to other epics
+- **`store`:** buying goes through `CosmeticStore` (`core/domain/purchases`). `AlreadyOwned` offers Restore and never runs it unasked. The app has no Buy button before `store`, so chunk 7 needs that button, or a debug one, for the sandbox purchase.
+- **`settings-safety`:** the delete-account dialog must say that deleting the account doesn't cancel a Google Play subscription, with a link to cancel it, before the subscription is on sale.
+- **Chunk 7:** put `revenueCatWebhook` and `onAccountDeletionRevenueCat` into `PROD_FUNCTIONS` before any prod build carries the RevenueCat SDK key. In the sandbox, also test a cash payment that finishes while signed out, and backgrounding during Play's payment sheet.
 
 ## Open questions for the epic session
 None open. The three from the breakdown are answered by Journey decisions 2, 9 and 7. Flow map: `mockups/flow.html`.

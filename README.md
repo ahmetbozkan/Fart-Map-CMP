@@ -31,7 +31,7 @@ Firebase client configs and secrets are not tracked. Templates are committed nex
 | `iosApp/Configuration/GoogleService-Info-prod.plist` | `…/GoogleService-Info-prod.plist.template` |
 | `androidApp/secrets.properties` | `androidApp/secrets.properties.template` |
 
-Run `scripts/inject-config.sh` to write them. It reads, per file, a base64 environment variable (`GOOGLE_SERVICES_JSON_DEV`, `GOOGLE_SERVICES_JSON_PROD`, `GOOGLE_SERVICE_INFO_PLIST_DEV`, `GOOGLE_SERVICE_INFO_PLIST_PROD`, plus optional `MAPS_API_KEY_DEV` / `MAPS_API_KEY_PROD`) or a copy in `~/.fartmap/` (`google-services-dev.json`, `google-services-prod.json`, `GoogleService-Info-dev.plist`, `GoogleService-Info-prod.plist`). CI uses the environment variables from the repository secret store. `scripts/check-no-secrets.sh` fails if a real file is ever tracked; CI also runs gitleaks with `.gitleaks.toml`.
+Run `scripts/inject-config.sh` to write them. It reads, per file, a base64 environment variable (`GOOGLE_SERVICES_JSON_DEV`, `GOOGLE_SERVICES_JSON_PROD`, `GOOGLE_SERVICE_INFO_PLIST_DEV`, `GOOGLE_SERVICE_INFO_PLIST_PROD`, plus optional `MAPS_API_KEY_DEV` / `MAPS_API_KEY_PROD` and `REVENUECAT_SDK_KEY_DEV` / `REVENUECAT_SDK_KEY_PROD`) or a copy in `~/.fartmap/` (`google-services-dev.json`, `google-services-prod.json`, `GoogleService-Info-dev.plist`, `GoogleService-Info-prod.plist`). CI uses the environment variables from the repository secret store. `scripts/check-no-secrets.sh` fails if a real file is ever tracked; CI also runs gitleaks with `.gitleaks.toml`.
 
 If a real config is ever committed: remove it from the index, rotate the affected keys in the Firebase console, and record the incident in the PR description.
 

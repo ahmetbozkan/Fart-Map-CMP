@@ -113,12 +113,12 @@ This project does **not** inherit the PoC's version lines. It is bootstrapped on
 | Compose Multiplatform | 1.12.2; Material3 `1.12.0-alpha03` (no stable Material3 line exists after 1.9.0; this is the line the JetBrains wizard pairs with CMP 1.12.x; replace by the first stable 1.12.x) | 2026-10-21 |
 | AGP / Gradle | 9.4.1 / 9.8.2 (template shipped 9.1.1 / 9.5.1; raised on day one, both builds green); daemon JVM Azul Zulu 21 from `gradle/gradle-daemon-jvm.properties`, launcher JDK 17+; compileSdk 37, targetSdk 37, minSdk 24; JVM target 17 | 2026-10-21 |
 | Room / KSP | Removed 2026-11-22 (ADR-0022); never resolved | — |
-| Firebase Remote Config | Added with EPIC-01-06 (ADR-0024): GitLive `firebase-config` on the same GitLive line + `Firebase/RemoteConfig` SPM product linked in `iosApp` | not yet resolved |
+| Firebase Remote Config | GitLive `firebase-config` on the same GitLive line + the `FirebaseRemoteConfig` SPM product linked in `iosApp` (ADR-0024) | 2026-12-22 (Android build; iOS via CI) |
 | Koin | 4.2.2 (core, compose, compose-viewmodel) | 2026-10-21 |
 | GitLive Firebase / Firebase BOM / Firebase iOS SDK | 2.7.0 (auth, firestore, storage, analytics, crashlytics, messaging, functions) / 35.0.2 / 13.0.1 via SPM `upToNextMajor` (products Analytics, Auth, Firestore, Storage, Crashlytics, Messaging, AppCheck, Functions linked in `iosApp`; `-ObjC`); `Package.resolved` tracked. `functions` added in STORY-01-02-04 for the `syncAccountProviders` callable | 2026-10-21 (functions: 2026-11-25, Android build; iOS via CI) |
 | Navigation / Lifecycle (CMP) | 2.9.2 / 2.11.0 | 2026-10-21 |
 | kotlinx-coroutines / DataStore Preferences | 1.11.0 / 1.3.0 | 2026-10-21 |
-| RevenueCat purchases-kmp | 3.14.0 — catalog entry only; first resolved by EPIC-01-06 | not yet resolved |
+| RevenueCat purchases-kmp | 3.14.0 (`purchases-kmp-core`), a dependency of `shared`'s `androidMain` only: on iOS it needs its SPM package, which comes with `monetization-plumbing` chunk 6. Brings the Play Billing library and permission | 2026-12-22 (Android build) |
 | Credential Manager / googleid / GoogleSignIn-iOS | 1.6.0 / 1.2.1 / SPM `upToNextMajor` from 10.0.0, resolved 10.1.0 with AppAuth 3.0.0, GTMAppAuth 6.0.0 and gtm-session-fetcher 5.3.1 (STORY-01-02-03). GoogleSignIn 9.x can't sit next to Firebase 13: it needs gtm-session-fetcher <4 and app-check 11. The pins are written to `Package.resolved` on the next Mac build; the CI `ios` job resolves the package until then | 2026-11-25 (Android build; iOS via CI) |
 | Google Maps Compose (Android) | 6.12.0 (play-services-maps transitively); iOS uses system MapKit, no package | 2026-11-26 (Android build; iOS via CI) |
 | Google Mobile Ads (Android / iOS) / UMP | 25.5.0 / iOS SPM package not yet added / 4.0.0 — catalog entries only; EPIC-01-06 | not yet resolved |

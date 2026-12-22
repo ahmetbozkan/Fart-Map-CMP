@@ -45,11 +45,12 @@
             android:name="com.google.android.geo.API_KEY"
             android:value="${mapsApiKey}" />
 
-        <!-- singleTask: a push tap or a fartmap:// link while the app runs reuses the one activity and reaches
-             onNewIntent instead of stacking a second one or dropping the extras (STORY-01-08-04). -->
+        <!-- singleTop: a push tap or a fartmap:// link while the app runs reaches onNewIntent instead of stacking a
+             second activity (STORY-01-08-04). Not singleTask: coming back through the launcher icon would then close
+             Play's payment sheet and cancel the purchase (monetization-plumbing chunk 4). -->
         <activity
             android:exported="true"
-            android:launchMode="singleTask"
+            android:launchMode="singleTop"
             android:name=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -60,10 +60,14 @@ interface CosmeticRepository {
     fun observePacks(): Flow<List<CosmeticPack>>
 
     /**
-     * The item ids granted in `user_entitlements/{uid}`; a missing doc is empty. A read failure is logged, emits the
-     * empty set (fail closed: paid items show locked) and is retried.
+     * The item ids the user may use beyond the free ones ([usableItemIds]): granted in `user_entitlements/{uid}`, plus
+     * every active paid item while the all-access subscription runs. A missing doc is empty. A read failure is logged,
+     * emits the empty set (fail closed: paid items show locked) and is retried.
      */
     fun observeOwnedItemIds(uid: String): Flow<Set<String>>
+
+    /** The raw `user_entitlements/{uid}` mirror; same failure handling as [observeOwnedItemIds]. */
+    fun observeEntitlements(uid: String): Flow<Entitlements>
 }
 
 /** How an item or pack stands for the user. FREE and OWNED are usable; LOCKED shows a lock and opens the sheet. */

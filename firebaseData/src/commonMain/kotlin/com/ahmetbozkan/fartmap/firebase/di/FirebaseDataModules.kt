@@ -23,6 +23,8 @@ import com.ahmetbozkan.fartmap.core.domain.session.LocalDataReset
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.LogSink
 import com.ahmetbozkan.fartmap.core.observability.TelemetryCollection
+import com.ahmetbozkan.fartmap.core.platform.RemoteConfig
+import com.ahmetbozkan.fartmap.firebase.config.FirebaseRemoteConfigAdapter
 import com.ahmetbozkan.fartmap.firebase.cosmetics.FirestoreCosmeticRepository
 import com.ahmetbozkan.fartmap.firebase.fart.FirestoreAuthorFartsRepository
 import com.ahmetbozkan.fartmap.firebase.fart.FirestoreFartRepository
@@ -51,13 +53,20 @@ import com.ahmetbozkan.fartmap.firebase.telemetry.FirebaseTelemetryCollection
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.analytics.analytics
 import dev.gitlive.firebase.crashlytics.crashlytics
+import dev.gitlive.firebase.remoteconfig.remoteConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.core.qualifier.named
 import org.koin.dsl.bind
 import org.koin.dsl.module
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /** Firebase implementations of the `shared` contracts (ADR-0021). Composed at startup next to `sharedModules`. */
-fun firebaseDataModules(): List<Module> = listOf(telemetryModule, firestoreModule, sessionModule, pushTokenModule)
+fun firebaseDataModules(): List<Module> =
+    listOf(telemetryModule, configModule, firestoreModule, sessionModule, pushTokenModule)
 
 private val sessionModule = module {
     single<AuthGateway> { FirebaseAuthGateway(get()) }
@@ -74,6 +83,16 @@ private val telemetryModule = module {
     single<TelemetryCollection> { FirebaseTelemetryCollection(get(), Firebase.crashlytics, Firebase.analytics, get()) }
 }
 
+private val configModule = module {
+    // Eager: fetches at app start, so the levers are fresh before the first screen that reads one.
+    single(createdAtStart = true) {
+        FirebaseRemoteConfigAdapter(Firebase.remoteConfig, get()).also {
+            it.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        }
+    } bind RemoteConfig::class
+}
+
+@OptIn(ExperimentalTime::class)
 private val firestoreModule = module {
     single { FirestoreProvider() }
     single<WriteErrorMapper> { FirestoreWriteErrorMapper }
@@ -85,7 +104,7 @@ private val firestoreModule = module {
     single<AuthorFartsRepository> { FirestoreAuthorFartsRepository(get(), get()) }
     single<FeedRepository> { FirestoreFeedRepository(get(), get()) }
     single<ReactionRepository> { FirestoreReactionRepository(get(), get(), get()) }
-    single<CosmeticRepository> { FirestoreCosmeticRepository(get(), get()) }
+    single<CosmeticRepository> { FirestoreCosmeticRepository(get(), get(), Clock.System) }
     single<SafetyRepository> { FirestoreSafetyRepository(get(), get(), get()) }
     single<FollowRepository> { FirestoreFollowRepository(get(), get(), get()) }
     single<DeviceTokenRepository> { FirestoreDeviceTokenRepository(get(), get()) }

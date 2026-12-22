@@ -90,12 +90,19 @@ function authorized(received: string | undefined, expected: string): boolean {
 export async function syncUser(uid: string, deps: RevenueCatDeps): Promise<void> {
   const { db } = deps;
   const now = deps.now ?? Date.now;
+  const entitlementsRef = db.collection("user_entitlements").doc(uid);
+  const userRef = db.collection("users").doc(uid);
+  // Checked before the fetch too: RevenueCat's GET creates an unknown customer, so a late event for a deleted account
+  // (its Play subscription keeps renewing) would bring back the record that onAccountDeletionRevenueCat deleted.
+  const known = await db.getAll(entitlementsRef, userRef);
+  if (!known.some((snap) => snap.exists)) {
+    logError("entitlements_sync_skipped", { reason: "no_profile" });
+    return;
+  }
   // Taken before the fetch: a write from an older fetch never overwrites a newer one (two events for one user racing).
   const fetchedAtMs = now();
   const subscriber = await deps.fetchSubscriber(uid);
   const catalog = await loadCatalog(db, Object.keys(subscriber?.non_subscriptions ?? {}));
-  const entitlementsRef = db.collection("user_entitlements").doc(uid);
-  const userRef = db.collection("users").doc(uid);
 
   const mirror = await db.runTransaction(async (tx) => {
     const [entitlementsSnap, userSnap] = await Promise.all([tx.get(entitlementsRef), tx.get(userRef)]);
@@ -187,15 +194,30 @@ function readGrants(raw: Record<string, Record<string, unknown>>): Record<string
 /** The real RevenueCat REST call (API v1, secret key). Throws on anything but 200 / 404 so the event is retried. */
 export function revenueCatSubscriberFetcher(apiKey: string): (uid: string) => Promise<RcSubscriber | null> {
   return async (uid) => {
-    // RevenueCat secret keys start with sk_; anything else (empty, the dev placeholder) means not set up yet.
-    if (!apiKey.startsWith("sk_")) throw Object.assign(new Error("revenuecat api key missing"), { code: "rc_no_api_key" });
-    const response = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(uid)}`, {
-      headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
-      signal: AbortSignal.timeout(15_000),
-    });
-    if (response.status === 404) return null;
-    if (!response.ok) throw Object.assign(new Error("revenuecat http error"), { code: `rc_http_${response.status}` });
+    const response = await callSubscriber(apiKey, "GET", uid);
+    if (!response) return null;
     const json = (await response.json()) as { subscriber?: RcSubscriber };
     return json.subscriber ?? null;
   };
+}
+
+/** Deletes the customer (`DELETE /v1/subscribers/{app_user_id}`); an unknown customer counts as deleted. */
+export function revenueCatCustomerDeleter(apiKey: string): (uid: string) => Promise<void> {
+  return async (uid) => {
+    await callSubscriber(apiKey, "DELETE", uid);
+  };
+}
+
+/** One RevenueCat v1 subscriber call; null on 404, a coded error on any other failure. */
+async function callSubscriber(apiKey: string, method: "GET" | "DELETE", uid: string): Promise<Response | null> {
+  // RevenueCat secret keys start with sk_; anything else (empty, the dev placeholder) means not set up yet.
+  if (!apiKey.startsWith("sk_")) throw Object.assign(new Error("revenuecat api key missing"), { code: "rc_no_api_key" });
+  const response = await fetch(`https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(uid)}`, {
+    method,
+    headers: { Authorization: `Bearer ${apiKey}`, Accept: "application/json" },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (response.status === 404) return null;
+  if (!response.ok) throw Object.assign(new Error("revenuecat http error"), { code: `rc_http_${response.status}` });
+  return response;
 }

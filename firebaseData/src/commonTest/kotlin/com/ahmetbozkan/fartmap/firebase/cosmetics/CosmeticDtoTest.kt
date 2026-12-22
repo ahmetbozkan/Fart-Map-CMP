@@ -3,6 +3,7 @@ package com.ahmetbozkan.fartmap.firebase.cosmetics
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPack
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
+import dev.gitlive.firebase.firestore.Timestamp
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -131,12 +132,23 @@ class CosmeticDtoTest {
             """,
         )
 
-        assertEquals(setOf("avatar_paid_king", "sound_paid_tuba"), dto.ownedIds())
+        assertEquals(setOf("avatar_paid_king", "sound_paid_tuba"), dto.toDomain().itemIds)
     }
 
     @Test
     fun noItemsMeansNothingOwned() {
-        assertTrue(entitlements("""{"user_id": "u1"}""").ownedIds().isEmpty())
-        assertFalse(entitlements("""{"items": {}}""").ownedIds().isNotEmpty())
+        assertTrue(entitlements("""{"user_id": "u1"}""").toDomain().itemIds.isEmpty())
+        assertFalse(entitlements("""{"items": {}}""").toDomain().itemIds.isNotEmpty())
+    }
+
+    @Test
+    fun allAccessNeedsBothTheFlagAndAnExpiry() {
+        val until = Timestamp(1_000, 0)
+        fun allAccess(active: Boolean, expiry: Timestamp?) =
+            EntitlementsDto(premiumActive = active, premiumExpiresAt = expiry).toDomain().allAccessUntilMillis
+
+        assertEquals(1_000_000, allAccess(active = true, expiry = until))
+        assertNull(allAccess(active = false, expiry = until))
+        assertNull(allAccess(active = true, expiry = null))
     }
 }

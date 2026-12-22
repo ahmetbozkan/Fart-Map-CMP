@@ -92,7 +92,7 @@ core/observability            Result/AppError, logger, analytics event contracts
 | Remote | GitLive Firebase, called only from `firebaseData` (ADR-0002, ADR-0021) |
 | Errors | Repositories return `AppResult<T>` (`Success` / `Failure(AppError)`, `core/observability`) with a typed `AppError`; nothing is swallowed (§6) |
 | Backend compute | Cloud Functions (ADR-0015). Clients never compute counters, ranks, entitlements or unlocks |
-| Purchases | RevenueCat behind `PurchasesClient`. Entitlements are mirrored server-side to `user_entitlements/{uid}` (ADR-0016) |
+| Purchases | RevenueCat behind `PurchasesClient` (`core/platform`; every call names the uid it acts for). Features use `CosmeticStore` (`core/domain/purchases`), which waits for the mirror before it reports an unlock. Entitlements are mirrored server-side to `user_entitlements/{uid}` (ADR-0016) |
 | Rewarded ads | AdMob behind `RewardedAdProvider`; the server-side-verification callback issues a single-use token (ADR-0017) |
 | Push | Token in `users/{uid}/devices`; payloads are built by functions (ADR-0015) |
 

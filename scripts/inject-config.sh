@@ -41,10 +41,12 @@ done
 
 # Optional secrets consumed by Gradle (never tracked). Empty values are acceptable until the feature needs them.
 SECRETS="$ROOT/androidApp/secrets.properties"
-if [[ -n "${MAPS_API_KEY_DEV:-}${MAPS_API_KEY_PROD:-}" ]]; then
+if [[ -n "${MAPS_API_KEY_DEV:-}${MAPS_API_KEY_PROD:-}${REVENUECAT_SDK_KEY_DEV:-}${REVENUECAT_SDK_KEY_PROD:-}" ]]; then
   {
     echo "MAPS_API_KEY_DEV=${MAPS_API_KEY_DEV:-}"
     echo "MAPS_API_KEY_PROD=${MAPS_API_KEY_PROD:-}"
+    echo "REVENUECAT_SDK_KEY_DEV=${REVENUECAT_SDK_KEY_DEV:-}"
+    echo "REVENUECAT_SDK_KEY_PROD=${REVENUECAT_SDK_KEY_PROD:-}"
   } >"$SECRETS"
   echo "inject-config: wrote androidApp/secrets.properties"
 fi

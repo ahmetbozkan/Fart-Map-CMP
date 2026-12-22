@@ -26,7 +26,7 @@ class MainActivity : ComponentActivity() {
         setContent { App() }
     }
 
-    // singleTask: a push tap or a fartmap:// link while the app runs arrives here (STORY-01-08-04).
+    // singleTop: a push tap or a fartmap:// link while the app runs arrives here (STORY-01-08-04).
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

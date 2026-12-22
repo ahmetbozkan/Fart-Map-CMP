@@ -19,13 +19,19 @@ val secrets = Properties().apply {
 
 fun secret(name: String): String = secrets.getProperty(name, "")
 
+/** A flavor's public RevenueCat SDK key, or empty. The secret `sk_` key must never end up in an app. */
+fun revenueCatSdkKey(name: String): String = envOrSecret(name).also {
+    require(it.isEmpty() || it.startsWith("goog_")) { "$name must be the public goog_ SDK key, never an sk_ key" }
+}
+
+/** An environment variable (CI) first, then the untracked file. */
+fun envOrSecret(name: String): String = System.getenv(name)?.takeIf { it.isNotBlank() } ?: secret(name)
+
 // Release signing: the upload keystore, from CI env vars or untracked secrets.properties (never tracked). Without it
 // release builds come out unsigned, which is enough for CI to check R8; Play only accepts the signed bundle.
-fun releaseValue(name: String): String = System.getenv(name)?.takeIf { it.isNotBlank() } ?: secret(name)
-
-val releaseStoreFile = releaseValue("RELEASE_STORE_FILE")
+val releaseStoreFile = envOrSecret("RELEASE_STORE_FILE")
 val hasReleaseSigning = listOf("RELEASE_STORE_FILE", "RELEASE_STORE_PASSWORD", "RELEASE_KEY_ALIAS", "RELEASE_KEY_PASSWORD")
-    .all { releaseValue(it).isNotBlank() }
+    .all { envOrSecret(it).isNotBlank() }
 
 // Local smoke tests of a minified build only (-Pfartmap.signReleaseWithDebug=true). Play rejects debug-signed uploads.
 val signReleaseWithDebug = providers.gradleProperty("fartmap.signReleaseWithDebug").orNull == "true"
@@ -67,9 +73,9 @@ android {
         if (hasReleaseSigning) {
             create("release") {
                 storeFile = rootProject.file(releaseStoreFile)
-                storePassword = releaseValue("RELEASE_STORE_PASSWORD")
-                keyAlias = releaseValue("RELEASE_KEY_ALIAS")
-                keyPassword = releaseValue("RELEASE_KEY_PASSWORD")
+                storePassword = envOrSecret("RELEASE_STORE_PASSWORD")
+                keyAlias = envOrSecret("RELEASE_KEY_ALIAS")
+                keyPassword = envOrSecret("RELEASE_KEY_PASSWORD")
             }
         }
     }
@@ -85,12 +91,17 @@ android {
             buildConfigField("String", "APP_ENV", "\"dev\"")
             // Read by the Maps SDK from the manifest (com.google.android.geo.API_KEY); empty → blank tiles, no crash.
             manifestPlaceholders["mapsApiKey"] = secret("MAPS_API_KEY_DEV")
+            // Public RevenueCat SDK key of this flavor's Play app; empty → the store reports itself unavailable.
+            buildConfigField("String", "REVENUECAT_API_KEY", "\"${revenueCatSdkKey("REVENUECAT_SDK_KEY_DEV")}\"")
         }
         create("prod") {
             dimension = "env"
             resValue("string", "app_name", "Fart Map")
             buildConfigField("String", "APP_ENV", "\"prod\"")
             manifestPlaceholders["mapsApiKey"] = secret("MAPS_API_KEY_PROD")
+            // Stays empty until onAccountDeletionRevenueCat runs in prod (monetization-plumbing chunk 7): the SDK
+            // registers every user at RevenueCat, and a deleted account must be deletable there from day one.
+            buildConfigField("String", "REVENUECAT_API_KEY", "\"${revenueCatSdkKey("REVENUECAT_SDK_KEY_PROD")}\"")
         }
     }
 

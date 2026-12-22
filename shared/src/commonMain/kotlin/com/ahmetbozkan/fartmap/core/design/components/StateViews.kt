@@ -45,6 +45,7 @@ import com.ahmetbozkan.fartmap.resources.error_auth_expired
 import com.ahmetbozkan.fartmap.resources.error_conflict
 import com.ahmetbozkan.fartmap.resources.error_network
 import com.ahmetbozkan.fartmap.resources.error_permission
+import com.ahmetbozkan.fartmap.resources.error_store_unavailable
 import com.ahmetbozkan.fartmap.resources.error_timeout
 import com.ahmetbozkan.fartmap.resources.error_unknown
 import com.ahmetbozkan.fartmap.resources.error_validation
@@ -62,6 +63,7 @@ fun AppError.messageResource(): StringResource = when (this) {
     is AppError.ValidationFailed -> Res.string.error_validation
     AppError.Conflict -> Res.string.error_conflict
     AppError.AuthExpired -> Res.string.error_auth_expired
+    AppError.StoreUnavailable -> Res.string.error_store_unavailable
     AppError.Unknown -> Res.string.error_unknown
 }
 

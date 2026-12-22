@@ -16,7 +16,7 @@ object RemoteConfigKeys {
     val all: List<RemoteConfigKey<*>> = listOf(RewardedAdDailyCap, StarterPackOfferEnabled, OfferingId)
 }
 
-/** Reads runtime levers. The Firebase-backed adapter arrives with its first consumer in EPIC-01-06. */
+/** Reads runtime levers: the last fetched value, else the key's default. Never throws. */
 interface RemoteConfig {
     fun <T : Any> get(key: RemoteConfigKey<T>): T
 }

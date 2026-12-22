@@ -4,11 +4,18 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPack
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.Entitlements
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.usableItemIds
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
+import dev.gitlive.firebase.firestore.BaseTimestamp
+import dev.gitlive.firebase.firestore.BaseTimestampSerializer
 import dev.gitlive.firebase.firestore.DocumentSnapshot
+import dev.gitlive.firebase.firestore.Timestamp
+import dev.gitlive.firebase.firestore.toMilliseconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -17,10 +24,14 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.retryWhen
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 
 /**
  * The client's read projection of `cosmetic_items/{id}` (DataContracts.md §3.13). Every field has a default so a
@@ -81,10 +92,13 @@ internal fun CosmeticPackDto.toDomain(id: String): CosmeticPack? {
 
 private const val MIN_PACK_ITEMS = 2
 
-/** `user_entitlements/{uid}` (DataContracts.md §3.14): only which items are granted matters to the client. */
+/** `user_entitlements/{uid}` (DataContracts.md §3.14): the granted items and the all-access subscription. */
 @Serializable
 internal data class EntitlementsDto(
     @SerialName("items") val items: Map<String, EntitlementGrantDto> = emptyMap(),
+    @SerialName("premium_active") val premiumActive: Boolean = false,
+    @SerialName("premium_expires_at") @Serializable(with = BaseTimestampSerializer::class)
+    val premiumExpiresAt: BaseTimestamp? = null,
 )
 
 @Serializable
@@ -92,25 +106,48 @@ internal data class EntitlementGrantDto(
     @SerialName("source") val source: String = "",
 )
 
-/** The granted item ids, as the rules read them (`itemId in items`). */
-internal fun EntitlementsDto.ownedIds(): Set<String> = items.keys
+/** As the rules read it: `itemId in items`, and all-access only with both the active flag and an expiry. */
+internal fun EntitlementsDto.toDomain(): Entitlements = Entitlements(
+    itemIds = items.keys,
+    allAccessUntilMillis = (premiumExpiresAt as? Timestamp)?.takeIf { premiumActive }?.toMilliseconds()?.toLong(),
+)
 
 /**
- * The owned-items listener's error handling: a failure is reported and retried with backoff (a cancellation is not).
- * Before the first value it emits the empty set (fail closed: paid items show locked; the rules decide anyway). After
+ * The usable ids over time ([usableItemIds]). The catalog is read only while all-access runs, and the set shrinks by
+ * itself when the paid period ends, even if the lapse never reaches this device.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun Flow<Entitlements>.usableIds(
+    catalog: Flow<List<CosmeticItem>>,
+    nowMillis: () -> Long,
+): Flow<Set<String>> = transformLatest { entitlements ->
+    val until = entitlements.allAccessUntilMillis
+    val leftMs = if (until == null) 0 else until - nowMillis()
+    if (leftMs > 0) {
+        withTimeoutOrNull(leftMs) {
+            catalog.collect { emit(usableItemIds(entitlements, it, nowMillis())) }
+        }
+    }
+    emit(entitlements.itemIds)
+}.distinctUntilChanged()
+
+/**
+ * The entitlements listener's error handling: a failure is reported and retried with backoff (a cancellation is not).
+ * Before the first value it emits [closed] (fail closed: paid items show locked; the rules decide anyway). After
  * a value, the last known set stands while retrying, so a transient error never resets what the user picked.
  */
-internal fun Flow<Set<String>>.ownedWithRetry(
+internal fun <T> Flow<T>.failClosedWithRetry(
+    closed: T,
     onFailure: (Throwable) -> Unit,
     retryDelayMs: (attempt: Long) -> Long,
-): Flow<Set<String>> = flow {
+): Flow<T> = flow {
     var hasValue = false // per collection
     emitAll(
         onEach { hasValue = true }
             .retryWhen { failure, attempt ->
                 if (failure is CancellationException) return@retryWhen false
                 onFailure(failure)
-                if (!hasValue) emit(emptySet())
+                if (!hasValue) emit(closed)
                 delay(retryDelayMs(attempt))
                 true
             },
@@ -121,13 +158,17 @@ internal fun Flow<Set<String>>.ownedWithRetry(
  * Catalog and owned items from Firestore (STORY-01-04-03). Reads only: both are server-written (ADR-0016). The catalog
  * is a handful of docs, read as a whole collection and filtered on the client, so it needs no index.
  */
+@OptIn(ExperimentalTime::class)
 class FirestoreCosmeticRepository(
     private val firestore: FirestoreProvider,
     private val logger: Logger,
+    private val clock: Clock,
 ) : CosmeticRepository {
 
-    override fun observeCatalog(): Flow<List<CosmeticItem>> = firestore.get().collection(CATALOG).snapshots
+    private fun catalogSnapshots(): Flow<List<CosmeticItem>> = firestore.get().collection(CATALOG).snapshots
         .map { snapshot -> snapshot.documents.mapNotNull { it.toItem() } }
+
+    override fun observeCatalog(): Flow<List<CosmeticItem>> = catalogSnapshots()
         .retryWhen { failure, attempt ->
             if (failure is CancellationException) return@retryWhen false
             logFailure("observe_catalog", "cosmetic_catalog_listen_failed", failure)
@@ -145,9 +186,20 @@ class FirestoreCosmeticRepository(
         }
 
     override fun observeOwnedItemIds(uid: String): Flow<Set<String>> =
+        observeEntitlements(uid).usableIds(allAccessCatalog()) { clock.now().toEpochMilliseconds() }
+
+    /** An unreadable catalog counts as empty, so a subscriber still gets the items they bought. */
+    private fun allAccessCatalog(): Flow<List<CosmeticItem>> = catalogSnapshots().failClosedWithRetry(
+        closed = emptyList(),
+        onFailure = { logFailure("observe_all_access", "cosmetic_catalog_listen_failed", it) },
+        retryDelayMs = ::retryDelay,
+    )
+
+    override fun observeEntitlements(uid: String): Flow<Entitlements> =
         firestore.get().document("$ENTITLEMENTS/$uid").snapshots
-            .map { snap -> if (snap.exists) snap.data(EntitlementsDto.serializer()).ownedIds() else emptySet() }
-            .ownedWithRetry(
+            .map { snap -> if (snap.exists) snap.data(EntitlementsDto.serializer()).toDomain() else Entitlements() }
+            .failClosedWithRetry(
+                closed = Entitlements(),
                 onFailure = { logFailure("observe_entitlements", "entitlements_listen_failed", it) },
                 retryDelayMs = ::retryDelay,
             )
