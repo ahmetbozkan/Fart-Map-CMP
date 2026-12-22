@@ -32,8 +32,8 @@ Framed 2026-12-21. Android first; iOS parked until the paid Apple account exists
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
-| 2 | RevenueCat webhook, entitlement + all-access mirror, `is_supporter`, premium in the rules, tests | backend | M | Done (PR pending, dev-only until chunk 7) |
-| 3 | AdMob SSV callback, unlock tokens, rolling cap, token path in the rules, consumption on fart write, tests | backend | M | Not started |
+| 2 | RevenueCat webhook, entitlement + all-access mirror, `is_supporter`, premium in the rules, tests | backend | M | Done (#128, dev-only until chunk 7) |
+| 3 | AdMob SSV callback, unlock tokens, rolling cap, token path in the rules, consumption on fart write, tests | backend | M | Done (dev-only until chunk 7) |
 | 4 | Purchases contract + RevenueCat SDK (Android), Firebase Remote Config adapter | shared + Android | M | Not started |
 | 5 | Rewarded-ads contract + AdMob SDK (Android), UMP consent, teen under-age tagging | shared + Android | M | Not started |
 | 6 | iOS: RevenueCat, AdMob, UMP + ATT behind the same contracts | iOS | M | Parked (Apple account) |

@@ -4,6 +4,7 @@ import { runOnce, triggerKey } from "../lib/idempotency";
 import { projectPublicLocation } from "../lib/location";
 import { logError, logInfo } from "../lib/log";
 import { countryAt } from "../lib/countries";
+import { consumeUnlockTokens } from "../lib/unlockTokens";
 import { applyStatsDelta, localDay, streakInstant, utcDay } from "../lib/userStats";
 
 /** Same tolerance as the Kotlin ↔ TS fuzz vectors (`test/fixtures/location-fuzz-vectors.json`). */
@@ -28,6 +29,8 @@ function validPoint(point: { lat?: unknown; lng?: unknown }): point is { lat: nu
  * `time_zone` the app wrote on the private location (UTC when missing or unknown); and the
  * country of the fuzzed public point (my-profile decisions 16–18). Removal never takes the streak or a country back.
  *
+ * Before that it uses up the rewarded-ad tokens the fart was written with (lib/unlockTokens.ts, ADR-0017).
+ *
  * - Read or write failures propagate: `runOnce` releases the claim and the trigger (deployed with `retry: true`) retries.
  * - A missing fart or a missing/invalid private location can only come from Admin SDK writes; it is logged as an error
  *   and the projection is left alone. A missing fart isn't counted either.
@@ -41,9 +44,12 @@ export async function handleFartCreated(
   fartId: string,
   eventTimeMs: number = Date.now(),
 ): Promise<"ran" | "skipped"> {
+  const fartRef = db.doc(`farts/${fartId}`);
+  const [fart, location] = await Promise.all([fartRef.get(), fartRef.collection("private").doc("location").get()]);
+  // Outside runOnce because it is idempotent by itself: a redelivery that finds a dead instance's claim is skipped,
+  // and the token would otherwise stay usable for the next fart.
+  await consumeUnlockTokens(db, fartId, fart.data(), location.data());
   const result = await runOnce(db, triggerKey("onFartCreated", eventId), async () => {
-    const fartRef = db.doc(`farts/${fartId}`);
-    const [fart, location] = await Promise.all([fartRef.get(), fartRef.collection("private").doc("location").get()]);
     if (!fart.exists) return skipProjection(fartId, "fart_missing");
 
     const publicPoint = await checkProjection(fartId, fart, location);

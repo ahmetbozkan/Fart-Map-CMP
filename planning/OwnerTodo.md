@@ -160,17 +160,13 @@ A free account can run the app on a simulator and on your own phone for 7 days. 
     - Authorization header value: print it with `gcloud secrets versions access latest --secret=REVENUECAT_WEBHOOK_AUTH --project fart-map-dev` and paste it as is (it starts with `Bearer `).
     - Then create a **secret API key (v1)** under API keys and store it: `gcloud secrets versions add REVENUECAT_API_KEY --project fart-map-dev --data-file=-` (paste the key, then Ctrl+D). It replaces the placeholder; the next deploy or cold start picks it up.
   - Webhook, prod: the same with `fart-map-1a558`, once the webhook is added to `PROD_FUNCTIONS` at the store launch.
-- [ ] **Before merging `monetization-plumbing` chunk 2: Secret Manager on dev.** The webhook declares two secrets, and the dev deploy on merge fails without them. Once, in Git Bash (an agent can do it if you allow it):
-  ```bash
-  gcloud services enable secretmanager.googleapis.com --project fart-map-dev
-  printf 'Bearer %s' "$(openssl rand -hex 32)" | gcloud secrets create REVENUECAT_WEBHOOK_AUTH --project fart-map-dev --replication-policy=automatic --data-file=-
-  printf 'unset-until-revenuecat-exists' | gcloud secrets create REVENUECAT_API_KEY --project fart-map-dev --replication-policy=automatic --data-file=-
-  gcloud projects add-iam-policy-binding fart-map-dev --member="serviceAccount:firebase-adminsdk-fbsvc@fart-map-dev.iam.gserviceaccount.com" --role=roles/secretmanager.admin --condition=None
-  ```
-  The last line lets the deploy account grant the function access to the secrets. The placeholder key makes the webhook answer 500 with `rc_no_api_key` until the real key is stored (see RevenueCat above). Prod gets the same before the webhook reaches prod; Secret Manager's API is already on there.
   - Hand the public Android SDK keys (`goog_…`, one per app) to an agent. If the RevenueCat plugin is installed, an agent can create the entitlement, products and offerings.
-- [ ] **AdMob:** an Android app (iOS later) and one rewarded ad unit. Until then the app uses Google's test ad units. The server-side verification callback URL goes on the ad unit after `monetization-plumbing` chunk 3 deploys. Hand the app id and ad-unit id to an agent.
-- [ ] **Remote Config template** in dev and prod.
+- [x] **Secret Manager on dev** (done 2026-12-21): API on, `REVENUECAT_WEBHOOK_AUTH` (random) and `REVENUECAT_API_KEY` (placeholder) created, the deploy account has the Secret Manager Admin role. Until the real key is stored (see RevenueCat above) the webhook answers 500 `rc_no_api_key`. Prod needs the same before the webhook reaches prod; its Secret Manager API is already on.
+- [ ] **AdMob:** an Android app (iOS later) and one rewarded ad unit. Until then the app uses Google's test ad units. Hand the app id and ad-unit id to an agent.
+  - The agent adds the ad unit to `REWARDED_AD_UNITS` in `backend/functions/src/index.ts`. Until then the callback grants nothing.
+  - Then, on the ad unit: Server-side verification → callback URL `https://europe-west1-fart-map-dev.cloudfunctions.net/admobRewardCallback` (dev), and press **Verify URL**. Prod gets its own ad unit with the `fart-map-1a558` URL at the store launch.
+  - Before real users: exclude the `admobRewardCallback` request logs in Cloud Logging. Google sends the user id in the URL, and Cloud Run logs every URL by itself (an agent can do it).
+- [ ] **Remote Config template** in dev and prod. For the ad cap, the **server** template needs `rewarded_ad_daily_cap` = 3; without it the function uses 3 anyway.
 - [ ] **Font files:** Inter and JetBrains Mono (OFL) for `core/design`, or tell an agent to download them.
 - [ ] **App Store app id for share links.** The share text links to the App Store (`share-fart`, ADR-0035), which needs the numeric app id from the App Store Connect app record (App Information → Apple ID). Give it to an agent once the record exists; until then the share text carries only the Google Play link.
 - [ ] **Domain + landing page** for App Links / Universal Links (EPIC-01-10, ADR-0023/0024; share links deferred to post-launch by ADR-0035).

@@ -77,7 +77,7 @@ service cloud.firestore {
 
     // A cosmetic of the given type (AVATAR / SOUND) the caller may use: a catalog item of that type that is active
     // and free, granted in their entitlements (ADR-0016), or active while their all-access subscription is
-    // (ADR-0028). The rewarded-token path is added with monetization-plumbing chunk 3 (ADR-0017). Fails closed:
+    // (ADR-0028). A rewarded-ad token covers a single fart, so that path is on the fart create only. Fails closed:
     // unknown items, wrong types and missing entitlements are denied. An owned item stays usable after it is retired
     // (`is_active: false`): a purchase is permanent (Monetization.md §3); the subscription covers active items only.
     function cosmeticAllowed(itemId, type) {
@@ -230,13 +230,35 @@ service cloud.firestore {
       // The 60 s log throttle (log-fart decision 16, server time): the creating batch must stamp the author's
       // `log_guard` with this request's time, and the stamp it replaces must be absent or at least 60 s old.
       // Get-budget on the create path (distinct documents): location (existsAfter), guard (get + getAfter, 2), account
-      // (PUBLIC only), avatar item, sound item, entitlements = at most 7, within the 10-per-document limit.
+      // (PUBLIC only), avatar item, sound item, and two of: entitlements, avatar token, sound
+      // token (mayUse) = at most 8, within the 10-per-document limit.
       function throttleOk() {
         let guard = /databases/$(database)/documents/users/$(uid())/private/log_guard;
         // The stamp names this fart, so a batch with several farts and one guard lets only one of them through.
         return getAfter(guard).data.last_fart_at == request.time
           && getAfter(guard).data.last_fart_id == fartId
           && (!exists(guard) || request.time >= get(guard).data.last_fart_at + duration.value(60, 's'));
+      }
+
+      // The batch's private location may name a rewarded-ad token for the avatar or the sound (ADR-0017, DataContracts
+      // §3.15). Then that token alone decides: the author's own, for exactly this active item, unused and not expired.
+      // Without one, the item must be free, owned or covered by the subscription. Never both, which keeps the
+      // entitlements read out of the two-token case (see the get-budget above). Tokens are server-written only;
+      // onFartCreated uses the token up.
+      function mayUse(itemId, type, tokenField) {
+        let tokenId = getAfter(/databases/$(database)/documents/farts/$(fartId)/private/location).data.get(tokenField, null);
+        return tokenId == null ? cosmeticAllowed(itemId, type) : unlockedByToken(itemId, type, tokenId);
+      }
+
+      // A missing item or token makes get() fail, which denies.
+      function unlockedByToken(itemId, type, tokenId) {
+        let item = get(/databases/$(database)/documents/cosmetic_items/$(itemId)).data;
+        let token = get(/databases/$(database)/documents/rewarded_unlocks/$(uid())/tokens/$(tokenId)).data;
+        return item.type == type
+          && item.is_active == true
+          && token.item_id == itemId
+          && token.get('consumed_by_fart_id', null) == null
+          && token.expires_at > request.time;
       }
 
       // Single document reads apply the full visibility rule.
@@ -279,8 +301,9 @@ service cloud.firestore {
         && incoming().timestamp_epoch_ms is int
         && incoming().timestamp_epoch_ms <= request.time.toMillis() + 600000 // at most 10 min ahead of the server clock
         && throttleOk()
-        && cosmeticAllowed(incoming().avatar_id, 'AVATAR')
-        && (!('sound_id' in incoming()) || incoming().sound_id == null || cosmeticAllowed(incoming().sound_id, 'SOUND'))
+        && mayUse(incoming().avatar_id, 'AVATAR', 'avatar_unlock_token_id')
+        && (!('sound_id' in incoming()) || incoming().sound_id == null
+          || mayUse(incoming().sound_id, 'SOUND', 'sound_unlock_token_id'))
         && incoming().flavor_level is int && incoming().flavor_level >= 1 && incoming().flavor_level <= 5
         && incoming().intensity_value is number
         && incoming().intensity_value >= 0 && incoming().intensity_value <= 1
@@ -314,12 +337,20 @@ service cloud.firestore {
       match /private/{docId} {
         allow read: if signedIn() && docId == 'location'
           && get(fartPath(fartId)).data.author_user_id == uid();
+        // The rewarded-ad token that paid for an item, or absent; its validity is checked with the fart.
+        function optionalTokenId(field) {
+          return !(field in incoming()) || incoming()[field] == null
+            || (incoming()[field] is string && incoming()[field].matches('^[A-Za-z0-9]{1,128}$'));
+        }
+
         // Purged by the onFartRemoved function when the fart is removed (STORY-01-04-05); clients never delete it.
         allow create: if signedIn() && docId == 'location'
           && !exists(fartPath(fartId))
           && getAfter(fartPath(fartId)).data.author_user_id == uid()
           && getAfter(fartPath(fartId)).data.is_removed == false
-          && hasExactly(['lat', 'lng', 'updated_at'], ['time_zone'])
+          && hasExactly(['lat', 'lng', 'updated_at'],
+            ['time_zone', 'avatar_unlock_token_id', 'sound_unlock_token_id'])
+          && optionalTokenId('avatar_unlock_token_id') && optionalTokenId('sound_unlock_token_id')
           && incoming().lat is number && incoming().lat >= -90 && incoming().lat <= 90
           && incoming().lng is number && incoming().lng >= -180 && incoming().lng <= 180
           // The device's IANA zone for the local-day streak (my-profile decision 16); the server re-checks it.

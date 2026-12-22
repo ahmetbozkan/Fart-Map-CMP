@@ -2,10 +2,11 @@ import type { Firestore } from "firebase-admin/firestore";
 import { runOnce, triggerKey } from "../lib/idempotency";
 import { isOfficialFart } from "../lib/official";
 import { logInfo } from "../lib/log";
+import { consumeUnlockTokens } from "../lib/unlockTokens";
 import { applyStatsDelta } from "../lib/userStats";
 
 /** The fields of a fart doc this handler looks at. */
-export type FartRemovalFields = { is_removed?: unknown; author_user_id?: unknown; is_official?: unknown } | undefined;
+export type FartRemovalFields = { is_removed?: unknown; author_user_id?: unknown; is_official?: unknown; avatar_id?: unknown; sound_id?: unknown } | undefined;
 
 /**
  * Handler behind `onFartRemoved`: when a fart flips to `is_removed = true` (the author's soft delete, `USER_DELETED`),
@@ -31,7 +32,11 @@ export async function handleFartRemoved(
       logInfo("fart_removed_ignored", { fartId });
       return;
     }
-    await db.doc(`farts/${fartId}/private/location`).delete();
+    // The location also names the rewarded-ad tokens used: use them up before the purge, in case onFartCreated hasn't
+    // run yet, so deleting a fart right away doesn't hand its token back.
+    const locationRef = db.doc(`farts/${fartId}/private/location`);
+    await consumeUnlockTokens(db, fartId, after, (await locationRef.get()).data());
+    await locationRef.delete();
     logInfo("fart_location_purged", { fartId });
     // The author's `fart_count` −1 (STORY-01-07-04). Retried with the purge, which is a no-op the second time.
     const author = after?.author_user_id;

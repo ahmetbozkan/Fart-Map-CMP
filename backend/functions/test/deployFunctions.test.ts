@@ -7,6 +7,8 @@ const DEV_ONLY_FUNCTIONS: string[] = [
   // monetization-plumbing chunk 2: needs the REVENUECAT_* secrets in prod's Secret Manager and a passed sandbox test
   // (chunk 7) first; it reaches prod with the store launch.
   "revenueCatWebhook",
+  // monetization-plumbing chunk 3: needs the owner's AdMob ad unit and a passed test ad (chunk 7) first.
+  "admobRewardCallback",
 ];
 
 const HOW_TO_FIX = "add it to PROD_FUNCTIONS on purpose, or to DEV_ONLY_FUNCTIONS in this test with a reason";

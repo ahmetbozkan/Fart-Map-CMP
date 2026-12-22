@@ -113,7 +113,7 @@ describe("onFartRemoved: purge the precise location when a fart is removed (ADR-
   it("rethrows a delete failure so the trigger retries, and releases the claim", async () => {
     await seedFart("f6", true);
     const failing = {
-      doc: () => ({ delete: () => Promise.reject(new Error("boom")) }),
+      doc: () => ({ get: () => Promise.resolve({ data: () => undefined }), delete: () => Promise.reject(new Error("boom")) }),
     } as unknown as Firestore;
     // The claim lives in the real db; only the purge goes through the failing double.
     const mixed = new Proxy(db, {
