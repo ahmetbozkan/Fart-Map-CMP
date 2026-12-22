@@ -38,6 +38,7 @@ kotlin {
             implementation(libs.gitlive.firebase.analytics)
             implementation(libs.gitlive.firebase.crashlytics)
             implementation(libs.gitlive.firebase.messaging)
+            implementation(libs.gitlive.firebase.config)
         }
         androidMain.dependencies {
             implementation(project.dependencies.platform(libs.android.firebase.bom))

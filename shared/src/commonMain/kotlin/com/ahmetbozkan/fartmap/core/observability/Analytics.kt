@@ -3,6 +3,7 @@ package com.ahmetbozkan.fartmap.core.observability
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.feed.FeedSegment
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
+import com.ahmetbozkan.fartmap.core.domain.purchases.PurchaseTarget
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.safety.ReportReason
 import com.ahmetbozkan.fartmap.core.domain.share.ShareSurface
@@ -396,6 +397,26 @@ sealed interface AnalyticsEvent {
 
     enum class SheetOptions(val wireName: String) { NONE("none"), BUY("buy"), BUY_AD("buy_ad") }
 
+    /** A purchase was started: the store sheet was asked for. Never the product id, a price or a receipt. */
+    data class PurchaseStarted(val target: PurchaseTarget) : AnalyticsEvent {
+        override val name = "purchase_started"
+        override val params: Map<String, Any> get() = mapOf("item_type" to purchaseItemType(target))
+    }
+
+    /** The store confirmed the payment ([resultCategory] `completed`); the unlock follows from the server. */
+    data class PurchaseCompleted(val target: PurchaseTarget, val resultCategory: String) : AnalyticsEvent {
+        override val name = "purchase_completed"
+        override val params: Map<String, Any>
+            get() = mapOf("item_type" to purchaseItemType(target), "result_category" to resultCategory)
+    }
+
+    /** No payment now: `cancelled`, `payment_pending`, `already_owned`, or an [AppError] category. */
+    data class PurchaseFailed(val target: PurchaseTarget, val resultCategory: String) : AnalyticsEvent {
+        override val name = "purchase_failed"
+        override val params: Map<String, Any>
+            get() = mapOf("item_type" to purchaseItemType(target), "result_category" to resultCategory)
+    }
+
     /**
      * The server-kept streak rose while the app was open (my-profile decision 19), fired once by the shell. The
      * length is sent as a bucket only ([lengthBucket] from `streakBucket`).
@@ -466,4 +487,10 @@ sealed interface AnalyticsEvent {
 /** Sends [AnalyticsEvent]s to the analytics backend. Implemented in `firebaseData`; a no-op when collection is off. */
 fun interface AnalyticsTracker {
     fun track(event: AnalyticsEvent)
+}
+
+private fun purchaseItemType(target: PurchaseTarget): String = when (target) {
+    is PurchaseTarget.Item -> target.type.wireName.lowercase()
+    is PurchaseTarget.Pack -> "pack"
+    is PurchaseTarget.AllAccess -> "subscription"
 }

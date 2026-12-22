@@ -8,6 +8,8 @@ import com.ahmetbozkan.fartmap.core.data.preferences.DataStoreNotificationPrompt
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStorePreferencesRepository
 import com.ahmetbozkan.fartmap.core.data.preferences.DataStorePushDeviceIdStore
 import com.ahmetbozkan.fartmap.core.data.profile.ProfileBootstrap
+import com.ahmetbozkan.fartmap.core.data.purchases.DefaultCosmeticStore
+import com.ahmetbozkan.fartmap.core.data.purchases.PurchasesSessionSync
 import com.ahmetbozkan.fartmap.core.data.session.AccountProviderSync
 import com.ahmetbozkan.fartmap.core.data.session.DefaultSessionRepository
 import com.ahmetbozkan.fartmap.core.data.write.DefaultAppWriteScope
@@ -21,6 +23,7 @@ import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPromptMarke
 import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceIdStore
 import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
+import com.ahmetbozkan.fartmap.core.domain.purchases.CosmeticStore
 import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetMarker
@@ -41,8 +44,6 @@ import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.observability.Severity
 import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
 import com.ahmetbozkan.fartmap.core.platform.BundledSoundPlayer
-import com.ahmetbozkan.fartmap.core.platform.DefaultsRemoteConfig
-import com.ahmetbozkan.fartmap.core.platform.RemoteConfig
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartAuthorViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
@@ -90,7 +91,8 @@ import kotlin.time.ExperimentalTime
  * The [Logger] collects every [LogSink] bound by any module (console here, Crashlytics in `firebaseData`).
  * `firebaseData` supplies the Firebase-backed contracts used here (`AuthGateway`, `AccountRepository`,
  * `ProfileRepository`, `UserStatsRepository`, `RegionCountRepository`, `WriteErrorMapper`, `LocalDataReset`, `DeviceTokenRepository`,
- * `PushTokenSource`).
+ * `PushTokenSource`, `RemoteConfig`). `PurchasesClient` comes from the Android shell's `purchasesModule` and, on iOS,
+ * from the platform module.
  */
 fun sharedModules(environment: AppEnvironment): List<Module> =
     listOf(coreModule(environment), dataModule, featureModule, platformModule)
@@ -102,7 +104,6 @@ private fun coreModule(environment: AppEnvironment) = module {
         ConsoleLogSink(minSeverity = if (dev) Severity.DEBUG else Severity.WARN, showThrowableMessage = dev)
     } bind LogSink::class
     single { Logger(sinks = getAll<LogSink>()) }
-    single<RemoteConfig> { DefaultsRemoteConfig() }
     single { LastMapCamera() }
     single { DeepLinkInbox(logger = get()) }
     // Main scope: the native clip player and the clip cache are touched on the main thread only.
@@ -111,6 +112,7 @@ private fun coreModule(environment: AppEnvironment) = module {
     }
 }
 
+@OptIn(ExperimentalTime::class)
 private val dataModule = module {
     single<SessionRepository> {
         DefaultSessionRepository(
@@ -133,6 +135,24 @@ private val dataModule = module {
         AccountProviderSync(session = get(), accounts = get()).also {
             it.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         }
+    }
+    // Eager: the purchase SDK must run for the signed-in user from app start (see its KDoc).
+    single(createdAtStart = true) {
+        PurchasesSessionSync(session = get(), purchases = get(), logger = get()).also {
+            it.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        }
+    }
+    single<CosmeticStore> {
+        DefaultCosmeticStore(
+            sessions = get(),
+            purchases = get(),
+            cosmetics = get(),
+            config = get(),
+            network = get(),
+            analytics = get(),
+            logger = get(),
+            clock = Clock.System,
+        )
     }
     // Eager: applies the stored consent as soon as the app starts (TelemetryCollection comes from firebaseData).
     single(createdAtStart = true) {

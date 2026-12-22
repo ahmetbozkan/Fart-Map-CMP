@@ -54,6 +54,7 @@ Use shared typed errors (for example sealed error hierarchy) with stable categor
 - `ValidationFailed`,
 - `Conflict`,
 - `AuthExpired`,
+- `StoreUnavailable` (nothing can be bought here: no store in this build, purchases switched off, product not on sale),
 - `Unknown`.
 
 Repositories and use cases return typed outcomes (`AppResult<T>`, `core/observability`), not raw exception propagation.
@@ -190,7 +191,7 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `following_list_visibility_changed` | the owner turned "Show who I follow" on or off (ADR-0012, other-profiles decision 10) | `on` (bool). Never a uid | Privacy settings use |
 | `cosmetic_picker_opened` | "All ›" opened the avatar or sound picker sheet on the log sheet | `type` (`avatar`/`sound`) | Monetization funnel |
 | `cosmetic_sheet_shown` | the unlock sheet shown for a locked item or pack (once per open; not sent when the target is already usable) | `item_type` (avatar/sound/pack), `options` (`none` while no unlock path works, STORY-01-06-02; `buy` from -03; `buy_ad` from -04) | Monetization funnel |
-| `purchase_started` / `purchase_completed` / `purchase_failed` | store flow | `item_type`, `result_category` | Conversion |
+| `purchase_started` / `purchase_completed` / `purchase_failed` | the store sheet was asked for / the store confirmed the payment / it ended without one (sent by `DefaultCosmeticStore`) | `item_type` (`avatar`/`sound`/`pack`/`subscription`); `result_category`: `completed`, or for `purchase_failed` `cancelled`/`payment_pending`/`already_owned`/an error category (§4). Never a product id, price or receipt | Conversion |
 | `rewarded_ad_requested` / `rewarded_ad_completed` / `rewarded_unlock_consumed` | ad flow | `item_type` | Ad funnel, cap monitoring |
 | `write_rejected` | `PendingWriteMonitor` sees a server rejection | `operation`, `error_category` | Correctness |
 | `share_card_previewed` / `share_created` / `share_image_saved` | the share preview opened / the OS share sheet reported a target (iOS: completed; Android: the app picked) / the card saved to the gallery (share-fart decision 13) | `surface` (`detail`/`post_log`); `share_created` adds `target` (`instagram`/`tiktok`/`snapchat`/`whatsapp`/`messages`/`other`, a bucket, never a package or activity id) | Virality (ADR-0023) |

@@ -48,6 +48,8 @@ kotlin {
             // Device location (STORY-01-03-04): fused location + the Activity result registry for the prompt.
             implementation(libs.play.services.location)
             implementation(libs.androidx.activity.compose)
+            // Purchases (monetization-plumbing chunk 4). Android only until chunk 6: on iOS it needs its SPM package.
+            implementation(libs.revenuecat.purchases.core)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)

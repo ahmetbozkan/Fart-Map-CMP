@@ -3,6 +3,7 @@ package com.ahmetbozkan.fartmap.core.fakes
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPack
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.Entitlements
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
@@ -21,6 +22,9 @@ class FakeCosmeticRepository(
     val packs = MutableStateFlow(packs)
     val ownedFor = mutableListOf<String>()
 
+    /** The raw mirror; null = nothing read yet. Not derived from [owned]: tests set what they need. */
+    val entitlements = MutableStateFlow<Entitlements?>(Entitlements())
+
     override fun observeCatalog(): Flow<List<CosmeticItem>> = catalog.filterNotNull()
 
     override fun observePacks(): Flow<List<CosmeticPack>> = packs.filterNotNull()
@@ -29,4 +33,6 @@ class FakeCosmeticRepository(
         ownedFor += uid
         return owned.filterNotNull()
     }
+
+    override fun observeEntitlements(uid: String): Flow<Entitlements> = entitlements.filterNotNull()
 }

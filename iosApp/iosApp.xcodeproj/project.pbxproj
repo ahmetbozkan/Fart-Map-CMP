@@ -16,6 +16,7 @@
 		FB0000000000000000000207 /* FirebaseAppCheck in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000107 /* FirebaseAppCheck */; };
 		FB0000000000000000000208 /* GoogleSignIn in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000108 /* GoogleSignIn */; };
 		FB0000000000000000000209 /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000109 /* FirebaseFunctions */; };
+		FB0000000000000000000210 /* FirebaseRemoteConfig in Frameworks */ = {isa = PBXBuildFile; productRef = FB0000000000000000000110 /* FirebaseRemoteConfig */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -62,6 +63,7 @@
 				FB0000000000000000000207 /* FirebaseAppCheck in Frameworks */,
 				FB0000000000000000000208 /* GoogleSignIn in Frameworks */,
 				FB0000000000000000000209 /* FirebaseFunctions in Frameworks */,
+				FB0000000000000000000210 /* FirebaseRemoteConfig in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -117,6 +119,7 @@
 				FB0000000000000000000107 /* FirebaseAppCheck */,
 				FB0000000000000000000108 /* GoogleSignIn */,
 				FB0000000000000000000109 /* FirebaseFunctions */,
+				FB0000000000000000000110 /* FirebaseRemoteConfig */,
 			);
 			productName = iosApp;
 			productReference = 20D886B9944516BB0E2D06F3 /* Fart Map.app */;
@@ -304,6 +307,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = FB0000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFunctions;
+		};
+		FB0000000000000000000110 /* FirebaseRemoteConfig */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FB0000000000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseRemoteConfig;
 		};
 /* End XCSwiftPackageProductDependency section */
 

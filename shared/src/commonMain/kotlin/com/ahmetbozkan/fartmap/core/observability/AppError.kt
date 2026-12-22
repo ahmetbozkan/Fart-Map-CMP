@@ -32,6 +32,11 @@ sealed interface AppError {
         override val category = "auth_expired"
     }
 
+    /** Buying isn't possible here: no store in this build, purchases switched off, or the product isn't on sale. */
+    data object StoreUnavailable : AppError {
+        override val category = "store_unavailable"
+    }
+
     data object Unknown : AppError {
         override val category = "unknown"
     }

@@ -9,6 +9,8 @@ const DEV_ONLY_FUNCTIONS: string[] = [
   "revenueCatWebhook",
   // monetization-plumbing chunk 3: needs the owner's AdMob ad unit and a passed test ad (chunk 7) first.
   "admobRewardCallback",
+  // monetization-plumbing chunk 4: needs REVENUECAT_API_KEY in prod; goes to prod together with revenueCatWebhook.
+  "onAccountDeletionRevenueCat",
 ];
 
 const HOW_TO_FIX = "add it to PROD_FUNCTIONS on purpose, or to DEV_ONLY_FUNCTIONS in this test with a reason";

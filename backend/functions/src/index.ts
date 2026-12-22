@@ -33,8 +33,9 @@ import { handleRegionCountWritten } from "./triggers/regionCountWritten";
 import { handleFollowGate } from "./triggers/followGate";
 import { handleUserStatsWritten } from "./triggers/publicStats";
 import { handleReportCreated } from "./triggers/reportCreated";
+import { handleRevenueCatCustomerDeletion } from "./triggers/revenueCatCustomerDeletion";
 import { googleVerifierKeys, handleRewardCallback } from "./webhooks/admobRewardCallback";
-import { handleRevenueCatWebhook, revenueCatSubscriberFetcher } from "./webhooks/revenueCatWebhook";
+import { handleRevenueCatWebhook, revenueCatCustomerDeleter, revenueCatSubscriberFetcher } from "./webhooks/revenueCatWebhook";
 
 initializeApp();
 
@@ -442,5 +443,17 @@ export const admobRewardCallback = onRequest(
       },
     );
     res.status(result.status).json(result.body);
+  },
+);
+
+/**
+ * Deletes a deleted account's customer record at RevenueCat (triggers/revenueCatCustomerDeletion.ts), on the marker
+ * `deleteAccount` writes and again when its TTL removes it. A trigger of its own, not a step of `deleteAccount`: a
+ * RevenueCat outage must not block an account deletion, and that callable runs in prod before the store does.
+ */
+export const onAccountDeletionRevenueCat = onDocumentWritten(
+  { document: "account_deletions/{uid}", region: REGION, retry: true, secrets: [revenueCatApiKey] },
+  async (event) => {
+    await handleRevenueCatCustomerDeletion(revenueCatCustomerDeleter(revenueCatApiKey.value().trim()), event.params.uid);
   },
 );

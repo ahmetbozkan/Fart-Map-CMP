@@ -234,12 +234,13 @@ describe("revenueCatWebhook: all-access and the supporter badge", () => {
     expect((await db.doc("users/u1").get()).data()?.is_supporter).toBe(false);
   });
 
-  it("writes nothing for a uid with neither a profile nor a mirror (deleted account)", async () => {
+  it("writes nothing, and never asks RevenueCat, for a uid with neither a profile nor a mirror (deleted account)", async () => {
     subscribers.gone = premium(NOW + DAY);
     const result = await handleRevenueCatWebhook(post({ id: "e1", type: "RENEWAL", app_user_id: "gone" }), deps());
     expect(result.body).toEqual({ status: "ran" });
     expect((await db.doc("user_entitlements/gone").get()).exists).toBe(false);
     expect((await db.doc("users/gone").get()).exists).toBe(false);
+    expect(fetchCalls).toEqual([]); // RevenueCat's GET would re-create the deleted customer
   });
 
   it("keeps a mirror that exists without a profile up to date, and never creates the profile", async () => {
