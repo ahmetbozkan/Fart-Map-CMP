@@ -167,6 +167,7 @@ Kept by `onUserStatsWritten` (`triggers/publicStats.ts`): on every `user_stats` 
 | `lat` | Double | Yes | Precise coordinate |
 | `lng` | Double | Yes | Precise coordinate |
 | `time_zone` | String | No | The device's IANA zone at log time (or null), for the local-day streak (`my-profile` decision 16). Rules: 1–64 chars, zone-shaped; the server re-checks it and falls back to UTC |
+| `avatar_unlock_token_id`, `sound_unlock_token_id` | String | No | The rewarded-ad token (§3.15) that pays for this fart's avatar or sound. Send it only when the item is neither owned nor covered by the subscription: a named token alone decides (an invalid one denies the fart, even for an owned item) and is used up |
 | `updated_at` | Timestamp | Yes | Server set |
 
 Readable by the author only (ADR-0019). The client reads it once per own fart on the map, to draw the author's own markers at their precise point for the author alone (explore-map decision 14); it is never shown to anyone else or logged, and it lives only in memory and in the Firestore local cache, which sign-out wipes. The author writes it exactly once, in the same batch that creates the fart. Rules require it there, and it can't be created later or updated (STORY-01-04-01; moving a fart is not in Phase 1). The `onFartCreated` trigger recomputes `public_lat`/`public_lng`/`coarse_location_key` from this document and overwrites the public fields on mismatch (`backend/functions/src/triggers/fartCreated.ts`; a fart that is already removed is skipped quietly). When the author soft-deletes the fart (`is_removed = true`, `removed_reason = USER_DELETED`), the `onFartRemoved` trigger deletes this document through the Admin SDK (`triggers/fartRemoved.ts`, STORY-01-04-05); clients never delete it.
@@ -455,13 +456,19 @@ Readable by the owner.
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `token_id` | String | Yes | Issued by the SSV callback function |
+| `token_id` | String | Yes | Issued by the SSV callback function; the SHA-256 of the ad's transaction id, so a repeated callback can't issue twice |
 | `item_id` | String | Yes | |
 | `issued_at` | Timestamp | Yes | |
-| `expires_at` | Timestamp | Yes | Short validity window for *redeeming* the token (anti-hoarding). It is not an unlock duration: a redeemed token unlocks exactly one fart and the item re-locks (the "no `unlock_expiry`" rule) |
-| `consumed_by_fart_id` | String? | No | Set when consumed |
+| `expires_at` | Timestamp | Yes | `issued_at` + 24 h (monetization-plumbing decision 4), and the TTL field that deletes the record. Validity window for *redeeming* the token. It is not an unlock duration: a redeemed token unlocks exactly one fart and the item re-locks (the "no `unlock_expiry`" rule) |
+| `consumed_by_fart_id` | String? | No | Null until consumed |
+| `consumed_at` | Timestamp? | No | Set with it |
 
-Readable by the owner; never client-written. The daily cap (3) is enforced in the issuing function.
+Readable by the owner; never client-written.
+- **Issued** by `admobRewardCallback` after it has verified Google's signature. The app sends the uid as the SSV `user_id` and the item id as `custom_data`. The ad unit must be one of ours (`REWARDED_AD_UNITS` in `backend/functions/src/index.ts`), the item active and `rewarded_unlockable` (avatar or sound), and the profile must exist.
+- **Cap:** at most 3 tokens issued in any rolling 24 hours, used or not (decision 3). The number is `rewarded_ad_daily_cap` in the **server** template of Remote Config; without one it is 3. Anything that is not a whole number from 0 to 10 also counts as 3; 0 switches rewards off.
+- **Redeemed** by naming the token in the fart's `private/location` (§3.2.1). The rules accept it once, for exactly that item, on a fart only: a token never sets the profile avatar.
+- **Consumed** by `onFartCreated` (or `onFartRemoved`, if the fart is deleted first). The 60 s log throttle covers the moment in between; a reuse after a longer trigger delay is logged as an error (`unlock_token_consumption`, outcome `reused`).
+- A fart logged offline is checked when it syncs: with a token that has expired by then, the whole write is denied.
 
 ## 3.16 `users/{userId}/devices/{deviceId}`
 
@@ -534,7 +541,7 @@ Aggregates for the zoomed-out map: a fart counts while it is PUBLIC, not hidden,
 6. Reaction doc identity enforces one reaction per user per fart.
 7. Follow transitions must respect lifecycle and block state constraints.
 8. XP and leaderboard writes are server-authoritative (not client-calculated final source).
-9. A fart using a non-free `avatar_id` or `sound_id` is accepted only if `user_entitlements` grants the item, the all-access subscription is active (`premium_active` and `premium_expires_at` in the future; active catalog items only), or an unconsumed `rewarded_unlocks` token names it. The token is consumed by the write trigger (ADR-0016, ADR-0017, ADR-0028).
+9. A fart using a non-free `avatar_id` or `sound_id` is accepted only if `user_entitlements` grants the item, the all-access subscription is active (`premium_active` and `premium_expires_at` in the future; active catalog items only), or the batch's `private/location` names the author's unconsumed, unexpired `rewarded_unlocks` token for it. The token is consumed by the write trigger (ADR-0016, ADR-0017, ADR-0028).
 10. `public_lat`/`public_lng` must lie inside the `coarse_location_key` cell; a function re-validates from the private location (ADR-0019).
 11. `description_text` is rejected above 500 characters (`features/` CREATE-03.1 Step 6). The rules count UTF-16 code units, so an emoji counts 2. The client validates with the same unit (STORY-01-04-01).
 12. `visibility_mode == PUBLIC` is accepted only when the author's `users/{uid}/private/account.age_band == AGE_18_PLUS` (ADR-0023 amendment); a missing account doc means no PUBLIC.

@@ -2,6 +2,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
+import { getRemoteConfig } from "firebase-admin/remote-config";
 import { onCall, onRequest } from "firebase-functions/v2/https";
 import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWritten } from "firebase-functions/v2/firestore";
 import { defineSecret } from "firebase-functions/params";
@@ -9,8 +10,10 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { deleteUserData, handleDeleteAccount, scheduleSweep } from "./callables/deleteAccount";
 import { handleSyncAccountProviders, syncAccountProviders as writeAccountProviders } from "./callables/syncAccountProviders";
 import type { FollowMessage, PushSender } from "./lib/push";
+import { DAILY_CAP_KEY, dailyCapReader } from "./lib/dailyCap";
 import { errorCode } from "./lib/errors";
 import { logError } from "./lib/log";
+import { DEFAULT_DAILY_CAP } from "./lib/rewardedAds";
 import { REGION } from "./region";
 import { handleAccountDeletionExpired } from "./triggers/accountDeletionExpired";
 import { handleBlockCreated } from "./triggers/blockCreated";
@@ -30,6 +33,7 @@ import { handleRegionCountWritten } from "./triggers/regionCountWritten";
 import { handleFollowGate } from "./triggers/followGate";
 import { handleUserStatsWritten } from "./triggers/publicStats";
 import { handleReportCreated } from "./triggers/reportCreated";
+import { googleVerifierKeys, handleRewardCallback } from "./webhooks/admobRewardCallback";
 import { handleRevenueCatWebhook, revenueCatSubscriberFetcher } from "./webhooks/revenueCatWebhook";
 
 initializeApp();
@@ -399,6 +403,42 @@ export const revenueCatWebhook = onRequest(
         expectedAuthorization: revenueCatWebhookAuth.value().trim(),
         fetchSubscriber: revenueCatSubscriberFetcher(revenueCatApiKey.value().trim()),
         acceptSandbox: SANDBOX_PROJECT_IDS.has(runtimeProjectId()),
+      },
+    );
+    res.status(result.status).json(result.body);
+  },
+);
+
+/**
+ * Our rewarded ad units per project: the digits after the `/` of `ca-app-pub-…/…`, as the callback sends them (not
+ * secret). An empty list trusts no ad unit, so no token is issued until the owner's AdMob unit is added here.
+ */
+const REWARDED_AD_UNITS: Record<string, string[]> = {
+  "fart-map-dev": [],
+  "fart-map-1a558": [],
+};
+const verifierKeys = googleVerifierKeys();
+const rewardedDailyCap = dailyCapReader(async () => {
+  const template = await getRemoteConfig().getServerTemplate({ defaultConfig: { [DAILY_CAP_KEY]: DEFAULT_DAILY_CAP } });
+  return template.evaluate().getString(DAILY_CAP_KEY);
+});
+
+/**
+ * AdMob rewarded-ad server-side verification → one single-use token in `rewarded_unlocks/{uid}/tokens` (ADR-0017;
+ * webhooks/admobRewardCallback.ts). Public endpoint: Google's signature is the authentication. The cap, the item and
+ * the ad unit are checked before a token is issued; onFartCreated uses the token up.
+ */
+export const admobRewardCallback = onRequest(
+  { region: REGION, maxInstances: 10, timeoutSeconds: 30 },
+  async (req, res) => {
+    const url = req.originalUrl;
+    const result = await handleRewardCallback(
+      { method: req.method, rawQuery: url.includes("?") ? url.slice(url.indexOf("?") + 1) : "" },
+      {
+        db: getFirestore(),
+        verifierKey: verifierKeys,
+        adUnits: new Set(REWARDED_AD_UNITS[runtimeProjectId()] ?? []),
+        dailyCap: rewardedDailyCap,
       },
     );
     res.status(result.status).json(result.body);

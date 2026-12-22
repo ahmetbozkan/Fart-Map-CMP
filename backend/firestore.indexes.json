@@ -96,6 +96,12 @@
       "indexes": []
     },
     {
+      "collectionGroup": "tokens",
+      "fieldPath": "expires_at",
+      "ttl": true,
+      "indexes": []
+    },
+    {
       "collectionGroup": "account_deletions",
       "fieldPath": "expire_at",
       "ttl": true,
