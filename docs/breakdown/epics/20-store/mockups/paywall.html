@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Store · All-access paywall</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  h2 { font-size: 16px; margin: 32px 0 12px; color: #fff; }
+  p.sub { color: #999; margin: 0; font-size: 14px; max-width: 1100px; line-height: 1.5; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .pg { position: absolute; inset: 47px 0 34px; padding: 8px 20px 4px; display: flex; flex-direction: column; gap: 12px; text-align: center; box-sizing: border-box; }
+  .x { position: absolute; left: 12px; top: 4px; z-index: 5; }
+  .parade { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 44px; }
+  .parade span { width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: var(--surface-container-high); border: 1px solid var(--outline-variant); }
+  .parade span.mid { width: 78px; height: 78px; font-size: 42px; border-color: var(--primary); box-shadow: var(--glow-md); }
+  .h { font: var(--type-headline-large, var(--type-headline-small)); text-transform: uppercase; }
+  .pts { text-align: left; display: flex; flex-direction: column; gap: 10px; }
+  .pts div { display: flex; gap: 12px; align-items: center; font: var(--type-body-large); }
+  .pts i { font-style: normal; font-size: 20px; width: 26px; text-align: center; }
+  .plans { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+  .plan { display: flex; align-items: center; gap: 12px; padding: 0 16px; min-height: 64px; border-radius: 16px; border: 1.5px solid var(--outline-variant); background: var(--surface-container); text-align: left; }
+  .plan.on { border-color: var(--primary); background: var(--surface-container-high); box-shadow: var(--glow-sm); }
+  .dot { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2px solid var(--outline); box-sizing: border-box; }
+  .on .dot { border: 6px solid var(--primary); }
+  .plan .p { margin-left: auto; text-align: right; font: 800 19px var(--font-numeric); }
+  .plan .p small { display: block; font: var(--type-body-small); color: var(--on-surface-variant); }
+  .fine { font: var(--type-body-small); color: var(--on-surface-variant); }
+  .legal { display: flex; justify-content: center; gap: 18px; font: var(--type-label-medium); color: var(--on-surface-variant); min-height: 32px; align-items: center; }
+  .legal u { text-underline-offset: 3px; }
+  .line { font: var(--type-body-medium); color: var(--on-surface-variant); }
+  .warn { text-align: left; }
+  .busy { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; font: var(--type-title-medium); }
+  .busy .c-spinner { width: 22px; height: 22px; border-width: 2.5px; }
+  .foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+  .mid-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+  .who { display: flex; align-items: center; gap: 8px; font: var(--type-title-large); }
+  .conf { position: absolute; font-size: 20px; }
+  .c-btn--primary { text-transform: uppercase; }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.6); }
+  .bottom { position: absolute; left: 0; right: 0; bottom: 0; }
+  .bottom .c-sheet { padding: 12px 20px 40px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+  .acts { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .dlg { position: absolute; left: 24px; right: 24px; top: 250px; padding: 22px; border-radius: 24px; background: var(--surface-container-high); border: 1px solid var(--outline-variant); text-align: left; display: flex; flex-direction: column; gap: 12px; }
+</style>
+</head>
+<body>
+<h1>All-access paywall · all states</h1>
+<p class="sub">store chunk 5 · 2026-12-25 · screen file <code>screens/paywall.md</code>. Copy is a proposal. Emoji stand in for the catalog art (<code>assets-avatars</code>); prices are the US base prices, the real ones come from the store.</p>
+<div id="root"></div>
+<script>
+const phone = (x, over='') => `<div class="phone"><div class="status"><span>9:41</span><span>●●● 100%</span></div>${x}${over}<div class="home-ind"></div></div>`;
+const X = '<button class="c-iconbtn x" aria-label="Close">✕</button>';
+const btn = (t,d) => `<button class="c-btn c-btn--primary c-btn--block" ${d?'disabled':''}>${t}</button>`;
+const sec = (t) => `<button class="c-btn c-btn--secondary c-btn--block">${t}</button>`;
+const text = (t) => `<button class="c-btn c-btn--text">${t}</button>`;
+const warn = (t) => `<div class="c-notice warn"><span>⚠️</span><span>${t}</span></div>`;
+const busy = (t) => `<div class="busy"><span class="c-spinner"></span>${t}</div>`;
+const line = (t) => `<div class="line">${t}</div>`;
+const badge = '<span class="c-supporter">★ Supporter</span>';
+const head = (h='All-access') => `<div class="parade"><span>🥷</span><span>👑</span><span class="mid">🐲</span><span>🤖</span><span>👻</span></div><div class="h">${h}</div>`;
+const pts = `<div class="pts"><div><i>😎</i>Every avatar and every sound</div><div><i>🎁</i>Every new one, the day it drops</div><div><i>⭐</i><span>A ${badge} badge by your name</span></div></div>`;
+const annual = (on,p='$14.99',save=true) => `<div class="plan ${on?'on':''}"><span class="dot"></span><div><div class="t-title-medium">Annual</div>${save?'<span class="c-badge">Save 37%</span>':''}</div><div class="p">${p}<small>a year</small></div></div>`;
+const monthly = (on,p='$1.99') => `<div class="plan ${on?'on':''}"><span class="dot"></span><div class="t-title-medium">Monthly</div><div class="p">${p}<small>a month</small></div></div>`;
+const legal = (dev) => `<div class="legal"><u>Restore</u><u>Terms${dev?' (missing)':''}</u><u>Privacy${dev?' (missing)':''}</u></div>`;
+const terms = (y=true) => `<div class="fine">Renews at this price every ${y?'year':'month'} until you cancel. Cancel any time in ${'Google Play'}.</div>`;
+const page = (o={}) => `<div class="pg">${X}${head()}${pts}${o.extra||''}<div class="plans">${o.plans??annual(true)+monthly(false)}</div>${o.note||''}${o.btn||btn('Subscribe for $14.99 a year')}${o.under||''}${o.terms??terms()}${legal(o.dev)}</div>`;
+const thanks = (b,g) => `<div class="pg"><span class="conf" style="left:60px;top:120px">🎉</span><span class="conf" style="right:64px;top:90px">💨</span><span class="conf" style="right:96px;top:170px">✨</span><span class="conf" style="left:70px;top:205px">💚</span><div class="mid-col"><div class="c-avatar c-avatar--lg" style="border-color:var(--primary);box-shadow:var(--glow-md)"><span class="c-avatar__art">🐲</span></div><div class="who">Gassy Gary ${badge}</div><div class="h">It's all yours.</div><div class="t-body-large">Every look, every sound, and whatever we come up with next.</div>${g?line('Link an account so all of this follows you to a new phone.'):''}</div><div class="foot">${btn(b)}${g?sec('Link Google'):''}</div></div>`;
+const host = (x) => `<div class="pg" style="opacity:.35;text-align:left"><div class="h" style="margin-top:12px">Pick your avatar</div></div><div class="dim"></div><div class="bottom"><div class="c-sheet"><div class="c-sheet__grab"></div>${x}</div></div>`;
+const wait = (x,b) => page({plans:'',btn:x,under:b||'',terms:''});
+const G=[];
+const group=(t,...f)=>G.push(`<h2>${t}</h2><div class="frames">${f.map(([l,h,n])=>`<div><div class="frame-label">${l}</div>${h}<div class="note">${n}</div></div>`).join('')}</div>`);
+group('Getting there and choosing',
+ ['1 · The line in the unlock sheet', phone(host(`<div class="c-avatar c-avatar--lg"><span class="c-avatar__art">🐲</span></div><div class="h" style="font:var(--type-headline-small)">Backdraft Dragon</div><div class="t-body-large">Breathes fire. From the wrong end.</div><div class="acts">${btn('Keep it · $0.99')}${sec('Watch ad, use it once')}</div>${text('Or get everything, $1.99 a month ›')}`)), 'The approved unlock sheet with one new line at the bottom. The other way in is the all-access card at the top of the Store.'],
+ ['2 · Annual selected', phone(page()), 'How it opens. The button always names the full amount. The avatars in the parade change slowly, or stand still with reduced motion. X and back return to exactly where they were.'],
+ ['3 · Monthly selected', phone(page({plans:annual(false)+monthly(true),btn:btn('Subscribe for $1.99 a month'),terms:terms(false)})), 'The button and the renewal line follow the choice.'],
+ ['4 · Already bought items', phone(page({extra:line('The 3 things you bought stay yours, even if you cancel.')})), 'One extra line for people who have bought something before.']);
+group('Paying',
+ ['5 · Store is open', phone(page({btn:'<button class="c-btn c-btn--primary c-btn--block" disabled><span class="c-spinner"></span></button>'})), 'Google Play or the App Store covers the screen. Cancelling returns to frame 2 with no error.'],
+ ['6 · Paid, opening', phone(wait(busy('Paid. Opening everything…'),line('You can close this. It opens by itself.'))), 'Usually a few seconds, until the server confirms.'],
+ ['7 · Subscribed, from the log', phone(thanks('Back to my fart')), 'The new badge next to their own name. The button returns to the log with the dragon picked. From the Store it says "Back to the Store".'],
+ ['8 · Subscribed as a guest', phone(thanks('Back to the Store',true)), 'Guests also see the link line. Skippable.']);
+group('Subscribers',
+ ['9 · Status page', phone(`<div class="pg">${X}${head('All-access is on')}<div class="t-title-medium" style="color:var(--primary)">Paid until 14 March 2027</div>${pts}<div class="foot">${sec('Manage or cancel')}<div class="fine">Opens Google Play. If you cancel, everything stays open until that date, and what you bought stays yours.</div>${legal()}</div></div>`), 'Opens from the "All-access is on" card in the Store. The date holds whether the plan renews or not.']);
+group('When something is in the way',
+ ['10 · Loading prices', phone(page({plans:'<div class="c-skeleton" style="height:64px;border-radius:16px"></div><div class="c-skeleton" style="height:64px;border-radius:16px"></div>',btn:'<div class="c-skeleton" style="height:48px;border-radius:999px"></div>',terms:'<div class="fine">Renews until you cancel. Cancel any time in Google Play.</div>'})), 'Only the prices wait.'],
+ ['11 · Only one plan', phone(page({plans:monthly(true),btn:btn('Subscribe for $1.99 a month'),terms:terms(false)})), 'When the store sells only one of them. The saving is also hidden whenever it can\'t be worked out from the store\'s own prices.'],
+ ['12 · No prices', phone(wait(line('The till is closed right now. Look all you like.'))), 'iOS until the Apple account exists, or when the store doesn\'t answer. Never a made-up price.'],
+ ['13 · Offline', phone(page({btn:btn('Subscribe for $14.99 a year',true),under:line('Needs a connection. Your free stuff still works.')})), 'Comes back by itself with the connection.'],
+ ['14 · Purchase failed', phone(page({note:warn("That didn't go through. If you were charged, it opens by itself.")})), 'The same careful wording as in the unlock sheet.'],
+ ['15 · Paid, but it takes long', phone(wait(warn("You paid, but it's taking its time. It opens by itself, no need to pay again.")+sec('Restore purchases'),text('Close'))), 'No Subscribe button here.'],
+ ['16 · Payment pending', phone(wait(warn('Waiting for your payment to clear. It opens by itself once it does.')+sec('Close'))), "For cash payments or a parent's approval."],
+ ['17 · Restore asks first', phone(page(),`<div class="dim"></div><div class="dlg"><div class="t-title-large">Restore here?</div><div class="t-body-medium">This moves <b>all purchases</b> of this store account to this Fart Map account. If another Fart Map account has them, it loses them.</div>${btn('Restore here')}${text('Not now')}</div>`), 'Also shown when the store says this account already subscribed. If no all-access turns up afterwards: "Restored, but there\'s no all-access on it so far."'],
+ ['18 · Dev app without legal pages', phone(page({dev:true})), 'Only in the dev app. The live app hides the all-access offer completely until you supply both pages.']);
+document.getElementById('root').innerHTML=G.join('');
+</script>
+</body>
+</html>

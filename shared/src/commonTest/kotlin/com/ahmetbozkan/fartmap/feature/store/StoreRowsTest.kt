@@ -30,7 +30,7 @@ class StoreRowsTest {
 
     @Test
     fun avatarsShareRowsOfThreeAndSoundsHaveTheirOwn() {
-        val rows = state.rows(offersAllAccess = false)
+        val rows = state.rows()
 
         assertEquals(
             listOf("header:AVATARS", "avatars:a1", "avatars:a4", "header:SOUNDS", "sound:s1", "sound:s2"),
@@ -43,7 +43,7 @@ class StoreRowsTest {
 
     @Test
     fun anItemIsFoundBelowWhateverIsOnTop() {
-        val rows = state.copy(isOffline = true, hasAllAccess = true, packs = null).rows(offersAllAccess = false)
+        val rows = state.copy(isOffline = true, hasAllAccess = true, packs = null).rows()
 
         assertEquals(
             listOf(
@@ -59,11 +59,11 @@ class StoreRowsTest {
 
     @Test
     fun theOfferNeedsAPaywallAndASubscriberNeverSeesIt() {
-        assertTrue(state.rows(offersAllAccess = false).none { it is StoreRow.AllAccess })
-        assertEquals(StoreRow.AllAccess(isOn = false), state.rows(offersAllAccess = true).first())
+        assertTrue(state.rows().none { it is StoreRow.AllAccess })
+        assertEquals(StoreRow.AllAccess(isOn = false), state.copy(offersAllAccess = true).rows().first())
         assertEquals(
             StoreRow.AllAccess(isOn = true),
-            state.copy(hasAllAccess = true).rows(offersAllAccess = true).first(),
+            state.copy(hasAllAccess = true, offersAllAccess = true).rows().first(),
         )
     }
 

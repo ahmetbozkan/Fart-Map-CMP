@@ -27,6 +27,9 @@ class FakeCosmeticStore(products: List<StoreProduct> = emptyList()) : CosmeticSt
     /** When set, [products] waits for it (a slow store). */
     var productsGate: CompletableDeferred<Unit>? = null
 
+    /** When set, [restore] waits for it. */
+    var restoreGate: CompletableDeferred<Unit>? = null
+
     override suspend fun products(): AppResult<List<StoreProduct>> {
         productsGate?.await()
         return products
@@ -39,6 +42,7 @@ class FakeCosmeticStore(products: List<StoreProduct> = emptyList()) : CosmeticSt
 
     override suspend fun restore(): AppResult<Unit> {
         restores++
+        restoreGate?.await()
         return restoreResult
     }
 }

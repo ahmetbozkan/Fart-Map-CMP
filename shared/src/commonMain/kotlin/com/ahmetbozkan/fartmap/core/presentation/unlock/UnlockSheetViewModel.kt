@@ -9,6 +9,7 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.Entitlements
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.purchases.CosmeticStore
+import com.ahmetbozkan.fartmap.core.domain.purchases.PlanPeriod
 import com.ahmetbozkan.fartmap.core.domain.purchases.PurchaseProgress
 import com.ahmetbozkan.fartmap.core.domain.rewards.RewardProgress
 import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedAds
@@ -22,6 +23,7 @@ import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
+import com.ahmetbozkan.fartmap.core.platform.AllAccessOffer
 import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
 import com.ahmetbozkan.fartmap.core.platform.RemoteConfig
 import com.ahmetbozkan.fartmap.core.platform.RemoteConfigKeys
@@ -53,6 +55,8 @@ import kotlin.time.ExperimentalTime
  *   waiting steps. [UnlockStep.Unlocked] comes from the server alone: the owned set, or a usable ad token.
  * - Purchases and ads run in [UnlocksUnderway], so they outlive the sheet and a reopened one resumes their wait.
  * - While the store or the ad is up, a server update waits: closing the sheet then would cut that flow off.
+ * - While the paywall is up over the sheet, server updates wait too: it has its own thank-you, and closing the sheet
+ *   would close it. What it unlocked is then used without another "It's yours.".
  * - A target already usable at open emits [UnlockSheetEvent.Unlocked] at once, without the success copy. In the Store
  *   it stays instead ([UnlockStep.Usable], `store.md` decision 3), and an item with a usable ad token shows until when
  *   it's good.
@@ -70,6 +74,7 @@ class UnlockSheetViewModel(
     private val underway: UnlocksUnderway,
     private val profiles: ProfileRepository,
     private val config: RemoteConfig,
+    private val offer: AllAccessOffer,
     private val network: NetworkStatus,
     private val analytics: AnalyticsTracker,
     private val clock: Clock,
@@ -175,15 +180,23 @@ class UnlockSheetViewModel(
             UnlockSheetAction.PreviewSound -> previewSound()
             UnlockSheetAction.Buy -> buy()
             UnlockSheetAction.WatchAd -> watchAd()
+            UnlockSheetAction.OpenPaywall -> openPaywall()
+            UnlockSheetAction.PaywallClosed -> onPaywallClosed()
             UnlockSheetAction.Restore -> restore()
-            UnlockSheetAction.DeclineRestore ->
-                if (state.value.step == UnlockStep.AlreadyOwned && !state.value.isRestoring) backToOptions()
+            UnlockSheetAction.DeclineRestore -> declineRestore()
             UnlockSheetAction.LinkAccount -> linkAccount()
             UnlockSheetAction.WearIt -> wearIt()
             UnlockSheetAction.LogWithIt -> logWithIt()
-            UnlockSheetAction.Done ->
-                if (state.value.step is UnlockStep.Unlocked) sendEvent(UnlockSheetEvent.Unlocked(target))
+            UnlockSheetAction.Done -> done()
         }
+    }
+
+    private fun declineRestore() {
+        if (state.value.step == UnlockStep.AlreadyOwned && !state.value.isRestoring) backToOptions()
+    }
+
+    private fun done() {
+        if (state.value.step is UnlockStep.Unlocked) sendEvent(UnlockSheetEvent.Unlocked(target))
     }
 
     private fun previewSound() {
@@ -196,7 +209,7 @@ class UnlockSheetViewModel(
     /** Brings the sheet in line with [latest]. Runs on every server update and whenever a purchase or ad moves on. */
     private fun refresh() {
         val resolved = latest ?: return
-        if (finished || state.value.step is UnlockStep.Busy) return
+        if (finished || state.value.step is UnlockStep.Busy || state.value.isPaywallOpen) return
         when (resolved.status) {
             null -> if (!isWaiting()) setState { copy(step = UnlockStep.Missing, preview = null) }
             CosmeticStatus.LOCKED -> showLocked(resolved)
@@ -289,11 +302,11 @@ class UnlockSheetViewModel(
     private fun loadPrice() {
         if (priceJob != null || state.value.isOffline) return
         priceJob = viewModelScope.launch {
-            val option = when (val result = store.products()) {
-                is AppResult.Success -> result.value.firstOrNull { it.id == target.id && it.period == null }
-                    ?.let { BuyOption.Price(it.price) } ?: BuyOption.Unavailable
-                is AppResult.Failure -> BuyOption.Unavailable
-            }
+            val products = (store.products() as? AppResult.Success)?.value.orEmpty()
+            val option = products.firstOrNull { it.id == target.id && it.period == null }
+                ?.let { BuyOption.Price(it.price) } ?: BuyOption.Unavailable
+            val monthly = products.firstOrNull { it.period == PlanPeriod.MONTHLY }?.price
+            setState { copy(allAccessPrice = monthly.takeIf { offer.isOffered }) }
             checkConnection()
             if (option is BuyOption.Unavailable && state.value.isOffline) {
                 priceJob = null
@@ -371,6 +384,39 @@ class UnlockSheetViewModel(
             moveTo(waiting)
             delay(RESTORE_WAIT)
             if (state.value.step == waiting) moveTo(if (paid) step else UnlockStep.RestoreLate)
+        }
+    }
+
+    // All-access.
+
+    private fun openPaywall() {
+        val offered = state.value.allAccessPrice != null && state.value.step == UnlockStep.Choosing
+        if (!offered || finished) return
+        trackShown(leaving = true)
+        setState { copy(isPaywallOpen = true, note = null) }
+    }
+
+    private fun onPaywallClosed() {
+        if (!state.value.isPaywallOpen) return
+        setState { copy(isPaywallOpen = false) }
+        checkConnection()
+        if (latest?.status == CosmeticStatus.OWNED) wasLocked = false
+        // Closed while the subscription is still on its way: it covers this item, so don't offer to pay for it again.
+        val subscription = activeUid()?.let(underway::paidSubscriptionOf)
+        val restore = activeUid()?.let(underway::restoreOf)
+        when {
+            subscription != null -> follow(subscription, ::onPurchase)
+            restore != null -> awaitPaywallRestore(restore)
+            else -> refresh()
+        }
+    }
+
+    /** The restore may bring this item, so it isn't for sale until that is known. */
+    private fun awaitPaywallRestore(restore: UnlocksUnderway.Restore) {
+        moveTo(UnlockStep.Restoring)
+        viewModelScope.launch {
+            restore.settled.join()
+            if (state.value.step == UnlockStep.Restoring) backToOptions()
         }
     }
 

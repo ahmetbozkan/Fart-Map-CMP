@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.ahmetbozkan.fartmap.core.design.FartMap
@@ -116,7 +117,14 @@ fun FartButton(
             } else if (leading != null) {
                 Text(leading, style = style)
             }
-            Text(label, style = style, color = look.content)
+            // Large text wraps: keep the lines centered and off the pill's edge.
+            Text(
+                text = label,
+                style = style,
+                color = look.content,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(vertical = Spacing.xs),
+            )
         }
     }
 }

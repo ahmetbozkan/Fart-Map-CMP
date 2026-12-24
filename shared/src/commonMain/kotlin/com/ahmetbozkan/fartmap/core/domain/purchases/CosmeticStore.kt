@@ -8,9 +8,18 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * One product the store sells right now. [price] is the store's own localized text ("₺49,99"), never built here; for a
- * subscription it's the full amount billed each [period]. [period] null is a one-time product.
+ * subscription it's the full amount billed each [period]. [period] null is a one-time product. [amount] is the same
+ * price as a number, only to compare plans, never to show.
  */
-data class StoreProduct(val id: String, val price: String, val period: PlanPeriod?)
+data class StoreProduct(
+    val id: String,
+    val price: String,
+    val period: PlanPeriod?,
+    val amount: PriceAmount? = null,
+)
+
+/** Millionths of one [currency] unit (ISO 4217), as both stores give it. */
+data class PriceAmount(val micros: Long, val currency: String)
 
 /** How often an all-access plan renews (store decision 5). */
 enum class PlanPeriod { MONTHLY, ANNUAL }

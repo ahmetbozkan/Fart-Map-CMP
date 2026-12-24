@@ -17,7 +17,10 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeRewardedUnlockRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
+import com.ahmetbozkan.fartmap.core.platform.AllAccessOffer
+import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
 import com.ahmetbozkan.fartmap.core.platform.DefaultsRemoteConfig
+import com.ahmetbozkan.fartmap.core.platform.LegalLinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -87,6 +90,7 @@ abstract class UnlockSheetTestBase {
         ),
     )
     protected val ads = FakeRewardedAds()
+    protected var offer = AllAccessOffer(AppEnvironment.DEV, LegalLinks(null, null))
     protected val underway = UnlocksUnderway(store, ads, unlocks, CoroutineScope(dispatcher))
     protected val profiles = FakeProfileRepository()
     protected val kingTarget = UnlockTarget.Item("avatar_king")
@@ -108,6 +112,7 @@ abstract class UnlockSheetTestBase {
         underway = underway,
         profiles = profiles,
         config = DefaultsRemoteConfig(),
+        offer = offer,
         network = network,
         analytics = AnalyticsTracker { tracked += it },
         clock = clock,

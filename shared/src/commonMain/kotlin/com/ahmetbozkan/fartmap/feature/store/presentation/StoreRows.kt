@@ -38,8 +38,8 @@ enum class StoreSection { PACKS, AVATARS, SOUNDS }
 
 const val AVATARS_PER_ROW = 3
 
-/** The page top to bottom (decision 1). [offersAllAccess] is false until there is a paywall to open (chunk 5). */
-fun StoreState.rows(offersAllAccess: Boolean): List<StoreRow> = buildList {
+/** The page top to bottom (decision 1). */
+fun StoreState.rows(): List<StoreRow> = buildList {
     if (isOffline) add(StoreRow.Offline)
     if (hasAllAccess || offersAllAccess) add(StoreRow.AllAccess(isOn = hasAllAccess))
     if (packs == null || packs.isNotEmpty()) {

@@ -23,6 +23,9 @@ import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
+import com.ahmetbozkan.fartmap.core.platform.AllAccessOffer
+import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
+import com.ahmetbozkan.fartmap.core.platform.LegalLinks
 import com.ahmetbozkan.fartmap.feature.store.domain.ShelfItem
 import com.ahmetbozkan.fartmap.feature.store.domain.ShelfLabel
 import com.ahmetbozkan.fartmap.feature.store.presentation.PriceTag
@@ -100,6 +103,7 @@ class StoreViewModelTest {
         unlocks = unlocks,
         profiles = profiles,
         store = store,
+        offer = AllAccessOffer(AppEnvironment.DEV, LegalLinks(null, null)),
         network = network,
         analytics = AnalyticsTracker { tracked += it },
         clock = object : Clock {

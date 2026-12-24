@@ -16,6 +16,7 @@ import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.AppResult
+import com.ahmetbozkan.fartmap.core.platform.AllAccessOffer
 import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import com.ahmetbozkan.fartmap.core.presentation.nullUntilFirst
@@ -53,10 +54,13 @@ class StoreViewModel(
     private val unlocks: RewardedUnlockRepository,
     private val profiles: ProfileRepository,
     private val store: CosmeticStore,
+    offer: AllAccessOffer,
     private val network: NetworkStatus,
     private val analytics: AnalyticsTracker,
     private val clock: Clock,
-) : StateViewModel<StoreState, StoreAction, StoreEvent>(StoreState(isOffline = !network.isOnline())) {
+) : StateViewModel<StoreState, StoreAction, StoreEvent>(
+    StoreState(isOffline = !network.isOnline(), offersAllAccess = offer.isOffered),
+) {
     private val order = ShelfOrder()
     private var latest: Snapshot? = null
     private var isOpen = false

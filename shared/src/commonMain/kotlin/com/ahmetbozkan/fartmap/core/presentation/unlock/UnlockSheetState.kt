@@ -118,6 +118,10 @@ data class UnlockSheetState(
     val isLinking: Boolean = false,
     /** The avatar is on the user's profile. */
     val isWorn: Boolean = false,
+    /** What all-access costs a month, for the "get everything" line; null hides it. */
+    val allAccessPrice: String? = null,
+    /** The paywall is up over the sheet, which waits behind it. */
+    val isPaywallOpen: Boolean = false,
 )
 
 sealed interface UnlockSheetAction {
@@ -125,6 +129,10 @@ sealed interface UnlockSheetAction {
     data object PreviewSound : UnlockSheetAction
     data object Buy : UnlockSheetAction
     data object WatchAd : UnlockSheetAction
+
+    /** "Or get everything". */
+    data object OpenPaywall : UnlockSheetAction
+    data object PaywallClosed : UnlockSheetAction
     data object Restore : UnlockSheetAction
 
     /** "Not now" on the restore question: back to the options. */

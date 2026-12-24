@@ -8,7 +8,7 @@
 | Status | Done |
 
 ## Purpose
-Browse every avatar, sound and pack, and buy, try once, wear or log with it. Store tab, Profile's Collection card, or "In the Store ›" on a fart → Store → the item's sheet, the log sheet or (chunk 5) the paywall.
+Browse every avatar, sound and pack, and buy, try once, wear or log with it. Store tab, Profile's Collection card, or "In the Store ›" on a fart → Store → the item's sheet, the log sheet or the paywall.
 
 ## Decisions
 Agreed with the owner on 2026-12-24.
@@ -25,7 +25,7 @@ Agreed with the owner on 2026-12-24.
 10. **A usable pack's sheet** lists its items, with Close.
 11. **No price from the store:** the item shows a lock, and its sheet says the till is closed.
 12. **Offline:** the last known Store stays, with one line on top. Prices come back with the connection.
-13. **All-access card:** built here, hidden until the paywall exists (chunk 5). Subscribers get a small "All-access is on" card.
+13. **All-access card:** built here, opens the paywall (`paywall.md`); prod shows it once the legal pages exist. Subscribers get a small "All-access is on" card that opens their status page.
 14. **Guests and teens see the same Store.** The name "Wardrobe" leaves the app.
 
 ## States
@@ -63,4 +63,4 @@ Agreed with the owner on 2026-12-24.
 
 ## Out of scope
 - Search, filters, "new" tags (nothing in the catalog says when an item was added), frames and themes.
-- The paywall and its line in the unlock sheet (chunk 5).
+- The paywall and its line in the unlock sheet (`paywall.md`).
