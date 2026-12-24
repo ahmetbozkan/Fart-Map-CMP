@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.platform
 
+import com.ahmetbozkan.fartmap.core.domain.purchases.PlanPeriod
 import com.ahmetbozkan.fartmap.core.domain.purchases.StoreProduct
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
@@ -14,6 +15,8 @@ import com.revenuecat.purchases.kmp.ktx.awaitOfferings
 import com.revenuecat.purchases.kmp.ktx.awaitPurchase
 import com.revenuecat.purchases.kmp.ktx.awaitRestore
 import com.revenuecat.purchases.kmp.models.Package
+import com.revenuecat.purchases.kmp.models.Period
+import com.revenuecat.purchases.kmp.models.PeriodUnit
 import com.revenuecat.purchases.kmp.models.ProductType
 import com.revenuecat.purchases.kmp.models.PurchasesErrorCode
 import com.revenuecat.purchases.kmp.models.PurchasesException
@@ -57,14 +60,14 @@ internal class RevenueCatPurchasesClient(
     }
 
     override suspend fun products(uid: String, offeringId: String): AppResult<List<StoreProduct>> =
-        asUser(uid, "products") { sdk -> sdk.packages(offeringId).map { all -> all.map { it.toStoreProduct() } } }
+        asUser(uid, "products") { sdk -> sdk.packages(offeringId).map { all -> all.mapNotNull(::toStoreProduct) } }
 
     override suspend fun purchase(uid: String, offeringId: String, productId: String): AppResult<StorePurchaseResult> =
         asUser(uid, "purchase") { sdk ->
             when (val packages = sdk.packages(offeringId)) {
                 is AppResult.Failure -> packages
                 is AppResult.Success -> {
-                    val match = packages.value.firstOrNull { catalogProductId(it.storeProduct.id) == productId }
+                    val match = packages.value.firstOrNull { it.appProductId() == productId }
                     if (match == null) notPossible("not_in_offering") else sdk.buy(match)
                 }
             }
@@ -116,6 +119,20 @@ internal class RevenueCatPurchasesClient(
         return AppResult.Success(offering.availablePackages)
     }
 
+    private fun toStoreProduct(item: Package): StoreProduct? {
+        val sold = item.storeProduct
+        val product = storeProduct(sold.id, sold.price.formatted, item.isSubscription(), sold.period)
+        if (product == null) {
+            logger.error(
+                feature = FEATURE,
+                operation = "products",
+                event = "subscription_period_unsupported",
+                error = AppError.StoreUnavailable,
+            )
+        }
+        return product
+    }
+
     private suspend fun <T> asUser(
         uid: String,
         operation: String,
@@ -160,14 +177,31 @@ internal class RevenueCatPurchasesClient(
     }
 }
 
-private fun Package.toStoreProduct() = StoreProduct(
-    id = catalogProductId(storeProduct.id),
-    price = storeProduct.price.formatted,
-    isSubscription = storeProduct.type == ProductType.SUBS,
-)
+private fun Package.isSubscription() = storeProduct.type == ProductType.SUBS
 
-/** Play names a subscription `product:base-plan`; the catalog and the webhook use the product part only. */
-internal fun catalogProductId(storeId: String): String = storeId.substringBefore(':')
+private fun Package.appProductId() = appProductId(storeProduct.id, isSubscription())
+
+/**
+ * A one-time product goes by its catalog id. A subscription keeps Play's whole `product:base-plan`: both all-access
+ * plans are base plans of one Play subscription, so the product part alone can't tell monthly from annual.
+ */
+internal fun appProductId(storeId: String, isSubscription: Boolean): String =
+    if (isSubscription) storeId else storeId.substringBefore(':')
+
+/** Null for a subscription with a period the app doesn't sell: without its period it would pass for a one-time price. */
+internal fun storeProduct(storeId: String, price: String, isSubscription: Boolean, period: Period?): StoreProduct? {
+    val plan = if (isSubscription) period?.let(::planPeriod) ?: return null else null
+    return StoreProduct(id = appProductId(storeId, isSubscription), price = price, period = plan)
+}
+
+/** Null for a period the app doesn't sell. */
+internal fun planPeriod(period: Period): PlanPeriod? = when (period.unit to period.value) {
+    PeriodUnit.MONTH to 1 -> PlanPeriod.MONTHLY
+    PeriodUnit.YEAR to 1, PeriodUnit.MONTH to MONTHS_PER_YEAR -> PlanPeriod.ANNUAL
+    else -> null
+}
+
+private const val MONTHS_PER_YEAR = 12
 
 /** Purchase "errors" that are normal ways for the sheet to end; null for a real failure. */
 internal fun purchaseOutcome(code: PurchasesErrorCode): StorePurchaseResult? = when (code) {

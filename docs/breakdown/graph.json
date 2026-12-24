@@ -51,7 +51,7 @@
       "title": "Store, RevenueCat and AdMob setup",
       "area": "owner",
       "size": "S",
-      "summary": "Owner console work: launch cosmetic products and the monthly subscription in App Store Connect and Play Console, RevenueCat project with offerings and webhook, AdMob app and rewarded ad units with SSV, paid-apps agreements.",
+      "summary": "Owner console work: launch cosmetic products and the all-access subscription (monthly and annual) in App Store Connect and Play Console, RevenueCat project with offerings and webhook, AdMob app and rewarded ad units with SSV, paid-apps agreements.",
       "doneWhen": "Products, subscription, offerings, ad units and keys exist in dev/sandbox and the ids are recorded for the code.",
       "dependsOn": []
     },

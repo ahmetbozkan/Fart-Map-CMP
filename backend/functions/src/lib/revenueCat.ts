@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 // Pure RevenueCat logic for revenueCatWebhook (monetization-plumbing chunk 2): event parsing and the entitlement
 // mirror (DataContracts.md §3.14). No Firestore or network here, so it is unit-tested directly.
 
-/** The RevenueCat entitlement identifier of the monthly all-access subscription (ADR-0028). Set up by the owner. */
+/** The RevenueCat entitlement identifier of the all-access subscription, monthly or annual (ADR-0028). Set up by the owner. */
 export const ALL_ACCESS_ENTITLEMENT = "all_access";
 
 /** A subscription with no end date (a RevenueCat promotional lifetime grant): mirrored as this far-future end. */

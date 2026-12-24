@@ -1,5 +1,8 @@
 package com.ahmetbozkan.fartmap.core.fakes
 
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
+import com.ahmetbozkan.fartmap.core.domain.rewards.RewardProgress
+import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedAds
 import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedUnlockRepository
 import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedUnlocks
 import com.ahmetbozkan.fartmap.core.observability.AppResult
@@ -8,8 +11,11 @@ import com.ahmetbozkan.fartmap.core.platform.RewardedAdRequest
 import com.ahmetbozkan.fartmap.core.platform.RewardedAdResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 
 /** The tokens as a hot flow the test sets; null models a list that hasn't loaded yet. */
 class FakeRewardedUnlockRepository(unlocks: RewardedUnlocks? = RewardedUnlocks()) : RewardedUnlockRepository {
@@ -22,6 +28,18 @@ class FakeRewardedUnlockRepository(unlocks: RewardedUnlocks? = RewardedUnlocks()
 
     override suspend fun currentUnlocks(uid: String): AppResult<RewardedUnlocks> =
         current ?: AppResult.Success(unlocks.filterNotNull().first())
+}
+
+/** Plays [progress] for every "Watch ad"; [watched] records an item when its flow is collected. */
+class FakeRewardedAds : RewardedAds {
+    var progress: Flow<RewardProgress> =
+        flowOf(RewardProgress.InAd, RewardProgress.Unlocking, RewardProgress.Unlocked)
+    val watched = mutableListOf<CosmeticItem>()
+
+    override fun watch(item: CosmeticItem): Flow<RewardProgress> = flow {
+        watched += item
+        emitAll(progress)
+    }
 }
 
 /** Answers every ad with [result]; [onShow] runs while the ad is up. */

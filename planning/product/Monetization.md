@@ -132,7 +132,7 @@ These rules apply to every locked cosmetic item across every surface. They are n
 
 ### Phase assignment
 
-**At launch (ADR-0028, superseding ADR-0024 item 6):** one cheap monthly all-access subscription covering every cosmetic now and every future drop, plus the premium profile badge. Its "ongoing value" rests on regular drops. The benefits below beyond avatars, sounds and the badge arrive as those features ship; voice recording (CREATE-08) joins when it ships.
+**At launch (ADR-0028, superseding ADR-0024 item 6):** one cheap all-access subscription (monthly or annual) covering every cosmetic now and every future drop, plus the premium profile badge. Its "ongoing value" rests on regular drops. The benefits below beyond avatars, sounds and the badge arrive as those features ship; voice recording (CREATE-08) joins when it ships.
 
 ### What premium includes
 

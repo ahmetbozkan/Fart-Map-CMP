@@ -39,7 +39,7 @@ Kept from `planning/` in the breakdown (2026-12-06, decisions 13–16 in `INTERV
 - No dark patterns: no countdowns, fake scarcity or shaming copy. (Monetization.md §2)
 - Locked items stay visible and open a bottom sheet; no auto-paywall. Starter pack once, after the first log, never in onboarding, dismissible. (Monetization.md §3; ADR-0024)
 - iOS Apple IAP, Android Play Billing, both via RevenueCat; prices only in offerings. (ADR-0016, ADR-0024)
-- **Subscription at launch:** one cheap monthly all-access sub (every cosmetic now and future + supporter badge); never XP, rank or extra logs. Replaces ADR-0024's "Phase 2, 20+ items" gate (decision 8, ADR-0028).
+- **Subscription at launch:** one cheap all-access sub (monthly or annual) (every cosmetic now and future + supporter badge); never XP, rank or extra logs. Replaces ADR-0024's "Phase 2, 20+ items" gate (decision 8, ADR-0028).
 
 ## Server authority
 - Rules enforce visibility, including PUBLIC only for `AGE_18_PLUS`. (DataContracts §5; Security §5)

@@ -18,7 +18,7 @@ Fart Map is a humor-first social map: people log fart moments on a shared map, r
 - Social: full detail screen, reactions, follow graph, other users' profiles, followers/following, Feed (nearby + followed).
 - Identity: profile with daily streak, totals, countries marked, my farts, edit profile.
 - Growth: share card.
-- Monetization: small cosmetic store (avatars/pins, sounds), rewarded unlocks, monthly all-access sub + supporter badge, starter pack.
+- Monetization: small cosmetic store (avatars/pins, sounds), rewarded unlocks, all-access sub (monthly or annual) + supporter badge, starter pack.
 - Notifications: reaction and new-follower pushes on both platforms.
 - Safety and accounts: report, block, visibility, fuzzed location, Google / Apple / guest, age gate 13+, account deletion.
 - Tabs: Map · Feed · (💨 log) · Store · Profile (ADR-0031).

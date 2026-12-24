@@ -34,7 +34,7 @@ Framed 2026-12-24. The unlock sheet comes before the store: its hosts already ex
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
-| 2 | Catalog and contracts: `pack_starter`, plan period on `StoreProduct`, analytics events, fakes for `CosmeticStore` and `RewardedAds` | backend + shared | S | Not started |
+| 2 | Catalog and contracts: `pack_starter`, plan period on `StoreProduct`, analytics events, fakes for `CosmeticStore` and `RewardedAds` | backend + shared | S | Done |
 | 3 | Screen: unlock sheet (items and packs), "Log with it" handoff, guest link line | screen | M | Not started |
 | 4 | Screen: store (browse, wear, log, all-access card) | screen | M | Not started |
 | 5 | Screen: paywall, plus its line in the unlock sheet | screen | M | Not started |
@@ -65,7 +65,8 @@ Agreed with the owner on 2026-12-24.
 ### Data and analytics
 - **Reads:** `cosmetic_items`, `cosmetic_packs`, `user_entitlements/{uid}`, `rewarded_unlocks/{uid}/tokens`, RevenueCat offering, `users.is_supporter`. **Writes:** `users.avatar_id` only. No rules change.
 - **Local:** `starter_pack_offer_shown` (documented in `LocalData.md`, not built yet). Remote Config `starter_pack_offer_enabled` turns the sheet off.
-- **New events:** paywall shown / dismissed (with source), starter pack shown / dismissed, avatar worn from the store, restore. Names are settled in chunk 2.
+- **New events (chunk 2; each is sent by the screen chunk that adds its button):** `paywall_shown` / `paywall_dismissed`, `starter_offer_shown` / `starter_offer_result`, `cosmetic_used` (wear or log), `purchases_restored`; purchase events carry the `plan`. See `Observability.md` §11.
+- **Plan ids (chunk 2):** Play `all_access` with base plans `monthly` and `annual`; App Store `all_access_monthly` and `all_access_annual`. The app tells the plans apart by period (DataContracts §3.13).
 - **Kept logic:** `CosmeticStore`, `RewardedAds`, `RewardedUnlocks`, entitlement merge. **Rebuilt UI:** Wardrobe screen, unlock sheet.
 
 ## Builds on
