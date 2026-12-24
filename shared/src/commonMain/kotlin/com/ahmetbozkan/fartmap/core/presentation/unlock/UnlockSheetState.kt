@@ -1,43 +1,138 @@
 package com.ahmetbozkan.fartmap.core.presentation.unlock
 
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPick
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 
 /**
- * Where the unlock sheet stands (`CosmeticUnlockSheet.md`, shell of STORY-01-06-02).
- * - [LOADING]: the catalog, packs or owned set hasn't arrived yet (also while a usable target closes the sheet).
- * - [READY]: a locked target with its preview; Buy shows "The till opens soon" until STORY-01-06-03.
- * - [OFFLINE]: like READY, with "Needs a connection" (checked once, when the sheet opens).
- * - [UNLOCKED]: the server-mirrored entitlement arrived while the sheet was open: "It's yours.", then auto-return.
- * - [MISSING]: the target isn't in the catalog, or is retired and not owned.
+ * Where the sheet was opened from (`20-store/screens/unlock-sheet.md` decision 6). [LOG] and [PROFILE] return by
+ * themselves after an unlock; [STORE] stays and offers "Wear it" / "Log with it". [PROFILE] has no ad option: an ad
+ * pays for one fart, never for a profile avatar.
  */
-enum class UnlockPhase { LOADING, READY, OFFLINE, UNLOCKED, MISSING }
+enum class UnlockHost { LOG, STORE, PROFILE }
 
-/**
- * What the sheet shows about the target. [itemType] null is a pack; [itemNames] lists a pack's items the catalog
- * knows, in pack order; [soundId] is set for a sound item (the "Hear it" button).
- */
+/** The two ways to unlock: [BUY] is forever, [AD] is good for one fart. */
+enum class UnlockPath { BUY, AD }
+
+/** Where the unlock sheet stands. Only the server's entitlement or token leads to [Unlocked]. */
+sealed interface UnlockStep {
+    /** The catalog, packs or owned set hasn't arrived yet (also while a usable target closes the sheet). */
+    data object Loading : UnlockStep
+
+    /** Not in the catalog, or retired and not owned. */
+    data object Missing : UnlockStep
+
+    data object Choosing : UnlockStep
+
+    /** The store's sheet or the ad is up (or about to be). Nothing else can start, and nothing closes by itself. */
+    data class Busy(val path: UnlockPath) : UnlockStep
+
+    /** Paid or watched; waiting for the server. */
+    data class Unlocking(val path: UnlockPath) : UnlockStep
+
+    /** The server is late. It still unlocks by itself; never offer to pay again. */
+    data class Late(val path: UnlockPath) : UnlockStep
+
+    data object PaymentPending : UnlockStep
+
+    /** This store account bought it before; restoring moves its purchases here, so only on a tap. */
+    data object AlreadyOwned : UnlockStep
+
+    /** Restored after [AlreadyOwned]; waiting for the server. Nothing was charged, so nothing here says "paid". */
+    data object Restoring : UnlockStep
+
+    /** Restored, but this target didn't come with it (yet). */
+    data object RestoreLate : UnlockStep
+
+    /** [until] is when an ad's unlock runs out; null for a purchase. */
+    data class Unlocked(val path: UnlockPath, val until: ClockTime? = null) : UnlockStep
+}
+
+/** A wall-clock time to show, e.g. "18:40", today or tomorrow. */
+data class ClockTime(val text: String, val isTomorrow: Boolean)
+
+/** One short line about what just went wrong. */
+enum class UnlockNote {
+    PURCHASE_FAILED,
+    AD_FAILED,
+    NO_AD,
+    ADS_NOT_ALLOWED,
+    RESTORE_FAILED,
+    LINK_FAILED,
+    LINK_CONFLICT,
+    WEAR_FAILED,
+}
+
+/** What "Buy" can show. The price is always the store's own text, never a made-up one. */
+sealed interface BuyOption {
+    data object Loading : BuyOption
+
+    data class Price(val text: String) : BuyOption
+
+    data object Unavailable : BuyOption
+}
+
+sealed interface AdOption {
+    /** Packs, the profile, items ads don't unlock, ads switched off, or a build without ads. */
+    data object Hidden : AdOption
+
+    data object Available : AdOption
+
+    /** All [cap] ads of the last 24 hours are used; the next one can be earned at [next]. */
+    data class LimitReached(val cap: Int, val next: ClockTime) : AdOption
+}
+
+/** What the sheet shows about the target. [itemType] null is a pack; [items] lists what the catalog knows of it. */
 data class UnlockPreview(
+    val id: String,
     val itemType: CosmeticType?,
     val name: String,
     val description: String?,
-    val itemNames: List<String> = emptyList(),
-    val soundId: String? = null,
-)
+    val items: List<PackEntry> = emptyList(),
+) {
+    val ownedCount: Int get() = items.count { it.isOwned }
+}
+
+data class PackEntry(val id: String, val type: CosmeticType, val name: String, val isOwned: Boolean)
 
 data class UnlockSheetState(
-    val phase: UnlockPhase = UnlockPhase.LOADING,
+    val host: UnlockHost,
+    val step: UnlockStep = UnlockStep.Loading,
     val preview: UnlockPreview? = null,
+    val buy: BuyOption = BuyOption.Loading,
+    val ad: AdOption = AdOption.Hidden,
+    val note: UnlockNote? = null,
+    val isOffline: Boolean = false,
+    val isGuest: Boolean = false,
+    val isRestoring: Boolean = false,
+    val isLinking: Boolean = false,
+    /** "Wear it" was tapped and the avatar is on. */
+    val isWorn: Boolean = false,
 )
 
 sealed interface UnlockSheetAction {
     /** "Hear it" on a sound target. */
     data object PreviewSound : UnlockSheetAction
+    data object Buy : UnlockSheetAction
+    data object WatchAd : UnlockSheetAction
+    data object Restore : UnlockSheetAction
+
+    /** "Not now" on the restore question: back to the options. */
+    data object DeclineRestore : UnlockSheetAction
+    data object LinkAccount : UnlockSheetAction
+    data object WearIt : UnlockSheetAction
+    data object LogWithIt : UnlockSheetAction
+
+    /** "Done" after a purchase. */
+    data object Done : UnlockSheetAction
 }
 
 sealed interface UnlockSheetEvent {
     data class PlaySound(val soundId: String) : UnlockSheetEvent
 
-    /** The target is usable now (server mirror only): the host closes the sheet and may select the item. */
+    /** The target is usable now (server only): the host closes the sheet and may select the item. */
     data class Unlocked(val target: UnlockTarget) : UnlockSheetEvent
+
+    /** "Log with it": the host closes the sheet and opens the log sheet with [pick]. */
+    data class LogWith(val pick: CosmeticPick) : UnlockSheetEvent
 }

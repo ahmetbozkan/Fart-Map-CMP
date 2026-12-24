@@ -42,6 +42,7 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.presentation.unlock.CosmeticUnlockSheet
+import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockHost
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.edit_profile_saved
 import com.ahmetbozkan.fartmap.resources.link_card_conflict
@@ -129,18 +130,25 @@ fun ProfileRoute(
         )
     }
     unlockTarget?.let { target ->
-        CosmeticUnlockSheet(
-            target = target,
-            onDismiss = { unlockTarget = null },
-            onUnlock = {
-                unlockTarget = null
-                // From the edit sheet the unlocked avatar becomes its selection; from the Collection card it is worn.
-                if (editOpen) editViewModel.onAction(EditProfileAction.AvatarUnlocked(it.id))
-                if (!editOpen) viewModel.onAction(ProfileAction.AvatarUnlocked(it.id))
-            },
-        )
+        ProfileUnlockSheet(target, onClose = { unlockTarget = null }) {
+            // From the edit sheet the unlocked avatar becomes its selection; from the Collection card it is worn.
+            if (editOpen) editViewModel.onAction(EditProfileAction.AvatarUnlocked(it))
+            if (!editOpen) viewModel.onAction(ProfileAction.AvatarUnlocked(it))
+        }
     }
 }
+
+@Composable
+private fun ProfileUnlockSheet(target: UnlockTarget.Item, onClose: () -> Unit, onUnlock: (avatarId: String) -> Unit) =
+    CosmeticUnlockSheet(
+        target = target,
+        host = UnlockHost.PROFILE,
+        onDismiss = onClose,
+        onUnlock = {
+            onClose()
+            onUnlock(it.id)
+        },
+    )
 
 /** The Edit profile sheet and its one-time events: saved (close + snackbar), dismissed, or a locked avatar tapped. */
 @Composable

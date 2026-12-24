@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.feature.logfart.presentation
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPick
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.StarterCosmetics
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
@@ -23,6 +24,7 @@ import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.observability.Logger
+import com.ahmetbozkan.fartmap.feature.logfart.domain.LogDraft
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -64,7 +66,9 @@ class LogFartUnlockTest {
 
     private val unlocks = FakeRewardedUnlockRepository()
 
-    private fun viewModel() = LogFartViewModel(
+    private val drafts = FakeLogDraftRepository()
+
+    private fun viewModel(pick: CosmeticPick? = null) = LogFartViewModel(
         entry = AnalyticsEvent.LogEntry.FAB,
         sessions = sessions,
         preferences = FakePreferencesRepository(),
@@ -76,12 +80,13 @@ class LogFartUnlockTest {
         farts = farts,
         cosmetics = cosmetics,
         unlocks = unlocks,
-        drafts = FakeLogDraftRepository(),
+        drafts = drafts,
         bannedTerms = bannedTerms,
         analytics = AnalyticsTracker { },
         logger = Logger(sinks = emptyList()),
         clock = clock,
         zone = TimeZone.UTC,
+        pick = pick,
     )
 
     private fun TestScope.events(vm: LogFartViewModel): List<LogFartEvent> {
@@ -242,5 +247,38 @@ class LogFartUnlockTest {
 
         assertTrue(vm.state.value.avatars.isLocked("avatar_paid_king"))
         assertEquals(DEFAULT_AVATAR, vm.state.value.avatarId)
+    }
+
+    @Test
+    fun logWithItSelectsThePickAndKeepsTheRestOfTheDraft() = runTest {
+        cosmetics.owned.value = setOf("avatar_paid_king")
+        drafts.stored = LogDraft(
+            ownerUid = "me",
+            timestampEpochMs = null,
+            avatarId = "avatar_free_cloud",
+            soundId = "sound_free_squeak",
+            flavor = 4,
+            intensity = 7.0,
+            description = "Elevator, 9 floors",
+            visibility = null,
+        )
+
+        val vm = viewModel(CosmeticPick("avatar_paid_king", CosmeticType.AVATAR))
+
+        assertEquals("avatar_paid_king", vm.state.value.avatarId)
+        assertEquals("sound_free_squeak", vm.state.value.soundId)
+        assertEquals("Elevator, 9 floors", vm.state.value.description)
+    }
+
+    @Test
+    fun logWithItWaitsForTheTokenToReachThisSheet() = runTest {
+        unlocks.unlocks.value = null
+        val vm = viewModel(CosmeticPick("sound_paid_tuba", CosmeticType.SOUND))
+        assertNull(vm.state.value.soundId)
+
+        unlocks.unlocks.value = tokens("sound_paid_tuba")
+
+        assertEquals("sound_paid_tuba", vm.state.value.soundId)
+        assertTrue(vm.state.value.isDirty)
     }
 }

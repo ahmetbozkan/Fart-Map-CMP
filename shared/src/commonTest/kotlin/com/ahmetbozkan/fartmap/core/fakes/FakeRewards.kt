@@ -32,6 +32,7 @@ class FakeRewardedUnlockRepository(unlocks: RewardedUnlocks? = RewardedUnlocks()
 
 /** Plays [progress] for every "Watch ad"; [watched] records an item when its flow is collected. */
 class FakeRewardedAds : RewardedAds {
+    override var isAvailable: Boolean = true
     var progress: Flow<RewardProgress> =
         flowOf(RewardProgress.InAd, RewardProgress.Unlocking, RewardProgress.Unlocked)
     val watched = mutableListOf<CosmeticItem>()
@@ -44,6 +45,7 @@ class FakeRewardedAds : RewardedAds {
 
 /** Answers every ad with [result]; [onShow] runs while the ad is up. */
 class FakeRewardedAdProvider : RewardedAdProvider {
+    override var isAvailable: Boolean = true
     val requests = mutableListOf<RewardedAdRequest>()
     var result: AppResult<RewardedAdResult> = AppResult.Success(RewardedAdResult.EARNED)
     var onShow: () -> Unit = {}

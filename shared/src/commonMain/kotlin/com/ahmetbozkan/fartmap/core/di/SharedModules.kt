@@ -53,7 +53,9 @@ import com.ahmetbozkan.fartmap.core.presentation.fart.FartSoundViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
 import com.ahmetbozkan.fartmap.core.presentation.fart.ReactionsViewModel
 import com.ahmetbozkan.fartmap.core.presentation.share.SharePreviewViewModel
+import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockHost
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockSheetViewModel
+import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlocksUnderway
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthViewModel
 import com.ahmetbozkan.fartmap.feature.feed.domain.LoadFeed
 import com.ahmetbozkan.fartmap.feature.feed.presentation.FeedViewModel
@@ -156,6 +158,8 @@ private val dataModule = module {
             clock = Clock.System,
         )
     }
+    // Main: the store and the ad SDK open their own screens from here.
+    single { UnlocksUnderway(get(), get(), get(), scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
     single<RewardedAds> {
         DefaultRewardedAds(
             sessions = get(),
@@ -283,10 +287,27 @@ private val featureModule = module {
         )
     }
     viewModelOf(::MainShellViewModel)
-    viewModel { (target: UnlockTarget) -> UnlockSheetViewModel(target, get(), get(), get(), get()) }
-    viewModel { (entry: AnalyticsEvent.LogEntry) ->
+    viewModel { (target: UnlockTarget, host: UnlockHost) ->
+        UnlockSheetViewModel(
+            target = target,
+            host = host,
+            sessions = get(),
+            cosmetics = get(),
+            unlocks = get(),
+            store = get(),
+            ads = get(),
+            underway = get(),
+            profiles = get(),
+            config = get(),
+            network = get(),
+            analytics = get(),
+            clock = get(),
+        )
+    }
+    viewModel { params ->
         LogFartViewModel(
-            entry = entry,
+            entry = params.get(),
+            pick = params.getOrNull(),
             sessions = get(),
             preferences = get(),
             location = get(),

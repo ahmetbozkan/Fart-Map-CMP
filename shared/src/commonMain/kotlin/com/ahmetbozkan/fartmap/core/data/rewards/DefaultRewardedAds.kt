@@ -44,6 +44,8 @@ class DefaultRewardedAds(
     private val logger: Logger,
 ) : RewardedAds {
 
+    override val isAvailable: Boolean get() = ads.isAvailable
+
     override fun watch(item: CosmeticItem): Flow<RewardProgress> = flow {
         val user = sessions.session.value as? SessionState.Active
         when {

@@ -58,6 +58,7 @@ import com.ahmetbozkan.fartmap.core.design.components.NavItem
 import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
 import com.ahmetbozkan.fartmap.core.design.components.gallery.ComponentGalleryScreen
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPick
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.share.ShareSubject
 import com.ahmetbozkan.fartmap.core.domain.share.ShareSurface
@@ -191,11 +192,6 @@ fun MainShell(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val destination = backStackEntry?.destination
     val snackbar = remember { SnackbarHostState() }
-    // Where the open log sheet came from (null while closed), saved as its wire name: a String restores everywhere.
-    var logEntryWire by rememberSaveable { mutableStateOf<String?>(null) }
-    val logEntry = LogEntry.entries.firstOrNull { it.wireName == logEntryWire }
-    // Pushed full screens and the log sheet hide the bar (a pushed screen would un-highlight its tab).
-    val showTabBar = pushedRoutes.none { destination?.hasRoute(it) == true } && logEntry == null
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onMapTab = destination?.hasRoute(TabRoute.Map::class) == true
     LaunchedEffect(onMapTab) { viewModel.onAction(MainShellAction.MapTabVisible(onMapTab)) }
@@ -203,24 +199,25 @@ fun MainShell(
     val openOnMap: (FartLink) -> Unit = { link -> loggedOpen = link.also { navController.switchTab(TabRoute.Map) } }
     val profiles = rememberProfileHandOff(navController, onMapTab, openOnMap)
     val feed = rememberFeedHandOff(navController, onMapTab, profiles, openOnMap)
-    val openLog: (LogEntry) -> Unit = { entry ->
+    val log = rememberLogSheetOpen {
         profiles.clear()
         feed.clearReturn()
         viewModel.onAction(MainShellAction.DismissIdleNudge)
         viewModel.onAction(MainShellAction.DismissConfirmation)
         navController.switchTab(TabRoute.Map)
-        logEntryWire = entry.wireName
     }
-    val nav = ShellNav(navController, openRestoredLog = { openLog(LogEntry.REJECTED) }, openOnMap = openOnMap)
+    // Pushed full screens and the log sheet hide the bar (a pushed screen would un-highlight its tab).
+    val showTabBar = pushedRoutes.none { destination?.hasRoute(it) == true } && log.entry == null
+    val nav = ShellNav(navController, openRestoredLog = { log.open(LogEntry.REJECTED) }, openOnMap = openOnMap)
     ShellEffects(state, viewModel::onAction, viewModel.events, snackbar, nav)
-    SocialPushHandOff(deepLinks, navController, logOpen = logEntry != null) {
+    SocialPushHandOff(deepLinks, navController, logOpen = log.entry != null) {
         viewModel.onAction(MainShellAction.SocialPushOpened(it))
     }
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (showTabBar) TabBar(destination, navController, { openLog(LogEntry.FAB) }, feed::reselect)
+            if (showTabBar) TabBar(destination, navController, { log.open(LogEntry.FAB) }, feed::reselect)
         },
     ) { padding ->
         // The bar's top strip, where 💨 rises, is transparent: the map runs under it. Lists on other tabs keep the full
@@ -230,7 +227,7 @@ fun MainShell(
                 navController = navController,
                 onAction = viewModel::onAction,
                 deepLinks = deepLinks,
-                log = LogSheetOpen(entry = logEntry, open = openLog, close = { logEntryWire = null }),
+                log = log,
                 confirmation = loggedCardSlot(state, viewModel::onAction),
                 loggedOpen = loggedOpen,
                 onLoggedOpenConsume = { loggedOpen = null },
@@ -252,7 +249,38 @@ fun MainShell(
 }
 
 /** The log sheet's open state, owned by [MainShell] (💨 lives in the bar), opened and closed from the tabs. */
-private class LogSheetOpen(val entry: LogEntry?, val open: (LogEntry) -> Unit, val close: () -> Unit)
+private class LogSheetOpen(
+    val entry: LogEntry?,
+    val pick: CosmeticPick?,
+    private val onOpen: (LogEntry, CosmeticPick?) -> Unit,
+    val close: () -> Unit,
+) {
+    fun open(entry: LogEntry) = onOpen(entry, null)
+
+    /** The Store's "Log with it". */
+    fun openWith(pick: CosmeticPick) = onOpen(LogEntry.STORE, pick)
+}
+
+/**
+ * [LogSheetOpen.entry] says where the open sheet came from (null while closed), saved as its wire name: a String
+ * restores everywhere. The pick isn't saved: the log draft holds it by the time the process can die. [beforeOpen]
+ * clears the way to the Map tab.
+ */
+@Composable
+private fun rememberLogSheetOpen(beforeOpen: () -> Unit): LogSheetOpen {
+    var entryWire by rememberSaveable { mutableStateOf<String?>(null) }
+    var pick by remember { mutableStateOf<CosmeticPick?>(null) }
+    return LogSheetOpen(
+        entry = LogEntry.entries.firstOrNull { it.wireName == entryWire },
+        pick = pick,
+        onOpen = { entry, item ->
+            beforeOpen()
+            pick = item
+            entryWire = entry.wireName
+        },
+        close = { entryWire = null },
+    )
+}
 
 /**
  * The shell's side of the Feed (`15-feed`): [returnPending] while a fart opened from it shows on the Map ([goBack]
@@ -408,7 +436,7 @@ private fun ShellNavHost(
             // Composed before the map, so an open sheet's own Back handling goes first.
             BackHandler(enabled = profiles.pending != null, onBack = profiles::goBack)
             BackHandler(enabled = feed.returnPending && profiles.pending == null, onBack = feed::goBack)
-            LogSheetHost(entry = log.entry, onClose = log.close, onFinish = onLogged) { adjust, onAdjustMove ->
+            LogSheetHost(log.entry, pick = log.pick, onClose = log.close, onFinish = onLogged) { adjust, onAdjustMove ->
                 MapRoute(
                     modifier = Modifier.reportsActivity { onAction(MainShellAction.MapActivity) },
                     onCameraIdle = { onAction(MainShellAction.MapCameraIdle) },
@@ -442,7 +470,7 @@ private fun ShellNavHost(
             onOpenUser = { onAction(MainShellAction.OpenUser(it, AnalyticsEvent.ProfileSource.FEED)) },
             onOpenLog = { log.open(LogEntry.FEED_EMPTY) },
         )
-        composable<TabRoute.Store> { WardrobeHost(onClose = null) }
+        composable<TabRoute.Store> { WardrobeHost(onClose = null, onLogWith = log::openWith) }
         profileTab(navController, onOpenFart = onOpenOwnFart, onOpenLog = { log.open(LogEntry.PROFILE_EMPTY) })
         profileScreens(navController)
         userProfile(navController, onOpenFart = profiles::openFart)

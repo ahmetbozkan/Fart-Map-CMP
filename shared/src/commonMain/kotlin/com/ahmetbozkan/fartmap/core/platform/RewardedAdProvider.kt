@@ -17,6 +17,9 @@ enum class RewardedAdResult { EARNED, DISMISSED, NO_AD, NOT_ALLOWED }
 
 /** The ad SDK and its consent form (AdMob + UMP) behind domain-safe types. */
 interface RewardedAdProvider {
+    /** Whether this build has ads at all. Asking contacts nobody. */
+    val isAvailable: Boolean
+
     /**
      * Asks for ad consent first where the law requires it, then loads and shows one ad. Nothing about ads runs before
      * the first call (decision 6). A second call while one is running is a `Conflict`.
@@ -32,6 +35,8 @@ interface RewardedAdProvider {
 
 /** A build without ads: iOS until monetization-plumbing chunk 6, and Android without an ad unit. */
 class UnavailableRewardedAdProvider : RewardedAdProvider {
+    override val isAvailable: Boolean = false
+
     override suspend fun show(request: RewardedAdRequest): AppResult<RewardedAdResult> =
         AppResult.Success(RewardedAdResult.NO_AD)
 

@@ -3,6 +3,7 @@ package com.ahmetbozkan.fartmap.feature.logfart.presentation
 import androidx.lifecycle.viewModelScope
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPick
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
@@ -80,6 +81,8 @@ class LogFartViewModel(
     private val logger: Logger,
     private val clock: Clock,
     private val zone: TimeZone = TimeZone.currentSystemDefault(),
+    /** "Log with it" from the Store: selected over whatever a restored draft had. */
+    private val pick: CosmeticPick? = null,
 ) : StateViewModel<LogFartState, LogFartAction, LogFartEvent>(initialState(clock.now().toEpochMilliseconds(), zone)) {
 
     private val openedAtMs = state.value.openedAtEpochMs
@@ -233,6 +236,14 @@ class LogFartViewModel(
         }
     }
 
+    /** Waits as pending until the options show it usable (the unlock may still be on its way to this sheet). */
+    private fun applyPick(pick: CosmeticPick) = setState {
+        when (pick.type) {
+            CosmeticType.AVATAR -> copy(pendingAvatarId = pick.id, isDirty = true)
+            CosmeticType.SOUND -> copy(pendingSoundId = pick.id, isDirty = true)
+        }
+    }
+
     private suspend fun loadSessionData() {
         val active = sessions.session.filterIsInstance<SessionState.Active>().first()
         val lastUsed = preferences.lastVisibilityMode()
@@ -240,6 +251,7 @@ class LogFartViewModel(
         freshVisibility = fallback
         setState { copy(allowedVisibilities = allowedVisibilities(active.ageBand), visibility = fallback) }
         restoreDraft(active.uid, fallback)
+        pick?.let(::applyPick)
         // Its own job: the options collect below never completes.
         autosave.start(state.map { it.toDraftOrNull(active.uid) })
         combine(

@@ -5,6 +5,7 @@ import com.ahmetbozkan.fartmap.core.domain.purchases.PurchaseProgress
 import com.ahmetbozkan.fartmap.core.domain.purchases.PurchaseTarget
 import com.ahmetbozkan.fartmap.core.domain.purchases.StoreProduct
 import com.ahmetbozkan.fartmap.core.observability.AppResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
@@ -23,7 +24,13 @@ class FakeCosmeticStore(products: List<StoreProduct> = emptyList()) : CosmeticSt
     var restores = 0
         private set
 
-    override suspend fun products(): AppResult<List<StoreProduct>> = products
+    /** When set, [products] waits for it (a slow store). */
+    var productsGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun products(): AppResult<List<StoreProduct>> {
+        productsGate?.await()
+        return products
+    }
 
     override fun buy(target: PurchaseTarget): Flow<PurchaseProgress> = flow {
         bought += target

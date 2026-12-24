@@ -34,6 +34,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmetbozkan.fartmap.core.design.SheetShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPick
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
@@ -41,6 +42,7 @@ import com.ahmetbozkan.fartmap.core.platform.MapHost
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.presentation.rememberSheetViewModelStores
 import com.ahmetbozkan.fartmap.core.presentation.unlock.CosmeticUnlockSheet
+import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockHost
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -70,13 +72,14 @@ fun LogSheetHost(
     onClose: () -> Unit,
     onFinish: (LoggedFart) -> Unit,
     modifier: Modifier = Modifier,
+    pick: CosmeticPick? = null,
     mapHost: MapHost = koinInject(),
     content: @Composable (adjust: LogMapAdjust?, onAdjustMove: (lat: Double, lng: Double) -> Unit) -> Unit,
 ) {
     val live = entry != null
     val owner = rememberOpenSheetOwner(open = live)
     var sheet by remember { mutableStateOf<OpenSheet?>(null) }
-    if (entry != null && owner != null) LogSheetSession(entry, owner, { sheet = it }, onClose, onFinish)
+    if (entry != null && owner != null) LogSheetSession(entry, pick, owner, { sheet = it }, onClose, onFinish)
     // While sliding away the last state stays drawn; a reopen never shows (or acts on) the previous open's state.
     val open = sheet?.takeIf { !live || it.owner === owner }
     val state = open?.state
@@ -178,13 +181,14 @@ private fun BoxScope.LogSheetOverlays(
 @Composable
 private fun LogSheetSession(
     entry: AnalyticsEvent.LogEntry,
+    pick: CosmeticPick?,
     owner: ViewModelStoreOwner,
     onSheet: (OpenSheet) -> Unit,
     onClose: () -> Unit,
     onFinish: (LoggedFart) -> Unit,
     soundPlayer: SoundPlayer = koinInject(),
 ) {
-    val viewModel: LogFartViewModel = koinViewModel(viewModelStoreOwner = owner) { parametersOf(entry) }
+    val viewModel: LogFartViewModel = koinViewModel(viewModelStoreOwner = owner) { parametersOf(entry, pick) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val currentOnSheet by rememberUpdatedState(onSheet)
     LaunchedEffect(state) { currentOnSheet(OpenSheet(owner, state, viewModel::onAction)) }
@@ -213,6 +217,7 @@ private fun LogSheetSession(
     unlockTarget?.let { target ->
         CosmeticUnlockSheet(
             target = target,
+            host = UnlockHost.LOG,
             onDismiss = { unlockTarget = null },
             onUnlock = {
                 unlockTarget = null
