@@ -8,7 +8,7 @@ Fart Map is a humor-first social map: people log fart moments on a shared map, r
 ## Launch bar
 - [ ] **Core loop, no dead ends:** log → on the map → others react → push → the author returns, on Android and iOS; no placeholder or "coming soon" screen. (`explore-map`, `first-run`, `log-fart`, `fart-detail`, `push-ios`, `my-profile`, `feed`, `other-profiles`, `follow-graph`)
 - [ ] **Share card:** a fart can be shared as a branded image card to Stories/TikTok, with a link back. (`share-fart`)
-- [ ] **Monetization and safety live:** store with 1 free + a few paid avatars/sounds, each rewarded-ad unlockable; monthly all-access sub with supporter badge; tested end to end. Report, block, moderation work. (`owner-store-setup`, `monetization-plumbing`, `store`, `fart-detail`, `settings-safety`)
+- [ ] **Monetization and safety live:** store with 5 free and 17 paid avatars/sounds, each paid one rewarded-ad unlockable; all-access sub (monthly or annual) with supporter badge; tested end to end. Report, block, moderation work. (`owner-store-setup`, `monetization-plumbing`, `store`, `fart-detail`, `settings-safety`)
 - [ ] **Store-safe, stable, voiced:** listing, privacy labels and data safety, 4.3 and UGC risks handled, Sign in with Apple, crash-free target, fast first run, every string in the voice, localized. (`owner-apple`, `first-run`, `design-system`, `assets-*`, `launch-readiness`)
 
 ## Scope
@@ -91,7 +91,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 | 17 | [Share a fart](epics/17-share-fart/epic.md) | Journey | M | 4 | `fart-detail` | `launch-readiness` | Owner test |
 | 18 | [Other people](epics/18-other-profiles/epic.md) | Journey | M | 5 | `my-profile`, `follow-graph` | `launch-readiness` | Owner test |
 | 19 | [Settings and safety](epics/19-settings-safety/epic.md) | Journey | M | 5 | `my-profile`, `monetization-plumbing` | `launch-readiness` | Not started |
-| 20 | [Store and cosmetics](epics/20-store/epic.md) | Journey | L | 5 | `monetization-plumbing`, `my-profile`, `log-fart` | `launch-readiness` | Not started |
+| 20 | [Store and cosmetics](epics/20-store/epic.md) | Journey | L | 5 | `monetization-plumbing`, `my-profile`, `log-fart` | `launch-readiness` | Building |
 | 21 | [Launch readiness](epics/21-launch-readiness/epic.md) | Foundation | M | 6 | 10 epics (see graph) | — | Not started |
 
 ## Global open questions
