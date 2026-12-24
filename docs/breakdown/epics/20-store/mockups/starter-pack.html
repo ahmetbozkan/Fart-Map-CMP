@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Store · Starter pack and supporter badge</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  h2 { font-size: 16px; margin: 32px 0 12px; color: #fff; }
+  p.sub { color: #999; margin: 0; font-size: 14px; max-width: 1100px; line-height: 1.5; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .phone { height: 660px; }
+  .phone.short { height: 300px; }
+  .map-bg { position: absolute; inset: 0; background: linear-gradient(#1a221a 2px, transparent 2px) 0 0/58px 58px, linear-gradient(90deg, #1a221a 2px, transparent 2px) 0 0/58px 58px, #0B0D0B; }
+  .pin { position: absolute; font-size: 30px; }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; }
+  .sheet .c-sheet { padding: 12px 20px 40px; }
+  .body { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+  .kind { font: var(--type-label-small); letter-spacing: .1em; text-transform: uppercase; color: var(--on-surface-variant); }
+  .name { font: var(--type-headline-small); text-transform: uppercase; }
+  .acts { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 4px; align-items: center; }
+  .line { font: var(--type-body-medium); color: var(--on-surface-variant); }
+  .small { font: var(--type-body-small); color: var(--on-surface-variant); }
+  .good { color: var(--primary); }
+  .warn { width: 100%; text-align: left; box-sizing: border-box; }
+  .busy { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; font: var(--type-title-medium); }
+  .busy .c-spinner { width: 22px; height: 22px; border-width: 2.5px; }
+  .list { width: 100%; text-align: left; }
+  .list .c-row { min-height: 48px; padding: 4px 0; }
+  .list .c-row:last-child { border-bottom: 0; }
+  .list .e { width: 30px; text-align: center; font-size: 20px; }
+  .won { box-shadow: var(--glow-md); border-color: var(--primary); }
+  .c-btn--primary { text-transform: uppercase; }
+  .card { position: absolute; left: 12px; right: 12px; bottom: 110px; padding: 14px 16px; border-radius: 20px; background: var(--surface-container-high); border: 1px solid var(--outline-variant); display: flex; gap: 12px; align-items: center; }
+  .prof { position: absolute; inset: 44px 0 0; padding: 0 16px; }
+  .ident { display: flex; align-items: center; gap: 14px; margin: 16px 0; }
+  .ident .nm { font: var(--type-title-large); color: var(--on-surface); }
+  .ident .in { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+  .tapzone { outline: 1px dashed rgba(255,200,61,.5); outline-offset: 5px; border-radius: 999px; }
+</style>
+</head>
+<body>
+<h1>Starter pack sheet and supporter badge · all states</h1>
+<p class="sub">store chunk 6 · 2026-12-25 · screen file <code>screens/starter-pack.md</code>. Copy is a proposal. Emoji stand in for the catalog art (<code>assets-avatars</code>); prices are the US base prices, the real ones come from the store. Phones are cropped.</p>
+<div id="root"></div>
+<script>
+const map = '<div class="map-bg"></div><span class="pin" style="left:90px;top:120px">🫘</span><span class="pin" style="left:250px;top:190px">☁️</span>';
+const wrap = (x, c='') => `<div class="phone ${c}">${x}<div class="status"><span>9:41</span><span>●●● 100%</span></div><div class="home-ind"></div></div>`;
+const sheet = (inner) => wrap(`${map}<div class="dim"></div><div class="sheet"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="body">${inner}</div></div></div>`);
+const pri = (t,d) => `<button class="c-btn c-btn--primary c-btn--block" ${d?'disabled':''}>${t}</button>`;
+const sec = (t) => `<button class="c-btn c-btn--secondary c-btn--block">${t}</button>`;
+const text = (t) => `<button class="c-btn c-btn--text">${t}</button>`;
+const acts = (...x) => `<div class="acts">${x.join('')}</div>`;
+const line = (t) => `<div class="line">${t}</div>`;
+const warn = (t) => `<div class="c-notice warn"><span>⚠️</span><span>${t}</span></div>`;
+const busy = (t) => `<div class="busy"><span class="c-spinner"></span>${t}</div>`;
+const play = '<button class="c-btn c-btn--tonal c-btn--sm">▶ Hear it</button>';
+const row = (e, n, k, s) => `<div class="c-row"><span class="e">${e}</span><div class="c-row__main"><div class="c-row__title">${n}</div><div class="small">${k}</div></div>${s?play:''}</div>`;
+const pack = (save=true) => `<div class="c-avatar c-avatar--lg"><span class="c-avatar__art">🌶️</span></div><span class="kind">Starter pack · 3 items</span><div class="name">Beginner's Gas Kit</div>${save?'<span class="c-badge">Save 32%</span>':''}<div class="t-body-large">Everything a rookie needs to be asked to leave.</div><div class="list">${row('🌶️','Chef Chili','Avatar')}${row('🦆','Startled Duck','Sound',1)}${row('🥁','Drumroll Finale','Sound',1)}</div>`;
+const always = '<div class="small">No rush. It\'s always in the Store.</div>';
+const mini = '<div class="c-avatar c-avatar--lg"><span class="c-avatar__art">🌶️</span></div><div class="name">Beginner\'s Gas Kit</div>';
+const won = '<div class="c-avatar c-avatar--lg won"><span class="c-avatar__art">🌶️</span></div><div class="name good">It\'s all yours.</div>'+line('The duck and the drumroll are waiting in your next log.');
+const chip = (tap) => `<span class="c-supporter ${tap?'tapzone':''}">★ Supporter</span>`;
+const prof = (name, sub, c, own) => wrap(`<div class="prof"><div class="c-topbar" style="margin:0 -4px">${own?'<div style="width:44px"></div>':'<div class="c-iconbtn">←</div>'}<div class="c-topbar__title">${own?'Profile':''}</div><div class="c-iconbtn">${own?'⚙︎':'⋯'}</div></div><div class="ident"><div class="c-avatar c-avatar--lg"><span class="c-avatar__art">${own?'🌶️':'👑'}</span></div><div class="in"><div class="nm">${name}</div>${c}<div class="small">${sub}</div>${own?'<button class="c-btn c-btn--tonal c-btn--sm">✏️ Edit</button>':''}</div></div></div>`, 'short');
+const G = [];
+const group = (t, ...f) => G.push(`<h2>${t}</h2><div class="frames">${f.map(([l,p,n]) => `<div><div class="frame-label">${l}</div>${p}<div class="note">${n}</div></div>`).join('')}</div>`);
+
+group('The offer',
+ ['1 · First log, as today', wrap(`${map}<div class="card"><span style="font-size:34px">🫘</span><div><div class="t-title-medium">Your first one is on the map.</div><div class="small">The celebration card, with at most one question</div></div></div>`), 'Unchanged. Nothing is offered while the card is up. After View, Share or a tab switch, the offer waits until the map is in front again.'],
+ ['2 · The starter pack, once', sheet(pack()+acts(pri('Get it for $1.99'),text('No thanks'))+always), 'Slides up over the calm map. Swiping it down, back or a tap outside count as "No thanks". It never comes back by itself.'],
+ ['3 · No saving to show', sheet(pack(false)+acts(pri('Get it for $1.99'),text('No thanks'))+always), "When the store doesn't give every item's price. Without a price for the pack itself, the sheet doesn't appear at all."]);
+group('Buying',
+ ['4 · The store is open', sheet(pack()+acts('<button class="c-btn c-btn--primary c-btn--block" disabled><span class="c-spinner"></span></button>')+always), 'Google Play or the App Store covers the screen. Cancelling returns to frame 2.'],
+ ['5 · Paid, unlocking', sheet(mini+busy('Paid. Unwrapping it…')+line('You can close this. It unlocks by itself.')), 'Usually a few seconds.'],
+ ['6 · Bought', sheet(won+acts(pri('Wear Chef Chili'),sec('Done'))), '"Wear" puts Chef Chili on the profile and closes the sheet.'],
+ ['7 · Bought by a guest', sheet(won+line('Link an account so it follows you to a new phone.')+acts(pri('Wear Chef Chili'),sec('Link Google'),text('Done'))), 'Linking keeps the sheet open, so they can still wear it.']);
+group('When something is in the way',
+ ['8 · Purchase failed', sheet(pack()+warn("That didn't go through. If you were charged, it unlocks by itself.")+acts(pri('Get it for $1.99'),text('No thanks'))), 'The same words as the unlock sheet.'],
+ ['9 · Paid, but it takes long', sheet(mini+warn("You paid, but it's taking its time. It unlocks by itself, no need to buy again.")+line('Restoring moves all purchases of this store account to this Fart Map account.')+acts(sec('Restore purchases'),text('Close'))), 'Nothing is restored without a tap.'],
+ ['10 · Payment pending', sheet(mini+warn('Waiting for your payment to clear. It unlocks by itself once it does.')+acts(sec('Close'))), 'For cash payments.'],
+ ['11 · Bought before', sheet(mini+warn('This store account already bought it, maybe on another Fart Map account. Restoring moves all its purchases here, and the other account loses them.')+acts(pri('Restore here'),text('Not now'))), 'Nothing was charged.'],
+ ['12 · Connection lost', sheet(pack()+acts(pri('Get it for $1.99',true),text('No thanks'))+line('Needs a connection.')), 'Comes back by itself. If the phone is already offline, the sheet waits for another time.']);
+group('Supporter badge on profiles',
+ ['13 · Your own, with all-access', prof('Gassy Gecko 42','Wearing Chef Chili',chip(true),true), 'A tap opens the "All-access is on" page. The dashed line only marks the tap area; it is not drawn in the app.'],
+ ['14 · Your own, without', prof('Gassy Gecko 42','Wearing Chef Chili','',true), 'No badge, no gap and no offer.'],
+ ["15 · Someone else's", prof('Zesty Tuba 12','42 followers · 17 following',chip(false),false), 'Just a label; a tap does nothing.'],
+ ['16 · Long name', prof('Sir Reginald Bottomburp the Third','42 followers · 17 following',chip(false),false), 'The badge has its own line, so the name can wrap.']);
+document.getElementById('root').innerHTML = G.join('');
+</script>
+</body>
+</html>

@@ -56,6 +56,18 @@ interface PreferencesRepository {
     suspend fun consumeFirstLogLine(): Boolean
 
     /**
+     * True while the starter pack may still be offered (`20-store/screens/starter-pack.md` decisions 6 and 7): the
+     * first-log line has shown and the offer hasn't. A storage error reads as false.
+     */
+    suspend fun isStarterPackOfferDue(): Boolean
+
+    /**
+     * Spends the one starter pack offer (`starter_pack_offer_shown`, user-scoped): true only when it was due. A storage
+     * error reads as false: never offer twice.
+     */
+    suspend fun consumeStarterPackOffer(): Boolean
+
+    /**
      * "Play sounds on tap" (`play_marker_sounds_enabled`, device-scoped, survives sign-out): whether a marker tap plays
      * the fart's sound. True when never set; a storage error is logged and reads as true (the documented default).
      */

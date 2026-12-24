@@ -256,4 +256,22 @@ class DataStorePreferencesRepositoryTest {
         assertNull(repo.lastVisibilityMode())
         assertFalse(repo.consumeFirstOpen())
     }
+
+    @Test
+    fun theStarterOfferIsDueOnceAfterTheFirstLogLineAndResetBySignOutClearing() = runTest {
+        val repo = DataStorePreferencesRepository(newStore(), logger)
+        assertFalse(repo.isStarterPackOfferDue())
+        assertFalse(repo.consumeStarterPackOffer(), "not before the first log's card")
+
+        repo.consumeFirstLogLine()
+        assertTrue(repo.isStarterPackOfferDue(), "asking too early spent nothing")
+        assertTrue(repo.consumeStarterPackOffer())
+        assertFalse(repo.isStarterPackOfferDue())
+        assertFalse(repo.consumeStarterPackOffer())
+
+        repo.clearUserScoped()
+        assertFalse(repo.isStarterPackOfferDue(), "the next user logs first")
+        repo.consumeFirstLogLine()
+        assertTrue(repo.isStarterPackOfferDue())
+    }
 }

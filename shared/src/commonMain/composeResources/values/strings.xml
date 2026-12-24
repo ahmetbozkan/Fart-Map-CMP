@@ -78,22 +78,22 @@
     <string name="edit_profile_name_too_long">24 characters max. Trim the fat.</string>
     <string name="edit_profile_name_line_break">One line of plain text, please.</string>
     <!-- translator: shown when the name contains a blocked word. Plain and clear, no joke at the user. -->
-    <string name="edit_profile_name_banned">That name won\'t fly here. Try another.</string>
+    <string name="edit_profile_name_banned">That name won't fly here. Try another.</string>
     <string name="edit_profile_name_limit">3 renames a day. Try again tomorrow.</string>
     <string name="edit_profile_shuffle">Random name</string>
     <string name="edit_profile_avatar_label">Avatar</string>
     <string name="edit_profile_save">Save</string>
-    <string name="edit_profile_offline">You\'re offline. Edits need a connection.</string>
+    <string name="edit_profile_offline">You're offline. Edits need a connection.</string>
     <!-- translator: a save failed (network or server). Light joke about the internet, never about the user. -->
-    <string name="edit_profile_save_failed">That didn\'t stick. The internet sneezed. Try again.</string>
+    <string name="edit_profile_save_failed">That didn't stick. The internet sneezed. Try again.</string>
     <!-- translator: snackbar after saving; %1$s is the user's (new) display name. -->
     <string name="edit_profile_saved">Looking good, %1$s.</string>
     <string name="edit_profile_discard_title">Discard changes?</string>
-    <string name="edit_profile_discard_body">Your new look isn\'t saved yet.</string>
+    <string name="edit_profile_discard_body">Your new look isn't saved yet.</string>
     <string name="edit_profile_discard_confirm">Discard</string>
     <string name="edit_profile_discard_keep">Keep editing</string>
     <!-- Shown once on Profile when the server swapped a blocked name (edit-profile decision 7). Clear first. -->
-    <string name="profile_name_reset_notice">That name didn\'t pass our filter, so we picked a new one. Edit it any time.</string>
+    <string name="profile_name_reset_notice">That name didn't pass our filter, so we picked a new one. Edit it any time.</string>
     <string name="profile_name_reset_ok">Got it</string>
     <string name="profile_title">Profile</string>
     <string name="profile_settings">Settings</string>
@@ -636,6 +636,24 @@
     <!-- translator: quiet last line under the buy and ad buttons; opens the subscription. %1$s is the store's price, e.g. "$1.99". -->
     <string name="unlock_all_access">Or get everything, %1$s a month ›</string>
 
+    <!-- Starter pack sheet (20-store/screens/starter-pack.md): the only offer nobody tapped for. No pressure, no shaming. -->
+    <!-- translator: small line over the pack's name; %1$d items in it. -->
+    <plurals name="starter_kind">
+        <item quantity="one">Starter pack · %1$d item</item>
+        <item quantity="other">Starter pack · %1$d items</item>
+    </plurals>
+    <!-- translator: button. %1$s is the store's price, e.g. "$1.99". -->
+    <string name="starter_buy">Get it for %1$s</string>
+    <string name="starter_no_thanks">No thanks</string>
+    <!-- translator: under "No thanks": closing the offer loses nothing, the pack stays in the Store. -->
+    <string name="starter_always">No rush. It's always in the Store.</string>
+    <string name="starter_offline">Needs a connection.</string>
+    <string name="starter_success">It's all yours.</string>
+    <!-- translator: the pack's two sounds, a startled duck and a drumroll, can be picked when logging the next fart. -->
+    <string name="starter_success_sounds">The duck and the drumroll are waiting in your next log.</string>
+    <!-- translator: puts the avatar on the reader's profile. %1$s is its name, e.g. "Chef Chili". -->
+    <string name="starter_wear">Wear %1$s</string>
+
     <!-- All-access paywall and status page (20-store/screens/paywall.md). Money: clear first, no pressure, no shaming. -->
     <string name="paywall_point_everything">Every avatar and every sound</string>
     <string name="paywall_point_new">Every new one, the day it drops</string>
@@ -723,6 +741,8 @@
     <string name="store_locked">Locked</string>
     <!-- translator: read aloud for the "ON" mark: the reader's profile shows this avatar. -->
     <string name="store_worn">Wearing it</string>
+    <!-- translator: screen-reader label of the reader's own Supporter badge; a tap opens their subscription's page. -->
+    <string name="profile_supporter_open">Open all-access</string>
     <!-- translator: button read aloud; %1$s is a sound's name. -->
     <string name="store_hear">Hear %1$s</string>
     <!-- translator: read aloud after "Double tap to". -->
@@ -809,7 +829,7 @@
     <string name="user_requested_cd">Request sent to %1$s. Double tap to cancel it.</string>
     <string name="user_following_cd">Following %1$s. Double tap to unfollow.</string>
     <string name="user_unfollow_title">Unfollow %1$s?</string>
-    <string name="user_unfollow_body">They won\'t be told. Their friends-only farts leave your map right away.</string>
+    <string name="user_unfollow_body">They won't be told. Their friends-only farts leave your map right away.</string>
     <string name="user_unfollow_confirm">Unfollow</string>
     <string name="user_unfollow_cancel">Cancel</string>
     <string name="user_cancel_request_title">Cancel request?</string>
@@ -817,10 +837,10 @@
     <string name="user_cancel_request_confirm">Cancel request</string>
     <string name="user_cancel_request_keep">Keep it</string>
     <!-- translator: shown when following failed. "Didn't stick" / "lost in the wind": light jokes, keep them short and kind. -->
-    <string name="user_follow_failed_1">That follow didn\'t stick. Try again?</string>
+    <string name="user_follow_failed_1">That follow didn't stick. Try again?</string>
     <string name="user_follow_failed_2">The follow got lost in the wind.</string>
-    <string name="user_follow_failed_3">Couldn\'t reach the server. Give it another go.</string>
-    <string name="user_follow_offline">You\'re offline. Following needs a connection.</string>
+    <string name="user_follow_failed_3">Couldn't reach the server. Give it another go.</string>
+    <string name="user_follow_offline">You're offline. Following needs a connection.</string>
     <string name="user_their_farts">Their farts</string>
     <string name="user_friends_tag">Friends</string>
     <string name="user_friends_description">Friends only</string>
@@ -830,7 +850,7 @@
     <string name="user_farts_empty_3">Nothing on the map yet. The calm before the storm.</string>
     <string name="user_farts_friends_only">No public farts. Their best stuff is friends-only.</string>
     <string name="user_nothing_public">Nothing public here yet.</string>
-    <string name="user_farts_failed">Their farts didn\'t load. They\'re lurking somewhere.</string>
+    <string name="user_farts_failed">Their farts didn't load. They're lurking somewhere.</string>
     <!-- translator: someone else's streak is 0 and never started. Calm, no pressure, no judgment. -->
     <string name="user_streak_new_1">No streak yet. Everyone starts somewhere.</string>
     <string name="user_streak_new_2">No streak yet. Big things take time.</string>
@@ -840,21 +860,21 @@
     <string name="user_streak_lapsed_2">On a little break. It happens.</string>
     <string name="user_streak_lapsed_3">Recharging. The best ones come back.</string>
     <!-- translator: the profile didn't load. "Sniff out" = find; "pipes" = plumbing joke. -->
-    <string name="user_failed_title">Couldn\'t sniff this one out</string>
+    <string name="user_failed_title">Couldn't sniff this one out</string>
     <string name="user_failed_body_1">The profile got stuck somewhere in the pipes.</string>
     <string name="user_failed_body_2">Something clogged the pipes. Give it another go.</string>
-    <string name="user_failed_body_3">This one\'s playing hard to get. Try again.</string>
+    <string name="user_failed_body_3">This one's playing hard to get. Try again.</string>
     <!-- translator: the account is gone (deleted). Riff on "Elvis has left the building"; adapt freely. -->
     <string name="user_gone_title">This farter has left the building</string>
-    <string name="user_gone_body">The profile\'s gone. Only the echo remains.</string>
+    <string name="user_gone_body">The profile's gone. Only the echo remains.</string>
     <string name="user_back">Back</string>
     <!-- translator: "Out of sight, out of nose" plays on "out of sight, out of mind". -->
     <string name="user_blocked_body">You blocked them. Out of sight, out of nose.</string>
     <string name="user_report_title">Report %1$s</string>
-    <string name="user_report_body">About their name or avatar. They won\'t know it was you.</string>
+    <string name="user_report_body">About their name or avatar. They won't know it was you.</string>
     <string name="user_block_title">Block %1$s?</string>
-    <string name="user_block_body">You won\'t see each other\'s farts, and any follows between you end. They won\'t be told. You can unblock them in Settings.</string>
-    <string name="user_avatar_cd">See %1$s\'s look</string>
+    <string name="user_block_body">You won't see each other's farts, and any follows between you end. They won't be told. You can unblock them in Settings.</string>
+    <string name="user_avatar_cd">See %1$s's look</string>
     <string name="user_look_premium">Premium</string>
     <string name="user_look_free">Free for everyone</string>
     <string name="user_look_owned">In your closet</string>
@@ -862,7 +882,7 @@
     <string name="user_look_premium_body">%1$s is rocking this one. It could be yours.</string>
     <string name="user_look_free_body">A classic. Yours for the taking.</string>
     <string name="user_look_owned_body">Already in your closet. Put it on?</string>
-    <string name="user_look_wearing_body">You\'re already wearing it. Twins!</string>
+    <string name="user_look_wearing_body">You're already wearing it. Twins!</string>
     <string name="user_look_store">See in Store</string>
     <string name="user_look_wear">Wear it</string>
     <string name="user_look_close">Close</string>
@@ -888,7 +908,7 @@
     <string name="lists_remove">Remove</string>
     <string name="lists_remove_cd">Remove %1$s from your followers</string>
     <string name="lists_remove_title">Remove %1$s?</string>
-    <string name="lists_remove_body">They\'ll stop seeing your friends-only farts. They won\'t be told, and they can follow again.</string>
+    <string name="lists_remove_body">They'll stop seeing your friends-only farts. They won't be told, and they can follow again.</string>
     <string name="lists_remove_confirm">Remove</string>
     <plurals name="lists_requests_header">
         <item quantity="one">%1$d request</item>
@@ -897,8 +917,8 @@
     <string name="lists_request_sub">wants to follow you</string>
     <string name="lists_approve">Approve</string>
     <string name="lists_decline">Decline</string>
-    <string name="lists_approve_cd">Approve %1$s\'s request</string>
-    <string name="lists_decline_cd">Decline %1$s\'s request. They won\'t be told.</string>
+    <string name="lists_approve_cd">Approve %1$s's request</string>
+    <string name="lists_decline_cd">Decline %1$s's request. They won't be told.</string>
     <plurals name="lists_young_fans">
         <item quantity="one">+%1$d young fan</item>
         <item quantity="other">+%1$d young fans</item>
@@ -911,23 +931,23 @@
     <!-- translator: empty Followers list. Light teasing about having no fans yet; PG-13, short. -->
     <string name="lists_followers_empty_title">No fans yet</string>
     <string name="lists_followers_empty_1">Your legend is still loading. Log something unforgettable.</string>
-    <string name="lists_followers_empty_2">Zero followers. The world isn\'t ready for you yet.</string>
+    <string name="lists_followers_empty_2">Zero followers. The world isn't ready for you yet.</string>
     <string name="lists_followers_empty_3">Crickets. Loud ones. Go make some noise.</string>
     <!-- translator: empty Following list (yours). "Lone wolf" = someone who goes alone; adapt freely. -->
     <string name="lists_following_empty_title">You follow nobody</string>
     <string name="lists_following_empty_1">Lone wolf energy. Tap a name on the map to change that.</string>
-    <string name="lists_following_empty_2">No one\'s on your radar. The map is full of legends.</string>
+    <string name="lists_following_empty_2">No one's on your radar. The map is full of legends.</string>
     <string name="lists_following_empty_3">Your follow list smells brand new. Go find your people.</string>
     <string name="lists_their_empty_title">Nobody here</string>
     <string name="lists_their_empty_1">Either a lone wolf or very selective. Respect.</string>
     <string name="lists_their_empty_2">Their follow list is spotless. Suspiciously spotless.</string>
     <string name="lists_their_empty_3">Nothing to see here. Move along.</string>
-    <string name="lists_failed_title">Couldn\'t round them up</string>
+    <string name="lists_failed_title">Couldn't round them up</string>
     <string name="lists_failed_1">The list got lost somewhere in the pipes.</string>
     <string name="lists_failed_2">Something clogged. Give it another go.</string>
     <string name="lists_failed_3">The names blew away. Try again.</string>
-    <string name="lists_needs_connection">That needs a connection. Try again when you\'re back online.</string>
-    <string name="lists_action_failed_1">That didn\'t stick. Try again?</string>
+    <string name="lists_needs_connection">That needs a connection. Try again when you're back online.</string>
+    <string name="lists_action_failed_1">That didn't stick. Try again?</string>
     <string name="lists_action_failed_2">The server sniffed and said no. One more go?</string>
     <string name="lists_action_failed_3">Lost in the wind. Try that again.</string>
     <string name="lists_loading">Loading the list</string>
@@ -984,8 +1004,8 @@
     <string name="share_saved_photos">Saved to your Photos. Frame it.</string>
     <!-- translator: Android; "Gallery" = the phone's photo gallery. "Frame it" = put it on the wall, a light joke. -->
     <string name="share_saved_gallery">Saved to your Gallery. Frame it.</string>
-    <string name="share_save_denied">Can\'t save without photo access.</string>
+    <string name="share_save_denied">Can't save without photo access.</string>
     <string name="share_open_settings">Open Settings</string>
-    <string name="share_save_failed">Couldn\'t save. Try again?</string>
-    <string name="share_failed">The share sheet didn\'t open. Try again?</string>
+    <string name="share_save_failed">Couldn't save. Try again?</string>
+    <string name="share_failed">The share sheet didn't open. Try again?</string>
 </resources>

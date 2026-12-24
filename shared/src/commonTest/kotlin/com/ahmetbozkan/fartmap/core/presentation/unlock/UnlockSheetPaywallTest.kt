@@ -44,8 +44,8 @@ class UnlockSheetPaywallTest : UnlockSheetTestBase() {
     }
 
     @Test
-    fun theLineShowsTheMonthlyPriceInEveryHost() = runTest(dispatcher) {
-        UnlockHost.entries.forEach { host ->
+    fun theLineShowsTheMonthlyPriceInEveryHostButTheStarterOffer() = runTest(dispatcher) {
+        (UnlockHost.entries - UnlockHost.STARTER).forEach { host ->
             val vm = viewModel(host = host)
             runCurrent()
             assertEquals("€1,99", vm.state.value.allAccessPrice, "$host")

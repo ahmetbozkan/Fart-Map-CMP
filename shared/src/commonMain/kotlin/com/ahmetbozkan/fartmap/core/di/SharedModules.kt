@@ -56,6 +56,7 @@ import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
 import com.ahmetbozkan.fartmap.core.presentation.fart.ReactionsViewModel
 import com.ahmetbozkan.fartmap.core.presentation.paywall.PaywallViewModel
 import com.ahmetbozkan.fartmap.core.presentation.share.SharePreviewViewModel
+import com.ahmetbozkan.fartmap.core.presentation.starter.StarterOfferViewModel
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockHost
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockSheetViewModel
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlocksUnderway
@@ -291,6 +292,19 @@ private val featureModule = module {
         )
     }
     viewModelOf(::MainShellViewModel)
+    viewModel {
+        StarterOfferViewModel(
+            sessions = get(),
+            preferences = get(),
+            cosmetics = get(),
+            store = get(),
+            underway = get(),
+            config = get(),
+            network = get(),
+            analytics = get(),
+            clock = Clock.System,
+        )
+    }
     viewModel { (target: UnlockTarget, host: UnlockHost) ->
         UnlockSheetViewModel(
             target = target,

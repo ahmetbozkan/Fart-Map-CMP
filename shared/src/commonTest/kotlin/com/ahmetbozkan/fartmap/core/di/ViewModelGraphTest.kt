@@ -91,6 +91,7 @@ import com.ahmetbozkan.fartmap.core.presentation.fart.FartSoundViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.ReactionsViewModel
 import com.ahmetbozkan.fartmap.core.presentation.paywall.PaywallViewModel
 import com.ahmetbozkan.fartmap.core.presentation.share.SharePreviewViewModel
+import com.ahmetbozkan.fartmap.core.presentation.starter.StarterOfferViewModel
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockHost
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockSheetViewModel
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthViewModel
@@ -151,6 +152,7 @@ class ViewModelGraphTest {
         koin.get<FeedViewModel>()
         koin.get<FartSafetyViewModel>()
         koin.get<MainShellViewModel>()
+        koin.get<StarterOfferViewModel>()
     }
 
     @Test

@@ -75,6 +75,10 @@ data class MainShellState(
     val showNotificationPrompt: Boolean
         get() = !consentPrompt && confirmation != null && notificationPrompt != NotificationPrompt.HIDDEN
 
+    /** Nothing of the shell's is over the map, so the starter pack offer may show (`starter-pack.md` decision 1). */
+    val isCalm: Boolean
+        get() = !consentPrompt && confirmation == null && !sharingLogged && !showIdleNudge
+
     /** A question's answer is running (the OS prompt is up, or linking): the card can't be dismissed. */
     val questionBusy: Boolean
         get() = linkNudge == LinkNudge.LINKING || notificationPrompt == NotificationPrompt.ASKING

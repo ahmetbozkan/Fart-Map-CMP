@@ -95,7 +95,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val OutlineWidth = 1.dp
-private const val PACK_GLYPH = "🎁" // strings-ok: a decorative glyph, not text
+internal const val PACK_GLYPH = "🎁" // strings-ok: a decorative glyph, not text
 
 /** The sheet body, stateless (also used by the previews, which can't host a modal window). */
 @Composable
@@ -235,7 +235,7 @@ private fun UnlockSheetState.sellsAfterAd() =
 // What the step says.
 
 @Composable
-private fun ColumnScope.StepMessage(state: UnlockSheetState, preview: UnlockPreview) {
+internal fun ColumnScope.StepMessage(state: UnlockSheetState, preview: UnlockPreview) {
     when (val step = state.step) {
         is UnlockStep.Unlocked -> UnlockedMessage(state, step)
         is UnlockStep.Unlocking -> UnlockingMessage(step.path)
@@ -264,6 +264,8 @@ private fun ColumnScope.StepMessage(state: UnlockSheetState, preview: UnlockPrev
 /** Why Buy or the ad isn't offered right now. */
 @Composable
 private fun ColumnScope.LimitsMessage(state: UnlockSheetState) {
+    // The starter offer says it under its buttons, in its own words.
+    if (state.host == UnlockHost.STARTER) return
     if (state.isOffline) {
         Line(stringResource(Res.string.unlock_offline))
         return
@@ -314,7 +316,7 @@ private fun AdOption.LimitReached.text(): String {
 }
 
 @Composable
-private fun UnlockNote.text(): String = stringResource(
+internal fun UnlockNote.text(): String = stringResource(
     when (this) {
         UnlockNote.PURCHASE_FAILED -> Res.string.unlock_purchase_failed
         UnlockNote.AD_FAILED -> Res.string.unlock_ad_failed
@@ -328,7 +330,7 @@ private fun UnlockNote.text(): String = stringResource(
 )
 
 @Composable
-private fun Line(text: String) = Text(
+internal fun Line(text: String) = Text(
     text = text,
     style = MaterialTheme.typography.bodyMedium,
     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -338,7 +340,7 @@ private fun Line(text: String) = Text(
 // What the step offers.
 
 @Composable
-private fun ColumnScope.StepButtons(
+internal fun ColumnScope.StepButtons(
     state: UnlockSheetState,
     preview: UnlockPreview,
     onAction: (UnlockSheetAction) -> Unit,
@@ -503,7 +505,7 @@ private fun ColumnScope.ItemActions(
 }
 
 @Composable
-private fun LinkButton(state: UnlockSheetState, onAction: (UnlockSheetAction) -> Unit, variant: ButtonVariant) =
+internal fun LinkButton(state: UnlockSheetState, onAction: (UnlockSheetAction) -> Unit, variant: ButtonVariant) =
     WideButton(
         text = stringResource(Res.string.link_card_button),
         onClick = { onAction(UnlockSheetAction.LinkAccount) },
@@ -512,7 +514,7 @@ private fun LinkButton(state: UnlockSheetState, onAction: (UnlockSheetAction) ->
     )
 
 @Composable
-private fun WideButton(
+internal fun WideButton(
     text: String,
     onClick: () -> Unit,
     variant: ButtonVariant = ButtonVariant.Primary,
@@ -528,7 +530,7 @@ private fun WideButton(
 )
 
 @Composable
-private fun ColumnScope.Missing(onClose: () -> Unit) {
+internal fun ColumnScope.Missing(onClose: () -> Unit) {
     Text(
         text = stringResource(Res.string.unlock_missing_title).displayCaps(),
         style = MaterialTheme.typography.headlineSmall,

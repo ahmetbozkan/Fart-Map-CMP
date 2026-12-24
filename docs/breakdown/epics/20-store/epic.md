@@ -38,7 +38,7 @@ Framed 2026-12-24. The unlock sheet comes before the store: its hosts already ex
 | 3 | Screen: unlock sheet (items and packs), "Log with it" handoff, guest link line | screen | M | Done |
 | 4 | Screen: store (browse, wear, log, all-access card) | screen | M | Done |
 | 5 | Screen: paywall, plus its line in the unlock sheet | screen | M | Done |
-| 6 | Screen: starter pack sheet + supporter badge on profiles | screen | M | Not started |
+| 6 | Screen: starter pack sheet + supporter badge on profiles | screen | M | Done |
 | 7 | Journey close | close | S | Not started |
 
 The close waits for the sandbox: the dev Play app with its products (`planning/OwnerTodo.md` F) and, for iOS, `monetization-plumbing` chunk 6.
@@ -64,7 +64,7 @@ Agreed with the owner on 2026-12-24.
 
 ### Data and analytics
 - **Reads:** `cosmetic_items`, `cosmetic_packs`, `user_entitlements/{uid}`, `rewarded_unlocks/{uid}/tokens`, RevenueCat offering, `users.is_supporter`. **Writes:** `users.avatar_id` only. No rules change.
-- **Local:** `starter_pack_offer_shown` (documented in `LocalData.md`, not built yet). Remote Config `starter_pack_offer_enabled` turns the sheet off.
+- **Local:** `starter_pack_offer_shown` (`LocalData.md`). Remote Config `starter_pack_offer_enabled` turns the sheet off.
 - **New events (chunk 2; each is sent by the screen chunk that adds its button):** `paywall_shown` / `paywall_dismissed`, `starter_offer_shown` / `starter_offer_result`, `cosmetic_used` (wear or log), `purchases_restored`; purchase events carry the `plan`. See `Observability.md` §11.
 - **Plan ids (chunk 2):** Play `all_access` with base plans `monthly` and `annual`; App Store `all_access_monthly` and `all_access_annual`. The app tells the plans apart by period (DataContracts §3.13).
 - **Kept logic:** `CosmeticStore`, `RewardedAds`, `RewardedUnlocks`, entitlement merge. **Rebuilt UI:** Wardrobe screen, unlock sheet.

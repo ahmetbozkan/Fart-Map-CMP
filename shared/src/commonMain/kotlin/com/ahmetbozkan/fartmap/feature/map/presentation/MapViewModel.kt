@@ -231,9 +231,9 @@ class MapViewModel(
         dropOpen()
         setState {
             copy(openNotice = null, selectedMarkerId = null, selectedFart = null, pendingDeleteId = null)
-                .showing(withPinned(loaded))
+                .copy(isOpeningFart = true).showing(withPinned(loaded))
         }
-        openJob = viewModelScope.launch {
+        val job = viewModelScope.launch {
             val signedIn = withTimeoutOrNull(ObserveVisibleMapFarts.LOOKUP_TIMEOUT) { uid.filterNotNull().first() }
             if (signedIn == null) {
                 setState { copy(openNotice = OpenNotice.FAILED) }
@@ -250,6 +250,9 @@ class MapViewModel(
                 is FartLookup.Failed -> setState { copy(openNotice = OpenNotice.FAILED) }
             }
         }
+        openJob = job
+        // However it ended, also cancelled; a newer open keeps its own mark.
+        job.invokeOnCompletion { if (openJob === job) setState { copy(isOpeningFart = false) } }
     }
 
     /** A user action that replaces a linked fart: its pin goes, and an open still looking it up is abandoned. */
@@ -334,11 +337,6 @@ class MapViewModel(
     }
 
     private fun Target?.covers(fart: MapFart): Boolean = this?.layer == MapLayer.FARTS && area.covers(fart)
-
-    private fun MapArea.covers(fart: MapFart): Boolean = when (this) {
-        MapArea.World -> true
-        is MapArea.Cells -> Geohash.encode(fart.lat, fart.lng).let { hash -> prefixes.any { hash.startsWith(it) } }
-    }
 
     private fun onSheetAction(action: MapAction.SheetAction) {
         when (action) {
@@ -895,4 +893,9 @@ class MapViewModel(
         val DROP_WAIT = 5.seconds
         val DROP_LIFETIME = 2.seconds
     }
+}
+
+private fun MapArea.covers(fart: MapFart): Boolean = when (this) {
+    MapArea.World -> true
+    is MapArea.Cells -> Geohash.encode(fart.lat, fart.lng).let { hash -> prefixes.any { hash.startsWith(it) } }
 }

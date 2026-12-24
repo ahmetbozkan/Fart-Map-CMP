@@ -157,6 +157,8 @@ import org.koin.compose.viewmodel.koinViewModel
  *
  * [onOpenUser] opens the profile of a fart's author from its sheet (other-profiles screen decision 12). [returnOnClose]
  * is a fart opened from someone's profile: once its sheet has opened and closed, [onReturn] goes back there.
+ *
+ * [onCalmChange] tells whether nothing is open on the map ([MapState.isCalm]); false too once the map has left.
  */
 @Composable
 fun MapRoute(
@@ -182,6 +184,7 @@ fun MapRoute(
     onReturn: () -> Unit = {},
     showEveryone: Boolean = false,
     onShowEveryoneConsume: () -> Unit = {},
+    onCalmChange: (Boolean) -> Unit = {},
     viewModel: MapViewModel = koinViewModel(),
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
@@ -202,6 +205,7 @@ fun MapRoute(
     MapEvents(viewModel.events, cameraMoves, deleter, soundPlayer, onOpenLogFart, onOpenProfile, onOpenSettings)
     LeashCamera(leash = leash, start = leashStart, camera = state.camera, cameraMoves = cameraMoves)
     DropStaleSafetyFlow(state.selectedFart?.id, safety.fartId) { safetyViewModel.onAction(FartSafetyAction.Dismiss) }
+    ReportCalm(isCalm = state.isCalm && leash == null, onChange = onCalmChange)
     ReturnOnSheetClose(fartId = returnOnClose, openFartId = { state.selectedFart?.id }, onReturn = onReturn)
     // The Feed's "Find people on the map" (feed screen decision 5): the Everyone filter, once.
     val currentOnShowEveryoneConsume by rememberUpdatedState(onShowEveryoneConsume)
@@ -249,6 +253,13 @@ fun MapRoute(
         onMapTap = onMapTap,
         onOpenAuthor = onOpenUser,
     )
+}
+
+@Composable
+private fun ReportCalm(isCalm: Boolean, onChange: (Boolean) -> Unit) {
+    val currentOnChange by rememberUpdatedState(onChange)
+    LaunchedEffect(isCalm) { currentOnChange(isCalm) }
+    DisposableEffect(Unit) { onDispose { currentOnChange(false) } }
 }
 
 /**

@@ -60,7 +60,11 @@ fun CosmeticUnlockSheet(
             modifier = modifier,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         ) {
-            UnlockSheetContent(state = state, onAction = viewModel::onAction, onClose = dismiss)
+            if (host == UnlockHost.STARTER) {
+                StarterPackContent(state = state, onAction = viewModel::onAction, onClose = dismiss)
+            } else {
+                UnlockSheetContent(state = state, onAction = viewModel::onAction, onClose = dismiss)
+            }
         }
         if (state.isPaywallOpen) {
             AllAccessPaywall(

@@ -11,6 +11,8 @@ import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.purchases.CosmeticStore
 import com.ahmetbozkan.fartmap.core.domain.purchases.PlanPeriod
 import com.ahmetbozkan.fartmap.core.domain.purchases.PurchaseProgress
+import com.ahmetbozkan.fartmap.core.domain.purchases.PurchaseTarget
+import com.ahmetbozkan.fartmap.core.domain.purchases.packSavingPercent
 import com.ahmetbozkan.fartmap.core.domain.rewards.RewardProgress
 import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedAds
 import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedUnlockRepository
@@ -86,7 +88,9 @@ class UnlockSheetViewModel(
     private var priceJob: Job? = null
     private var reconnectJob: Job? = null
     private var runJob: Job? = null
-    private var shownTracked = false
+
+    /** The starter offer has events of its own (`StarterOfferViewModel`). */
+    private var shownTracked = host == UnlockHost.STARTER
     private var wasLocked = false
     private var finished = false
 
@@ -102,6 +106,7 @@ class UnlockSheetViewModel(
     /** The ad flow said ads are switched off. */
     private var adsOff = false
 
+    private val staysAfterUnlock = host == UnlockHost.STORE || host == UnlockHost.STARTER
     private val usesAds = host != UnlockHost.PROFILE && target is UnlockTarget.Item
 
     init {
@@ -178,6 +183,7 @@ class UnlockSheetViewModel(
     override fun onAction(action: UnlockSheetAction) {
         when (action) {
             UnlockSheetAction.PreviewSound -> previewSound()
+            is UnlockSheetAction.PreviewPackSound -> previewPackSound(action.soundId)
             UnlockSheetAction.Buy -> buy()
             UnlockSheetAction.WatchAd -> watchAd()
             UnlockSheetAction.OpenPaywall -> openPaywall()
@@ -204,6 +210,11 @@ class UnlockSheetViewModel(
         if (preview.itemType == CosmeticType.SOUND) sendEvent(UnlockSheetEvent.PlaySound(preview.id))
     }
 
+    private fun previewPackSound(soundId: String) {
+        val sounds = state.value.preview?.items.orEmpty().filter { it.type == CosmeticType.SOUND }
+        if (sounds.any { it.id == soundId }) sendEvent(UnlockSheetEvent.PlaySound(soundId))
+    }
+
     // What the server says.
 
     /** Brings the sheet in line with [latest]. Runs on every server update and whenever a purchase or ad moves on. */
@@ -228,12 +239,18 @@ class UnlockSheetViewModel(
         UnlockStep.Usable, is UnlockStep.Unlocked -> false
     }
 
-    /** Only the Store has something to offer for it; the log sheet and the profile just use it. */
+    /**
+     * Only the Store has something to offer for it; the log sheet and the profile just use it. The starter offer opens
+     * only for someone without the pack, so there it was bought before a rotation rebuilt the sheet.
+     */
     private fun showUsable(resolved: ResolvedTarget) {
-        if (host == UnlockHost.STORE) {
-            setState { copy(step = UnlockStep.Usable, preview = resolved.preview) }
-        } else {
-            finishQuietly()
+        when (host) {
+            UnlockHost.STORE -> setState { copy(step = UnlockStep.Usable, preview = resolved.preview) }
+            UnlockHost.STARTER -> {
+                setState { copy(preview = resolved.preview) }
+                finish(UnlockPath.BUY)
+            }
+            else -> finishQuietly()
         }
     }
 
@@ -277,14 +294,14 @@ class UnlockSheetViewModel(
 
     /**
      * Unlocked for good. The log sheet and the profile return after a moment, except for a guest who just bought: they
-     * get the "Link an account" line and "Done" (decision 4). The Store stays with its own buttons.
+     * get the "Link an account" line and "Done" (decision 4). The Store and the starter offer stay with their own buttons.
      */
     private fun finish(path: UnlockPath) {
         finished = true
         trackShown(leaving = true)
         setState { copy(step = UnlockStep.Unlocked(path), note = null) }
         val guestBought = path == UnlockPath.BUY && sessions.session.value.isGuest()
-        if (host == UnlockHost.STORE || guestBought) return
+        if (staysAfterUnlock || guestBought) return
         viewModelScope.launch {
             delay(UNLOCK_RETURN_DELAY)
             sendEvent(UnlockSheetEvent.Unlocked(target))
@@ -306,7 +323,14 @@ class UnlockSheetViewModel(
             val option = products.firstOrNull { it.id == target.id && it.period == null }
                 ?.let { BuyOption.Price(it.price) } ?: BuyOption.Unavailable
             val monthly = products.firstOrNull { it.period == PlanPeriod.MONTHLY }?.price
-            setState { copy(allAccessPrice = monthly.takeIf { offer.isOffered }) }
+            val isStarter = host == UnlockHost.STARTER
+            val packItems = (latest?.purchase as? PurchaseTarget.Pack)?.itemIds.orEmpty()
+            setState {
+                copy(
+                    allAccessPrice = monthly.takeIf { offer.isOffered && !isStarter },
+                    savingPercent = if (isStarter) products.packSavingPercent(target.id, packItems) else null,
+                )
+            }
             checkConnection()
             if (option is BuyOption.Unavailable && state.value.isOffline) {
                 priceJob = null
@@ -470,7 +494,7 @@ class UnlockSheetViewModel(
             when (result) {
                 is AppResult.Success -> if (result.value == LinkOutcome.LINKED) {
                     analytics.track(AnalyticsEvent.AccountLinked(AnalyticsEvent.LinkProvider.GOOGLE))
-                    if (host != UnlockHost.STORE) sendEvent(UnlockSheetEvent.Unlocked(target))
+                    if (!staysAfterUnlock) sendEvent(UnlockSheetEvent.Unlocked(target))
                 }
                 is AppResult.Failure -> setState {
                     val conflict = result.error == AppError.Conflict
@@ -480,16 +504,24 @@ class UnlockSheetViewModel(
         }
     }
 
-    /** Never for an ad's unlock: it covers one fart, not the profile. The rules check it again. */
+    /**
+     * Never for an ad's unlock: it covers one fart, not the profile. The rules check it again. The starter offer is done
+     * once its avatar is on.
+     */
     private fun wearIt() {
         val uid = activeUid() ?: return
         val step = state.value.step
         val usable = step == UnlockStep.Usable || step == UnlockStep.Unlocked(UnlockPath.BUY)
-        if (!usable || latest?.item?.type != CosmeticType.AVATAR || state.value.isWorn) return
-        when (profiles.updateAvatar(uid, target.id)) {
+        val avatarId = when (host) {
+            UnlockHost.STARTER -> latest?.preview?.packAvatar?.id
+            else -> latest?.item?.takeIf { it.type == CosmeticType.AVATAR }?.id
+        }
+        if (!usable || avatarId == null || state.value.isWorn) return
+        when (profiles.updateAvatar(uid, avatarId)) {
             is AppResult.Success -> {
                 analytics.track(AnalyticsEvent.CosmeticUsed(CosmeticType.AVATAR, AnalyticsEvent.CosmeticUse.WEAR))
                 setState { copy(isWorn = true, note = null) }
+                if (host == UnlockHost.STARTER) sendEvent(UnlockSheetEvent.Unlocked(target))
             }
             is AppResult.Failure -> setState { copy(note = UnlockNote.WEAR_FAILED) }
         }

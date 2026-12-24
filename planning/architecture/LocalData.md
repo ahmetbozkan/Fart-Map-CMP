@@ -56,7 +56,7 @@
 | `push_device_id` | Unset. A random UUID made on the first device registration; the doc id of `users/{uid}/devices/{deviceId}`. User-scoped (wiped by sign-out), so the next user on the install gets a new one (STORY-01-08-02) |
 | `push_token_rotation_pending` | Unset. Device-scoped. Set when a session ends without a confirmed push-token delete; the token is deleted at the next sync and no device doc is written until then (STORY-01-08-06) |
 | `ads_consent_status` | UMP outcome mirror (ADR-0017) |
-| `starter_pack_offer_shown` | false; the offer is shown once after the first successful log (ADR-0024) |
+| `starter_pack_offer_shown` | false. User-scoped (wiped by sign-out). Set as the starter pack sheet appears, once per user; it can only appear after `first_log_line_shown` (ADR-0024, store `screens/starter-pack.md`) |
 
 Android excludes `fartmap.preferences_pb` from cloud backup and device transfer (`backup_rules.xml`, `data_extraction_rules.xml`; STORY-01-08-06). iOS keeps the default until STORY-01-08-05.
 

@@ -66,6 +66,9 @@ import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.LogEntry
 import com.ahmetbozkan.fartmap.core.presentation.share.SharePreviewRoute
+import com.ahmetbozkan.fartmap.core.presentation.starter.StarterOffer
+import com.ahmetbozkan.fartmap.core.presentation.starter.StarterOfferAction
+import com.ahmetbozkan.fartmap.core.presentation.starter.StarterOfferViewModel
 import com.ahmetbozkan.fartmap.feature.feed.presentation.FeedRoute
 import com.ahmetbozkan.fartmap.feature.logfart.presentation.LogSheetHost
 import com.ahmetbozkan.fartmap.feature.map.presentation.MapRoute
@@ -175,6 +178,8 @@ private val tabItems = listOf(
  *
  * "View" on the logged card and a row of Profile's "My farts" hand the map a fart the same way ([FartLink], once).
  *
+ * The one-time starter pack sheet ([StarterOffer]) slides up only while the Map tab is in front with nothing open on it.
+ *
  * Someone's profile (`18-other-profiles`) is pushed over the current tab: from a fart sheet's author row or a tapped
  * follow push (Android; the link waits in [DeepLinkInbox.social] like a fart link). A row of "Their farts" pops the
  * profile, opens the fart on the Map tab and remembers where it came from ([ProfileReturn]): closing that sheet, or
@@ -211,6 +216,7 @@ fun MainShell(
     SocialPushHandOff(deepLinks, navController, logOpen = log.entry != null) {
         viewModel.onAction(MainShellAction.SocialPushOpened(it))
     }
+    val starter = rememberStarterOffer(isShellCalm = onMapTab && showTabBar && state.isCalm && loggedOpen == null)
     Scaffold(
         modifier = modifier,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -224,6 +230,7 @@ fun MainShell(
             ShellNavHost(
                 navController = navController,
                 onAction = viewModel::onAction,
+                starter = starter,
                 deepLinks = deepLinks,
                 log = log,
                 confirmation = loggedCardSlot(state, viewModel::onAction),
@@ -243,6 +250,33 @@ fun MainShell(
                 )
             }
         }
+    }
+}
+
+/** What the map tells the starter pack offer ([StarterOffer]): whether nothing is open on it, and each move. */
+private class StarterOfferSignals(
+    val onMapCalmChange: (Boolean) -> Unit,
+    val onMapTouch: (isTouched: Boolean) -> Unit,
+    private val onMapMove: () -> Unit,
+) {
+    fun moved(action: MainShellAction): MainShellAction = action.also { onMapMove() }
+}
+
+/** Hosts the one-time starter pack sheet; [isShellCalm] is the shell's half of the calm map, the map adds its own. */
+@Composable
+private fun rememberStarterOffer(
+    isShellCalm: Boolean,
+    viewModel: StarterOfferViewModel = koinViewModel(),
+): StarterOfferSignals {
+    var isMapCalm by remember { mutableStateOf(false) }
+    var isMapTouched by remember { mutableStateOf(false) }
+    StarterOffer(isCalm = isShellCalm && isMapCalm && !isMapTouched)
+    return remember(viewModel) {
+        StarterOfferSignals(
+            onMapCalmChange = { isMapCalm = it },
+            onMapTouch = { isMapTouched = it },
+            onMapMove = { viewModel.onAction(StarterOfferAction.MapMoved) },
+        )
     }
 }
 
@@ -409,6 +443,7 @@ private class ShellNav(
 private fun ShellNavHost(
     navController: NavHostController,
     onAction: (MainShellAction) -> Unit,
+    starter: StarterOfferSignals,
     deepLinks: DeepLinkInbox,
     log: LogSheetOpen,
     confirmation: (@Composable (Modifier) -> Unit)?,
@@ -437,8 +472,8 @@ private fun ShellNavHost(
             BackHandler(enabled = feed.returnPending && profiles.pending == null, onBack = feed::goBack)
             LogSheetHost(log.entry, pick = log.pick, onClose = log.close, onFinish = onLogged) { adjust, onAdjustMove ->
                 MapRoute(
-                    modifier = Modifier.reportsActivity { onAction(MainShellAction.MapActivity) },
-                    onCameraIdle = { onAction(MainShellAction.MapCameraIdle) },
+                    modifier = Modifier.reportsActivity(starter, onAction),
+                    onCameraIdle = { onAction(starter.moved(MainShellAction.MapCameraIdle)) },
                     onOpenLogFart = { log.open(LogEntry.MAP_EMPTY) },
                     onOpenProfile = { navController.switchTab(TabRoute.Profile) },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
@@ -448,10 +483,7 @@ private fun ShellNavHost(
                     showEveryone = feed.showEveryone,
                     onShowEveryoneConsume = feed::everyoneShown,
                     openFart = mapOpen ?: loggedOpen,
-                    onOpenFartConsume = {
-                        mapOpen = null
-                        onLoggedOpenConsume()
-                    },
+                    onOpenFartConsume = { onLoggedOpenConsume().also { mapOpen = null } },
                     bottomCard = confirmation,
                     onMapTap = { onAction(MainShellAction.DismissConfirmation) },
                     leash = adjust?.leash,
@@ -460,6 +492,7 @@ private fun ShellNavHost(
                     onOpenUser = { onAction(MainShellAction.OpenUser(it, AnalyticsEvent.ProfileSource.MAP_SHEET)) },
                     returnOnClose = profiles.pending?.fartId,
                     onReturn = profiles::goBack,
+                    onCalmChange = starter.onMapCalmChange,
                 )
             }
         }
@@ -923,11 +956,21 @@ private fun PaddingValues.underDockStrip(barShown: Boolean): PaddingValues {
     return PaddingValues(top = calculateTopPadding(), bottom = bottom)
 }
 
-/** Each touch-down inside, observed before children see it and never consumed: the idle nudge's clock. */
-private fun Modifier.reportsActivity(onActivity: () -> Unit): Modifier = pointerInput(onActivity) {
-    awaitPointerEventScope {
-        while (true) {
-            if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) onActivity()
+/**
+ * Each touch-down inside, observed before children see it and never consumed: the idle nudge's clock. [starter] also
+ * hears whether a finger is down, so its offer never slides up under one.
+ */
+private fun Modifier.reportsActivity(starter: StarterOfferSignals, onAction: (MainShellAction) -> Unit): Modifier =
+    pointerInput(starter, onAction) {
+        try {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    starter.onMapTouch(event.changes.any { it.pressed })
+                    if (event.type == PointerEventType.Press) onAction(starter.moved(MainShellAction.MapActivity))
+                }
+            }
+        } finally {
+            starter.onMapTouch(false)
         }
     }
-}
