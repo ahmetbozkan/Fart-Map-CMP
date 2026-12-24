@@ -20,6 +20,8 @@ import com.ahmetbozkan.fartmap.core.platform.NotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.platform.ReactionPushNotifier
 import com.ahmetbozkan.fartmap.core.platform.ReactionsNotificationChannel
 import com.ahmetbozkan.fartmap.core.platform.ShareSheet
+import com.ahmetbozkan.fartmap.core.platform.StoreBrand
+import com.ahmetbozkan.fartmap.core.platform.Storefront
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -49,4 +51,10 @@ internal actual val platformModule = module {
     single<AudioClipPlayer> { MediaPlayerClipPlayer(logger = get()) }
     // One instance: ShareTargetReceiver reports the chooser's pick to it.
     single<ShareSheet> { AndroidShareSheet(context = androidContext(), activities = get(), logger = get()) }
+    single {
+        val app = androidContext().packageName
+        // `all_access` is the Play subscription both plans belong to (DataContracts §3.13).
+        val page = "https://play.google.com/store/account/subscriptions?sku=all_access&package=$app"
+        Storefront(StoreBrand.GOOGLE_PLAY, subscriptionsUrl = page)
+    }
 }

@@ -13,7 +13,7 @@ Unlock a locked avatar, sound or pack without leaving what you were doing. Entry
 ## Decisions
 Agreed with the owner on 2026-12-24.
 
-1. **Buy leads.** A filled Buy button with the store's price; "Watch ad" is a full-width outlined button below it. The "get everything" line joins in chunk 5.
+1. **Buy leads.** A filled Buy button with the store's price; "Watch ad" is a full-width outlined button below it. The quiet last line is "Or get everything, $1.99 a month" (`paywall.md` decision 6).
 2. **A partly owned pack still sells at full price.** Its owned items are marked "Owned", and a line above Buy says how many the user owns and that the price stays the same (the stores can't discount it).
 3. **Ad limit reached:** a line replaces the ad button and gives the clock time of the next ad. No ticking countdown. Ads switched off (cap 0): the ad option is hidden.
 4. **A guest's purchase keeps the sheet open** with "Link an account" and "Done", because the usual auto-return is too short to read. Never after an ad. Linked users return automatically.
@@ -21,7 +21,7 @@ Agreed with the owner on 2026-12-24.
 6. **Success:** in the log sheet the item is selected and the sheet closes. In the Store the sheet offers "Log with it", plus "Wear it" for a bought avatar. On the profile the avatar is worn (Collection card) or selected (Edit profile), as before.
 7. **"Log with it"** opens the log sheet with the item picked. A saved draft keeps everything else.
 8. **An item with a usable ad token, opened from the Store,** says until when it is good for one fart, and offers "Log with it" and Buy.
-9. **Closing while a paid purchase is still unlocking is fine:** it unlocks by itself. When the server is late the sheet says so and offers Restore, never a second Buy.
+9. **Closing while a paid purchase is still unlocking is fine:** it unlocks by itself. When the server is more than 20 seconds late the sheet says so and offers Restore with its warning, never a second Buy. Nothing is restored unasked.
 10. **Already bought on this store account:** the sheet offers Restore and first warns that it moves the purchases away from the other Fart Map account. Never run unasked (`monetization-plumbing` decision 8).
 11. **Cancelling the purchase or closing the ad early** returns to the sheet with no error. A failure shows a short note and keeps the buttons.
 12. **No price from the store** (iOS until `monetization-plumbing` chunk 6): a note replaces Buy, never a made-up price. The ad option stays if ads work.
@@ -62,7 +62,7 @@ Agreed with the owner on 2026-12-24.
 - Kept: target resolution and "only the server mirror unlocks" in `UnlockSheetViewModel`, `CosmeticStore`, `RewardedAds`, the log sheet's own token handling. Rebuilt: the sheet's UI and its state model.
 
 ## Out of scope
-- The subscription line and the paywall (chunk 5); the Store screen itself (chunk 4, `store.md`, which also adds the sheet's state for items the user can already use).
+- The paywall behind the subscription line (`paywall.md`); the Store screen itself (chunk 4, `store.md`, which also adds the sheet's state for items the user can already use).
 - Restore in Settings (`settings-safety`).
 
 ## Build notes

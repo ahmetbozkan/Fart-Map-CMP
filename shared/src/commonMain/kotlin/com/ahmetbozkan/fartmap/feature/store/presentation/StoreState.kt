@@ -13,6 +13,8 @@ data class StoreState(
     val isLoading: Boolean = true,
     val isOffline: Boolean = false,
     val hasAllAccess: Boolean = false,
+    /** This build may sell all-access (paywall.md decision 5). */
+    val offersAllAccess: Boolean = false,
     val packs: List<ShelfPack>? = null,
     val avatars: List<ShelfItem> = emptyList(),
     val sounds: List<ShelfItem> = emptyList(),

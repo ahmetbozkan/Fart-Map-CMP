@@ -153,7 +153,7 @@
     </plurals>
     <string name="profile_history_open">Open on the map</string>
     <!-- translator: a history row's meta line: intensity word, intensity percent, then how long ago ("2 hours ago"). -->
-    <string name="profile_history_meta">%1$s %2$d%% · %3$s</string>
+    <string name="profile_history_meta">%1$s %2$d% · %3$s</string>
     <!-- translator: Empty history. "Holding it in" is the joke; PG-13, keep it about the situation. -->
     <string name="profile_history_empty_title">Suspiciously quiet</string>
     <string name="profile_history_empty_body">Not a single toot on record. Either you're a saint or you're holding it in.</string>
@@ -352,7 +352,7 @@
     <!-- translator: screen reader text of the flavor card: flavor name, then the level. -->
     <string name="fart_detail_flavor_a11y">Flavor %1$s, level %2$d of 5</string>
     <!-- translator: intensity percent shown small under the gauge. -->
-    <string name="fart_detail_intensity_percent">%1$d%%</string>
+    <string name="fart_detail_intensity_percent">%1$d%</string>
     <!-- translator: screen reader text of the intensity card: percent, then the intensity word. -->
     <string name="fart_detail_intensity_a11y">Intensity %1$d percent, %2$s</string>
     <!-- translator: intensity words from quietest to loudest; playful, one or two words each. -->
@@ -633,6 +633,83 @@
     <string name="unlock_missing_body">It's not on the rack anymore. Plenty more where that came from.</string>
     <string name="unlock_close">Close</string>
 
+    <!-- translator: quiet last line under the buy and ad buttons; opens the subscription. %1$s is the store's price, e.g. "$1.99". -->
+    <string name="unlock_all_access">Or get everything, %1$s a month ›</string>
+
+    <!-- All-access paywall and status page (20-store/screens/paywall.md). Money: clear first, no pressure, no shaming. -->
+    <string name="paywall_point_everything">Every avatar and every sound</string>
+    <string name="paywall_point_new">Every new one, the day it drops</string>
+    <!-- translator: followed by a picture of the "Supporter" badge. -->
+    <string name="paywall_point_badge">A badge by your name</string>
+    <string name="paywall_annual">Annual</string>
+    <string name="paywall_monthly">Monthly</string>
+    <!-- translator: under a price: "$14.99" / "a year". -->
+    <string name="paywall_a_year">a year</string>
+    <string name="paywall_a_month">a month</string>
+    <!-- translator: annual plan compared with paying monthly for twelve months. -->
+    <string name="paywall_save">Save %1$d%</string>
+    <!-- translator: button. %1$s is the full amount charged, e.g. "$14.99". -->
+    <string name="paywall_subscribe_year">Subscribe for %1$s a year</string>
+    <string name="paywall_subscribe_month">Subscribe for %1$s a month</string>
+    <!-- translator: legal terms, no joke. -->
+    <string name="paywall_renews_year">Renews at this price every year until you cancel.</string>
+    <string name="paywall_renews_month">Renews at this price every month until you cancel.</string>
+    <string name="paywall_renews">Renews until you cancel.</string>
+    <string name="paywall_cancel_play">Cancel any time in Google Play.</string>
+    <string name="paywall_cancel_app_store">Cancel any time in the App Store.</string>
+    <!-- translator: %1$d items bought one by one earlier; they don't end with the subscription. -->
+    <plurals name="paywall_bought_stays">
+        <item quantity="one">The %1$d thing you bought stays yours, even if you cancel.</item>
+        <item quantity="other">The %1$d things you bought stay yours, even if you cancel.</item>
+    </plurals>
+    <string name="paywall_opening">Paid. Opening everything…</string>
+    <string name="paywall_can_close">You can close this. It opens by itself.</string>
+    <string name="paywall_late">You paid, but it's taking its time. It opens by itself, no need to pay again.</string>
+    <string name="paywall_payment_pending">Waiting for your payment to clear. It opens by itself once it does.</string>
+    <string name="paywall_purchase_failed">That didn't go through. If you were charged, it opens by itself.</string>
+    <string name="paywall_thanks_title">It's all yours.</string>
+    <string name="paywall_thanks_body">Every look, every sound, and whatever we come up with next.</string>
+    <string name="paywall_link_line">Link an account so all of this follows you to a new phone.</string>
+    <!-- translator: returns to the fart the reader was logging. -->
+    <string name="paywall_back_to_log">Back to my fart</string>
+    <string name="paywall_back_to_store">Back to the Store</string>
+    <string name="paywall_back_to_profile">Back to my profile</string>
+    <!-- translator: %1$s is a date. True whether the subscription renews or ends then; don't say "renews". -->
+    <string name="paywall_paid_until">Paid until %1$s</string>
+    <!-- translator: a date, e.g. "14 March 2027": %1$d = day, %2$s = month, %3$d = year. -->
+    <string name="paywall_date">%1$d %2$s %3$d</string>
+    <string name="paywall_manage">Manage or cancel</string>
+    <string name="paywall_opens_play">Opens Google Play.</string>
+    <string name="paywall_opens_app_store">Opens the App Store.</string>
+    <string name="paywall_manage_keeps">If you cancel, everything stays open until that date, and what you bought stays yours.</string>
+    <string name="paywall_restore">Restore</string>
+    <string name="paywall_restore_title">Restore here?</string>
+    <!-- translator: a warning, no joke: "store account" is the Google Play or App Store account. -->
+    <string name="paywall_restore_body">This moves all purchases of this store account to this Fart Map account. If another Fart Map account has them, it loses them.</string>
+    <string name="paywall_already_subscribed">This store account already has all-access, maybe on another Fart Map account. Restoring moves all its purchases here, and the other account loses them.</string>
+    <string name="paywall_restored">Restored. Everything you bought is here.</string>
+    <!-- translator: the restore worked, but no subscription was among the purchases (yet). -->
+    <string name="paywall_restored_without">Restored, but there's no all-access on it so far.</string>
+    <!-- translator: links to the Terms of Service and the Privacy Policy. -->
+    <string name="paywall_terms">Terms</string>
+    <string name="paywall_privacy">Privacy</string>
+    <!-- translator: test builds only: %1$s is "Terms" or "Privacy", and that page has no address yet. -->
+    <string name="paywall_link_missing">%1$s (missing)</string>
+    <string name="paywall_page_failed">Couldn't open that page. This phone has nothing to open it with.</string>
+    <!-- translator: full month names inside a date like "14 March 2027"; use the form your language needs there. -->
+    <string name="month_1">January</string>
+    <string name="month_2">February</string>
+    <string name="month_3">March</string>
+    <string name="month_4">April</string>
+    <string name="month_5">May</string>
+    <string name="month_6">June</string>
+    <string name="month_7">July</string>
+    <string name="month_8">August</string>
+    <string name="month_9">September</string>
+    <string name="month_10">October</string>
+    <string name="month_11">November</string>
+    <string name="month_12">December</string>
+
     <!-- Store (20-store/screens/store.md). No pressure to buy: no countdowns, no "only today". -->
     <string name="store_title">Store</string>
     <string name="store_section_packs">Packs</string>
@@ -872,7 +949,7 @@
     <string name="share_card_month_10">Oct</string>
     <string name="share_card_month_11">Nov</string>
     <string name="share_card_month_12">Dec</string>
-    <string name="share_card_percent">%1$d%%</string>
+    <string name="share_card_percent">%1$d%</string>
     <!-- translator: the user's own caption in quotation marks; use your language's quotes. -->
     <string name="share_card_caption">“%1$s”</string>
     <!-- translator: under the caption. "dropped" = logged a fart, playful. %1$s = the user's display name. -->

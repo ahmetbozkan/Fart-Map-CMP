@@ -38,28 +38,29 @@ private fun shop(chefLabel: ShelfLabel, otherLabel: ShelfLabel) = StoreState(
 
 @Preview
 @Composable
-private fun StoreLoadingPreview() = FartMapTheme { StoreScreen(StoreState(), {}) }
+private fun StoreLoadingPreview() = FartMapTheme { StoreScreen(StoreState(), {}, {}) }
 
 @Preview
 @Composable
 private fun StorePreview() = FartMapTheme {
-    StoreScreen(shop(ShelfLabel.OWNED, ShelfLabel.LOCKED), {}, playingSoundId = duck.id, onOpenAllAccess = {})
+    val state = shop(ShelfLabel.OWNED, ShelfLabel.LOCKED).copy(offersAllAccess = true)
+    StoreScreen(state, {}, {}, playingSoundId = duck.id)
 }
 
 @Preview
 @Composable
 private fun StoreSubscriberPreview() = FartMapTheme {
-    StoreScreen(shop(ShelfLabel.OWNED, ShelfLabel.INCLUDED).copy(hasAllAccess = true), {})
+    StoreScreen(shop(ShelfLabel.OWNED, ShelfLabel.INCLUDED).copy(hasAllAccess = true), {}, {})
 }
 
 @Preview
 @Composable
 private fun StorePricesLoadingPreview() = FartMapTheme {
-    StoreScreen(shop(ShelfLabel.ONE_FART, ShelfLabel.LOCKED).copy(prices = null), {})
+    StoreScreen(shop(ShelfLabel.ONE_FART, ShelfLabel.LOCKED).copy(prices = null), {}, {})
 }
 
 @Preview
 @Composable
 private fun StoreOfflinePreview() = FartMapTheme {
-    StoreScreen(shop(ShelfLabel.ONE_FART, ShelfLabel.LOCKED).copy(isOffline = true), {})
+    StoreScreen(shop(ShelfLabel.ONE_FART, ShelfLabel.LOCKED).copy(isOffline = true), {}, {})
 }

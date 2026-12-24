@@ -273,19 +273,18 @@ internal fun PackCard(shelfPack: ShelfPack, state: StoreState, onTap: () -> Unit
     }
 }
 
-/** The way to the paywall, or what a subscriber has. */
+/** The way to the paywall, or to what a subscriber has. */
 @Composable
-internal fun AllAccessCard(isOn: Boolean, onOpen: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun AllAccessCard(isOn: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.medium
-    val tap = if (!isOn && onOpen != null) Modifier.opens(onOpen) else Modifier.semantics(mergeDescendants = true) {}
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(shape)
             .background(if (isOn) colors.surface else colors.surfaceContainerHigh, shape)
             .border(Outline, if (isOn) colors.primary else colors.secondary, shape)
-            .then(tap)
+            .opens(onOpen)
             .padding(Spacing.cardPadding),
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
@@ -306,9 +305,8 @@ private fun RowScope.AllAccessContent(isOn: Boolean) {
         }
         Muted(stringResource(if (isOn) Res.string.store_all_access_on_line else Res.string.store_all_access_line))
     }
-    if (!isOn) {
-        Glyph(GO_GLYPH, MaterialTheme.typography.headlineSmall.copy(color = MaterialTheme.colorScheme.secondary))
-    }
+    val go = if (isOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary
+    Glyph(GO_GLYPH, MaterialTheme.typography.headlineSmall.copy(color = go))
 }
 
 /** Decorative: the name is read right after it. */

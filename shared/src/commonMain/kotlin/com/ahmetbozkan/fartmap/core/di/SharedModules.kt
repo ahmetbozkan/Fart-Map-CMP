@@ -44,14 +44,17 @@ import com.ahmetbozkan.fartmap.core.observability.ConsoleLogSink
 import com.ahmetbozkan.fartmap.core.observability.LogSink
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.observability.Severity
+import com.ahmetbozkan.fartmap.core.platform.AllAccessOffer
 import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
 import com.ahmetbozkan.fartmap.core.platform.BundledSoundPlayer
+import com.ahmetbozkan.fartmap.core.platform.LegalLinks
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartAuthorViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSoundViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
 import com.ahmetbozkan.fartmap.core.presentation.fart.ReactionsViewModel
+import com.ahmetbozkan.fartmap.core.presentation.paywall.PaywallViewModel
 import com.ahmetbozkan.fartmap.core.presentation.share.SharePreviewViewModel
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockHost
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockSheetViewModel
@@ -103,6 +106,7 @@ fun sharedModules(environment: AppEnvironment): List<Module> =
 
 private fun coreModule(environment: AppEnvironment) = module {
     single { environment }
+    single { AllAccessOffer(environment, LegalLinks.Published) }
     single(named("console")) {
         val dev = environment == AppEnvironment.DEV
         ConsoleLogSink(minSeverity = if (dev) Severity.DEBUG else Severity.WARN, showThrowableMessage = dev)
@@ -247,7 +251,7 @@ private val featureModule = module {
     viewModelOf(::SettingsViewModel)
     factoryOf(::ObserveBlockedPeople)
     viewModelOf(::BlockedPeopleViewModel)
-    viewModel { StoreViewModel(get(), get(), get(), get(), get(), get(), get(), clock = Clock.System) }
+    viewModel { StoreViewModel(get(), get(), get(), get(), get(), get(), get(), get(), clock = Clock.System) }
     // A fresh use case per map ViewModel: it remembers the last block list across the map's re-subscriptions.
     factory { ObserveVisibleMapFarts(get(), get()) }
     factoryOf(::LoadFeed)
@@ -299,8 +303,26 @@ private val featureModule = module {
             underway = get(),
             profiles = get(),
             config = get(),
+            offer = get(),
             network = get(),
             analytics = get(),
+            clock = get(),
+        )
+    }
+    viewModel { (source: AnalyticsEvent.PaywallSource, returnTo: UnlockHost) ->
+        PaywallViewModel(
+            source = source,
+            returnTo = returnTo,
+            sessions = get(),
+            cosmetics = get(),
+            profiles = get(),
+            store = get(),
+            underway = get(),
+            offer = get(),
+            storefront = get(),
+            network = get(),
+            analytics = get(),
+            logger = get(),
             clock = get(),
         )
     }

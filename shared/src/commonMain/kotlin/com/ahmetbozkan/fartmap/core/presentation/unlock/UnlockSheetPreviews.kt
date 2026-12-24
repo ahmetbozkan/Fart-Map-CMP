@@ -26,6 +26,7 @@ private val ready = UnlockSheetState(
     preview = dragon,
     buy = BuyOption.Price("$0.99"),
     ad = AdOption.Available,
+    allAccessPrice = "$1.99",
 )
 
 @Composable

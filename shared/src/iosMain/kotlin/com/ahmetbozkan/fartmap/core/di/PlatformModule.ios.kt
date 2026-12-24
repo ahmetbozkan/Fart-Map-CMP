@@ -13,6 +13,8 @@ import com.ahmetbozkan.fartmap.core.platform.NwPathNetworkStatus
 import com.ahmetbozkan.fartmap.core.platform.PurchasesClient
 import com.ahmetbozkan.fartmap.core.platform.RewardedAdProvider
 import com.ahmetbozkan.fartmap.core.platform.ShareSheet
+import com.ahmetbozkan.fartmap.core.platform.StoreBrand
+import com.ahmetbozkan.fartmap.core.platform.Storefront
 import com.ahmetbozkan.fartmap.core.platform.UiKitShareSheet
 import com.ahmetbozkan.fartmap.core.platform.UnavailablePurchasesClient
 import com.ahmetbozkan.fartmap.core.platform.UnavailableRewardedAdProvider
@@ -36,6 +38,7 @@ internal actual val platformModule = module {
     single<PurchasesClient> { UnavailablePurchasesClient() }
     single<RewardedAdProvider> { UnavailableRewardedAdProvider() }
     single<ShareSheet> { UiKitShareSheet(logger = get()) }
+    single { Storefront(StoreBrand.APP_STORE, subscriptionsUrl = "https://apps.apple.com/account/subscriptions") }
 }
 
 @OptIn(ExperimentalForeignApi::class)

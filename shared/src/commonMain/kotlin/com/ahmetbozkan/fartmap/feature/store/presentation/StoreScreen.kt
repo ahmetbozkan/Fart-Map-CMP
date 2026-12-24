@@ -45,7 +45,9 @@ import com.ahmetbozkan.fartmap.core.design.components.Skeleton
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPick
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
+import com.ahmetbozkan.fartmap.core.presentation.paywall.AllAccessPaywall
 import com.ahmetbozkan.fartmap.core.presentation.unlock.CosmeticUnlockSheet
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockHost
 import com.ahmetbozkan.fartmap.feature.store.domain.ShelfPack
@@ -79,6 +81,7 @@ fun StoreHost(
     val currentOnOpenItemConsume by rememberUpdatedState(onOpenItemConsume)
     val listState = rememberLazyListState()
     var sheetTarget by remember { mutableStateOf<UnlockTarget?>(null) }
+    var isPaywallOpen by remember { mutableStateOf(false) }
     DisposableEffect(viewModel) {
         viewModel.onAction(StoreAction.Opened)
         onDispose { viewModel.onAction(StoreAction.Closed) }
@@ -97,7 +100,7 @@ fun StoreHost(
             when (event) {
                 is StoreEvent.OpenSheet -> {
                     sheetTarget = event.target
-                    val row = viewModel.state.value.rows(offersAllAccess = false).indexOfItem(event.target.id)
+                    val row = viewModel.state.value.rows().indexOfItem(event.target.id)
                     // Launched: it waits for the list's first layout, which must not hold back other events.
                     if (event.scrollTo && row != null) launch { listState.scrollToItem(row) }
                 }
@@ -105,7 +108,15 @@ fun StoreHost(
             }
         }
     }
-    StoreScreen(state, viewModel::onAction, modifier, playingSoundId = playing, listState = listState)
+    StoreScreen(
+        state = state,
+        onAction = viewModel::onAction,
+        onOpenAllAccess = { isPaywallOpen = true },
+        modifier = modifier,
+        playingSoundId = playing,
+        listState = listState,
+    )
+    if (isPaywallOpen) StorePaywall(onClose = { isPaywallOpen = false })
     sheetTarget?.let { target ->
         CosmeticUnlockSheet(
             target = target,
@@ -121,15 +132,19 @@ fun StoreHost(
     }
 }
 
-/** The page, stateless. [onOpenAllAccess] stays null until the paywall exists (chunk 5): no offer without a way in. */
+@Composable
+private fun StorePaywall(onClose: () -> Unit) =
+    AllAccessPaywall(AnalyticsEvent.PaywallSource.STORE, returnTo = UnlockHost.STORE, onClose = onClose)
+
+/** The page, stateless. */
 @Composable
 fun StoreScreen(
     state: StoreState,
     onAction: (StoreAction) -> Unit,
+    onOpenAllAccess: () -> Unit,
     modifier: Modifier = Modifier,
     playingSoundId: String? = null,
     listState: LazyListState = rememberLazyListState(),
-    onOpenAllAccess: (() -> Unit)? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -161,7 +176,7 @@ private fun Shelf(
     onAction: (StoreAction) -> Unit,
     playingSoundId: String?,
     listState: LazyListState,
-    onOpenAllAccess: (() -> Unit)?,
+    onOpenAllAccess: () -> Unit,
 ) {
     val onTap: (UnlockTarget) -> Unit = { onAction(StoreAction.Tapped(it)) }
     val edge = Modifier.padding(horizontal = Spacing.screenEdge)
@@ -170,7 +185,7 @@ private fun Shelf(
         state = listState,
         contentPadding = PaddingValues(bottom = Spacing.xxl),
     ) {
-        items(state.rows(offersAllAccess = onOpenAllAccess != null), key = { it.key }) { row ->
+        items(state.rows(), key = { it.key }) { row ->
             when (row) {
                 StoreRow.Offline ->
                     OfflineBanner(edge.padding(bottom = Spacing.md), stringResource(Res.string.store_offline))

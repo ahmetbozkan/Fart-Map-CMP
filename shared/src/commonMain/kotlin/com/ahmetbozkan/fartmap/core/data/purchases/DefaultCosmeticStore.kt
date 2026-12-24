@@ -29,7 +29,8 @@ import kotlin.time.ExperimentalTime
 
 /**
  * [CosmeticStore] over the purchase SDK. After the store reports a payment, only the `user_entitlements` mirror ends
- * the wait: a late mirror triggers one restore (the SDK posts the receipts again), then [PurchaseProgress.Delayed].
+ * the wait. A late mirror ends as [PurchaseProgress.Delayed]; restoring is always the user's own choice, because it
+ * moves every purchase of the store account.
  */
 @OptIn(ExperimentalTime::class)
 @Suppress("LongParameterList") // constructor injection; every dependency is one contract
@@ -86,7 +87,7 @@ class DefaultCosmeticStore(
             StorePurchaseResult.COMPLETED -> {
                 analytics.track(AnalyticsEvent.PurchaseCompleted(target, "completed"))
                 emit(PurchaseProgress.Unlocking)
-                if (awaitMirror(uid, target)) emit(PurchaseProgress.Unlocked) else restoreAndWait(uid, target)
+                emit(if (awaitMirror(uid, target)) PurchaseProgress.Unlocked else PurchaseProgress.Delayed)
             }
             StorePurchaseResult.ALREADY_OWNED -> {
                 analytics.track(AnalyticsEvent.PurchaseFailed(target, "already_owned"))
@@ -95,28 +96,20 @@ class DefaultCosmeticStore(
         }
     }
 
-    private suspend fun FlowCollector<PurchaseProgress>.restoreAndWait(uid: String, target: PurchaseTarget) {
-        emit(PurchaseProgress.Restoring)
-        // `restore()` acts for the user signed in now. After an account switch it must not pull purchases back to
-        // the old one, so the buyer's own purchase is left to the webhook.
-        if (activeUid() == uid) restore()
-        if (awaitMirror(uid, target)) {
-            emit(PurchaseProgress.Unlocked)
-        } else {
+    private suspend fun awaitMirror(uid: String, target: PurchaseTarget): Boolean {
+        val granted = withTimeoutOrNull(MIRROR_TIMEOUT) {
+            cosmetics.observeEntitlements(uid).first { target.isGrantedBy(it, clock.now().toEpochMilliseconds()) }
+        }
+        if (granted == null) {
             logger.error(
                 feature = FEATURE,
                 operation = "await_mirror",
                 event = "purchase_mirror_late",
                 error = AppError.Timeout,
             )
-            emit(PurchaseProgress.Delayed)
         }
+        return granted != null
     }
-
-    private suspend fun awaitMirror(uid: String, target: PurchaseTarget): Boolean =
-        withTimeoutOrNull(MIRROR_TIMEOUT) {
-            cosmetics.observeEntitlements(uid).first { target.isGrantedBy(it, clock.now().toEpochMilliseconds()) }
-        } != null
 
     private suspend fun <T> online(call: suspend (uid: String) -> AppResult<T>): AppResult<T> {
         val uid = activeUid()

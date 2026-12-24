@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.platform
 
 import com.ahmetbozkan.fartmap.core.domain.purchases.PlanPeriod
+import com.ahmetbozkan.fartmap.core.domain.purchases.PriceAmount
 import com.ahmetbozkan.fartmap.core.domain.purchases.StoreProduct
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
@@ -121,7 +122,9 @@ internal class RevenueCatPurchasesClient(
 
     private fun toStoreProduct(item: Package): StoreProduct? {
         val sold = item.storeProduct
+        val amount = PriceAmount(sold.price.amountMicros, sold.price.currencyCode)
         val product = storeProduct(sold.id, sold.price.formatted, item.isSubscription(), sold.period)
+            ?.copy(amount = amount)
         if (product == null) {
             logger.error(
                 feature = FEATURE,

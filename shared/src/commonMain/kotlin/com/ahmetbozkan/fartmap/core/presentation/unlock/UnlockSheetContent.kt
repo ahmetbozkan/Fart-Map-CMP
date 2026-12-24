@@ -51,6 +51,7 @@ import com.ahmetbozkan.fartmap.resources.unlock_ad_not_allowed
 import com.ahmetbozkan.fartmap.resources.unlock_ad_unlocking
 import com.ahmetbozkan.fartmap.resources.unlock_ad_until
 import com.ahmetbozkan.fartmap.resources.unlock_ad_until_tomorrow
+import com.ahmetbozkan.fartmap.resources.unlock_all_access
 import com.ahmetbozkan.fartmap.resources.unlock_already_bought
 import com.ahmetbozkan.fartmap.resources.unlock_can_close
 import com.ahmetbozkan.fartmap.resources.unlock_close
@@ -422,7 +423,7 @@ private fun ColumnScope.UnlockedButtons(
     }
 }
 
-/** Buy leads, the ad is second (decision 1). While one runs, the other is off. */
+/** Buy leads, the ad is second (decision 1), all-access is the quiet last line. While one runs, the others are off. */
 @Composable
 private fun ColumnScope.Options(
     state: UnlockSheetState,
@@ -453,6 +454,14 @@ private fun ColumnScope.Options(
             variant = ButtonVariant.Secondary,
             enabled = !state.isOffline && busy != UnlockPath.BUY,
             loading = busy == UnlockPath.AD,
+        )
+    }
+    state.allAccessPrice?.takeIf { !state.isOffline }?.let {
+        WideButton(
+            text = stringResource(Res.string.unlock_all_access, it),
+            onClick = { onAction(UnlockSheetAction.OpenPaywall) },
+            variant = ButtonVariant.Text,
+            enabled = busy == null,
         )
     }
 }
