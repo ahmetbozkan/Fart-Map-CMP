@@ -554,17 +554,81 @@
     <!-- translator: Generic error. "Went sideways" = went wrong. Keep "try again" clear. -->
     <string name="error_unknown">Something went sideways. Try again?</string>
 
-    <!-- Unlock sheet (STORY-01-06-02) -->
+    <!-- Unlock sheet (20-store/screens/unlock-sheet.md). Money copy: clear first, a joke only where nothing can go wrong. -->
     <string name="unlock_kind_avatar">Avatar</string>
     <string name="unlock_kind_sound">Sound</string>
     <string name="unlock_kind_pack">Pack</string>
+    <!-- translator: %1$s is a list of item names. -->
     <string name="unlock_pack_contents">In the box: %1$s</string>
     <string name="unlock_hear_it">Hear it</string>
-    <string name="unlock_buy">Buy</string>
-    <!-- translator: "Till" = shop cash register: purchases are not open yet, browsing is fine. Clear first: no pressure to buy. -->
-    <string name="unlock_till_soon">The till opens soon. Look all you like.</string>
+    <!-- translator: buys the item for good, as opposed to the ad, which unlocks it once. -->
+    <string name="unlock_keep">Keep it</string>
+    <!-- translator: %1$s is the store's price, e.g. "$0.99". -->
+    <string name="unlock_keep_price">Keep it · %1$s</string>
+    <string name="unlock_pack_buy">Get the pack</string>
+    <!-- translator: %1$s is the store's price, e.g. "$2.99". -->
+    <string name="unlock_pack_buy_price">Get the pack · %1$s</string>
+    <string name="unlock_watch_ad">Watch ad, use it once</string>
+    <!-- translator: badge on an item of a pack the reader already owns. -->
+    <string name="unlock_owned">Owned</string>
+    <!-- translator: above the Buy button of a pack; %1$d items owned out of %2$d. Honest warning: no joke. -->
+    <plurals name="unlock_pack_owned">
+        <item quantity="one">You already own %1$d of %2$d. The price stays the same.</item>
+        <item quantity="other">You already own %1$d of %2$d. The price stays the same.</item>
+    </plurals>
+    <!-- translator: "Till" = shop cash register: nothing can be bought right now, browsing is fine. No pressure to buy. -->
+    <string name="unlock_no_price">The till is closed right now. Look all you like.</string>
     <string name="unlock_offline">Needs a connection. Your free stuff still works.</string>
+    <!-- translator: "Unwrapping" like a present: the payment is done, the item is being unlocked. -->
+    <string name="unlock_purchase_unlocking">Paid. Unwrapping it…</string>
+    <string name="unlock_ad_unlocking">Ad done. Unlocking…</string>
+    <string name="unlock_can_close">You can close this. It unlocks by itself.</string>
+    <string name="unlock_purchase_late">You paid, but it's taking its time. It unlocks by itself, no need to buy again.</string>
+    <string name="unlock_ad_late">Still on its way. It unlocks by itself, no need for another ad.</string>
+    <string name="unlock_payment_pending">Waiting for your payment to clear. It unlocks by itself once it does.</string>
+    <!-- translator: a warning, no joke: "store account" is the Google Play or App Store account. -->
+    <string name="unlock_already_bought">This store account already bought it, maybe on another Fart Map account. Restoring moves all its purchases here, and the other account loses them.</string>
+    <string name="unlock_restore">Restore purchases</string>
+    <string name="unlock_restore_here">Restore here</string>
+    <!-- translator: under a "Restore purchases" button. A warning, no joke. -->
+    <string name="unlock_restore_moves">Restoring moves all purchases of this store account to this Fart Map account.</string>
+    <string name="unlock_restoring">Restoring…</string>
+    <!-- translator: the restore worked, but this item wasn't among the purchases (yet). Nothing was charged. -->
+    <string name="unlock_restore_late">Restored, but this one hasn't shown up yet. If this store account owns it, it unlocks by itself.</string>
+    <string name="unlock_not_now">Not now</string>
+    <string name="unlock_purchase_failed">That didn't go through. If you were charged, it unlocks by itself.</string>
+    <string name="unlock_restore_failed">Couldn't restore right now. Your purchases are safe. Try again in a bit.</string>
+    <string name="unlock_ad_none">No ad right now. Try again in a bit.</string>
+    <string name="unlock_ad_failed">The ad didn't work. Try again in a bit.</string>
+    <string name="unlock_ad_not_allowed">Your ad choices don't allow this one.</string>
+    <!-- translator: the limit of ads per 24 hours is reached; %1$d is that limit, %2$s a time like "18:40" today. -->
+    <plurals name="unlock_ad_limit">
+        <item quantity="one">That's %1$d ad for now. Next one around %2$s.</item>
+        <item quantity="other">That's %1$d ads for now. Next one around %2$s.</item>
+    </plurals>
+    <!-- translator: as above, but the time is tomorrow. -->
+    <plurals name="unlock_ad_limit_tomorrow">
+        <item quantity="one">That's %1$d ad for now. Next one tomorrow around %2$s.</item>
+        <item quantity="other">That's %1$d ads for now. Next one tomorrow around %2$s.</item>
+    </plurals>
     <string name="unlock_success">It's yours.</string>
+    <!-- translator: an ad unlocked the item for exactly one logged fart. -->
+    <string name="unlock_ad_good_for">Good for one fart.</string>
+    <!-- translator: %1$s is a time like "18:40", today. -->
+    <string name="unlock_ad_until">Use it before %1$s.</string>
+    <!-- translator: %1$s is a time like "09:41". -->
+    <string name="unlock_ad_until_tomorrow">Use it before tomorrow, %1$s.</string>
+    <!-- translator: puts the avatar on the reader's profile. -->
+    <string name="unlock_wear_it">Wear it</string>
+    <string name="unlock_worn">Wearing it</string>
+    <string name="unlock_wear_failed">Couldn't put it on. Try again from your profile.</string>
+    <!-- translator: starts logging a fart with this avatar or sound already picked. -->
+    <string name="unlock_log_with_it">Log with it</string>
+    <string name="unlock_done">Done</string>
+    <string name="unlock_link_line">Link an account so it follows you to a new phone.</string>
+    <!-- translator: a guest just bought something, but the Google account they picked has its own profile. No joke. -->
+    <string name="unlock_link_conflict">That Google account already has its own Fart Map. Your purchase is safe with this guest. To move it there, sign out in Settings, sign in with Google, then restore purchases.</string>
+    <string name="unlock_link_failed">Linking didn't work. Your purchase is safe. Try again in a bit.</string>
     <string name="unlock_missing_title">This one wandered off</string>
     <string name="unlock_missing_body">It's not on the rack anymore. Plenty more where that came from.</string>
     <string name="unlock_close">Close</string>

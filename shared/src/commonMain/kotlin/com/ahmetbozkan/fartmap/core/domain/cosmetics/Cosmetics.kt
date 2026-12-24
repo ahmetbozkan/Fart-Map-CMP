@@ -105,6 +105,9 @@ sealed interface UnlockTarget {
     }
 }
 
+/** An item to start a fart with ("Log with it" in the Store). */
+data class CosmeticPick(val id: String, val type: CosmeticType)
+
 /** Catalog order: sort order, then id. */
 val catalogOrder: Comparator<CosmeticItem> = compareBy<CosmeticItem> { it.sortOrder }.thenBy { it.id }
 

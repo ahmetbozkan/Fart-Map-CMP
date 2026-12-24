@@ -1,5 +1,7 @@
 # Cosmetic Unlock Sheet (Phase 1)
 
+> Rebuilt in the `store` epic: `docs/breakdown/epics/20-store/screens/unlock-sheet.md` and its mockup decide where the two differ.
+
 ## Ownership
 - Status: active
 - Owner concern: design/screen behavior

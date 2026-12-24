@@ -238,6 +238,9 @@ sealed interface AnalyticsEvent {
 
         /** "Log your first" on Profile's empty history (my-profile screen decision 9). */
         PROFILE_EMPTY("profile_empty"),
+
+        /** "Log with it" in the Store (store decision 3). */
+        STORE("store"),
     }
 
     /** The 60 s throttle showed its countdown on the log sheet (ADR-0033); at most once per open. No params. */
@@ -395,7 +398,7 @@ sealed interface AnalyticsEvent {
             get() = mapOf("item_type" to (itemType?.wireName?.lowercase() ?: "pack"), "options" to options.wireName)
     }
 
-    enum class SheetOptions(val wireName: String) { NONE("none"), BUY("buy"), BUY_AD("buy_ad") }
+    enum class SheetOptions(val wireName: String) { NONE("none"), BUY("buy"), AD("ad"), BUY_AD("buy_ad") }
 
     /** A purchase was started: the store sheet was asked for. Never the product id, a price or a receipt. */
     data class PurchaseStarted(val target: PurchaseTarget) : AnalyticsEvent {

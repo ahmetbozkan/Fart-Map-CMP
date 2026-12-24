@@ -43,11 +43,13 @@ import com.ahmetbozkan.fartmap.core.design.components.LoadingState
 import com.ahmetbozkan.fartmap.core.design.components.localizedList
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPack
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPick
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticStatus
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.presentation.unlock.CosmeticUnlockSheet
+import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockHost
 import com.ahmetbozkan.fartmap.feature.wardrobe.domain.WardrobeEntry
 import com.ahmetbozkan.fartmap.feature.wardrobe.domain.WardrobePackEntry
 import com.ahmetbozkan.fartmap.resources.Res
@@ -81,6 +83,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun WardrobeHost(
     onClose: (() -> Unit)?,
+    onLogWith: (CosmeticPick) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WardrobeViewModel = koinViewModel(),
     soundPlayer: SoundPlayer = koinInject(),
@@ -103,9 +106,14 @@ fun WardrobeHost(
     unlockTarget?.let { target ->
         CosmeticUnlockSheet(
             target = target,
+            host = UnlockHost.STORE,
             onDismiss = { unlockTarget = null },
             // The row's badge follows the owned set by itself; the sheet just closes.
             onUnlock = { unlockTarget = null },
+            onLogWith = {
+                unlockTarget = null
+                onLogWith(it)
+            },
         )
     }
 }

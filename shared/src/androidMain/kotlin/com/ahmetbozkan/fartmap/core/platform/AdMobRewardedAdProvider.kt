@@ -42,6 +42,8 @@ internal class AdMobRewardedAdProvider(
     private val logger: Logger,
 ) : RewardedAdProvider {
 
+    override val isAvailable: Boolean = true
+
     private val running = Mutex()
     private var isStarted = false
 

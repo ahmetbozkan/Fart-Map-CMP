@@ -35,6 +35,9 @@ sealed interface RewardProgress {
 
 /** Opt-in rewarded ads, the only ad format in the app. Online only. The client never grants the unlock itself. */
 interface RewardedAds {
+    /** False in a build that can never show an ad; the option is hidden then. */
+    val isAvailable: Boolean
+
     /** Cold: collecting it starts the flow for [item], cancelling it stops waiting. */
     fun watch(item: CosmeticItem): Flow<RewardProgress>
 }

@@ -35,7 +35,7 @@ Framed 2026-12-24. The unlock sheet comes before the store: its hosts already ex
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
 | 2 | Catalog and contracts: `pack_starter`, plan period on `StoreProduct`, analytics events, fakes for `CosmeticStore` and `RewardedAds` | backend + shared | S | Done |
-| 3 | Screen: unlock sheet (items and packs), "Log with it" handoff, guest link line | screen | M | Not started |
+| 3 | Screen: unlock sheet (items and packs), "Log with it" handoff, guest link line | screen | M | Done |
 | 4 | Screen: store (browse, wear, log, all-access card) | screen | M | Not started |
 | 5 | Screen: paywall, plus its line in the unlock sheet | screen | M | Not started |
 | 6 | Screen: starter pack sheet + supporter badge on profiles | screen | M | Not started |
