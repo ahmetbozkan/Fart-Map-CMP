@@ -8,6 +8,7 @@ import com.ahmetbozkan.fartmap.core.domain.write.AppWriteScope
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
+import com.ahmetbozkan.fartmap.firebase.rewards.SpentUnlockTokens
 import dev.gitlive.firebase.firestore.BaseTimestamp
 import dev.gitlive.firebase.firestore.BaseTimestampSerializer
 import dev.gitlive.firebase.firestore.Timestamp
@@ -47,13 +48,16 @@ internal data class NewFartDto(
 
 /**
  * `farts/{id}/private/location` (DataContracts.md §3.2.1): the precise point, owner-only, plus the device's IANA zone
- * for the server's local-day streak (my-profile decision 16; sent as null when unknown, the server then uses UTC).
+ * for the server's local-day streak (my-profile decision 16; sent as null when unknown, the server then uses UTC) and
+ * the rewarded-ad tokens that pay for the avatar and the sound (§3.15; null when none is needed).
  */
 @Serializable
 internal data class PrivateLocationDto(
     @SerialName("lat") val lat: Double,
     @SerialName("lng") val lng: Double,
     @SerialName("time_zone") val timeZone: String?,
+    @SerialName("avatar_unlock_token_id") val avatarUnlockTokenId: String?,
+    @SerialName("sound_unlock_token_id") val soundUnlockTokenId: String?,
     @SerialName("updated_at") @Serializable(with = BaseTimestampSerializer::class)
     val updatedAt: BaseTimestamp,
 ) {
@@ -106,6 +110,8 @@ internal fun buildFartWrite(fartId: String, uid: String, fart: NewFart): FartWri
             lat = fart.lat,
             lng = fart.lng,
             timeZone = fart.timeZoneId?.takeIf(::isZoneShaped),
+            avatarUnlockTokenId = fart.avatarUnlockTokenId,
+            soundUnlockTokenId = fart.soundUnlockTokenId.takeIf { fart.soundId != null },
             updatedAt = Timestamp.ServerTimestamp,
         ),
         guard = LogGuardDto(lastFartAt = Timestamp.ServerTimestamp, lastFartId = fartId),
@@ -138,6 +144,7 @@ internal data class FartDeleteFields(val isRemoved: Boolean, val removedReason: 
 class FirestoreFartRepository(
     private val firestore: FirestoreProvider,
     private val writes: AppWriteScope,
+    private val spentTokens: SpentUnlockTokens,
 ) : FartRepository {
 
     override fun createFart(uid: String, fart: NewFart): AppResult<String> {
@@ -147,12 +154,16 @@ class FirestoreFartRepository(
         val locationRef = fartRef.collection("private").document("location")
         val guardRef = db.collection("users").document(uid).collection("private").document("log_guard")
         val write = buildFartWrite(fartRef.id, uid, fart)
+        val tokenIds = listOfNotNull(write.private.avatarUnlockTokenId, write.private.soundUnlockTokenId)
+        spentTokens.spend(tokenIds)
         writes.launchWrite(op = "fart.create", key = fartRef.id) {
-            db.batch()
-                .set(fartRef, NewFartDto.serializer(), write.public)
-                .set(locationRef, PrivateLocationDto.serializer(), write.private)
-                .set(guardRef, LogGuardDto.serializer(), write.guard)
-                .commit()
+            spentTokens.givingBackOnRefusal(tokenIds) {
+                db.batch()
+                    .set(fartRef, NewFartDto.serializer(), write.public)
+                    .set(locationRef, PrivateLocationDto.serializer(), write.private)
+                    .set(guardRef, LogGuardDto.serializer(), write.guard)
+                    .commit()
+            }
         }
         return AppResult.Success(fartRef.id)
     }

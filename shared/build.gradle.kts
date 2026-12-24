@@ -50,6 +50,9 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             // Purchases (monetization-plumbing chunk 4). Android only until chunk 6: on iOS it needs its SPM package.
             implementation(libs.revenuecat.purchases.core)
+            // Rewarded ads and Google's consent form (monetization-plumbing chunk 5, ADR-0017).
+            implementation(libs.play.services.ads)
+            implementation(libs.ump)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)

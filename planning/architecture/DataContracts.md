@@ -469,6 +469,7 @@ Readable by the owner; never client-written.
 - **Redeemed** by naming the token in the fart's `private/location` (§3.2.1). The rules accept it once, for exactly that item, on a fart only: a token never sets the profile avatar.
 - **Consumed** by `onFartCreated` (or `onFartRemoved`, if the fart is deleted first). The 60 s log throttle covers the moment in between; a reuse after a longer trigger delay is logged as an error (`unlock_token_consumption`, outcome `reused`).
 - A fart logged offline is checked when it syncs: with a token that has expired by then, the whole write is denied.
+- **Client** (`RewardedUnlockRepository`): stops offering a token 60 s before it expires, and once a fart naming it was handed off, unless the server refuses that fart. That memory lasts one app run.
 
 ## 3.16 `users/{userId}/devices/{deviceId}`
 

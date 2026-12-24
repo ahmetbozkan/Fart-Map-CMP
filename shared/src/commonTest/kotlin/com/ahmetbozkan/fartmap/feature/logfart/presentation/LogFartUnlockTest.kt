@@ -7,6 +7,8 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.location.LocationLookup
 import com.ahmetbozkan.fartmap.core.domain.location.LocationPermission
+import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedUnlocks
+import com.ahmetbozkan.fartmap.core.domain.rewards.UnlockToken
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakeBannedTermsRepository
@@ -16,6 +18,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeLogDraftRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeRewardedUnlockRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
@@ -59,6 +62,8 @@ class LogFartUnlockTest {
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
+    private val unlocks = FakeRewardedUnlockRepository()
+
     private fun viewModel() = LogFartViewModel(
         entry = AnalyticsEvent.LogEntry.FAB,
         sessions = sessions,
@@ -70,6 +75,7 @@ class LogFartUnlockTest {
         network = FakeNetworkStatus(),
         farts = farts,
         cosmetics = cosmetics,
+        unlocks = unlocks,
         drafts = FakeLogDraftRepository(),
         bannedTerms = bannedTerms,
         analytics = AnalyticsTracker { },
@@ -173,5 +179,68 @@ class LogFartUnlockTest {
         vm.onAction(LogFartAction.UnlockedFromSheet(UnlockTarget.Item("avatar_made_up")))
 
         assertEquals(before, vm.state.value)
+    }
+
+    private fun tokens(vararg itemIds: String, expiresAt: Long = Long.MAX_VALUE) =
+        RewardedUnlocks(itemIds.map { UnlockToken("token_$it", it, expiresAt, isUsable = true) })
+
+    @Test
+    fun aRewardedTokenMakesItsItemUsableAndGoesOutWithTheFart() = runTest {
+        // Handing off spends the tokens at once, which must not change the fart that was just sent.
+        farts.onCreate = { unlocks.unlocks.value = RewardedUnlocks() }
+        val vm = viewModel()
+        val events = events(vm)
+        unlocks.unlocks.value = tokens("avatar_paid_king", "sound_paid_tuba")
+
+        vm.onAction(LogFartAction.AvatarSelected("avatar_paid_king"))
+        vm.onAction(LogFartAction.SoundSelected("sound_paid_tuba"))
+        vm.onAction(LogFartAction.Submit)
+
+        val sent = farts.created.single().second
+        assertEquals("avatar_paid_king" to "token_avatar_paid_king", sent.avatarId to sent.avatarUnlockTokenId)
+        assertEquals("sound_paid_tuba" to "token_sound_paid_tuba", sent.soundId to sent.soundUnlockTokenId)
+        assertEquals("avatar_paid_king", events.filterIsInstance<LogFartEvent.Finished>().single().logged.avatarId)
+    }
+
+    @Test
+    fun anOwnedOrUnselectedItemNeverSpendsAToken() = runTest {
+        cosmetics.owned.value = setOf("avatar_paid_king")
+        unlocks.unlocks.value = tokens("avatar_paid_king", "sound_paid_tuba")
+        val vm = viewModel()
+
+        vm.onAction(LogFartAction.AvatarSelected("avatar_paid_king"))
+        vm.onAction(LogFartAction.Submit)
+
+        val sent = farts.created.single().second
+        assertEquals("avatar_paid_king", sent.avatarId)
+        assertNull(sent.avatarUnlockTokenId)
+        assertNull(sent.soundUnlockTokenId)
+    }
+
+    @Test
+    fun aTokenThatRanOutWhileThePhoneSleptLocksThePickInsteadOfSending() = runTest {
+        val vm = viewModel()
+        unlocks.unlocks.value = tokens("avatar_paid_king", expiresAt = 1)
+        vm.onAction(LogFartAction.AvatarSelected("avatar_paid_king"))
+
+        vm.onAction(LogFartAction.Submit)
+        assertTrue(farts.created.isEmpty())
+        assertTrue(vm.state.value.avatars.isLocked("avatar_paid_king"))
+
+        vm.onAction(LogFartAction.Submit)
+        val sent = farts.created.single().second
+        assertEquals(DEFAULT_AVATAR to null, sent.avatarId to sent.avatarUnlockTokenId)
+    }
+
+    @Test
+    fun anExpiredTokenLocksTheItemAgain() = runTest {
+        val vm = viewModel()
+        unlocks.unlocks.value = tokens("avatar_paid_king")
+        vm.onAction(LogFartAction.AvatarSelected("avatar_paid_king"))
+
+        unlocks.unlocks.value = RewardedUnlocks()
+
+        assertTrue(vm.state.value.avatars.isLocked("avatar_paid_king"))
+        assertEquals(DEFAULT_AVATAR, vm.state.value.avatarId)
     }
 }

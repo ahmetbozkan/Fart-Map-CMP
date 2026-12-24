@@ -36,6 +36,9 @@ val hasReleaseSigning = listOf("RELEASE_STORE_FILE", "RELEASE_STORE_PASSWORD", "
 // Local smoke tests of a minified build only (-Pfartmap.signReleaseWithDebug=true). Play rejects debug-signed uploads.
 val signReleaseWithDebug = providers.gradleProperty("fartmap.signReleaseWithDebug").orNull == "true"
 
+// Google's public sample AdMob app id.
+val admobTestAppId = "ca-app-pub-3940256099942544~3347511713"
+
 // CI passes these from the release workflow; local builds keep 1 / 1.0 (Play needs a higher code on each upload).
 val appVersionCode = providers.gradleProperty("fartmap.versionCode").orNull?.toInt() ?: 1
 val appVersionName = providers.gradleProperty("fartmap.versionName").orNull ?: "1.0"
@@ -93,6 +96,9 @@ android {
             manifestPlaceholders["mapsApiKey"] = secret("MAPS_API_KEY_DEV")
             // Public RevenueCat SDK key of this flavor's Play app; empty → the store reports itself unavailable.
             buildConfigField("String", "REVENUECAT_API_KEY", "\"${revenueCatSdkKey("REVENUECAT_SDK_KEY_DEV")}\"")
+            // Google's public test app and test ad unit: always a test ad, never revenue (ADR-0017).
+            manifestPlaceholders["admobAppId"] = admobTestAppId
+            buildConfigField("String", "ADMOB_REWARDED_UNIT", "\"ca-app-pub-3940256099942544/5224354917\"")
         }
         create("prod") {
             dimension = "env"
@@ -102,6 +108,10 @@ android {
             // Stays empty until onAccountDeletionRevenueCat runs in prod (monetization-plumbing chunk 7): the SDK
             // registers every user at RevenueCat, and a deleted account must be deletable there from day one.
             buildConfigField("String", "REVENUECAT_API_KEY", "\"${revenueCatSdkKey("REVENUECAT_SDK_KEY_PROD")}\"")
+            // No ads until the owner's AdMob ids exist (not secret, they go here): an empty ad unit switches ads off.
+            // The SDK crashes at app start without an app id, so the test one stands in until then.
+            manifestPlaceholders["admobAppId"] = admobTestAppId
+            buildConfigField("String", "ADMOB_REWARDED_UNIT", "\"\"")
         }
     }
 

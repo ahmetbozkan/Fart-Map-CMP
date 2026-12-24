@@ -16,6 +16,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeLogDraftRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeRewardedUnlockRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
@@ -60,6 +61,8 @@ class LogFartPickerTest {
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
 
+    private val unlocks = FakeRewardedUnlockRepository()
+
     private fun viewModel() = LogFartViewModel(
         entry = AnalyticsEvent.LogEntry.FAB,
         sessions = sessions,
@@ -71,6 +74,7 @@ class LogFartPickerTest {
         network = FakeNetworkStatus(),
         farts = farts,
         cosmetics = cosmetics,
+        unlocks = unlocks,
         drafts = FakeLogDraftRepository(),
         bannedTerms = FakeBannedTermsRepository(),
         analytics = AnalyticsTracker { tracked += it },

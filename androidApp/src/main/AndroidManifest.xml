@@ -32,6 +32,18 @@
         <meta-data
             android:name="firebase_analytics_collection_enabled"
             android:value="false" />
+        <!-- The ad SDK brings the advertising id permission. Analytics must not use it: the analytics opt-in never
+             asked for that, and teens' ads run without it (monetization-plumbing chunk 5). -->
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
+        <!-- Nor may analytics events feed ad personalization: that opt-in is separate from ad consent. -->
+        <meta-data
+            android:name="google_analytics_default_allow_ad_personalization_signals"
+            android:value="false" />
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
         <!-- No push token before sign-in and the notification permission; the token source turns it on
              (STORY-01-08-06). -->
         <meta-data

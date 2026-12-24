@@ -417,6 +417,31 @@ sealed interface AnalyticsEvent {
             get() = mapOf("item_type" to purchaseItemType(target), "result_category" to resultCategory)
     }
 
+    /** An ad was asked for ("Watch ad"), after the checks that can end it without one. */
+    data class RewardedAdRequested(val itemType: CosmeticType) : AnalyticsEvent {
+        override val name = "rewarded_ad_requested"
+        override val params: Map<String, Any> get() = mapOf("item_type" to itemType.wireName.lowercase())
+    }
+
+    /** The ad was watched to the end; the token follows from the server. */
+    data class RewardedAdCompleted(val itemType: CosmeticType) : AnalyticsEvent {
+        override val name = "rewarded_ad_completed"
+        override val params: Map<String, Any> get() = mapOf("item_type" to itemType.wireName.lowercase())
+    }
+
+    /** No reward: `cap_reached`, `dismissed`, `no_ad`, `not_allowed` (consent), or an [AppError] category. */
+    data class RewardedAdFailed(val itemType: CosmeticType, val resultCategory: String) : AnalyticsEvent {
+        override val name = "rewarded_ad_failed"
+        override val params: Map<String, Any>
+            get() = mapOf("item_type" to itemType.wireName.lowercase(), "result_category" to resultCategory)
+    }
+
+    /** A fart that spends a rewarded token was handed off. */
+    data class RewardedUnlockConsumed(val itemType: CosmeticType) : AnalyticsEvent {
+        override val name = "rewarded_unlock_consumed"
+        override val params: Map<String, Any> get() = mapOf("item_type" to itemType.wireName.lowercase())
+    }
+
     /**
      * The server-kept streak rose while the app was open (my-profile decision 19), fired once by the shell. The
      * length is sent as a bucket only ([lengthBucket] from `streakBucket`).

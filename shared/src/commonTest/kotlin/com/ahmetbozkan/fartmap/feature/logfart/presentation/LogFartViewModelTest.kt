@@ -18,6 +18,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeLogDraftRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeRewardedUnlockRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
@@ -81,6 +82,8 @@ class LogFartViewModelTest {
 
     private fun teen() = SessionState.Active("me", SessionState.Kind.ANONYMOUS, AgeBand.TEEN)
 
+    private val unlocks = FakeRewardedUnlockRepository()
+
     private fun viewModel(entry: AnalyticsEvent.LogEntry = AnalyticsEvent.LogEntry.FAB) = LogFartViewModel(
         entry = entry,
         sessions = sessions,
@@ -89,6 +92,7 @@ class LogFartViewModelTest {
         network = network,
         farts = farts,
         cosmetics = FakeCosmeticRepository(),
+        unlocks = unlocks,
         drafts = drafts,
         bannedTerms = bannedTerms,
         analytics = AnalyticsTracker { tracked += it },

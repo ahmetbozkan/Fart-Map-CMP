@@ -44,8 +44,11 @@ class FartWriteTest {
             ),
             names(NewFartDto.serializer().descriptor),
         )
-        // `time_zone` is the rules' one optional key on the private location (my-profile decision 16).
-        assertEquals(setOf("lat", "lng", "time_zone", "updated_at"), names(PrivateLocationDto.serializer().descriptor))
+        // The rules' optional keys on the private location: the zone (my-profile decision 16) and the unlock tokens.
+        assertEquals(
+            setOf("lat", "lng", "time_zone", "avatar_unlock_token_id", "sound_unlock_token_id", "updated_at"),
+            names(PrivateLocationDto.serializer().descriptor),
+        )
         assertEquals(setOf("last_fart_at", "last_fart_id"), names(LogGuardDto.serializer().descriptor))
     }
 
@@ -104,6 +107,17 @@ class FartWriteTest {
         assertEquals(Timestamp.ServerTimestamp, private.updatedAt)
         assertFalse("41.008234" in private.toString())
         assertEquals("Europe/Istanbul", private.timeZone)
+    }
+
+    @Test
+    fun unlockTokensGoToTheOwnerOnlyDocAndASoundTokenNeedsASound() {
+        val paid = fart.copy(avatarUnlockTokenId = "ta", soundUnlockTokenId = "ts")
+        val private = buildFartWrite("fart-1", "uid-1", paid).private
+        assertEquals("ta" to "ts", private.avatarUnlockTokenId to private.soundUnlockTokenId)
+
+        val silent = buildFartWrite("fart-1", "uid-1", paid.copy(soundId = null)).private
+        assertNull(silent.soundUnlockTokenId)
+        assertNull(buildFartWrite("fart-1", "uid-1", fart).private.avatarUnlockTokenId)
     }
 
     @Test

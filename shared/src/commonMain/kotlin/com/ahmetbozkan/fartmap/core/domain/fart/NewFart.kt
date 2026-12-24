@@ -19,6 +19,10 @@ data class NewFart(
     val visibility: VisibilityMode,
     /** The device's IANA zone at log time, for the server's local-day streak (my-profile decision 16); null = UTC. */
     val timeZoneId: String? = null,
+    /** The rewarded-ad token that pays for the avatar; only for an item the user may not use otherwise. */
+    val avatarUnlockTokenId: String? = null,
+    /** Same for the sound. */
+    val soundUnlockTokenId: String? = null,
 ) {
     /** Never prints the precise point or the caption, so an accidental log can't leak them. */
     override fun toString(): String =

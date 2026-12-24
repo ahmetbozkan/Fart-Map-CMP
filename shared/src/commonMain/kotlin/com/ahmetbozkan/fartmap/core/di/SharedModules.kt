@@ -10,6 +10,7 @@ import com.ahmetbozkan.fartmap.core.data.preferences.DataStorePushDeviceIdStore
 import com.ahmetbozkan.fartmap.core.data.profile.ProfileBootstrap
 import com.ahmetbozkan.fartmap.core.data.purchases.DefaultCosmeticStore
 import com.ahmetbozkan.fartmap.core.data.purchases.PurchasesSessionSync
+import com.ahmetbozkan.fartmap.core.data.rewards.DefaultRewardedAds
 import com.ahmetbozkan.fartmap.core.data.session.AccountProviderSync
 import com.ahmetbozkan.fartmap.core.data.session.DefaultSessionRepository
 import com.ahmetbozkan.fartmap.core.data.write.DefaultAppWriteScope
@@ -24,6 +25,7 @@ import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceIdStore
 import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.purchases.CosmeticStore
+import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedAds
 import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetMarker
@@ -91,8 +93,8 @@ import kotlin.time.ExperimentalTime
  * The [Logger] collects every [LogSink] bound by any module (console here, Crashlytics in `firebaseData`).
  * `firebaseData` supplies the Firebase-backed contracts used here (`AuthGateway`, `AccountRepository`,
  * `ProfileRepository`, `UserStatsRepository`, `RegionCountRepository`, `WriteErrorMapper`, `LocalDataReset`, `DeviceTokenRepository`,
- * `PushTokenSource`, `RemoteConfig`). `PurchasesClient` comes from the Android shell's `purchasesModule` and, on iOS,
- * from the platform module.
+ * `PushTokenSource`, `RemoteConfig`, `RewardedUnlockRepository`). `PurchasesClient` and `RewardedAdProvider` come from
+ * the Android shell's `purchasesModule` and `adsModule` and, on iOS, from the platform module.
  */
 fun sharedModules(environment: AppEnvironment): List<Module> =
     listOf(coreModule(environment), dataModule, featureModule, platformModule)
@@ -152,6 +154,18 @@ private val dataModule = module {
             analytics = get(),
             logger = get(),
             clock = Clock.System,
+        )
+    }
+    single<RewardedAds> {
+        DefaultRewardedAds(
+            sessions = get(),
+            ads = get(),
+            unlocks = get(),
+            cosmetics = get(),
+            config = get(),
+            network = get(),
+            analytics = get(),
+            logger = get(),
         )
     }
     // Eager: applies the stored consent as soon as the app starts (TelemetryCollection comes from firebaseData).
@@ -279,6 +293,7 @@ private val featureModule = module {
             network = get(),
             farts = get(),
             cosmetics = get(),
+            unlocks = get(),
             drafts = get(),
             bannedTerms = get(),
             analytics = get(),

@@ -11,9 +11,11 @@ import com.ahmetbozkan.fartmap.core.platform.NetworkStatus
 import com.ahmetbozkan.fartmap.core.platform.NotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.platform.NwPathNetworkStatus
 import com.ahmetbozkan.fartmap.core.platform.PurchasesClient
+import com.ahmetbozkan.fartmap.core.platform.RewardedAdProvider
 import com.ahmetbozkan.fartmap.core.platform.ShareSheet
 import com.ahmetbozkan.fartmap.core.platform.UiKitShareSheet
 import com.ahmetbozkan.fartmap.core.platform.UnavailablePurchasesClient
+import com.ahmetbozkan.fartmap.core.platform.UnavailableRewardedAdProvider
 import com.ahmetbozkan.fartmap.core.platform.UserNotificationsPermissionProvider
 import kotlinx.cinterop.ExperimentalForeignApi
 import org.koin.dsl.module
@@ -30,8 +32,9 @@ internal actual val platformModule = module {
     single<NetworkStatus> { NwPathNetworkStatus() }
     single<NotificationPermissionProvider> { UserNotificationsPermissionProvider(logger = get()) }
     single<AudioClipPlayer> { AvAudioClipPlayer(logger = get()) }
-    // Inert until monetization-plumbing chunk 6 brings RevenueCat to iOS.
+    // Inert until monetization-plumbing chunk 6 brings RevenueCat and AdMob to iOS.
     single<PurchasesClient> { UnavailablePurchasesClient() }
+    single<RewardedAdProvider> { UnavailableRewardedAdProvider() }
     single<ShareSheet> { UiKitShareSheet(logger = get()) }
 }
 
