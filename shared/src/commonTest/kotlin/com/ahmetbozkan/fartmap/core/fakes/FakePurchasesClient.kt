@@ -14,7 +14,6 @@ class FakePurchasesClient : PurchasesClient {
     var purchaseResult: AppResult<StorePurchaseResult> = AppResult.Success(StorePurchaseResult.COMPLETED)
     var restoreResult: AppResult<Unit> = AppResult.Success(Unit)
     var onPurchase: () -> Unit = {}
-    var onRestore: () -> Unit = {}
 
     override suspend fun signIn(uid: String): AppResult<Unit> {
         calls += "signIn $uid"
@@ -39,7 +38,6 @@ class FakePurchasesClient : PurchasesClient {
 
     override suspend fun restore(uid: String): AppResult<Unit> {
         calls += "restore $uid"
-        onRestore()
         return restoreResult
     }
 }

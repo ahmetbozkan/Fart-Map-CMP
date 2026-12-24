@@ -21,7 +21,7 @@ Agreed with the owner on 2026-12-24.
 6. **Success:** in the log sheet the item is selected and the sheet closes. In the Store the sheet offers "Log with it", plus "Wear it" for a bought avatar. On the profile the avatar is worn (Collection card) or selected (Edit profile), as before.
 7. **"Log with it"** opens the log sheet with the item picked. A saved draft keeps everything else.
 8. **An item with a usable ad token, opened from the Store,** says until when it is good for one fart, and offers "Log with it" and Buy.
-9. **Closing while a paid purchase is still unlocking is fine:** it unlocks by itself. When the server is late the sheet says so and offers Restore, never a second Buy.
+9. **Closing while a paid purchase is still unlocking is fine:** it unlocks by itself. When the server is more than 20 seconds late the sheet says so and offers Restore with its warning, never a second Buy. Nothing is restored unasked.
 10. **Already bought on this store account:** the sheet offers Restore and first warns that it moves the purchases away from the other Fart Map account. Never run unasked (`monetization-plumbing` decision 8).
 11. **Cancelling the purchase or closing the ad early** returns to the sheet with no error. A failure shows a short note and keeps the buttons.
 12. **No price from the store** (iOS until `monetization-plumbing` chunk 6): a note replaces Buy, never a made-up price. The ad option stays if ads work.

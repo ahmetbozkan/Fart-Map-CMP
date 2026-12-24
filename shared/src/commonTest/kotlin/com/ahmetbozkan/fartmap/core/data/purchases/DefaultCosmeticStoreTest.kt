@@ -19,13 +19,16 @@ import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.platform.DefaultsRemoteConfig
 import com.ahmetbozkan.fartmap.core.platform.StorePurchaseResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
@@ -72,31 +75,23 @@ class DefaultCosmeticStoreTest {
     }
 
     @Test
-    fun aLateMirrorTriggersOneRestoreThenUnlocks() = runTest {
-        client.onRestore = ::mirrorKing
+    fun aSlowMirrorUnlocksWithinTheWait() = runTest {
+        launch {
+            delay(DefaultCosmeticStore.MIRROR_TIMEOUT - 1.seconds)
+            mirrorKing()
+        }
 
-        assertEquals(
-            listOf(
-                PurchaseProgress.InStore,
-                PurchaseProgress.Unlocking,
-                PurchaseProgress.Restoring,
-                PurchaseProgress.Unlocked,
-            ),
-            store.buy(king).toList(),
-        )
-        assertEquals("restore u1", client.calls.last())
-        assertEquals(DefaultCosmeticStore.MIRROR_TIMEOUT.inWholeMilliseconds, currentTime)
+        assertEquals(PurchaseProgress.Unlocked, store.buy(king).toList().last())
     }
 
     @Test
-    fun aMirrorThatNeverArrivesEndsDelayedAndNeverUnlocked() = runTest {
-        client.restoreResult = AppResult.Failure(AppError.NetworkUnavailable)
-
-        val steps = store.buy(king).toList()
-
-        assertEquals(PurchaseProgress.Delayed, steps.last())
-        assertTrue(PurchaseProgress.Unlocked !in steps)
-        assertEquals(1, client.calls.count { it.startsWith("restore") })
+    fun aLateMirrorEndsDelayedAndNothingIsRestoredUnasked() = runTest {
+        assertEquals(
+            listOf(PurchaseProgress.InStore, PurchaseProgress.Unlocking, PurchaseProgress.Delayed),
+            store.buy(king).toList(),
+        )
+        assertTrue(client.calls.none { it.startsWith("restore") })
+        assertEquals(DefaultCosmeticStore.MIRROR_TIMEOUT.inWholeMilliseconds, currentTime)
     }
 
     @Test
@@ -112,7 +107,7 @@ class DefaultCosmeticStoreTest {
     }
 
     @Test
-    fun anAccountSwitchDuringTheWaitNeverRestoresToTheOldAccount() = runTest {
+    fun anAccountSwitchDuringTheWaitRestoresNothing() = runTest {
         client.onPurchase = {
             sessions.set(SessionState.Active("u2", SessionState.Kind.LINKED, AgeBand.ADULT))
         }
@@ -155,21 +150,21 @@ class DefaultCosmeticStoreTest {
     fun aPackWaitsForEveryItem() = runTest {
         val pack = PurchaseTarget.Pack("pack", setOf("king", "crown"))
         client.onPurchase = ::mirrorKing
-        client.onRestore = { cosmetics.entitlements.value = Entitlements(setOf("king", "crown")) }
+        assertEquals(PurchaseProgress.Delayed, store.buy(pack).toList().last())
 
-        assertTrue(PurchaseProgress.Restoring in store.buy(pack).toList())
+        client.onPurchase = { cosmetics.entitlements.value = Entitlements(setOf("king", "crown")) }
+        assertEquals(PurchaseProgress.Unlocked, store.buy(pack).toList().last())
         assertEquals("pack", tracked.first().params["item_type"])
     }
 
     @Test
     fun allAccessWaitsForAnUnexpiredPeriod() = runTest {
         cosmetics.entitlements.value = Entitlements(allAccessUntilMillis = NOW - 1)
-        client.onRestore = { cosmetics.entitlements.value = Entitlements(allAccessUntilMillis = NOW + 1) }
+        val annual = PurchaseTarget.AllAccess("all_access:annual", PlanPeriod.ANNUAL)
+        assertEquals(PurchaseProgress.Delayed, store.buy(annual).toList().last())
 
-        val steps = store.buy(PurchaseTarget.AllAccess("all_access:annual", PlanPeriod.ANNUAL)).toList()
-
-        assertTrue(PurchaseProgress.Restoring in steps)
-        assertEquals(PurchaseProgress.Unlocked, steps.last())
+        client.onPurchase = { cosmetics.entitlements.value = Entitlements(allAccessUntilMillis = NOW + 1) }
+        assertEquals(PurchaseProgress.Unlocked, store.buy(annual).toList().last())
         assertEquals("subscription", tracked.first().params["item_type"])
     }
 

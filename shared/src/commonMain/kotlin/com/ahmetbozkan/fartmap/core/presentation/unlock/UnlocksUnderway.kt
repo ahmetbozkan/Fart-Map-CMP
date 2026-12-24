@@ -125,7 +125,7 @@ class UnlocksUnderway(
     fun adFor(uid: String, itemId: String): StateFlow<RewardProgress>? = watched[Key(uid, itemId)]
 
     private fun PurchaseProgress.isUnderway(): Boolean = when (this) {
-        PurchaseProgress.InStore, PurchaseProgress.Unlocking, PurchaseProgress.Restoring -> true
+        PurchaseProgress.InStore, PurchaseProgress.Unlocking -> true
         PurchaseProgress.Delayed, PurchaseProgress.PaymentPending -> true
         PurchaseProgress.Unlocked, PurchaseProgress.AlreadyOwned, PurchaseProgress.Cancelled -> false
         is PurchaseProgress.Failed -> false

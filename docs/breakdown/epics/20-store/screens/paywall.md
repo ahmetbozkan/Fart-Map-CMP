@@ -24,7 +24,7 @@ Agreed with the owner on 2026-12-25.
 9. **One plan available:** only that one shows. None: the till is closed, no Subscribe button.
 10. **Coming from an unlock sheet,** the wanted item is picked (log), worn (Collection card) or selected (Edit profile) on return, as after buying it.
 11. **Late, pending, failed, cancelled and offline purchases** behave as in the unlock sheet. A purchase goes on after closing, and reopening picks it up.
-12. **Restore asks first:** it moves this store account's purchases to this Fart Map account.
+12. **Restore asks first:** it moves this store account's purchases to this Fart Map account. It never runs by itself, also not for a late purchase.
 13. **Someone who already bought items** reads that those stay theirs, also after all-access ends.
 14. **Teens (13–17)** see the same screen and are never pitched it.
 

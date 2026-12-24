@@ -353,8 +353,7 @@ class UnlockSheetViewModel(
     private fun onPurchase(progress: PurchaseProgress) {
         when (progress) {
             PurchaseProgress.InStore -> moveTo(UnlockStep.Busy(UnlockPath.BUY))
-            PurchaseProgress.Unlocking, PurchaseProgress.Restoring, PurchaseProgress.Unlocked ->
-                moveTo(UnlockStep.Unlocking(UnlockPath.BUY))
+            PurchaseProgress.Unlocking, PurchaseProgress.Unlocked -> moveTo(UnlockStep.Unlocking(UnlockPath.BUY))
             PurchaseProgress.Delayed -> moveTo(UnlockStep.Late(UnlockPath.BUY))
             PurchaseProgress.PaymentPending -> moveTo(UnlockStep.PaymentPending)
             PurchaseProgress.AlreadyOwned -> moveTo(UnlockStep.AlreadyOwned)

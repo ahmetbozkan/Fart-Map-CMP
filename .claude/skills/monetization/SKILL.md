@@ -27,7 +27,7 @@ Rules: `planning/product/Monetization.md` (hard rules §2, surface map §6), `pl
 1. Catalog from `cosmetic_items` (Firestore); prices from the RevenueCat offering via `PurchasesClient`. Never hardcode prices.
 2. `PurchasesClient.purchase(productId)` → on success show "Unlocking…" and **wait for the mirrored `user_entitlements/{uid}` doc** before showing the item as owned.
 3. Restore purchases is always reachable (Profile/Settings). RevenueCat app user id = Firebase uid, anonymous included.
-4. Store success but no mirror within the timeout: show a "restoring" state, trigger restore, never unlock locally.
+4. Store success but no mirror within the timeout: say it's late and offer Restore with its warning; never restore unasked, never unlock locally.
 
 ## Rewarded ad flow
 1. The UMP consent flow runs before the first request (ATT on iOS only in that context). Request with location disabled; use test ad units in `dev`.

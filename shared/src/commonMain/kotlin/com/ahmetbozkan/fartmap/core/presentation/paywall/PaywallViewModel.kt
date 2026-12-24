@@ -237,8 +237,7 @@ class PaywallViewModel(
     private fun onPurchase(progress: PurchaseProgress) {
         when (progress) {
             PurchaseProgress.InStore -> moveTo(PaywallStep.IN_STORE)
-            PurchaseProgress.Unlocking, PurchaseProgress.Restoring, PurchaseProgress.Unlocked ->
-                moveTo(PaywallStep.UNLOCKING)
+            PurchaseProgress.Unlocking, PurchaseProgress.Unlocked -> moveTo(PaywallStep.UNLOCKING)
             PurchaseProgress.Delayed -> moveTo(PaywallStep.LATE)
             PurchaseProgress.PaymentPending -> moveTo(PaywallStep.PAYMENT_PENDING)
             PurchaseProgress.AlreadyOwned -> {

@@ -80,7 +80,7 @@ Agreed with the owner on 2026-12-21. They answer the breakdown's open questions.
    - New identifiers (`app_user_id`, `signature`, transaction ids) join the redacted log keys.
 
 ## Handed to other epics
-- **`store`:** buying goes through `CosmeticStore` (`core/domain/purchases`). `AlreadyOwned` offers Restore and never runs it unasked. The app has no Buy button before `store`, so chunk 7 needs that button, or a debug one, for the sandbox purchase.
+- **`store`:** buying goes through `CosmeticStore` (`core/domain/purchases`). `AlreadyOwned` and `Delayed` offer Restore and never run it unasked (owner, 2026-12-24: the automatic restore for a late purchase was removed). The app has no Buy button before `store`, so chunk 7 needs that button, or a debug one, for the sandbox purchase.
 - **`store`:** "Watch ad to try once" goes through `RewardedAds.watch(item)` (`core/domain/rewards`), and has no button before `store` either. `Dismissed` closes the sheet without an error (ADR-0017). `UnlockSheetViewModel` watches only the owned set, so it must also react to `Unlocked`; the log sheet already offers an item with a token.
 - **`settings-safety`:** an "Ad privacy" entry, shown when `RewardedAdProvider.needsPrivacyOptions` says so. Google requires it wherever the consent form was shown.
 - **`settings-safety`:** the delete-account dialog must say that deleting the account doesn't cancel a Google Play subscription, with a link to cancel it, before the subscription is on sale.

@@ -51,9 +51,6 @@ sealed interface PurchaseProgress {
     /** Paid; waiting for the server to mirror it. */
     data object Unlocking : PurchaseProgress
 
-    /** The mirror is late, so the store was asked to restore; still waiting. */
-    data object Restoring : PurchaseProgress
-
     data object Unlocked : PurchaseProgress
 
     /** Paid, but the mirror still hasn't arrived. It unlocks by itself later; offer Restore, never a second purchase. */

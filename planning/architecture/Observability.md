@@ -202,7 +202,7 @@ The minimum event set that makes `Metrics.md` §4–§8 measurable in Phase 1. N
 | `wardrobe_opened` / `starter_offer_shown` / `starter_offer_result` | the Store opened / the one-time starter pack sheet shown after the first log / how it ended (store decision 6) | `starter_offer_result`: `result_category` (`bought`/`dismissed`; a failed try is a `purchase_failed`); the others none | Conversion (ADR-0024) |
 | `paywall_shown` / `paywall_dismissed` | the all-access paywall opened from a tap (once per open) / closed without subscribing (store decision 4) | `source` (`store`/`unlock_sheet`) | Subscription funnel (ADR-0028) |
 | `cosmetic_used` | "Wear it" or "Log with it" tapped in the Store or on the unlock sheet (store decision 3) | `item_type` (`avatar`/`sound`), `action` (`wear`/`log`). Never the item | Monetization funnel |
-| `purchases_restored` | a restore the user asked for ended; the automatic one for a late purchase isn't counted | `source` (`paywall`/`unlock_sheet`/`settings`), `result_category` (`completed` or an error category, §4) | Purchase trust |
+| `purchases_restored` | a restore ended; the user always asked for it | `source` (`paywall`/`unlock_sheet`/`settings`), `result_category` (`completed` or an error category, §4) | Purchase trust |
 
 Funnel transitions in `Metrics.md` §7 are derived from these events; no additional events are added without updating this table.
 
