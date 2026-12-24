@@ -558,8 +558,6 @@
     <string name="unlock_kind_avatar">Avatar</string>
     <string name="unlock_kind_sound">Sound</string>
     <string name="unlock_kind_pack">Pack</string>
-    <!-- translator: %1$s is a list of item names. -->
-    <string name="unlock_pack_contents">In the box: %1$s</string>
     <string name="unlock_hear_it">Hear it</string>
     <!-- translator: buys the item for good, as opposed to the ad, which unlocks it once. -->
     <string name="unlock_keep">Keep it</string>
@@ -571,6 +569,8 @@
     <string name="unlock_watch_ad">Watch ad, use it once</string>
     <!-- translator: badge on an item of a pack the reader already owns. -->
     <string name="unlock_owned">Owned</string>
+    <!-- translator: badge on an item the reader can use while their subscription runs. -->
+    <string name="unlock_included">Included</string>
     <!-- translator: above the Buy button of a pack; %1$d items owned out of %2$d. Honest warning: no joke. -->
     <plurals name="unlock_pack_owned">
         <item quantity="one">You already own %1$d of %2$d. The price stays the same.</item>
@@ -633,20 +633,39 @@
     <string name="unlock_missing_body">It's not on the rack anymore. Plenty more where that came from.</string>
     <string name="unlock_close">Close</string>
 
-    <!-- Wardrobe (STORY-01-06-02) -->
-    <string name="wardrobe_title">Wardrobe</string>
-    <string name="wardrobe_back">Back</string>
-    <string name="wardrobe_section_avatars">Avatars</string>
-    <string name="wardrobe_section_sounds">Sounds</string>
-    <string name="wardrobe_section_packs">Packs</string>
-    <string name="wardrobe_status_free">Free</string>
-    <string name="wardrobe_status_owned">Owned</string>
-    <string name="wardrobe_status_locked">Locked</string>
-    <string name="wardrobe_hear_it">Hear %1$s</string>
-    <string name="wardrobe_open_unlock">See how to unlock it</string>
-    <!-- translator: "Bean break" puns on a coffee break and beans (which cause farts). Adapt freely. -->
-    <string name="wardrobe_no_packs">No packs on the rack yet. The tailors are on a bean break.</string>
-    <string name="wardrobe_offline">You're offline. This is the rack as we last saw it.</string>
+    <!-- Store (20-store/screens/store.md). No pressure to buy: no countdowns, no "only today". -->
+    <string name="store_title">Store</string>
+    <string name="store_section_packs">Packs</string>
+    <string name="store_section_avatars">Avatars</string>
+    <string name="store_section_sounds">Sounds</string>
+    <!-- translator: an item everybody has. -->
+    <string name="store_free">Free</string>
+    <!-- translator: an item an ad unlocked for exactly one logged fart. Very little room: keep it short. -->
+    <string name="store_one_fart">Good for one fart</string>
+    <!-- translator: read aloud instead of the lock icon: the item isn't unlocked and has no price right now. -->
+    <string name="store_locked">Locked</string>
+    <!-- translator: read aloud for the "ON" mark: the reader's profile shows this avatar. -->
+    <string name="store_worn">Wearing it</string>
+    <!-- translator: button read aloud; %1$s is a sound's name. -->
+    <string name="store_hear">Hear %1$s</string>
+    <!-- translator: read aloud after "Double tap to". -->
+    <string name="store_open_item">Take a closer look</string>
+    <plurals name="store_pack_size">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <!-- translator: %1$d items of a pack of %2$d. -->
+    <plurals name="store_pack_owned">
+        <item quantity="one">You own %1$d of %2$d</item>
+        <item quantity="other">You own %1$d of %2$d</item>
+    </plurals>
+    <!-- translator: the subscription that opens every item. -->
+    <string name="store_all_access">All-access</string>
+    <string name="store_all_access_line">Every look and every sound. New ones too.</string>
+    <string name="store_all_access_on">All-access is on</string>
+    <string name="store_all_access_on_line">Everything below is yours to use.</string>
+    <string name="store_offline">You're offline. This is the shelf as we last saw it.</string>
+
     <!-- Design-system components (core/design/components) -->
     <!-- translator: Joins a name and its state for screen readers, e.g. "Alien avatar, locked". Change the separator or order if your language needs it. -->
     <string name="text_with_state">%1$s, %2$s</string>

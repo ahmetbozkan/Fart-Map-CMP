@@ -75,7 +75,6 @@ import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsHost
-import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeHost
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.avatar_rejected
 import com.ahmetbozkan.fartmap.resources.consent_accept
@@ -154,8 +153,7 @@ private val tabItems = listOf(
 /**
  * The root: Map · Feed · (💨) · Store · Profile (ADR-0031; `docs/breakdown/epics/07-explore-map/screens/app-shell.md`),
  * Map first and default. Each tab keeps its own back stack; reselecting the current tab pops it to its root, and Back
- * from a non-Map tab returns to Map before leaving the app; reselecting Feed also scrolls it to the top. Store shows
- * today's Wardrobe until its epic rebuilds it.
+ * from a non-Map tab returns to Map before leaving the app; reselecting Feed also scrolls it to the top.
  *
  * 💨 opens the log sheet over the Map tab from any tab (`10-log-fart/screens/log-sheet.md`). The idle nudge sits above
  * it ([MainShellViewModel] decides when); map touches and camera rests reset its clock.
@@ -422,6 +420,7 @@ private fun ShellNavHost(
 ) {
     var lastLogged by remember { mutableStateOf<LoggedFart?>(null) }
     var mapOpen by rememberDeepLinkHandOff(deepLinks, navController, log.entry != null, feed::clearReturn)
+    val store = remember(navController) { StoreHandOff { navController.switchTab(TabRoute.Store) } }
     val onLogged: (LoggedFart) -> Unit = { logged ->
         lastLogged = logged
         log.close()
@@ -443,7 +442,7 @@ private fun ShellNavHost(
                     onOpenLogFart = { log.open(LogEntry.MAP_EMPTY) },
                     onOpenProfile = { navController.switchTab(TabRoute.Profile) },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
-                    onOpenStore = { navController.switchTab(TabRoute.Store) },
+                    onOpenStore = store::openAt,
                     logged = lastLogged,
                     onLoggedConsume = { lastLogged = null },
                     showEveryone = feed.showEveryone,
@@ -469,11 +468,12 @@ private fun ShellNavHost(
             feed = feed,
             onOpenUser = { onAction(MainShellAction.OpenUser(it, AnalyticsEvent.ProfileSource.FEED)) },
             onOpenLog = { log.open(LogEntry.FEED_EMPTY) },
+            onOpenStore = store::openAt,
         )
-        composable<TabRoute.Store> { WardrobeHost(onClose = null, onLogWith = log::openWith) }
+        storeTab(store, onLogWith = log::openWith)
         profileTab(navController, onOpenFart = onOpenOwnFart, onOpenLog = { log.open(LogEntry.PROFILE_EMPTY) })
         profileScreens(navController)
-        userProfile(navController, onOpenFart = profiles::openFart)
+        userProfile(navController, onOpenFart = profiles::openFart, onOpenStore = store::openAt)
         followLists(navController)
     }
 }
@@ -506,6 +506,7 @@ private fun NavHostController.pushProfile(route: UserProfileRoute) {
 private fun NavGraphBuilder.userProfile(
     navController: NavHostController,
     onOpenFart: (UserProfileRoute, String) -> Unit,
+    onOpenStore: (String) -> Unit,
 ) {
     composable<UserProfileRoute> { entry ->
         val route = entry.toRoute<UserProfileRoute>()
@@ -515,9 +516,9 @@ private fun NavGraphBuilder.userProfile(
             returning = route.returning,
             onClose = { navController.popBackStack() },
             onOpenFart = { fartId -> onOpenFart(route, fartId) },
-            onOpenStore = {
+            onOpenStore = { avatarId ->
                 navController.popBackStack()
-                navController.switchTab(TabRoute.Store)
+                onOpenStore(avatarId)
             },
             onOpenFollowing = {
                 navController.pushLists(FollowListsRoute(theirUid = route.uid, tab = FollowTab.FOLLOWING.wireName))
@@ -534,7 +535,7 @@ private fun NavGraphBuilder.profileTab(
 ) {
     composable<TabRoute.Profile> {
         ProfileRoute(
-            onOpenWardrobe = { navController.switchTab(TabRoute.Store) },
+            onOpenStore = { navController.switchTab(TabRoute.Store) },
             onOpenSettings = { navController.navigate(SettingsRoute) },
             onOpenFart = onOpenFart,
             onOpenLog = onOpenLog,
@@ -622,6 +623,7 @@ private fun NavGraphBuilder.feedTab(
     feed: FeedHandOff,
     onOpenUser: (String) -> Unit,
     onOpenLog: () -> Unit,
+    onOpenStore: (String) -> Unit,
 ) {
     composable<TabRoute.Feed> {
         FeedRoute(
@@ -631,7 +633,7 @@ private fun NavGraphBuilder.feedTab(
             onOpenMap = { navController.switchTab(TabRoute.Map) },
             onFindPeople = feed::findPeople,
             scrollToTopSignal = feed.reselects,
-            onOpenStore = { navController.switchTab(TabRoute.Store) },
+            onOpenStore = onOpenStore,
         )
     }
 }

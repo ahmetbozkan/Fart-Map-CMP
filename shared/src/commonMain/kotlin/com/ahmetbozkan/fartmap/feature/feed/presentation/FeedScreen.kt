@@ -132,7 +132,7 @@ fun FeedRoute(
     onFindPeople: () -> Unit,
     modifier: Modifier = Modifier,
     scrollToTopSignal: Int = 0,
-    onOpenStore: () -> Unit = {},
+    onOpenStore: (String) -> Unit = {},
     viewModel: FeedViewModel = koinViewModel(),
     deleter: OwnFartDeleter = koinInject(),
     safetyViewModel: FartSafetyViewModel = koinViewModel(),
@@ -188,7 +188,7 @@ fun FeedScreen(
     modifier: Modifier = Modifier,
     safety: FartSafetyState = FartSafetyState(),
     onSafetyAction: (FartSafetyAction) -> Unit = {},
-    onOpenStore: () -> Unit = {},
+    onOpenStore: (String) -> Unit = {},
     scrollToTopSignal: Int = 0,
 ) {
     // The open fart's sheet; at half height the list above it stays scrollable and tappable.

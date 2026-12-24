@@ -356,7 +356,7 @@ class ProfileViewModel(
             ProfileAction.DismissCountries -> setState { copy(countrySheetOpen = false) }
             ProfileAction.CollectionStore -> {
                 analytics.track(AnalyticsEvent.CollectionTapped(AnalyticsEvent.CollectionTarget.STORE))
-                sendEvent(ProfileEvent.OpenWardrobe)
+                sendEvent(ProfileEvent.OpenStore)
             }
             is ProfileAction.CollectionLocked -> onCollectionLocked(action.avatarId)
             ProfileAction.CollectionShown -> if (!collectionViewed) {

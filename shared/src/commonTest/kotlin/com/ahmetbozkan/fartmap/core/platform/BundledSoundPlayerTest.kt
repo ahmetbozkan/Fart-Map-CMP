@@ -7,6 +7,7 @@ import com.ahmetbozkan.fartmap.core.observability.Logger
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import okio.IOException
@@ -16,6 +17,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class BundledSoundPlayerTest {
@@ -46,6 +49,38 @@ class BundledSoundPlayerTest {
         assertEquals(listOf("files/sounds/$classic.wav"), reads)
         assertEquals(listOf("stop", "play:1"), clips.calls)
         assertTrue(logs.isEmpty())
+    }
+
+    @Test
+    fun playingNamesTheSoundUntilItEndsOrAnotherStarts() = runTest {
+        val player = player { wav(millis = 500) }
+        assertNull(player.playing.value)
+
+        player.play(classic)
+        runCurrent()
+        advanceTimeBy(400)
+        assertEquals(classic, player.playing.value)
+
+        player.play(thunder)
+        runCurrent()
+        assertEquals(thunder, player.playing.value)
+        advanceTimeBy(400) // the first one's time is up, but it isn't playing anymore
+        assertEquals(thunder, player.playing.value)
+        advanceTimeBy(101)
+        assertNull(player.playing.value)
+    }
+
+    @Test
+    fun aHeaderlessClipHasNoLength() {
+        assertEquals(500.milliseconds, wavDuration(wav(millis = 500)))
+        assertEquals(Duration.ZERO, wavDuration(byteArrayOf(1, 2, 3)))
+        assertEquals(Duration.ZERO, wavDuration(ByteArray(100)))
+    }
+
+    /** 1,000 bytes per second, so the data is as long as [millis]. */
+    private fun wav(millis: Int) = ByteArray(44 + millis).also {
+        it[28] = 0xE8.toByte()
+        it[29] = 0x03
     }
 
     @Test

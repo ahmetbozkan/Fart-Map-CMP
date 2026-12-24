@@ -376,7 +376,7 @@ sealed interface AnalyticsEvent {
 
     enum class SafetyTarget(val wireName: String) { FART("fart"), USER("user") }
 
-    /** Profile → Wardrobe opened (MON-01). No parameters. */
+    /** The Store tab opened. The name predates the Store, kept so the numbers stay comparable. No parameters. */
     data object WardrobeOpened : AnalyticsEvent {
         override val name = "wardrobe_opened"
         override val params: Map<String, Any> get() = emptyMap()

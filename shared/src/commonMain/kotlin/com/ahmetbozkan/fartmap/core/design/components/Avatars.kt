@@ -128,6 +128,17 @@ private fun avatarDescription(label: String?, selected: Boolean, locked: Boolean
     }
 }
 
+/** The "ON" mark of the worn avatar (`c-tile__on`). */
+@Composable
+fun EquippedBadge(modifier: Modifier = Modifier) = Text(
+    text = stringResource(Res.string.component_equipped),
+    style = TextStyle(fontFamily = NumericFamily, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp),
+    color = MaterialTheme.colorScheme.onPrimary,
+    modifier = modifier
+        .background(MaterialTheme.colorScheme.primary, PillShape)
+        .padding(horizontal = 6.dp, vertical = 1.dp),
+)
+
 /** The lime lock (`c-lock`) on locked avatars and collection items. Decorative: the owner announces "locked". */
 @Composable
 fun LockBadge(modifier: Modifier = Modifier) {
@@ -184,16 +195,7 @@ fun CollectionTile(
         )
         when (state) {
             CollectionState.Locked -> LockBadge(Modifier.align(Alignment.BottomEnd).padding(6.dp))
-            CollectionState.Equipped -> Text(
-                text = stringResource(Res.string.component_equipped),
-                style = TextStyle(fontFamily = NumericFamily, fontWeight = FontWeight.ExtraBold, fontSize = 9.sp),
-                color = colors.onPrimary,
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .background(colors.primary, PillShape)
-                    .padding(horizontal = 6.dp, vertical = 1.dp),
-            )
+            CollectionState.Equipped -> EquippedBadge(Modifier.align(Alignment.TopStart).padding(6.dp))
             CollectionState.Owned -> Unit
         }
     }

@@ -36,7 +36,7 @@ sealed interface TabRoute {
     @Serializable
     data object Feed : TabRoute
 
-    /** Today's Wardrobe until the `store` epic rebuilds it. */
+    /** Avatars, sounds and packs (`20-store`). */
     @Serializable
     data object Store : TabRoute
 

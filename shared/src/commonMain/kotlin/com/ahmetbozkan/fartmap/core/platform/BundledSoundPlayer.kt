@@ -5,11 +5,16 @@ import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.resources.Res
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import okio.IOException
 import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.MissingResourceException
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * [SoundPlayer] over the bundled clips (STORY-01-05-04). The latest request wins: a new [play] cancels a clip still
@@ -29,6 +34,9 @@ class BundledSoundPlayer(
 
     private val cache = mutableMapOf<String, ByteArray>()
     private var current: Job? = null
+    private val playingId = MutableStateFlow<String?>(null)
+
+    override val playing: StateFlow<String?> = playingId
 
     override fun play(soundId: String) {
         val path = bundledSoundPath(soundId)
@@ -39,6 +47,7 @@ class BundledSoundPlayer(
         current?.cancel()
         current = scope.launch {
             clips.stop()
+            playingId.value = null
             val wav = try {
                 cache[path] ?: readAsset(path).also { cache[path] = it }
             } catch (missing: MissingResourceException) {
@@ -51,6 +60,9 @@ class BundledSoundPlayer(
             ensureActive()
             // Native playback errors are logged by the AudioClipPlayer itself.
             clips.play(wav)
+            playingId.value = soundId
+            delay(wavDuration(wav))
+            playingId.value = null
         }
     }
 
@@ -67,3 +79,18 @@ class BundledSoundPlayer(
         const val OPERATION = "play_sound"
     }
 }
+
+/** How long a bundled PCM clip plays, from its 44-byte WAV header; zero for anything too short to have one. */
+internal fun wavDuration(wav: ByteArray): Duration {
+    if (wav.size <= WAV_HEADER_BYTES) return Duration.ZERO
+    val bytesPerSecond = (0 until Int.SIZE_BYTES).fold(0L) { sum, i ->
+        sum or ((wav[WAV_BYTE_RATE_AT + i].toLong() and BYTE_MASK) shl (i * Byte.SIZE_BITS))
+    }
+    val dataMillis = (wav.size - WAV_HEADER_BYTES) * MILLIS_PER_SECOND
+    return if (bytesPerSecond == 0L) Duration.ZERO else (dataMillis / bytesPerSecond).milliseconds
+}
+
+private const val WAV_HEADER_BYTES = 44
+private const val WAV_BYTE_RATE_AT = 28
+private const val BYTE_MASK = 0xFFL
+private const val MILLIS_PER_SECOND = 1_000L

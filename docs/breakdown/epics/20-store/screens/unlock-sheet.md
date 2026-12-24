@@ -62,7 +62,7 @@ Agreed with the owner on 2026-12-24.
 - Kept: target resolution and "only the server mirror unlocks" in `UnlockSheetViewModel`, `CosmeticStore`, `RewardedAds`, the log sheet's own token handling. Rebuilt: the sheet's UI and its state model.
 
 ## Out of scope
-- The subscription line and the paywall (chunk 5); the Store screen itself (chunk 4: until then the Wardrobe hosts the sheet).
+- The subscription line and the paywall (chunk 5); the Store screen itself (chunk 4, `store.md`, which also adds the sheet's state for items the user can already use).
 - Restore in Settings (`settings-safety`).
 
 ## Build notes

@@ -66,14 +66,14 @@ private const val HISTORY_SKELETON_ROWS = 3
 /**
  * Collects the ViewModel, shows its snackbars and hosts the avatar picker, the countries sheet and the unlock sheet.
  * The open unlock target is plain `remember` state (a rotation closes the sheet, one tap reopens it), as in the
- * Wardrobe. An unlock is reported by the sheet only from the server mirror, and the avatar is then worn. Each time the
+ * Store. An unlock is reported by the sheet only from the server mirror, and the avatar is then worn. Each time the
  * tab is shown again the history's older pages reload (decision 8). The edit sheet's open flag is plain `remember` too:
  * after process death it closes (its view model starts empty) rather than reopening blank.
  */
 @Suppress("CyclomaticComplexMethod") // one branch per ProfileEvent; each only hands navigation on
 @Composable
 fun ProfileRoute(
-    onOpenWardrobe: () -> Unit,
+    onOpenStore: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenFart: (String) -> Unit,
     onOpenLog: () -> Unit,
@@ -85,7 +85,7 @@ fun ProfileRoute(
     var editOpen by remember { mutableStateOf(false) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    val currentOnOpenWardrobe by rememberUpdatedState(onOpenWardrobe)
+    val currentOnOpenStore by rememberUpdatedState(onOpenStore)
     val currentOnOpenSettings by rememberUpdatedState(onOpenSettings)
     val currentOnOpenFart by rememberUpdatedState(onOpenFart)
     val currentOnOpenLog by rememberUpdatedState(onOpenLog)
@@ -96,7 +96,7 @@ fun ProfileRoute(
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                ProfileEvent.OpenWardrobe -> currentOnOpenWardrobe()
+                ProfileEvent.OpenStore -> currentOnOpenStore()
                 ProfileEvent.OpenSettings -> currentOnOpenSettings()
                 is ProfileEvent.OpenLists -> currentOnOpenLists(event.tab)
                 is ProfileEvent.OpenFart -> currentOnOpenFart(event.fartId)

@@ -16,7 +16,7 @@ enum class CosmeticType(val wireName: String) {
 
 /**
  * One `cosmetic_items/{id}` catalog entry, as the client needs it. [description] is the one-line humor copy of the
- * Wardrobe and the unlock sheet (every paid item has one). [rewardedUnlockable] says the ad path may unlock it once
+ * Store and the unlock sheet. [rewardedUnlockable] says the ad path may unlock it once
  * (STORY-01-06-04); it grants nothing by itself.
  */
 data class CosmeticItem(
@@ -141,10 +141,13 @@ fun cosmeticOptions(catalog: List<CosmeticItem>, owned: Set<String>, type: Cosme
  */
 object StarterCosmetics {
     val items: List<CosmeticItem> = listOf(
-        CosmeticItem("avatar_free_bean", CosmeticType.AVATAR, "Bean Bandit", isFree = true, isActive = true, 10),
-        CosmeticItem("avatar_free_cloud", CosmeticType.AVATAR, "Cloud Nine", isFree = true, isActive = true, 20),
-        CosmeticItem("sound_free_classic", CosmeticType.SOUND, "The Classic", isFree = true, isActive = true, 10),
-        CosmeticItem("sound_free_squeak", CosmeticType.SOUND, "Polite Squeak", isFree = true, isActive = true, 20),
-        CosmeticItem("sound_free_thunder", CosmeticType.SOUND, "Rolling Thunder", isFree = true, isActive = true, 30),
+        starter("avatar_free_bean", CosmeticType.AVATAR, "Bean Bandit", 10, "Steals beans, leaves clues."),
+        starter("avatar_free_cloud", CosmeticType.AVATAR, "Cloud Nine", 20, "Light, fluffy, guilty."),
+        starter("sound_free_classic", CosmeticType.SOUND, "The Classic", 10, "The one that started it all."),
+        starter("sound_free_squeak", CosmeticType.SOUND, "Polite Squeak", 20, "Excuse me."),
+        starter("sound_free_thunder", CosmeticType.SOUND, "Rolling Thunder", 30, "Weather warning."),
     )
+
+    private fun starter(id: String, type: CosmeticType, name: String, sortOrder: Int, description: String) =
+        CosmeticItem(id, type, name, isFree = true, isActive = true, sortOrder, description)
 }

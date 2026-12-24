@@ -257,7 +257,7 @@ class ProfileViewModelTest {
         assertEquals(listOf<ProfileEvent>(ProfileEvent.ShowMessage(AppError.ValidationFailed("avatar_id"))), events)
     }
 
-    // ---- Link, Wardrobe, Settings (STORY-01-02-04, -06-02, -07-01) ----
+    // ---- Link, Store, Settings (STORY-01-02-04, -06-02, -07-01) ----
 
     @Test
     fun onlyAGuestIsOfferedTheLink() = runTest {
@@ -279,7 +279,7 @@ class ProfileViewModelTest {
         sessions.set(guest.copy(kind = LINKED))
         vm.onAction(ProfileAction.CollectionStore)
 
-        assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenWardrobe, ProfileEvent.OpenWardrobe), events)
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenStore, ProfileEvent.OpenStore), events)
         assertEquals(2, tracked.count { it == AnalyticsEvent.CollectionTapped(AnalyticsEvent.CollectionTarget.STORE) })
     }
 

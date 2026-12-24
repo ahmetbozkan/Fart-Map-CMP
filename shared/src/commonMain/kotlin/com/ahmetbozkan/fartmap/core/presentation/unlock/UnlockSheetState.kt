@@ -24,6 +24,9 @@ sealed interface UnlockStep {
 
     data object Choosing : UnlockStep
 
+    /** Free, owned or included when the Store opened it: nothing to unlock, only to wear or log. */
+    data object Usable : UnlockStep
+
     /** The store's sheet or the ad is up (or about to be). Nothing else can start, and nothing closes by itself. */
     data class Busy(val path: UnlockPath) : UnlockStep
 
@@ -93,7 +96,14 @@ data class UnlockPreview(
     val ownedCount: Int get() = items.count { it.isOwned }
 }
 
-data class PackEntry(val id: String, val type: CosmeticType, val name: String, val isOwned: Boolean)
+/** [isOwned]: the user may use it; [isIncluded]: only while all-access runs. */
+data class PackEntry(
+    val id: String,
+    val type: CosmeticType,
+    val name: String,
+    val isOwned: Boolean,
+    val isIncluded: Boolean = false,
+)
 
 data class UnlockSheetState(
     val host: UnlockHost,
@@ -106,7 +116,7 @@ data class UnlockSheetState(
     val isGuest: Boolean = false,
     val isRestoring: Boolean = false,
     val isLinking: Boolean = false,
-    /** "Wear it" was tapped and the avatar is on. */
+    /** The avatar is on the user's profile. */
     val isWorn: Boolean = false,
 )
 

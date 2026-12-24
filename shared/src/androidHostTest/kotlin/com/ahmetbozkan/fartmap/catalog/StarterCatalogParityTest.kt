@@ -42,6 +42,7 @@ class StarterCatalogParityTest {
                     isFree = true,
                     isActive = true,
                     sortOrder = item.getValue("sort_order").jsonPrimitive.int,
+                    description = item.getValue("description").jsonPrimitive.content,
                 )
             }
 

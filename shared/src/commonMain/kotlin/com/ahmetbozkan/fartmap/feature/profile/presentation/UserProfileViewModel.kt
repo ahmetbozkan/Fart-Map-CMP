@@ -564,7 +564,7 @@ class UserProfileViewModel(
                 if (look.status != CosmeticStatus.LOCKED) return
                 analytics.track(AnalyticsEvent.LookTapped(AnalyticsEvent.LookTarget.STORE))
                 setState { copy(look = null) }
-                sendEvent(UserProfileEvent.OpenStore)
+                sendEvent(UserProfileEvent.OpenStore(look.avatarId))
             }
             UserProfileAction.DismissLook -> setState { copy(look = null) }
             else -> Unit

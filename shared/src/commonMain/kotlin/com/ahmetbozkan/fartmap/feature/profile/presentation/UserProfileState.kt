@@ -133,8 +133,8 @@ sealed interface UserProfileEvent {
     /** A row of "Their farts": the Map tab opens its sheet; Back returns here (journey decision 4). */
     data class OpenFart(val fartId: String) : UserProfileEvent
 
-    /** "See in Store" on the look sheet. */
-    data object OpenStore : UserProfileEvent
+    /** "See in Store" on the look sheet: opens the Store at that avatar. */
+    data class OpenStore(val avatarId: String) : UserProfileEvent
 
     /** A follow change failed; [canRetry] is false offline (following needs a connection). */
     data class FollowFailed(val error: AppError, val canRetry: Boolean) : UserProfileEvent

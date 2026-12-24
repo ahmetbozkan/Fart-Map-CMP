@@ -72,7 +72,7 @@ import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileViewModel
 import com.ahmetbozkan.fartmap.feature.settings.domain.ObserveBlockedPeople
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleViewModel
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsViewModel
-import com.ahmetbozkan.fartmap.feature.wardrobe.presentation.WardrobeViewModel
+import com.ahmetbozkan.fartmap.feature.store.presentation.StoreViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -247,7 +247,7 @@ private val featureModule = module {
     viewModelOf(::SettingsViewModel)
     factoryOf(::ObserveBlockedPeople)
     viewModelOf(::BlockedPeopleViewModel)
-    viewModelOf(::WardrobeViewModel)
+    viewModel { StoreViewModel(get(), get(), get(), get(), get(), get(), get(), clock = Clock.System) }
     // A fresh use case per map ViewModel: it remembers the last block list across the map's re-subscriptions.
     factory { ObserveVisibleMapFarts(get(), get()) }
     factoryOf(::LoadFeed)

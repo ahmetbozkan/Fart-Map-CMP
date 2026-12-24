@@ -69,6 +69,10 @@ private fun StoreBoughtPreview() =
 
 @Preview
 @Composable
+private fun StoreUsablePreview() = Sheet(ready.copy(host = UnlockHost.STORE, step = UnlockStep.Usable, isWorn = true))
+
+@Preview
+@Composable
 private fun StoreAdPreview() = Sheet(
     ready.copy(
         host = UnlockHost.STORE,

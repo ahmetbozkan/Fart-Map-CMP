@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** STORY-01-06-02 acceptance 2: one status rule for pickers, Wardrobe and the unlock sheet. */
+/** STORY-01-06-02 acceptance 2: one status rule for pickers, the Store and the unlock sheet. */
 class CosmeticStatusTest {
     private fun item(id: String, free: Boolean, active: Boolean) =
         CosmeticItem(id, CosmeticType.AVATAR, "Name $id", isFree = free, isActive = active, sortOrder = 0)
