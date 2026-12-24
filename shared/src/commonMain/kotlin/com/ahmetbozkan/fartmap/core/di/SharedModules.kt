@@ -306,7 +306,7 @@ private val featureModule = module {
             offer = get(),
             network = get(),
             analytics = get(),
-            clock = get(),
+            clock = Clock.System,
         )
     }
     viewModel { (source: AnalyticsEvent.PaywallSource, returnTo: UnlockHost) ->
@@ -323,7 +323,7 @@ private val featureModule = module {
             network = get(),
             analytics = get(),
             logger = get(),
-            clock = get(),
+            clock = Clock.System,
         )
     }
     viewModel { params ->
