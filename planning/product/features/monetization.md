@@ -7,7 +7,7 @@
 Monetize self-expression without harming fairness.
 
 **Phase**
-- Phase 1: a la carte avatars and sounds (ADR-0016, ADR-0020), Wardrobe shop, launch catalog (≥ 2 free + 8 paid avatars, 3 free + 9 paid sounds, 2 packs), starter pack after first log, Remote Config + RevenueCat Offerings (ADR-0024); Phase 3: catalog expansion; Phase 4: full catalog
+- Phase 1: a la carte avatars and sounds (ADR-0016, ADR-0020), Wardrobe shop, launch catalog (≥ 2 free + 8 paid avatars, 3 free + 9 paid sounds, 3 packs), starter pack after first log, Remote Config + RevenueCat Offerings (ADR-0024); Phase 3: catalog expansion; Phase 4: full catalog
 
 **Dependencies**
 - PROFILE-01 avatar system

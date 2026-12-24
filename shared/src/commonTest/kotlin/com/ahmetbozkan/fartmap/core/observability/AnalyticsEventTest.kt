@@ -1,7 +1,10 @@
 package com.ahmetbozkan.fartmap.core.observability
 
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.feed.FeedSegment
 import com.ahmetbozkan.fartmap.core.domain.map.MapFilter
+import com.ahmetbozkan.fartmap.core.domain.purchases.PlanPeriod
+import com.ahmetbozkan.fartmap.core.domain.purchases.PurchaseTarget
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.LocationPermissionResult
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.MapViewed
@@ -57,6 +60,44 @@ class AnalyticsEventTest {
         assertEquals("look_viewed", AnalyticsEvent.LookViewed.name)
         assertEquals(emptyMap(), AnalyticsEvent.LookViewed.params)
         assertEquals(mapOf("target" to "store"), AnalyticsEvent.LookTapped(AnalyticsEvent.LookTarget.STORE).params)
+    }
+
+    @Test
+    fun purchaseEventsNameTheKindAndThePlanButNeverTheProduct() {
+        fun params(target: PurchaseTarget) = AnalyticsEvent.PurchaseStarted(target).params
+
+        assertEquals(mapOf<String, Any>("item_type" to "sound"), params(PurchaseTarget.Item("s", CosmeticType.SOUND)))
+        assertEquals(mapOf<String, Any>("item_type" to "pack"), params(PurchaseTarget.Pack("p", setOf("s"))))
+        val annual = PurchaseTarget.AllAccess("all_access:annual", PlanPeriod.ANNUAL)
+        assertEquals(mapOf<String, Any>("item_type" to "subscription", "plan" to "annual"), params(annual))
+        assertEquals(
+            mapOf<String, Any>("item_type" to "subscription", "plan" to "annual", "result_category" to "cancelled"),
+            AnalyticsEvent.PurchaseFailed(annual, "cancelled").params,
+        )
+    }
+
+    @Test
+    fun storeEventsCarryOnlyCategories() {
+        val events = listOf(
+            AnalyticsEvent.PaywallShown(AnalyticsEvent.PaywallSource.STORE),
+            AnalyticsEvent.PaywallDismissed(AnalyticsEvent.PaywallSource.UNLOCK_SHEET),
+            AnalyticsEvent.StarterOfferShown,
+            AnalyticsEvent.StarterOfferResult(AnalyticsEvent.OfferResult.DISMISSED),
+            AnalyticsEvent.CosmeticUsed(CosmeticType.AVATAR, AnalyticsEvent.CosmeticUse.WEAR),
+            AnalyticsEvent.PurchasesRestored(AnalyticsEvent.RestoreSource.PAYWALL, "completed"),
+        )
+
+        assertEquals(
+            listOf<Pair<String, Map<String, Any>>>(
+                "paywall_shown" to mapOf("source" to "store"),
+                "paywall_dismissed" to mapOf("source" to "unlock_sheet"),
+                "starter_offer_shown" to emptyMap(),
+                "starter_offer_result" to mapOf("result_category" to "dismissed"),
+                "cosmetic_used" to mapOf("item_type" to "avatar", "action" to "wear"),
+                "purchases_restored" to mapOf("source" to "paywall", "result_category" to "completed"),
+            ),
+            events.map { it.name to it.params },
+        )
     }
 
     @Test

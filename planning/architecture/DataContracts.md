@@ -411,6 +411,7 @@ Readable by all authenticated users; writable by backend/admin only.
 **Catalog files (the single source):**
 - Free starter items: `backend/catalog/starter-catalog.json` (free items only). The app's starter list must match it; `StarterCatalogParityTest` checks this.
 - Paid launch items and packs (§3.13a): `backend/catalog/launch-catalog.json` (paid items only, each with a `description` and both store product ids). For items and packs alike, the store product id equals the item or pack id on both stores; ids are permanent once the store products exist. Prices live in RevenueCat Offerings, never in the repo (ADR-0024).
+- The all-access plans aren't in the catalog. Play: one subscription `all_access` with the base plans `monthly` and `annual`, so Play itself stops someone from holding both. App Store: `all_access_monthly` and `all_access_annual` in one subscription group. The app tells them apart by their billing period, never by id, and both grant the RevenueCat entitlement `all_access`.
 - Every SOUND's `asset_ref` equals its id and has a bundled clip (`BundledSoundsParityTest`).
 - `npm run seed:catalog -- --project <id>` in `backend/functions` upserts both files (Admin SDK + ADC). It accepts `fart-map-dev`, `demo-*` emulator projects, and prod only with `--confirm-prod`. It never deletes: retire an item or pack with `is_active: false`. It merges, so a field removed from the JSON stays in Firestore until it is cleared in the console. An owned item stays usable after it is retired (rules `cosmeticAllowed`).
 
@@ -428,6 +429,8 @@ Readable by all authenticated users; writable by backend/admin only.
 | `is_active` | Boolean | Yes | |
 | `updated_at` | Timestamp | Yes | |
 
+`pack_starter` is the starter pack (store decision 6): offered once after the first log, and always sold in the Store. No item sits in two packs, so packs never overlap. Someone who already owns one of its items is not shown the sheet, but can still buy the pack in the Store.
+
 A pack is a store product that grants several items; a fart never references a pack. Readable by all authenticated users; writable by backend/admin only. The purchase webhook grants each listed item in `user_entitlements` (EPIC-01-06).
 
 ## 3.14 `user_entitlements/{userId}` (backend-written, ADR-0016)
@@ -436,7 +439,7 @@ A pack is a store product that grants several items; a fart never references a p
 |---|---|---|---|
 | `user_id` | String | Yes | Must equal path |
 | `items` | Map<String, { `source`: PURCHASE / REWARDED_AD / EARNED / SUBSCRIPTION, `granted_at`: Timestamp, `expires_at`: Timestamp? }> | Yes | Keyed by `item_id` |
-| `premium_active` | Boolean | Yes | The monthly all-access subscription (ADR-0028) is active: every active paid cosmetic is usable without being in `items` (monetization-plumbing decision 2) |
+| `premium_active` | Boolean | Yes | The all-access subscription (ADR-0028; monthly or annual) is active: every active paid cosmetic is usable without being in `items` (monetization-plumbing decision 2) |
 | `premium_expires_at` | Timestamp? | No | When the current subscription period ends; null with `premium_active: false`. The rules also check it, so a missed expiry event can't keep premium on |
 | `rc_synced_at` | Timestamp? | No | When the webhook read the RevenueCat state it wrote. A write from an older read is dropped, so two events for one user racing can't leave stale state |
 | `updated_at` | Timestamp | Yes | |

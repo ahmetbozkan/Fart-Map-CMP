@@ -6,8 +6,14 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import kotlinx.coroutines.flow.Flow
 
-/** One product the store sells right now. [price] is the store's own localized text ("₺49,99"), never built here. */
-data class StoreProduct(val id: String, val price: String, val isSubscription: Boolean)
+/**
+ * One product the store sells right now. [price] is the store's own localized text ("₺49,99"), never built here; for a
+ * subscription it's the full amount billed each [period]. [period] null is a one-time product.
+ */
+data class StoreProduct(val id: String, val price: String, val period: PlanPeriod?)
+
+/** How often an all-access plan renews (store decision 5). */
+enum class PlanPeriod { MONTHLY, ANNUAL }
 
 /** What a purchase should unlock. Item and pack product ids equal the catalog ids (launch-catalog.json). */
 sealed interface PurchaseTarget {
@@ -17,8 +23,8 @@ sealed interface PurchaseTarget {
 
     data class Pack(override val productId: String, val itemIds: Set<String>) : PurchaseTarget
 
-    /** The monthly subscription (ADR-0028); [productId] comes from the offering's subscription product. */
-    data class AllAccess(override val productId: String) : PurchaseTarget
+    /** The all-access subscription (ADR-0028); [productId] and [period] come from the offering's [StoreProduct]. */
+    data class AllAccess(override val productId: String, val period: PlanPeriod) : PurchaseTarget
 }
 
 /** Whether the server mirror already grants the target. An empty pack is never granted (fail closed). */

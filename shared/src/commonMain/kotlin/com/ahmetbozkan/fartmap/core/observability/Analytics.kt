@@ -400,21 +400,74 @@ sealed interface AnalyticsEvent {
     /** A purchase was started: the store sheet was asked for. Never the product id, a price or a receipt. */
     data class PurchaseStarted(val target: PurchaseTarget) : AnalyticsEvent {
         override val name = "purchase_started"
-        override val params: Map<String, Any> get() = mapOf("item_type" to purchaseItemType(target))
+        override val params: Map<String, Any> get() = purchaseParams(target)
     }
 
     /** The store confirmed the payment ([resultCategory] `completed`); the unlock follows from the server. */
     data class PurchaseCompleted(val target: PurchaseTarget, val resultCategory: String) : AnalyticsEvent {
         override val name = "purchase_completed"
         override val params: Map<String, Any>
-            get() = mapOf("item_type" to purchaseItemType(target), "result_category" to resultCategory)
+            get() = purchaseParams(target) + ("result_category" to resultCategory)
     }
 
     /** No payment now: `cancelled`, `payment_pending`, `already_owned`, or an [AppError] category. */
     data class PurchaseFailed(val target: PurchaseTarget, val resultCategory: String) : AnalyticsEvent {
         override val name = "purchase_failed"
         override val params: Map<String, Any>
-            get() = mapOf("item_type" to purchaseItemType(target), "result_category" to resultCategory)
+            get() = purchaseParams(target) + ("result_category" to resultCategory)
+    }
+
+    /** The all-access paywall opened, always from a tap (store decision 4); once per open. */
+    data class PaywallShown(val source: PaywallSource) : AnalyticsEvent {
+        override val name = "paywall_shown"
+        override val params: Map<String, Any> get() = mapOf("source" to source.wireName)
+    }
+
+    /** The paywall was closed without subscribing. */
+    data class PaywallDismissed(val source: PaywallSource) : AnalyticsEvent {
+        override val name = "paywall_dismissed"
+        override val params: Map<String, Any> get() = mapOf("source" to source.wireName)
+    }
+
+    enum class PaywallSource(val wireName: String) { STORE("store"), UNLOCK_SHEET("unlock_sheet") }
+
+    /** The one-time starter pack sheet was shown after the first log (store decision 6). */
+    data object StarterOfferShown : AnalyticsEvent {
+        override val name = "starter_offer_shown"
+        override val params: Map<String, Any> get() = emptyMap()
+    }
+
+    /** How the starter pack sheet ended. A failed try isn't an end: `purchase_failed` counts it. */
+    data class StarterOfferResult(val result: OfferResult) : AnalyticsEvent {
+        override val name = "starter_offer_result"
+        override val params: Map<String, Any> get() = mapOf("result_category" to result.wireName)
+    }
+
+    enum class OfferResult(val wireName: String) { BOUGHT("bought"), DISMISSED("dismissed") }
+
+    /** "Wear it" or "Log with it" was tapped in the Store or on the unlock sheet (store decision 3). */
+    data class CosmeticUsed(val itemType: CosmeticType, val action: CosmeticUse) : AnalyticsEvent {
+        override val name = "cosmetic_used"
+        override val params: Map<String, Any>
+            get() = mapOf("item_type" to itemType.wireName.lowercase(), "action" to action.wireName)
+    }
+
+    enum class CosmeticUse(val wireName: String) { WEAR("wear"), LOG("log") }
+
+    /**
+     * A restore the user asked for ended: `completed`, or an [AppError] category. The store's own restore for a late
+     * purchase isn't counted.
+     */
+    data class PurchasesRestored(val source: RestoreSource, val resultCategory: String) : AnalyticsEvent {
+        override val name = "purchases_restored"
+        override val params: Map<String, Any>
+            get() = mapOf("source" to source.wireName, "result_category" to resultCategory)
+    }
+
+    enum class RestoreSource(val wireName: String) {
+        PAYWALL("paywall"),
+        UNLOCK_SHEET("unlock_sheet"),
+        SETTINGS("settings"),
     }
 
     /** An ad was asked for ("Watch ad"), after the checks that can end it without one. */
@@ -514,8 +567,8 @@ fun interface AnalyticsTracker {
     fun track(event: AnalyticsEvent)
 }
 
-private fun purchaseItemType(target: PurchaseTarget): String = when (target) {
-    is PurchaseTarget.Item -> target.type.wireName.lowercase()
-    is PurchaseTarget.Pack -> "pack"
-    is PurchaseTarget.AllAccess -> "subscription"
+private fun purchaseParams(target: PurchaseTarget): Map<String, Any> = when (target) {
+    is PurchaseTarget.Item -> mapOf("item_type" to target.type.wireName.lowercase())
+    is PurchaseTarget.Pack -> mapOf("item_type" to "pack")
+    is PurchaseTarget.AllAccess -> mapOf("item_type" to "subscription", "plan" to target.period.name.lowercase())
 }

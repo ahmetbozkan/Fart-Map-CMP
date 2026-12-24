@@ -12,7 +12,7 @@
 | Status | Not started |
 
 ## Goal
-Owner console work: launch cosmetic products and the monthly subscription in App Store Connect and Play Console, RevenueCat project with offerings and webhook, AdMob app and rewarded ad units with SSV, paid-apps agreements.
+Owner console work: launch cosmetic products and the all-access subscription (monthly and annual) in App Store Connect and Play Console, RevenueCat project with offerings and webhook, AdMob app and rewarded ad units with SSV, paid-apps agreements.
 
 Done when: Products, subscription, offerings, ad units and keys exist in dev/sandbox and the ids are recorded for the code.
 
@@ -21,7 +21,7 @@ n/a
 
 ## Screens
 - Launch products (a few paid avatars/sounds) in App Store Connect and Play Console
-- Monthly all-access subscription in both stores
+- All-access subscription (monthly and annual) in both stores
 - RevenueCat project, offerings, entitlement, webhook secret
 - AdMob app + rewarded ad units with SSV URL
 - Paid-apps agreements, tax and banking

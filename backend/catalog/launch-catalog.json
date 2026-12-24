@@ -20,6 +20,7 @@
     { "item_id": "sound_rapid_fire", "type": "SOUND", "name": "Rapid Fire", "description": "Short bursts. Long consequences.", "asset_ref": "sound_rapid_fire", "is_free": false, "store_product_id_android": "sound_rapid_fire", "store_product_id_ios": "sound_rapid_fire", "rewarded_unlockable": true, "sort_order": 190, "is_active": true }
   ],
   "packs": [
+    { "pack_id": "pack_starter", "name": "Beginner's Gas Kit", "description": "Everything a rookie needs to be asked to leave.", "item_ids": ["avatar_chef_chili", "sound_startled_duck", "sound_drumroll"], "store_product_id_android": "pack_starter", "store_product_id_ios": "pack_starter", "sort_order": 5, "is_active": true },
     { "pack_id": "pack_royal_court", "name": "The Royal Court", "description": "Fit for a throne. Any throne.", "item_ids": ["avatar_gas_monarch", "avatar_wind_wizard", "avatar_backdraft_dragon", "sound_trumpet_solo", "sound_foghorn"], "store_product_id_android": "pack_royal_court", "store_product_id_ios": "pack_royal_court", "sort_order": 10, "is_active": true },
     { "pack_id": "pack_stealth_ops", "name": "Stealth Ops", "description": "Deny everything. Blame the dog.", "item_ids": ["avatar_silent_ninja", "avatar_phantom_whiff", "sound_squeaky_chair", "sound_sad_balloon"], "store_product_id_android": "pack_stealth_ops", "store_product_id_ios": "pack_stealth_ops", "sort_order": 20, "is_active": true }
   ]

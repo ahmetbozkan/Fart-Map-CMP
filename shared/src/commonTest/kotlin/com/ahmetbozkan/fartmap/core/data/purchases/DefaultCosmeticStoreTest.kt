@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.core.data.purchases
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.Entitlements
+import com.ahmetbozkan.fartmap.core.domain.purchases.PlanPeriod
 import com.ahmetbozkan.fartmap.core.domain.purchases.PurchaseProgress
 import com.ahmetbozkan.fartmap.core.domain.purchases.PurchaseTarget
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
@@ -165,7 +166,7 @@ class DefaultCosmeticStoreTest {
         cosmetics.entitlements.value = Entitlements(allAccessUntilMillis = NOW - 1)
         client.onRestore = { cosmetics.entitlements.value = Entitlements(allAccessUntilMillis = NOW + 1) }
 
-        val steps = store.buy(PurchaseTarget.AllAccess("all_access")).toList()
+        val steps = store.buy(PurchaseTarget.AllAccess("all_access:annual", PlanPeriod.ANNUAL)).toList()
 
         assertTrue(PurchaseProgress.Restoring in steps)
         assertEquals(PurchaseProgress.Unlocked, steps.last())

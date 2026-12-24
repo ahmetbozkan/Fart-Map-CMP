@@ -11,13 +11,21 @@ describe("launch catalog (backend/catalog/launch-catalog.json, ADR-0024 §2)", (
   const count = (type: string, free: boolean): number =>
     all.filter((item) => item.type === type && item.is_free === free && item.is_active).length;
 
-  it("meets the launch sizes: 2 free + 8 paid avatars, 3 free + 9 paid sounds, 2 packs", () => {
+  it("meets the launch sizes: 2 free + 8 paid avatars, 3 free + 9 paid sounds, 3 packs", () => {
     expect(count("AVATAR", true)).toBeGreaterThanOrEqual(2);
     expect(count("AVATAR", false)).toBeGreaterThanOrEqual(8);
     expect(count("SOUND", true)).toBeGreaterThanOrEqual(3);
     expect(count("SOUND", false)).toBeGreaterThanOrEqual(9);
-    expect(launch.packs.length).toBeGreaterThanOrEqual(2);
+    expect(launch.packs.length).toBeGreaterThanOrEqual(3);
     for (const pack of launch.packs) expect(pack.item_ids.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("has the starter pack, and no item sits in two packs (store decision 6)", () => {
+    const starterPack = launch.packs.find((pack) => pack.pack_id === "pack_starter");
+    expect(starterPack?.item_ids).toEqual(["avatar_chef_chili", "sound_startled_duck", "sound_drumroll"]);
+    expect(starterPack?.is_active).toBe(true);
+    const packed = launch.packs.flatMap((pack) => pack.item_ids);
+    expect(new Set(packed).size).toBe(packed.length);
   });
 
   it("is paid, ad-unlockable, and consistent with the starter file", () => {
