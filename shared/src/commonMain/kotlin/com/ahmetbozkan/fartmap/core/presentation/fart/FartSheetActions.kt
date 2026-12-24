@@ -12,7 +12,7 @@ data class FartSheetActions(
     val onPlaySound: () -> Unit = {},
     /** true: to full height ("Open full fart", the grab bar); false: back to the half-height preview. */
     val onSetExpanded: (Boolean) -> Unit = {},
-    /** The sound card's "In the Store ›" tag: opens the Store tab (fart-detail decision 7). */
+    /** The sound card's "In the Store ›" tag: opens the Store at this sound (store decision 6). */
     val onOpenStore: () -> Unit = {},
     /**
      * The author row: opens their profile (other-profiles screen decision 12). Null where the host offers no profile

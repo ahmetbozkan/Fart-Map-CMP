@@ -176,7 +176,7 @@ fun UserProfileHost(
     returning: Boolean,
     onClose: () -> Unit,
     onOpenFart: (String) -> Unit,
-    onOpenStore: () -> Unit,
+    onOpenStore: (String) -> Unit,
     onOpenFollowing: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: UserProfileViewModel = koinViewModel { parametersOf(uid, source, !returning) },
@@ -194,7 +194,7 @@ fun UserProfileHost(
             when (event) {
                 UserProfileEvent.Close -> currentOnClose()
                 is UserProfileEvent.OpenFart -> currentOnOpenFart(event.fartId)
-                UserProfileEvent.OpenStore -> currentOnOpenStore()
+                is UserProfileEvent.OpenStore -> currentOnOpenStore(event.avatarId)
                 UserProfileEvent.OpenFollowing -> currentOnOpenFollowing()
                 // Launched, so a showing snackbar never holds back the collector.
                 is UserProfileEvent.FollowFailed -> launch {

@@ -23,7 +23,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 /**
- * The unlock sheet (`20-store/screens/unlock-sheet.md`) for a locked item or pack. Each open gets a fresh
+ * The unlock sheet (`20-store/screens/unlock-sheet.md`) for a locked item or pack, and in the Store for any of them. Each open gets a fresh
  * [UnlockSheetViewModel]: the sheet provides its own [ViewModelStoreOwner], remembered per [UnlockTarget.key] and
  * cleared when the sheet leaves, so a reopened sheet never reuses an earlier step, one-shot event or analytics flag.
  * [onUnlock] fires only from the server's answer (see the ViewModel); the host closes the sheet then. [onLogWith] is

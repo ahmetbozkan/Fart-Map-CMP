@@ -489,7 +489,7 @@ class UserProfileViewModelTest {
         vm.onAction(UserProfileAction.LookInStore)
 
         assertTrue(profiles.avatarUpdates.isEmpty())
-        assertEquals(listOf<UserProfileEvent>(UserProfileEvent.OpenStore), events)
+        assertEquals(listOf<UserProfileEvent>(UserProfileEvent.OpenStore("avatar_king")), events)
         assertTrue(AnalyticsEvent.LookViewed in tracked)
         assertTrue(AnalyticsEvent.LookTapped(AnalyticsEvent.LookTarget.STORE) in tracked)
     }

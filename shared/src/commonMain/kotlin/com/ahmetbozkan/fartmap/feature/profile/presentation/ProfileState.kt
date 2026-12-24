@@ -144,7 +144,7 @@ sealed interface ProfileAction {
 }
 
 sealed interface ProfileEvent {
-    data object OpenWardrobe : ProfileEvent
+    data object OpenStore : ProfileEvent
 
     data object OpenSettings : ProfileEvent
 

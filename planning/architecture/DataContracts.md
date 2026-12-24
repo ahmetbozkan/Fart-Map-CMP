@@ -396,7 +396,7 @@ Restricted moderation collection. The document id is `{reporter_user_id}_{target
 | `item_id` | String | Yes | Must equal path |
 | `type` | String enum | Yes | AVATAR / SOUND |
 | `name` | String | Yes | Humor copy |
-| `description` | String? | No | One-line humor copy for the unlock sheet and the Wardrobe; every paid item has one |
+| `description` | String? | No | One-line humor copy for the unlock sheet and the Store; every launch item has one |
 | `asset_ref` | String | Yes | Bundled asset id or Storage path |
 | `is_free` | Boolean | Yes | Free-tier guarantee |
 | `store_product_id_android` | String? | No | Play product id |

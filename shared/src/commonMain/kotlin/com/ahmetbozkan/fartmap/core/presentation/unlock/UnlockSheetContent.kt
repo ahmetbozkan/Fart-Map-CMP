@@ -36,6 +36,7 @@ import com.ahmetbozkan.fartmap.core.design.components.LoadingState
 import com.ahmetbozkan.fartmap.core.design.components.Notice
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
 import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.soundGlyph
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.resources.Res
@@ -55,6 +56,7 @@ import com.ahmetbozkan.fartmap.resources.unlock_can_close
 import com.ahmetbozkan.fartmap.resources.unlock_close
 import com.ahmetbozkan.fartmap.resources.unlock_done
 import com.ahmetbozkan.fartmap.resources.unlock_hear_it
+import com.ahmetbozkan.fartmap.resources.unlock_included
 import com.ahmetbozkan.fartmap.resources.unlock_keep
 import com.ahmetbozkan.fartmap.resources.unlock_keep_price
 import com.ahmetbozkan.fartmap.resources.unlock_kind_avatar
@@ -92,7 +94,6 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val OutlineWidth = 1.dp
-private const val SOUND_GLYPH = "🔊" // strings-ok: a decorative glyph, not text
 private const val PACK_GLYPH = "🎁" // strings-ok: a decorative glyph, not text
 
 /** The sheet body, stateless (also used by the previews, which can't host a modal window). */
@@ -142,7 +143,7 @@ private fun TargetPreview(state: UnlockSheetState, preview: UnlockPreview, onHea
 ) {
     val glyph = when (preview.itemType) {
         CosmeticType.AVATAR -> avatarGlyph(preview.id)
-        CosmeticType.SOUND -> SOUND_GLYPH
+        CosmeticType.SOUND -> soundGlyph(preview.id)
         null -> PACK_GLYPH
     }
     // Decorative: the kind and the name are read right after it.
@@ -204,21 +205,21 @@ private fun PackContents(items: List<PackEntry>) = Column(modifier = Modifier.fi
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
             Text(
-                text = if (entry.type == CosmeticType.AVATAR) avatarGlyph(entry.id) else SOUND_GLYPH,
+                text = if (entry.type == CosmeticType.AVATAR) avatarGlyph(entry.id) else soundGlyph(entry.id),
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier.clearAndSetSemantics { },
             )
             Text(text = entry.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            if (entry.isOwned) OwnedBadge()
+            if (entry.isOwned) UsableBadge(entry.isIncluded)
         }
     }
 }
 
 @Composable
-private fun OwnedBadge() {
+private fun UsableBadge(isIncluded: Boolean) {
     val color = MaterialTheme.colorScheme.primary
     Text(
-        text = stringResource(Res.string.unlock_owned),
+        text = stringResource(if (isIncluded) Res.string.unlock_included else Res.string.unlock_owned),
         style = MaterialTheme.typography.labelSmall,
         color = color,
         modifier = Modifier
@@ -253,7 +254,7 @@ private fun ColumnScope.StepMessage(state: UnlockSheetState, preview: UnlockPrev
                 Line(pluralStringResource(Res.plurals.unlock_pack_owned, preview.items.size, owned, preview.items.size))
             }
         }
-        UnlockStep.Loading, UnlockStep.Missing -> Unit
+        UnlockStep.Usable, UnlockStep.Loading, UnlockStep.Missing -> Unit
     }
     state.note?.let { Notice(it.text()) }
     if (state.step == UnlockStep.Choosing) LimitsMessage(state)
@@ -345,6 +346,11 @@ private fun ColumnScope.StepButtons(
     when (val step = state.step) {
         UnlockStep.Choosing, is UnlockStep.Busy -> Options(state, preview, onAction)
         is UnlockStep.Unlocked -> UnlockedButtons(state, step.path, preview, onAction)
+        UnlockStep.Usable -> if (preview.itemType == null) {
+            WideButton(stringResource(Res.string.unlock_close), onClose, ButtonVariant.Secondary)
+        } else {
+            ItemActions(state, preview.itemType, onAction)
+        }
         is UnlockStep.Late -> LateButtons(state, canRestore = step.path == UnlockPath.BUY, onAction, onClose)
         UnlockStep.RestoreLate -> LateButtons(state, canRestore = true, onAction, onClose)
         UnlockStep.PaymentPending ->
@@ -458,23 +464,33 @@ private fun ColumnScope.StoreActions(
     preview: UnlockPreview,
     onAction: (UnlockSheetAction) -> Unit,
 ) {
-    if (preview.itemType == CosmeticType.AVATAR) {
+    if (preview.itemType != null) {
+        ItemActions(state, preview.itemType, onAction)
+    } else {
+        WideButton(stringResource(Res.string.unlock_done), { onAction(UnlockSheetAction.Done) })
+    }
+    if (state.isGuest) LinkButton(state, onAction, ButtonVariant.Text)
+}
+
+/** What a usable item is for: an avatar is worn first, a sound is logged with. */
+@Composable
+private fun ColumnScope.ItemActions(
+    state: UnlockSheetState,
+    type: CosmeticType,
+    onAction: (UnlockSheetAction) -> Unit,
+) {
+    if (type == CosmeticType.AVATAR) {
         WideButton(
             text = stringResource(if (state.isWorn) Res.string.unlock_worn else Res.string.unlock_wear_it),
             onClick = { onAction(UnlockSheetAction.WearIt) },
             enabled = !state.isWorn,
         )
     }
-    if (preview.itemType != null) {
-        WideButton(
-            text = stringResource(Res.string.unlock_log_with_it),
-            onClick = { onAction(UnlockSheetAction.LogWithIt) },
-            variant = if (preview.itemType == CosmeticType.AVATAR) ButtonVariant.Secondary else ButtonVariant.Primary,
-        )
-    } else {
-        WideButton(stringResource(Res.string.unlock_done), { onAction(UnlockSheetAction.Done) })
-    }
-    if (state.isGuest) LinkButton(state, onAction, ButtonVariant.Text)
+    WideButton(
+        text = stringResource(Res.string.unlock_log_with_it),
+        onClick = { onAction(UnlockSheetAction.LogWithIt) },
+        variant = if (type == CosmeticType.AVATAR) ButtonVariant.Secondary else ButtonVariant.Primary,
+    )
 }
 
 @Composable

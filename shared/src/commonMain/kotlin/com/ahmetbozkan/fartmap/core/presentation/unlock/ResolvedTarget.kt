@@ -3,6 +3,8 @@ package com.ahmetbozkan.fartmap.core.presentation.unlock
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPack
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticStatus
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.Entitlements
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.StarterCosmetics
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.cosmeticStatus
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.packStatus
@@ -26,16 +28,32 @@ internal data class ResolvedTarget(
     val unlocks: RewardedUnlocks? = null,
 )
 
-/** Resolves [target] with the same rules as the pickers and the Store ([cosmeticStatus], [packStatus]). */
+/**
+ * Resolves [target] with the same rules as the pickers and the Store ([cosmeticStatus], [packStatus]), and like them
+ * falls back to the bundled starter items while there is no catalog. [entitlements] matter to a pack only: they tell
+ * what was bought from what is included, and while [hasAllAccess] no pack is for sale.
+ */
+@Suppress("LongParameterList") // one per server source
 internal fun resolveTarget(
     target: UnlockTarget,
     catalog: List<CosmeticItem>,
     owned: Set<String>,
     packs: List<CosmeticPack>,
     unlocks: RewardedUnlocks?,
+    entitlements: Entitlements? = null,
+    hasAllAccess: Boolean = false,
 ): ResolvedTarget = when (target) {
-    is UnlockTarget.Item -> resolveItem(catalog.firstOrNull { it.id == target.id }, owned, unlocks)
-    is UnlockTarget.Pack -> resolvePack(packs.firstOrNull { it.id == target.id }, catalog, owned)
+    is UnlockTarget.Item ->
+        resolveItem(catalog.ifEmpty { StarterCosmetics.items }.firstOrNull { it.id == target.id }, owned, unlocks)
+    is UnlockTarget.Pack -> {
+        val pack = resolvePack(
+            pack = packs.firstOrNull { it.id == target.id },
+            catalog = catalog,
+            owned = owned,
+            bought = entitlements?.itemIds ?: owned,
+        )
+        if (hasAllAccess && pack.status == CosmeticStatus.LOCKED) pack.copy(status = CosmeticStatus.OWNED) else pack
+    }
 }
 
 private fun resolveItem(item: CosmeticItem?, owned: Set<String>, unlocks: RewardedUnlocks?): ResolvedTarget {
@@ -49,11 +67,18 @@ private fun resolveItem(item: CosmeticItem?, owned: Set<String>, unlocks: Reward
     )
 }
 
-private fun resolvePack(pack: CosmeticPack?, catalog: List<CosmeticItem>, owned: Set<String>): ResolvedTarget {
+private fun resolvePack(
+    pack: CosmeticPack?,
+    catalog: List<CosmeticItem>,
+    owned: Set<String>,
+    bought: Set<String>,
+): ResolvedTarget {
     val status = pack?.let { packStatus(it, owned) }
     if (pack == null || (!pack.isActive && status != CosmeticStatus.OWNED)) return ResolvedTarget(status = null)
     val byId = catalog.associateBy { it.id }
-    val entries = pack.itemIds.mapNotNull { byId[it] }.map { PackEntry(it.id, it.type, it.name, it.id in owned) }
+    val entries = pack.itemIds.mapNotNull { byId[it] }.map {
+        PackEntry(it.id, it.type, it.name, isOwned = it.id in owned, isIncluded = it.id in owned && it.id !in bought)
+    }
     return ResolvedTarget(
         status = status,
         preview = UnlockPreview(pack.id, itemType = null, pack.name, pack.description, entries),

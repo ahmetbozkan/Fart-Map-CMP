@@ -5,6 +5,7 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPick
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticStatus
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.Entitlements
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.purchases.CosmeticStore
@@ -53,7 +54,8 @@ import kotlin.time.ExperimentalTime
  * - Purchases and ads run in [UnlocksUnderway], so they outlive the sheet and a reopened one resumes their wait.
  * - While the store or the ad is up, a server update waits: closing the sheet then would cut that flow off.
  * - A target already usable at open emits [UnlockSheetEvent.Unlocked] at once, without the success copy. In the Store
- *   an item with a usable ad token shows until when it's good instead.
+ *   it stays instead ([UnlockStep.Usable], `store.md` decision 3), and an item with a usable ad token shows until when
+ *   it's good.
  */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTime::class)
 @Suppress("LongParameterList", "TooManyFunctions") // one dependency per collaborator; one handler per action
@@ -113,7 +115,19 @@ class UnlockSheetViewModel(
                     refresh()
                 }
         }
+        if (host == UnlockHost.STORE && target is UnlockTarget.Item) observeWorn()
         if (state.value.isOffline) awaitReconnect()
+    }
+
+    private fun observeWorn() {
+        viewModelScope.launch {
+            sessions.session
+                .map { (it as? SessionState.Active)?.uid }
+                .filterNotNull()
+                .distinctUntilChanged()
+                .flatMapLatest(profiles::observePublicProfile)
+                .collect { profile -> setState { copy(isWorn = profile?.avatarId == target.id) } }
+        }
     }
 
     private fun resume(uid: String) {
@@ -140,8 +154,19 @@ class UnlockSheetViewModel(
             usesAds -> unlocks.observeUnlocks(uid).map<_, RewardedUnlocks?> { it }.onStart { emit(null) }
             else -> flowOf(null)
         }
-        return combine(cosmetics.observeCatalog(), cosmetics.observeOwnedItemIds(uid), packs, tokens) { c, o, p, t ->
-            resolveTarget(target, c, o, p, t)
+        val entitlements: Flow<Entitlements?> = when (target) {
+            is UnlockTarget.Pack -> cosmetics.observeEntitlements(uid)
+            is UnlockTarget.Item -> flowOf(null)
+        }
+        return combine(
+            cosmetics.observeCatalog(),
+            cosmetics.observeOwnedItemIds(uid),
+            packs,
+            tokens,
+            entitlements,
+        ) { catalog, owned, allPacks, unlocked, granted ->
+            val hasAllAccess = granted?.hasAllAccess(now()) == true
+            resolveTarget(target, catalog, owned, allPacks, unlocked, granted, hasAllAccess)
         }
     }
 
@@ -176,8 +201,8 @@ class UnlockSheetViewModel(
             null -> if (!isWaiting()) setState { copy(step = UnlockStep.Missing, preview = null) }
             CosmeticStatus.LOCKED -> showLocked(resolved)
             // "It's yours." only for an unlock seen while locked; a free or stale target closes quietly.
-            CosmeticStatus.OWNED -> if (wasLocked) finish(UnlockPath.BUY) else finishQuietly()
-            CosmeticStatus.FREE -> finishQuietly()
+            CosmeticStatus.OWNED -> if (wasLocked) finish(UnlockPath.BUY) else showUsable(resolved)
+            CosmeticStatus.FREE -> showUsable(resolved)
         }
     }
 
@@ -186,7 +211,17 @@ class UnlockSheetViewModel(
         is UnlockStep.Busy, is UnlockStep.Unlocking, is UnlockStep.Late -> true
         UnlockStep.PaymentPending, UnlockStep.AlreadyOwned -> true
         UnlockStep.Restoring, UnlockStep.RestoreLate -> true
-        UnlockStep.Loading, UnlockStep.Missing, UnlockStep.Choosing, is UnlockStep.Unlocked -> false
+        UnlockStep.Loading, UnlockStep.Missing, UnlockStep.Choosing -> false
+        UnlockStep.Usable, is UnlockStep.Unlocked -> false
+    }
+
+    /** Only the Store has something to offer for it; the log sheet and the profile just use it. */
+    private fun showUsable(resolved: ResolvedTarget) {
+        if (host == UnlockHost.STORE) {
+            setState { copy(step = UnlockStep.Usable, preview = resolved.preview) }
+        } else {
+            finishQuietly()
+        }
     }
 
     private fun showLocked(resolved: ResolvedTarget) {
@@ -400,11 +435,12 @@ class UnlockSheetViewModel(
         }
     }
 
-    /** Bought avatars only: a rewarded unlock covers one fart, never the profile. The rules check it again. */
+    /** Never for an ad's unlock: it covers one fart, not the profile. The rules check it again. */
     private fun wearIt() {
         val uid = activeUid() ?: return
-        val bought = state.value.step == UnlockStep.Unlocked(UnlockPath.BUY)
-        if (!bought || latest?.item?.type != CosmeticType.AVATAR || state.value.isWorn) return
+        val step = state.value.step
+        val usable = step == UnlockStep.Usable || step == UnlockStep.Unlocked(UnlockPath.BUY)
+        if (!usable || latest?.item?.type != CosmeticType.AVATAR || state.value.isWorn) return
         when (profiles.updateAvatar(uid, target.id)) {
             is AppResult.Success -> {
                 analytics.track(AnalyticsEvent.CosmeticUsed(CosmeticType.AVATAR, AnalyticsEvent.CosmeticUse.WEAR))
@@ -416,7 +452,8 @@ class UnlockSheetViewModel(
 
     private fun logWithIt() {
         val item = latest?.item ?: return
-        if (state.value.step !is UnlockStep.Unlocked) return
+        val step = state.value.step
+        if (step != UnlockStep.Usable && step !is UnlockStep.Unlocked) return
         analytics.track(AnalyticsEvent.CosmeticUsed(item.type, AnalyticsEvent.CosmeticUse.LOG))
         sendEvent(UnlockSheetEvent.LogWith(CosmeticPick(item.id, item.type)))
     }

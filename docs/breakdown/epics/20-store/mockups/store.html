@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Store · Store screen</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  h2 { font-size: 16px; margin: 32px 0 12px; color: #fff; }
+  p.sub { color: #999; margin: 0; font-size: 14px; max-width: 1100px; line-height: 1.5; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .phone.full { height: auto; padding-bottom: 104px; }
+  .page { padding: 47px 16px 16px; }
+  .title { font: var(--type-headline-small); text-transform: uppercase; min-height: 103px; padding-top: 47px; margin-top: -47px; display: flex; align-items: center; position: relative; z-index: 10; background: var(--background); }
+  .sec { margin-top: 22px; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 20; }
+  .dim { position: absolute; inset: 0; background: rgba(0,0,0,.55); z-index: 25; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 28; }
+  .sheet .c-sheet { padding: 12px 20px 40px; }
+  .body { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+  .kind { font: var(--type-label-small); letter-spacing: .1em; text-transform: uppercase; color: var(--on-surface-variant); }
+  .name { font: var(--type-headline-small); text-transform: uppercase; margin-top: -6px; }
+  .acts { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+  .list { width: 100%; text-align: left; }
+  .list .c-row { min-height: 44px; padding: 5px 0; }
+  .list .e { width: 28px; text-align: center; font-size: 18px; }
+  .aa { display: flex; align-items: center; gap: 14px; border-color: var(--secondary); }
+  .aa .big { font-size: 32px; }
+  .aa .t { font: var(--type-headline-small); text-transform: uppercase; }
+  .go { margin-left: auto; color: var(--secondary); font-size: 22px; }
+  .packs { display: flex; gap: 12px; margin-right: -16px; overflow: hidden; }
+  .pack { flex: none; width: 268px; display: flex; flex-direction: column; gap: 6px; }
+  .pack .arts { display: flex; gap: 6px; font-size: 26px; min-height: 34px; }
+  .pack .foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 6px; min-height: 32px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 10px; }
+  .cell { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .cell .c-tile { width: 100%; font-size: 46px; }
+  .cell .n { font: var(--type-label-medium); line-height: 1.25; min-height: 32px; display: grid; place-items: center; }
+  .price { font: 700 14px var(--font-numeric); color: var(--secondary); }
+  .st { font: 700 12px var(--font-numeric); color: var(--on-surface-variant); }
+  .st.ok { color: var(--primary); }
+  .c-tile.worn { border-color: var(--primary); box-shadow: var(--glow-sm); }
+  .snd { display: flex; align-items: center; gap: 12px; min-height: 64px; border-bottom: 1px solid var(--outline-variant); }
+  .snd .play { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--surface-container-high); border: 1px solid var(--outline-variant); font-size: 15px; }
+  .snd .play.on { background: var(--primary); color: var(--on-primary); box-shadow: var(--glow-sm); }
+  .snd .m { flex: 1; } .snd .m small { display: block; color: var(--on-surface-variant); font: var(--type-body-small); }
+  .sk { display: inline-block; width: 44px; height: 14px; }
+  .c-btn--primary { text-transform: uppercase; }
+</style>
+</head>
+<body>
+<h1>Store · all states</h1>
+<p class="sub">store chunk 4 · 2026-12-24 · screen file <code>screens/store.md</code>. Copy is a proposal. Emoji stand in for the catalog art (<code>assets-avatars</code>); prices are the US base prices, the real ones come from the store. Tall frames show the whole scroll; on a phone the tab bar stays at the bottom.</p>
+<div id="root"></div>
+<script>
+const nav = `<div class="bar"><div class="c-navbar"><div class="c-tab"><span class="c-tab__icon">🗺️</span>Map</div><div class="c-tab"><span class="c-tab__icon">📰</span>Feed</div><div class="c-logfart"><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div><div class="c-tab is-selected"><span class="c-tab__icon">🛍️</span>Store</div><div class="c-tab"><span class="c-tab__icon">😎</span>Profile</div></div></div>`;
+const status = '<div class="status"><span>9:41</span><span>●●● 100%</span></div>';
+const A = [['👑','The Gas Monarch'],['🥷','Silent Ninja'],['🧑‍🚀','Methane Astronaut'],['🧙','Wind Wizard'],['🌶️','Chef Chili'],['🤖','Toot-Bot 3000'],['👻','Phantom Whiff'],['🐲','Backdraft Dragon']];
+const S = [['Trumpet Solo','A brassy announcement nobody asked for.'],['Motorboat','Full throttle, no lifejacket.'],['Sad Balloon','The party is over. Slowly.'],['Startled Duck','Quack? Quack.'],['Drumroll Finale','Builds the suspense. Delivers.'],['Bathtub Bubbles','Blame the rubber duck.'],['Squeaky Chair Alibi','It was the chair. Obviously.'],['Foghorn','Ships three harbours away heard it.'],['Rapid Fire','Short bursts. Long consequences.']];
+const price = (p) => ({price:`<span class="price">${p}</span>`, load:'<span class="c-skeleton sk"></span>', lock:'<span class="st">🔒</span>', inc:'<span class="st ok">Included</span>'});
+const label = (st, mode, p) => st==='own'?'<span class="st ok">Owned</span>':st==='free'?'<span class="st">Free</span>':st==='once'?'<span class="st ok" style="font-size:10.5px;white-space:nowrap">Good for one fart</span>':price(p)[mode];
+const cell = (e,n,st,mode,worn) => `<div class="cell"><div class="c-tile ${worn?'worn':''}"><span class="c-tile__art">${e}</span>${worn?'<span class="c-tile__on">ON</span>':''}</div><div class="n">${n}</div>${label(st,mode,'$0.99')}</div>`;
+const snd = (n,d,st,mode,on) => `<div class="snd"><span class="play ${on?'on':''}">${on?'♪':'▶'}</span><div class="m"><span class="t-title-small">${n}</span><small>${d}</small></div>${label(st,mode,'$0.99')}</div>`;
+const pack = (n,d,arts,p,mode,extra,st) => `<div class="c-card pack"><div class="arts">${arts}</div><div class="t-title-medium">${n}</div><div class="t-body-small muted">${d}</div><div class="foot"><span class="t-body-small muted">${extra}</span>${label(st,mode,p)}</div></div>`;
+const aa = `<div class="c-card c-card--raised aa"><span class="big">🌈</span><div><div class="t">All-access</div><div class="t-body-small muted">Every look and every sound. New ones too.</div></div><span class="go">›</span></div>`;
+const aaOn = `<div class="c-card aa" style="border-color:var(--primary)"><span class="big">⭐</span><div><div class="t-title-medium">All-access is on</div><div class="t-body-small muted">Everything below is yours to use.</div></div></div>`;
+function store(o={}) {
+  const mode=o.mode||'price', own=o.own||[], once=o.once;
+  const av=A.map(([e,n])=>({e,n,st:own.includes(n)?'own':once===n?'once':'lock'}));
+  const so=S.map(([n,d])=>({n,d,st:own.includes(n)?'own':'lock'}));
+  const split=l=>[...l.filter(x=>x.st!=='own'),...l.filter(x=>x.st==='own')];
+  const kitOwn=['Chef Chili','Startled Duck','Drumroll Finale'].filter(x=>own.includes(x)).length;
+  return `${o.banner||''}${o.sub?aaOn:o.noCard?'':aa}
+  <div class="sec"><div class="c-section">Packs</div><div class="packs">${pack("Beginner's Gas Kit",'Everything a rookie needs to be asked to leave.','🌶️🦆🥁','$1.99',mode,kitOwn&&!o.sub?`You own ${kitOwn} of 3`:'3 items')}${pack('The Royal Court','Fit for a throne. Any throne.','👑🧙🐲🎺📯','$2.99',mode,'5 items')}</div></div>
+  <div class="sec"><div class="c-section">Avatars</div><div class="grid">${split(av).map(x=>cell(x.e,x.n,x.st,mode,o.worn===x.n)).join('')}${cell('🫘','Bean Bandit','free',mode,!o.worn)}${cell('☁️','Cloud Nine','free',mode)}</div></div>
+  <div class="sec"><div class="c-section">Sounds</div>${split(so).map(x=>snd(x.n,x.d,x.st,mode,o.playing===x.n)).join('')}${snd('The Classic','The one that started it all.','free',mode)}${snd('Polite Squeak','Excuse me.','free',mode)}${snd('Rolling Thunder','Weather warning.','free',mode)}</div>`;
+}
+const phone = (inner, over='', full) => `<div class="phone ${full?'full':''}">${status}<div class="page"><div class="title">Store</div>${inner}</div>${nav}${over}<div class="home-ind"></div></div>`;
+const sheet = (x) => `<div class="dim"></div><div class="sheet"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="body">${x}</div></div></div>`;
+const item = (e,k,n,d) => `<div class="c-avatar c-avatar--lg"><span class="c-avatar__art">${e}</span></div><span class="kind">${k}</span><div class="name">${n}</div>${d?`<div class="t-body-large">${d}</div>`:''}`;
+const pri = (t,d) => `<button class="c-btn c-btn--primary c-btn--block" ${d?'disabled':''}>${t}</button>`;
+const sec = (t) => `<button class="c-btn c-btn--secondary c-btn--block">${t}</button>`;
+const hear = '<button class="c-btn c-btn--tonal c-btn--sm">▶ Hear it</button>';
+const acts = (...x) => `<div class="acts">${x.join('')}</div>`;
+const row = (e,n) => `<div class="c-row"><span class="e">${e}</span><div class="c-row__main"><div class="c-row__title">${n}</div></div><span class="c-badge c-badge--outline">Owned</span></div>`;
+const skel = `<div class="c-skeleton" style="height:84px"></div><div class="sec"><div class="c-skeleton" style="height:14px;width:70px;margin-bottom:10px"></div><div class="packs"><div class="c-skeleton" style="flex:none;width:268px;height:150px"></div><div class="c-skeleton" style="flex:none;width:268px;height:150px"></div></div></div><div class="sec"><div class="c-skeleton" style="height:14px;width:80px;margin-bottom:10px"></div><div class="grid">${'<div class="c-skeleton" style="aspect-ratio:1"></div>'.repeat(9)}</div></div>`;
+const offline = `<div class="c-notice" style="margin-bottom:14px"><span>📡</span><span>You're offline. This is the shelf as we last saw it.</span></div>`;
+const G=[];
+const group=(t,...f)=>G.push(`<h2>${t}</h2><div class="frames">${f.map(([l,h,n])=>`<div><div class="frame-label">${l}</div>${h}<div class="note">${n}</div></div>`).join('')}</div>`);
+group('The page',
+ ['1 · New user, whole page', phone(store({playing:'Motorboat'}),'',true), 'Locked items first, free ones last. ▶ plays a sound right here (Motorboat is playing); tapping the rest of the row opens its sheet. The all-access card stays hidden until the paywall exists (chunk 5).'],
+ ['2 · Owns a few things, whole page', phone(store({own:['Chef Chili','Foghorn'],worn:'Chef Chili',once:'Silent Ninja'}),'',true), 'Bought items sit after the locked ones. The worn avatar says ON. Silent Ninja was unlocked by an ad and is still unused. The Gas Kit says what they already own.'],
+ ['3 · All-access subscriber, whole page', phone(store({sub:true,mode:'inc',own:['Chef Chili'],worn:'Wind Wizard'}),'',true), 'No prices and nothing to buy. "Owned" stays on what they bought, because it stays theirs after the subscription.']);
+group('Item sheets for things you can use',
+ ['4 · Avatar', phone(store(),sheet(item('🫘','Avatar','Bean Bandit','Steals beans, leaves clues.')+acts(pri('Wear it'),sec('Log with it')))), 'The same sheet as for a locked item, with other buttons. Locked items open the unlock sheet you approved.'],
+ ['5 · The avatar you\'re wearing', phone(store(),sheet(item('🫘','Avatar','Bean Bandit','Steals beans, leaves clues.')+acts(pri('Wearing it',true),sec('Log with it')))), 'After "Wear it" the sheet stays and looks like this.'],
+ ['6 · Sound', phone(store(),sheet(item('💨','Sound','The Classic','The one that started it all.')+hear+acts(pri('Log with it')))), '"Log with it" opens the log sheet with the sound picked.'],
+ ['7 · A pack you own', phone(store(),sheet(item('🎁','Pack',"Beginner's Gas Kit",'')+`<div class="list">${row('🌶️','Chef Chili')}${row('🦆','Startled Duck')}${row('🥁','Drumroll Finale')}</div>`+acts(sec('Close')))), 'Just the contents. For a subscriber the items say "Included".'],
+ ['8 · Coming from a fart\'s sound', phone(`<div style="margin-top:-1400px">${store()}</div>`,sheet(item('📯','Sound','Foghorn','Ships three harbours away heard it.')+hear+acts(pri('Keep it · $0.99'),sec('Watch ad, use it once')))), '"In the Store ›" on a fart lands here: the page is scrolled to Foghorn and its sheet is up. Closing it leaves them in the Store.']);
+group('Loading and trouble',
+ ['9 · Loading', phone(skel), 'Only the first time; later the Store opens from the phone\'s copy.'],
+ ['10 · Prices still loading', phone(store({mode:'load'})), 'Everything can be tapped already.'],
+ ['11 · No prices', phone(store({mode:'lock'})), 'The app store didn\'t answer. Items show a lock, and their sheet says "The till is closed right now. Look all you like."'],
+ ['12 · Offline', phone(store({mode:'lock',banner:offline})), 'Sounds still play, and "Wear it" and "Log with it" still work for what they own. Prices return with the connection.']);
+document.getElementById('root').innerHTML=G.join('');
+</script>
+</body>
+</html>

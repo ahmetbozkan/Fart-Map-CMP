@@ -58,7 +58,8 @@ fun FartSheetHost(
     onDismiss: () -> Unit,
     onPlaySound: () -> Unit,
     modifier: Modifier = Modifier,
-    onOpenStore: () -> Unit = {},
+    /** "In the Store ›": opens the Store at this sound id. */
+    onOpenStore: (String) -> Unit = {},
     /** Called when the open fart reaches full height; once per open fart (the `fart_expanded` event). */
     onExpand: () -> Unit = {},
     myLocation: DeviceLocation? = null,
@@ -131,7 +132,7 @@ private fun liveActions(
     onSafetyAction: (FartSafetyAction) -> Unit,
     onRequestDelete: () -> Unit,
     onPlaySound: () -> Unit,
-    onOpenStore: () -> Unit,
+    onOpenStore: (String) -> Unit,
     onSetExpanded: (Boolean) -> Unit,
 ) = FartSheetActions(
     onReaction = onReaction,
@@ -140,7 +141,7 @@ private fun liveActions(
     onDelete = onRequestDelete,
     onPlaySound = onPlaySound,
     onSetExpanded = onSetExpanded,
-    onOpenStore = onOpenStore,
+    onOpenStore = { fart.soundId?.let(onOpenStore) },
 )
 
 /** The same actions with the author row wired to [onOpenAuthor], when the host offers profiles. */
