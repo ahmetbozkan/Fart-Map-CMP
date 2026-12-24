@@ -49,6 +49,4 @@ n/a
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the epic session
-- Launch prices (item and subscription)
-- Annual plan at launch or later?
-- Which exact item ids from `launch-catalog.json` ship
+None open. Prices, the annual plan and the shipped items are settled in the `store` epic, Journey decisions 1, 5 and 6.

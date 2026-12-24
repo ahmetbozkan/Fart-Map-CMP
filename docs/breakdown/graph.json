@@ -150,7 +150,7 @@
       "title": "Store and cosmetics",
       "area": "journey",
       "size": "L",
-      "summary": "Store/wardrobe (1 free + a few paid avatars and sounds), unlock sheet (buy or watch an ad), monthly all-access subscription paywall, equip, starter pack after first log, supporter badge on profile and detail. L because store, unlock sheet and paywall share one purchase state and must be tested together.",
+      "summary": "Store/wardrobe (5 free and 17 paid avatars and sounds, 3 packs), unlock sheet (buy or watch an ad), all-access subscription paywall (monthly and annual), equip, starter pack after first log, supporter badge on profile and detail. L because store, unlock sheet and paywall share one purchase state and must be tested together.",
       "doneWhen": "The owner buys an item, unlocks one with a rewarded ad, subscribes and sees the badge, in sandbox on Android and iOS.",
       "dependsOn": ["monetization-plumbing", "my-profile", "log-fart"]
     },

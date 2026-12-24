@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Store and cosmetics · flow</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font-family: system-ui, sans-serif; margin: 0; padding: 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 28px 0 8px; color: var(--primary); }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 16px; font-size: 14px; }
+  svg { width: 100%; max-width: 1180px; height: auto; display: block; }
+  .box { fill: var(--surface-container-high); stroke: var(--primary); stroke-width: 2; }
+  .box.ext { fill: none; stroke: var(--outline); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .box.srv { fill: var(--surface-container); stroke: var(--secondary); stroke-width: 1.5; }
+  .t { fill: var(--on-surface); font: 600 14px system-ui, sans-serif; }
+  .s { fill: var(--on-surface-variant); font: 12px system-ui, sans-serif; }
+  .e { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .l { fill: var(--secondary); font: 11px ui-monospace, monospace; }
+  ul { color: var(--on-surface-variant); font-size: 13px; line-height: 1.6; max-width: 1180px; }
+  b { color: var(--on-surface); }
+</style>
+</head>
+<body>
+<h1>Store and cosmetics: flow</h1>
+<p class="sub">Epic 20 · framing, 2026-12-24. Solid green = built in this epic; dashed = exists in another epic; yellow = server. Arrow labels show the state passed.</p>
+
+<svg viewBox="0 0 1180 700" role="img" aria-label="Store, unlock sheet, paywall and starter pack flow">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7CFF3A"/></marker>
+  </defs>
+
+  <text class="t" x="20" y="24">1 · Browse, unlock, use</text>
+
+  <!-- entries -->
+  <rect class="box ext" x="20" y="50" width="190" height="66" rx="12"/>
+  <text class="t" x="34" y="78">Store tab</text><text class="s" x="34" y="98">or Collection "Store ›"</text>
+  <rect class="box ext" x="20" y="180" width="190" height="66" rx="12"/>
+  <text class="t" x="34" y="208">Log sheet pickers</text><text class="s" x="34" y="228">locked avatar or sound</text>
+  <rect class="box ext" x="20" y="310" width="190" height="66" rx="12"/>
+  <text class="t" x="34" y="338">My / Edit profile</text><text class="s" x="34" y="358">locked avatar · no ad here</text>
+
+  <!-- store -->
+  <rect class="box" x="300" y="50" width="210" height="66" rx="12"/>
+  <text class="t" x="314" y="78">Store</text><text class="s" x="314" y="98">avatars · sounds · packs</text>
+  <!-- unlock sheet -->
+  <rect class="box" x="300" y="180" width="210" height="66" rx="12"/>
+  <text class="t" x="314" y="208">Unlock sheet</text><text class="s" x="314" y="228">buy · watch ad · everything</text>
+  <!-- paywall -->
+  <rect class="box" x="640" y="50" width="220" height="66" rx="12"/>
+  <text class="t" x="654" y="78">All-access paywall</text><text class="s" x="654" y="98">monthly · annual · restore</text>
+  <!-- server -->
+  <rect class="box srv" x="640" y="180" width="220" height="66" rx="12"/>
+  <text class="t" x="654" y="208">Webhook / ad callback</text><text class="s" x="654" y="228">entitlement, or one-fart token</text>
+  <!-- badge -->
+  <rect class="box" x="970" y="50" width="190" height="66" rx="12"/>
+  <text class="t" x="984" y="78">Supporter badge</text><text class="s" x="984" y="98">profiles · fart detail</text>
+  <!-- success -->
+  <rect class="box" x="640" y="310" width="220" height="66" rx="12"/>
+  <text class="t" x="654" y="338">Unlocked</text><text class="s" x="654" y="358">same sheet · guest: link line</text>
+  <!-- outcomes -->
+  <rect class="box ext" x="970" y="250" width="190" height="66" rx="12"/>
+  <text class="t" x="984" y="278">Profile avatar set</text><text class="s" x="984" y="298">owned or included only</text>
+  <rect class="box ext" x="970" y="370" width="190" height="66" rx="12"/>
+  <text class="t" x="984" y="398">Log sheet</text><text class="s" x="984" y="418">item already picked</text>
+
+  <path class="e" d="M210,83 H298"/><text class="l" x="226" y="76">open</text>
+  <path class="e" d="M210,213 H298"/><text class="l" x="226" y="206">itemId</text>
+  <path class="e" d="M210,343 H350 V248"/><text class="l" x="226" y="336">avatarId</text>
+  <path class="e" d="M405,116 V178"/><text class="l" x="413" y="152">itemId / packId</text>
+  <path class="e" d="M510,83 H638"/><text class="l" x="520" y="76">all-access card</text>
+  <path class="e" d="M510,196 H575 V104 H638"/><text class="l" x="582" y="146">get</text><text class="l" x="582" y="160">all</text>
+  <path class="e" d="M510,226 H638"/><text class="l" x="526" y="240">paid / ad seen</text>
+  <path class="e" d="M750,116 V178"/><text class="l" x="758" y="152">subscribed</text>
+  <path class="e" d="M750,246 V308"/><text class="l" x="758" y="282">snapshot</text>
+  <path class="e" d="M860,213 H915 V83 H968"/><text class="l" x="922" y="150">is_supporter</text>
+  <path class="e" d="M860,332 H915 V283 H968"/><text class="l" x="922" y="276">Wear</text>
+  <path class="e" d="M860,354 H915 V403 H968"/><text class="l" x="868" y="424">Log with it</text>
+
+  <!-- lane 2 -->
+  <text class="t" x="20" y="500">2 · Starter pack (once, after the first log)</text>
+  <rect class="box ext" x="20" y="526" width="190" height="66" rx="12"/>
+  <text class="t" x="34" y="554">First log sent</text><text class="s" x="34" y="574">online</text>
+  <rect class="box ext" x="300" y="526" width="210" height="66" rx="12"/>
+  <text class="t" x="314" y="554">Celebration card</text><text class="s" x="314" y="574">+ its one question, as today</text>
+  <rect class="box" x="640" y="526" width="220" height="66" rx="12"/>
+  <text class="t" x="654" y="554">Starter pack sheet</text><text class="s" x="654" y="574">Chef Chili · Duck · Drumroll</text>
+  <rect class="box" x="970" y="480" width="190" height="66" rx="12"/>
+  <text class="t" x="984" y="508">Buy → Unlocked</text><text class="s" x="984" y="528">as in lane 1</text>
+  <rect class="box ext" x="970" y="580" width="190" height="66" rx="12"/>
+  <text class="t" x="984" y="608">Map</text><text class="s" x="984" y="628">pack stays in the Store</text>
+  <path class="e" d="M210,559 H298"/>
+  <path class="e" d="M510,559 H638"/><text class="l" x="530" y="552">card closed</text>
+  <path class="e" d="M860,545 H915 V513 H968"/><text class="l" x="920" y="506">buy</text>
+  <path class="e" d="M860,573 H915 V613 H968"/><text class="l" x="918" y="600">not now</text>
+  <text class="s" x="640" y="620">Skipped: 13–17, subscribers, owners of</text>
+  <text class="s" x="640" y="637">any of its items, remote switch off</text>
+</svg>
+
+<h2>Decisions on this map</h2>
+<ul>
+  <li><b>Paywall</b> opens only from the Store card and the unlock sheet, never by itself (decision 4). $1.99 a month or $14.99 a year, no trial (5).</li>
+  <li><b>Ads:</b> one ad = one fart within 24 hours, so an ad unlock offers "Log with it" but never "Wear it" (2, 3).</li>
+  <li><b>Back:</b> closing the paywall returns to where it was opened: the Store, or the unlock sheet with the log draft intact. Closing the unlock sheet returns to its host.</li>
+  <li><b>Subscribers</b> see "Included" on items and no offers (12). When it ends, a worn avatar stays until changed (9).</li>
+  <li><b>Packs</b> use the same unlock sheet, without the ad option.</li>
+  <li><b>iOS:</b> same screens; buying and ads wait for the Apple account (15).</li>
+</ul>
+</body>
+</html>

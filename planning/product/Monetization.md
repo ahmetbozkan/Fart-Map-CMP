@@ -162,9 +162,9 @@ These rules apply to every locked cosmetic item across every surface. They are n
 | Option | Cadence | Notes |
 |---|---|---|
 | Monthly | Recurring monthly | Cancel anytime |
-| Annual | Recurring annually | Discount vs monthly; exact discount TBD |
+| Annual | Recurring annually | $14.99 vs $1.99 monthly (37% off), US base; settled in the `store` epic, decision 5 |
 
-Price points are not defined in this planning document — they must be set by product/business after market research and competitive analysis.
+Launch prices are settled in the `store` epic (decision 5), based on `growth/pricing-benchmark-2026-12.md`.
 
 ### Subscription lapse behavior
 
