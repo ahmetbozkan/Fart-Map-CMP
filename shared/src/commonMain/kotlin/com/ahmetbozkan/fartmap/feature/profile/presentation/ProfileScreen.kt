@@ -41,6 +41,8 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.CollectionTileItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
+import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
+import com.ahmetbozkan.fartmap.core.presentation.paywall.AllAccessPaywall
 import com.ahmetbozkan.fartmap.core.presentation.unlock.CosmeticUnlockSheet
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlockHost
 import com.ahmetbozkan.fartmap.resources.Res
@@ -91,6 +93,7 @@ fun ProfileRoute(
     val currentOnOpenLog by rememberUpdatedState(onOpenLog)
     val currentOnOpenLists by rememberUpdatedState(onOpenLists)
     var unlockTarget by remember { mutableStateOf<UnlockTarget.Item?>(null) }
+    var isAllAccessOpen by remember { mutableStateOf(false) }
     // The tab is left by disposing this route (switchTab saves and restores state), so this runs once per visit.
     LaunchedEffect(viewModel) { viewModel.onAction(ProfileAction.Refresh) }
     LaunchedEffect(viewModel) {
@@ -98,6 +101,7 @@ fun ProfileRoute(
             when (event) {
                 ProfileEvent.OpenStore -> currentOnOpenStore()
                 ProfileEvent.OpenSettings -> currentOnOpenSettings()
+                ProfileEvent.OpenAllAccess -> isAllAccessOpen = true
                 is ProfileEvent.OpenLists -> currentOnOpenLists(event.tab)
                 is ProfileEvent.OpenFart -> currentOnOpenFart(event.fartId)
                 ProfileEvent.OpenLog -> currentOnOpenLog()
@@ -129,6 +133,7 @@ fun ProfileRoute(
             onDismiss = { viewModel.onAction(ProfileAction.DismissCountries) },
         )
     }
+    if (isAllAccessOpen) ProfileAllAccess(onClose = { isAllAccessOpen = false })
     unlockTarget?.let { target ->
         ProfileUnlockSheet(target, onClose = { unlockTarget = null }) {
             // From the edit sheet the unlocked avatar becomes its selection; from the Collection card it is worn.
@@ -137,6 +142,11 @@ fun ProfileRoute(
         }
     }
 }
+
+/** From the own supporter badge, so it opens as the subscriber's status page. */
+@Composable
+private fun ProfileAllAccess(onClose: () -> Unit) =
+    AllAccessPaywall(AnalyticsEvent.PaywallSource.PROFILE, returnTo = UnlockHost.PROFILE, onClose = onClose)
 
 @Composable
 private fun ProfileUnlockSheet(target: UnlockTarget.Item, onClose: () -> Unit, onUnlock: (avatarId: String) -> Unit) =
@@ -218,6 +228,7 @@ fun ProfileScreen(
                     onEdit = { onAction(ProfileAction.EditProfile) },
                     counts = state.counts,
                     onOpenLists = { onAction(ProfileAction.OpenLists(it)) },
+                    onOpenAllAccess = { onAction(ProfileAction.OpenAllAccess) },
                 )
             }
             if (state.nameResetNotice) {
@@ -303,6 +314,12 @@ private val previewHeader = ProfileHeaderState(
     avatarId = "avatar_free_bean",
     avatarName = "Bean Bandit",
 )
+
+@Preview
+@Composable
+private fun ProfileSupporterPreview() = FartMapTheme {
+    ProfileScreen(activeState.copy(header = previewHeader.copy(isSupporter = true)), onAction = {})
+}
 
 private val previewStats = ProfileStats(
     streak = 5,

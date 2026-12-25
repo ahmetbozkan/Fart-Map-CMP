@@ -7,12 +7,14 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.Entitlements
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.usableItemIds
 import com.ahmetbozkan.fartmap.core.observability.AppError
+import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreProvider
 import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
 import dev.gitlive.firebase.firestore.BaseTimestamp
 import dev.gitlive.firebase.firestore.BaseTimestampSerializer
 import dev.gitlive.firebase.firestore.DocumentSnapshot
+import dev.gitlive.firebase.firestore.Source
 import dev.gitlive.firebase.firestore.Timestamp
 import dev.gitlive.firebase.firestore.toMilliseconds
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -197,12 +199,27 @@ class FirestoreCosmeticRepository(
 
     override fun observeEntitlements(uid: String): Flow<Entitlements> =
         firestore.get().document("$ENTITLEMENTS/$uid").snapshots
-            .map { snap -> if (snap.exists) snap.data(EntitlementsDto.serializer()).toDomain() else Entitlements() }
+            .map { it.toEntitlements() }
             .failClosedWithRetry(
                 closed = Entitlements(),
                 onFailure = { logFailure("observe_entitlements", "entitlements_listen_failed", it) },
                 retryDelayMs = ::retryDelay,
             )
+
+    override suspend fun currentEntitlements(uid: String): AppResult<Entitlements> = try {
+        AppResult.Success(firestore.get().document("$ENTITLEMENTS/$uid").get(Source.SERVER).toEntitlements())
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (
+        @Suppress("TooGenericExceptionCaught") // the SDK throws platform types; every failure becomes typed
+        failure: Throwable,
+    ) {
+        logFailure("current_entitlements", "entitlements_read_failed", failure)
+        AppResult.Failure(FirestoreWriteErrorMapper.map(failure))
+    }
+
+    private fun DocumentSnapshot.toEntitlements(): Entitlements =
+        if (exists) data(EntitlementsDto.serializer()).toDomain() else Entitlements()
 
     // A malformed catalog doc is skipped, not fatal: one bad item must not empty the pickers. No content is logged.
     private fun DocumentSnapshot.toItem(): CosmeticItem? = try {

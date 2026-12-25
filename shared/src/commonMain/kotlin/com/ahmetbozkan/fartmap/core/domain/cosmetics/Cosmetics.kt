@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.domain.cosmetics
 
+import com.ahmetbozkan.fartmap.core.observability.AppResult
 import kotlinx.coroutines.flow.Flow
 
 /** The cosmetic kinds a fart can carry (DataContracts.md §3.13). */
@@ -68,6 +69,12 @@ interface CosmeticRepository {
 
     /** The raw `user_entitlements/{uid}` mirror; same failure handling as [observeOwnedItemIds]. */
     fun observeEntitlements(uid: String): Flow<Entitlements>
+
+    /**
+     * What the server says the user has right now. A failed read (also offline) is a Failure, never "owns nothing": for
+     * whoever wants to sell something unasked, where the fail-closed empty set would be the wrong way round.
+     */
+    suspend fun currentEntitlements(uid: String): AppResult<Entitlements>
 }
 
 /** How an item or pack stands for the user. FREE and OWNED are usable; LOCKED shows a lock and opens the sheet. */

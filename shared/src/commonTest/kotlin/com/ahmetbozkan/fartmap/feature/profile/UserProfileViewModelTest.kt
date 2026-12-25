@@ -129,6 +129,18 @@ class UserProfileViewModelTest {
     // ---- The page ----
 
     @Test
+    fun aSupporterHasTheBadgeAndOthersDont() = runTest {
+        hasProfile()
+        gate(FollowGate.OPEN)
+        val vm = viewModel(AnalyticsEvent.ProfileSource.PUSH)
+        assertFalse(vm.state.value.header.isSupporter)
+
+        val plain = checkNotNull(profiles.publicProfiles.value[TARGET])
+        profiles.publicProfiles.value += TARGET to plain.copy(isSupporter = true)
+        assertTrue(vm.state.value.header.isSupporter)
+    }
+
+    @Test
     fun anAdultSeesFollowTheirPublicFartsAndTheViewIsTracked() = runTest {
         hasProfile()
         gate(FollowGate.OPEN)

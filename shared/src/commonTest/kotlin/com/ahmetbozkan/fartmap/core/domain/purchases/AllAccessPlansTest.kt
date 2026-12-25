@@ -55,4 +55,20 @@ class AllAccessPlansTest {
         assertTrue(offered(AppEnvironment.DEV, LegalLinks(null, null)))
         assertFailsWith<IllegalArgumentException> { LegalLinks("http://example.com", null) }
     }
+
+    private fun product(id: String, micros: Long?, currency: String = "USD") =
+        StoreProduct(id, "x", period = null, amount = micros?.let { PriceAmount(it, currency) })
+
+    @Test
+    fun aPacksSavingComparesItWithItsItemsOneByOne() {
+        val items = listOf("a", "b", "c")
+        val single = items.map { product(it, 990_000) }
+
+        assertEquals(32, (single + product("p", 1_990_000)).packSavingPercent("p", items)) // 32.99 %
+        assertNull((single + product("p", 2_970_000)).packSavingPercent("p", items), "nothing saved")
+        assertNull((single + product("p", null)).packSavingPercent("p", items))
+        assertNull((single + product("p", 1_990_000, "EUR")).packSavingPercent("p", items))
+        assertNull((single.drop(1) + product("p", 1_990_000)).packSavingPercent("p", items), "an item without a price")
+        assertNull(single.packSavingPercent("p", items))
+    }
 }

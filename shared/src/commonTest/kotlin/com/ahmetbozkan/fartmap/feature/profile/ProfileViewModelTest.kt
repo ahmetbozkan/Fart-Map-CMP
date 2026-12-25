@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.feature.profile
 
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.Entitlements
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowCounts
 import com.ahmetbozkan.fartmap.core.domain.profile.PublicProfile
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStats
@@ -374,5 +375,23 @@ class ProfileViewModelTest {
         vm.onAction(ProfileAction.OpenSettings)
 
         assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenSettings, ProfileEvent.OpenSettings), events)
+    }
+
+    // ---- Supporter badge (store starter-pack decision 4) ----
+
+    @Test
+    fun aSupportersBadgeOpensTheStatusPageOnlyWhileAllAccessRuns() = runTest {
+        profiles.publicProfiles.value = mapOf("u1" to PublicProfile("Zesty Tuba 12", "avatar_king", isSupporter = true))
+        cosmetics.entitlements.value = Entitlements(allAccessUntilMillis = now.toEpochMilliseconds() + 1)
+        val vm = viewModel()
+        val events = recording(vm)
+        assertTrue(vm.state.value.header.isSupporter)
+
+        vm.onAction(ProfileAction.OpenAllAccess)
+        assertEquals(listOf<ProfileEvent>(ProfileEvent.OpenAllAccess), events)
+
+        cosmetics.entitlements.value = Entitlements(allAccessUntilMillis = now.toEpochMilliseconds())
+        vm.onAction(ProfileAction.OpenAllAccess)
+        assertEquals(1, events.size, "lapsed: the page would be an offer")
     }
 }

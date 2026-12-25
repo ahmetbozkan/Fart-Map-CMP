@@ -2,7 +2,8 @@
 # Translation readiness (planning/architecture/Localization.md). Fails on:
 #   1. literal UI text in presentation / core/design composables (previews and the dev gallery excepted);
 #   2. unnumbered %s / %d / %f placeholders in any strings.xml (translators can't reorder them);
-#   3. sentences glued in code with templates like "$label, $state" (use withState / localizedList / a string).
+#   3. sentences glued in code with templates like "$label, $state" (use withState / localizedList / a string);
+#   4. Android-style \' or \" escapes in Compose strings, which show up with their backslash.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -46,6 +47,13 @@ placeholders=$(grep -nE '(^|[^%])%[sdf]' $(find shared -path '*/build' -prune -o
 if [ -n "$placeholders" ]; then
   echo "check-strings: unnumbered placeholders; use %1\$s, %2\$d …:"
   echo "$placeholders"
+  fail=1
+fi
+
+escaped=$(grep -nE "\\\\['\"]" $(find shared -path '*/build' -prune -o -path '*/composeResources/*' -name strings.xml -print) /dev/null)
+if [ -n "$escaped" ]; then
+  echo "check-strings: Compose resources show the backslash of \\' and \\\"; write the plain character:"
+  echo "$escaped"
   fail=1
 fi
 

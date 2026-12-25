@@ -54,6 +54,7 @@ import com.ahmetbozkan.fartmap.resources.paywall_thanks_title
 import com.ahmetbozkan.fartmap.resources.store_all_access
 import com.ahmetbozkan.fartmap.resources.store_all_access_on
 import com.ahmetbozkan.fartmap.resources.unlock_close
+import com.ahmetbozkan.fartmap.resources.unlock_done
 import com.ahmetbozkan.fartmap.resources.unlock_no_price
 import com.ahmetbozkan.fartmap.resources.unlock_not_now
 import com.ahmetbozkan.fartmap.resources.unlock_offline
@@ -223,6 +224,8 @@ private fun ColumnScope.Thanks(state: PaywallState, onAction: (PaywallAction) ->
                 UnlockHost.LOG -> Res.string.paywall_back_to_log
                 UnlockHost.STORE -> Res.string.paywall_back_to_store
                 UnlockHost.PROFILE -> Res.string.paywall_back_to_profile
+                // Never opened from there; only here to keep the `when` exhaustive.
+                UnlockHost.STARTER -> Res.string.unlock_done
             },
         ),
         onClick = onClose,

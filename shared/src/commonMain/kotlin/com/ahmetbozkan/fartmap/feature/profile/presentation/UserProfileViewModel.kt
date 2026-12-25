@@ -221,6 +221,7 @@ class UserProfileViewModel(
             displayName = shown?.displayName,
             avatarId = avatarId,
             avatarName = avatarId?.let { item(it)?.name },
+            isSupporter = shown?.isSupporter == true,
         )
         setState {
             copy(

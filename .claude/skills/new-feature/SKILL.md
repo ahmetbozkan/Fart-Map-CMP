@@ -18,7 +18,7 @@ The templates in `templates/` **are** the canonical pattern; copy them and renam
    - `<Name>ViewModel.kt` (`templates/FeatureViewModel.kt`);
    - `<Name>Screen.kt` (`templates/FeatureScreen.kt`: Route + stateless Screen + previews per state).
 4. **Fake** (`shared/src/commonTest/.../feature/<name>/Fake<Name>Repository.kt`, `templates/FakeRepository.kt`).
-5. **Tests** (`templates/FeatureViewModelTest.kt`): each Action → expected State/Event, including the error path.
+5. **Tests** (`templates/FeatureViewModelTest.kt`): each Action → expected State/Event, including the error path. Also add the new ViewModel to `core/di/ViewModelGraphTest`, which creates it through the real Koin modules.
 6. **Firebase implementation** (`firebaseData/src/commonMain/.../firebase/<name>/<Name>RepositoryImpl.kt` + DTO + mapper; `templates/RepositoryImpl.kt`):
    - the mapper round-trips every field;
    - add a mapper test in `firebaseData` tests when it has a test source set, otherwise as pure functions tested in `shared`.

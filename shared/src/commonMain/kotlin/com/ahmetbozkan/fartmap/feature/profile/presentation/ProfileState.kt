@@ -40,6 +40,8 @@ data class ProfileHeaderState(
     val displayName: String? = null,
     val avatarId: String? = null,
     val avatarName: String? = null,
+    /** The server-written supporter flag: the badge under the name (`20-store/screens/starter-pack.md` decision 4). */
+    val isSupporter: Boolean = false,
 )
 
 /**
@@ -96,6 +98,9 @@ data class HistoryState(
 sealed interface ProfileAction {
     data object LinkGoogle : ProfileAction
 
+    /** The own supporter badge: the all-access status page. */
+    data object OpenAllAccess : ProfileAction
+
     /** The ⚙ in the top bar (STORY-01-07-01). */
     data object OpenSettings : ProfileAction
 
@@ -147,6 +152,8 @@ sealed interface ProfileEvent {
     data object OpenStore : ProfileEvent
 
     data object OpenSettings : ProfileEvent
+
+    data object OpenAllAccess : ProfileEvent
 
     data class OpenLists(val tab: FollowTab) : ProfileEvent
 

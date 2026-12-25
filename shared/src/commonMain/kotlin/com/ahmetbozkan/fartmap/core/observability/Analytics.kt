@@ -432,7 +432,12 @@ sealed interface AnalyticsEvent {
         override val params: Map<String, Any> get() = mapOf("source" to source.wireName)
     }
 
-    enum class PaywallSource(val wireName: String) { STORE("store"), UNLOCK_SHEET("unlock_sheet") }
+    /** [PROFILE] is the own supporter badge: it opens the status page only while all-access runs. */
+    enum class PaywallSource(val wireName: String) {
+        STORE("store"),
+        UNLOCK_SHEET("unlock_sheet"),
+        PROFILE("profile"),
+    }
 
     /** The one-time starter pack sheet was shown after the first log (store decision 6). */
     data object StarterOfferShown : AnalyticsEvent {

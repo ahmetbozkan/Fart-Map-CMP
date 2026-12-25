@@ -341,6 +341,7 @@ private fun UserHeader(
         )
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
             Text(text = name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+            if (header.isSupporter) SupporterBadge(onClick = null)
             if (counts != null) {
                 val openLabel = stringResource(Res.string.lists_open_their_following)
                 // Followers is never tappable on someone else's profile (decision 5).
@@ -736,6 +737,13 @@ private fun UserProfileLoadingPreview() = FartMapTheme { UserProfileScreen(UserP
 @Preview
 @Composable
 private fun UserProfileCanFollowPreview() = FartMapTheme { UserProfileScreen(readyState, {}) }
+
+@Preview
+@Composable
+private fun UserProfileSupporterPreview() = FartMapTheme {
+    val header = previewHeader.copy(displayName = "Sir Reginald Bottomburp the Third", isSupporter = true)
+    UserProfileScreen(readyState.copy(header = header), {})
+}
 
 @Preview
 @Composable

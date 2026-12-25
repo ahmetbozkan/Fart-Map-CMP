@@ -3,6 +3,7 @@ package com.ahmetbozkan.fartmap.feature.profile.presentation
 import androidx.lifecycle.viewModelScope
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
+import com.ahmetbozkan.fartmap.core.domain.cosmetics.Entitlements
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.StarterCosmetics
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.collectionPreview
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.TimeZone
@@ -90,6 +92,8 @@ class ProfileViewModel(
     /** The last server stats, so a visit can re-derive the streak after midnight without a new snapshot. */
     private var lastStats: UserStats? = null
 
+    private var entitlements = Entitlements()
+
     init {
         viewModelScope.launch {
             sessions.session.collect { session ->
@@ -107,6 +111,12 @@ class ProfileViewModel(
         viewModelScope.launch {
             uids.flatMapLatest { uid -> if (uid == null) flowOf(false) else profiles.observeNameResetNotice(uid) }
                 .collect { notice -> setState { copy(nameResetNotice = notice) } }
+        }
+        viewModelScope.launch {
+            uids.flatMapLatest { uid ->
+                val none = flowOf(Entitlements())
+                if (uid == null) none else cosmetics.observeEntitlements(uid).onStart { emit(Entitlements()) }
+            }.collect { entitlements = it }
         }
         viewModelScope.launch {
             uids.flatMapLatest { uid -> if (uid == null) flowOf(null) else statsOf(uid) }.collect(::showStats)
@@ -167,9 +177,18 @@ class ProfileViewModel(
             displayName = profile?.displayName,
             avatarId = avatarId,
             avatarName = avatarId?.let { avatarName(it, catalog.orEmpty()) },
+            isSupporter = profile?.isSupporter == true,
         )
         val collection = if (catalog != null && owned != null) collectionPreview(catalog, owned, avatarId) else null
         setState { copy(header = header, collection = collection) }
+    }
+
+    /**
+     * Only while all-access really runs: the badge can outlive it by a moment, and the page would then be an offer, which
+     * opens from the Store and the unlock sheet only (store decision 4).
+     */
+    private fun openAllAccess() {
+        if (entitlements.hasAllAccess(clock.now().toEpochMilliseconds())) sendEvent(ProfileEvent.OpenAllAccess)
     }
 
     private fun showStats(update: UserStatsUpdate?) {
@@ -324,6 +343,7 @@ class ProfileViewModel(
     override fun onAction(action: ProfileAction) {
         when (action) {
             ProfileAction.LinkGoogle -> linkGoogle()
+            ProfileAction.OpenAllAccess -> openAllAccess()
             ProfileAction.OpenSettings -> sendEvent(ProfileEvent.OpenSettings)
             is ProfileAction.OpenLists -> if (uid != null) sendEvent(ProfileEvent.OpenLists(action.tab))
             ProfileAction.EditProfile -> if (state.value.canEdit) sendEvent(ProfileEvent.OpenEditProfile)

@@ -59,7 +59,14 @@ data class MapState(
     val followingCount: Int? = null,
     /** The just-logged fart while its marker drops in (logged-confirmation decision 1); left out of the markers. */
     val dropping: DroppingFart? = null,
+    /** A fart from a push, link or another tab is being looked up; its sheet or notice comes next. */
+    val isOpeningFart: Boolean = false,
 ) {
+    /** Nothing is open on the map or about to be: the only moment the starter pack offer may show (`starter-pack.md`). */
+    val isCalm: Boolean
+        get() = selectedMarkerId == null && selectedFart == null && pendingDeleteId == null && !showLocationPrimer &&
+            openNotice == null && locationNotice == null && dropping == null && !isOpeningFart && !isLocating
+
     /**
      * The "be the first" card (`screens/map.md` empty view): zoomed in, the data loaded and complete, nothing in view
      * under the active tab, and no other card in the slot above the bar.

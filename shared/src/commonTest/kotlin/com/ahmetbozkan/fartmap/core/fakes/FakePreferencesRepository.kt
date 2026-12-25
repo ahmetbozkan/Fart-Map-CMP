@@ -78,10 +78,25 @@ class FakePreferencesRepository : PreferencesRepository {
 
     override suspend fun consumeFirstLogLine(): Boolean = (!firstLogLineShown).also { firstLogLineShown = true }
 
+    var starterOfferShown = false
+
+    /** Set to hold `consumeStarterPackOffer` until the test completes it. */
+    var starterOfferGate: CompletableDeferred<Unit>? = null
+
+    override suspend fun isStarterPackOfferDue(): Boolean = firstLogLineShown && !starterOfferShown
+
+    override suspend fun consumeStarterPackOffer(): Boolean {
+        val due = isStarterPackOfferDue()
+        if (due) starterOfferShown = true
+        starterOfferGate?.await()
+        return due
+    }
+
     override suspend fun clearUserScoped(): AppResult<Unit> {
         userScopedClears++
         nudgeConsumed = false
         firstLogLineShown = false
+        starterOfferShown = false
         clearError?.let { return AppResult.Failure(it) }
         lastVisibility = null
         return AppResult.Success(Unit)

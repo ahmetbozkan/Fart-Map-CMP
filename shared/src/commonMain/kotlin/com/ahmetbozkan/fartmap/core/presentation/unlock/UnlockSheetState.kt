@@ -7,9 +7,10 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
 /**
  * Where the sheet was opened from (`20-store/screens/unlock-sheet.md` decision 6). [LOG] and [PROFILE] return by
  * themselves after an unlock; [STORE] stays and offers "Wear it" / "Log with it". [PROFILE] has no ad option: an ad
- * pays for one fart, never for a profile avatar.
+ * pays for one fart, never for a profile avatar. [STARTER] is the one-time starter pack offer over the map
+ * (`starter-pack.md`): it stays after buying to offer the pack's avatar, and never shows an ad or all-access.
  */
-enum class UnlockHost { LOG, STORE, PROFILE }
+enum class UnlockHost { LOG, STORE, PROFILE, STARTER }
 
 /** The two ways to unlock: [BUY] is forever, [AD] is good for one fart. */
 enum class UnlockPath { BUY, AD }
@@ -94,6 +95,9 @@ data class UnlockPreview(
     val items: List<PackEntry> = emptyList(),
 ) {
     val ownedCount: Int get() = items.count { it.isOwned }
+
+    /** The pack's avatar, to wear right after buying it. */
+    val packAvatar: PackEntry? get() = items.firstOrNull { it.type == CosmeticType.AVATAR }
 }
 
 /** [isOwned]: the user may use it; [isIncluded]: only while all-access runs. */
@@ -110,6 +114,8 @@ data class UnlockSheetState(
     val step: UnlockStep = UnlockStep.Loading,
     val preview: UnlockPreview? = null,
     val buy: BuyOption = BuyOption.Loading,
+    /** What the pack costs less than its items one by one; [UnlockHost.STARTER] only, null hides it. */
+    val savingPercent: Int? = null,
     val ad: AdOption = AdOption.Hidden,
     val note: UnlockNote? = null,
     val isOffline: Boolean = false,
@@ -127,6 +133,9 @@ data class UnlockSheetState(
 sealed interface UnlockSheetAction {
     /** "Hear it" on a sound target. */
     data object PreviewSound : UnlockSheetAction
+
+    /** "Hear it" on one of the pack's sounds. */
+    data class PreviewPackSound(val soundId: String) : UnlockSheetAction
     data object Buy : UnlockSheetAction
     data object WatchAd : UnlockSheetAction
 
@@ -138,6 +147,8 @@ sealed interface UnlockSheetAction {
     /** "Not now" on the restore question: back to the options. */
     data object DeclineRestore : UnlockSheetAction
     data object LinkAccount : UnlockSheetAction
+
+    /** The avatar target, or in [UnlockHost.STARTER] the pack's avatar. */
     data object WearIt : UnlockSheetAction
     data object LogWithIt : UnlockSheetAction
 

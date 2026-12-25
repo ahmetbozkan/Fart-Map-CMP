@@ -95,6 +95,22 @@ class DataStorePreferencesRepository(
         first
     }
 
+    override suspend fun isStarterPackOfferDue(): Boolean = guarded("read_starter_offer", fallback = false) {
+        store.data.first().starterOfferDue()
+    }
+
+    override suspend fun consumeStarterPackOffer(): Boolean = guarded("consume_starter_offer", fallback = false) {
+        var due = false
+        store.edit { prefs ->
+            due = prefs.starterOfferDue()
+            if (due) prefs[STARTER_PACK_OFFER_SHOWN] = true
+        }
+        due
+    }
+
+    private fun Preferences.starterOfferDue(): Boolean =
+        this[FIRST_LOG_LINE_SHOWN] == true && this[STARTER_PACK_OFFER_SHOWN] != true
+
     override val playMarkerSounds: Flow<Boolean> = store.data
         .map { it[PLAY_MARKER_SOUNDS_ENABLED] != false }
         .catch { failure ->
@@ -201,6 +217,9 @@ class DataStorePreferencesRepository(
         /** Set once the confirmation card has shown its first-log line (logged-confirmation decision 3). */
         private val FIRST_LOG_LINE_SHOWN = booleanPreferencesKey("first_log_line_shown")
 
+        /** Set as the starter pack sheet appears, once per user (`starter-pack.md` decision 6). */
+        private val STARTER_PACK_OFFER_SHOWN = booleanPreferencesKey("starter_pack_offer_shown")
+
         /** The log sheet's cooldown clock (ADR-0033). */
         private val LAST_LOG_AT_MS = longPreferencesKey("last_log_at_ms")
         private val USER_SCOPED_KEYS: List<Preferences.Key<*>> =
@@ -211,6 +230,7 @@ class DataStorePreferencesRepository(
                 LOG_SENT_COPY,
                 ACCOUNT_LINK_NUDGE_SHOWN,
                 FIRST_LOG_LINE_SHOWN,
+                STARTER_PACK_OFFER_SHOWN,
                 PUSH_DEVICE_ID,
                 LAST_LOG_AT_MS,
             )

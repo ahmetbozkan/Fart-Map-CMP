@@ -14,8 +14,24 @@ fun List<StoreProduct>.allAccessPlans(): List<StoreProduct> =
 fun List<StoreProduct>.annualSavingPercent(): Int? {
     val annual = firstOrNull { it.period == PlanPeriod.ANNUAL }?.amount
     val monthly = firstOrNull { it.period == PlanPeriod.MONTHLY }?.amount
-    if (annual == null || monthly == null || annual.currency != monthly.currency) return null
-    val twelveMonths = monthly.micros * MONTHS_PER_YEAR
-    val saved = twelveMonths - annual.micros
-    return if (annual.micros <= 0 || saved <= 0) null else (saved * PERCENT / twelveMonths).toInt().takeIf { it > 0 }
+    if (annual == null || monthly == null) return null
+    return savingPercent(bundle = annual, parts = List(MONTHS_PER_YEAR) { monthly })
+}
+
+/**
+ * What the pack [packId] costs less than [itemIds] one by one, in whole percent rounded down
+ * (`20-store/screens/starter-pack.md` decision 2). Null when an amount is missing or there is nothing to save.
+ */
+fun List<StoreProduct>.packSavingPercent(packId: String, itemIds: Collection<String>): Int? {
+    fun amountOf(id: String) = firstOrNull { it.id == id && it.period == null }?.amount
+    val items = itemIds.mapNotNull(::amountOf)
+    return amountOf(packId)?.takeIf { items.size == itemIds.size }?.let { savingPercent(bundle = it, parts = items) }
+}
+
+private fun savingPercent(bundle: PriceAmount, parts: List<PriceAmount>): Int? {
+    val amounts = parts + bundle
+    if (amounts.any { it.micros <= 0 || it.currency != bundle.currency }) return null
+    val separately = parts.sumOf { it.micros }
+    val saved = separately - bundle.micros
+    return if (saved <= 0) null else (saved * PERCENT / separately).toInt().takeIf { it > 0 }
 }

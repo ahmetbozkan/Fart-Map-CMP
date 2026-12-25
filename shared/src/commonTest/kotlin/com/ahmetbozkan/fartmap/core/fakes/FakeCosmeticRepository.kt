@@ -4,9 +4,12 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticItem
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPack
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticRepository
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.Entitlements
+import com.ahmetbozkan.fartmap.core.observability.AppError
+import com.ahmetbozkan.fartmap.core.observability.AppResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 /**
  * The catalog, packs and owned ids as hot flows the test sets; [ownedFor] records which uid was asked for. Set
@@ -35,4 +38,10 @@ class FakeCosmeticRepository(
     }
 
     override fun observeEntitlements(uid: String): Flow<Entitlements> = entitlements.filterNotNull()
+
+    /** When set, the server read fails, while [observeEntitlements] still says what it said. */
+    var currentError: AppError? = null
+
+    override suspend fun currentEntitlements(uid: String): AppResult<Entitlements> =
+        currentError?.let { AppResult.Failure(it) } ?: AppResult.Success(entitlements.filterNotNull().first())
 }
