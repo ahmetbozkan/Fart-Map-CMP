@@ -30,8 +30,8 @@ Framed 2026-12-25.
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
-| 2 | Terms acceptance: version and time on the private account, rules and tests; account creation can carry it | backend + shared | S | In review |
-| 3 | Screen: welcome + sign-in | screen | M | Not started |
+| 2 | Terms acceptance: version and time on the private account, rules and tests; account creation can carry it | backend + shared | S | Done |
+| 3 | Screen: welcome + sign-in | screen | M | In review |
 | 4 | Screen: birth year + Terms line, under-13 confirmation, blocked page. Sends `CURRENT_TERMS_VERSION`, makes the fields mandatory in the rules, adds the prod build check (decision 10) | screen | M | Not started |
 | 5 | Map: log-button hint, and the stats question moved to after a first look around | screen | S | Not started |
 | 6 | Sign in with Apple on iPhone: sign in, link a guest, revoke on deletion | iOS + backend | M | Parked (`owner-apple`) |

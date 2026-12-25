@@ -1,5 +1,7 @@
 # Auth/Login Screen
 
+> Layout, states and copy are owned by `docs/breakdown/epics/09-first-run/screens/welcome.md` since 2026-12-26. Where this file differs, that one wins.
+
 ## Ownership
 - Status: active
 - Owner concern: design/screen behavior

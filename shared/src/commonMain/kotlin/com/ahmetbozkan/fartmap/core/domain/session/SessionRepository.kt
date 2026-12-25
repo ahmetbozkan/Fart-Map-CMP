@@ -38,7 +38,7 @@ enum class LinkOutcome { LINKED, CANCELLED }
 interface SessionRepository {
     val session: StateFlow<SessionState>
 
-    /** "Continue without account": starts an anonymous session. Online-only for the first sign-in. */
+    /** "Start farting": starts an anonymous session. Online-only for the first sign-in. */
     suspend fun continueAnonymously(): AppResult<Unit>
 
     /**

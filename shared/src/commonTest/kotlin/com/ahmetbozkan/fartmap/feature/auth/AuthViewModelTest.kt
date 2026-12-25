@@ -10,12 +10,14 @@ import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.session.SignInOutcome
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocalResetMarker
+import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthAction
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthEvent
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthMethod
+import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthState
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthViewModel
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +80,7 @@ class AuthViewModelTest {
     private val sessions = FakeSessionRepository()
     private val marker = FakeLocalResetMarker()
     private val deletion = DeletionProgress()
+    private val network = FakeNetworkStatus()
     private var resets = 0
     private var resetResult: AppResult<Unit> = AppResult.Success(Unit)
 
@@ -88,6 +91,7 @@ class AuthViewModelTest {
             resetResult
         },
         deletion,
+        network,
     )
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -145,7 +149,7 @@ class AuthViewModelTest {
         resetResult = AppResult.Failure(AppError.Unknown)
         val vm = newViewModel()
         vm.onAction(AuthAction.ContinueWithoutAccount)
-        assertEquals(AuthEvent.ShowMessage(AppError.Unknown), vm.events.first())
+        assertEquals(AppError.Unknown, vm.state.value.problem)
         assertEquals(0, sessions.anonymousCalls)
         assertEquals(SessionState.SignedOut, sessions.state.value)
         assertTrue(marker.value)
@@ -164,11 +168,11 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun failureShowsATypedMessageAndStaysSignedOut() = runTest {
+    fun aFailureStaysOnThePageAndSignedOut() = runTest {
         sessions.nextError = AppError.NetworkUnavailable
         val vm = newViewModel()
         vm.onAction(AuthAction.ContinueWithoutAccount)
-        assertEquals(AuthEvent.ShowMessage(AppError.NetworkUnavailable), vm.events.first())
+        assertEquals(AppError.NetworkUnavailable, vm.state.value.problem)
         assertEquals(SessionState.SignedOut, sessions.state.value)
         assertFalse(vm.state.value.isWorking)
     }
@@ -189,6 +193,8 @@ class AuthViewModelTest {
         val vm = newViewModel()
         vm.onAction(AuthAction.ContinueWithGoogle)
         assertEquals(AuthMethod.GOOGLE, vm.state.value.inProgress)
+        assertTrue(vm.state.value.isEnabled(AuthMethod.GOOGLE))
+        assertFalse(vm.state.value.isEnabled(AuthMethod.GUEST))
 
         vm.onAction(AuthAction.ContinueWithGoogle)
         vm.onAction(AuthAction.ContinueWithoutAccount)
@@ -197,6 +203,49 @@ class AuthViewModelTest {
 
         gate.complete(Unit)
         assertNull(vm.state.value.inProgress)
+    }
+
+    @Test
+    fun aFailureWhileOfflineSaysOfflineEvenWhenTheProviderCannotTell() = runTest {
+        sessions.nextError = AppError.Unknown
+        network.online = false
+        val vm = newViewModel()
+        vm.onAction(AuthAction.ContinueWithGoogle)
+        assertEquals(AppError.NetworkUnavailable, vm.state.value.problem)
+    }
+
+    @Test
+    fun aFailedLocalWipeIsNotBlamedOnTheConnection() = runTest {
+        marker.value = true
+        resetResult = AppResult.Failure(AppError.Unknown)
+        network.online = false
+        val vm = newViewModel()
+        vm.onAction(AuthAction.ContinueWithoutAccount)
+        assertEquals(AppError.Unknown, vm.state.value.problem)
+    }
+
+    @Test
+    fun theProblemGoesAwayAsSoonAsTheNextTryStarts() = runTest {
+        sessions.nextError = AppError.NetworkUnavailable
+        val vm = newViewModel()
+        vm.onAction(AuthAction.ContinueWithoutAccount)
+        assertEquals(AppError.NetworkUnavailable, vm.state.value.problem)
+
+        sessions.googleGate = CompletableDeferred()
+        vm.onAction(AuthAction.ContinueWithGoogle)
+        assertNull(vm.state.value.problem)
+        assertTrue(vm.state.value.isWorking)
+    }
+
+    @Test
+    fun cancellingGoogleAfterAFailureLeavesNoProblemBehind() = runTest {
+        sessions.nextError = AppError.Unknown
+        val vm = newViewModel()
+        vm.onAction(AuthAction.ContinueWithGoogle)
+        sessions.nextError = null
+        sessions.googleOutcome = SignInOutcome.CANCELLED
+        vm.onAction(AuthAction.ContinueWithGoogle)
+        assertEquals(AuthState(), vm.state.value)
     }
 
     @Test
@@ -213,15 +262,16 @@ class AuthViewModelTest {
     }
 
     @Test
-    fun aGoogleFailureShowsATypedMessageAndCanBeRetried() = runTest {
+    fun aGoogleFailureStaysOnThePageAndCanBeRetried() = runTest {
         sessions.nextError = AppError.Unknown
         val vm = newViewModel()
         vm.onAction(AuthAction.ContinueWithGoogle)
-        assertEquals(AuthEvent.ShowMessage(AppError.Unknown), vm.events.first())
+        assertEquals(AppError.Unknown, vm.state.value.problem)
         assertFalse(vm.state.value.isWorking)
 
         sessions.nextError = null
         vm.onAction(AuthAction.ContinueWithGoogle)
+        assertNull(vm.state.value.problem)
         assertEquals(2, sessions.googleCalls)
         assertEquals(SessionState.NeedsAgeBand(SessionState.Kind.LINKED), sessions.state.value)
     }

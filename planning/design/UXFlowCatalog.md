@@ -76,7 +76,7 @@ It does not own full visual specification details (owned by `DesignSpecification
 ## UXF-13 Anonymous Start and Account Linking
 
 - Goal: zero-friction first session; preserve everything when the user links Google or Apple later
-- Must present "Continue without account" next to the providers; after the first successful log show the link nudge once; Profile and Rank carry a persistent link card for anonymous sessions
+- Must lead with the guest start ("Start farting"), providers below (`first-run` decision 1); after the first successful log show the link nudge once; Profile and Rank carry a persistent link card for anonymous sessions
 - Linking keeps the uid, content, entitlements and settings (ADR-0018); signing out of an anonymous session warns about loss
 
 ## UXF-08 Safety Controls

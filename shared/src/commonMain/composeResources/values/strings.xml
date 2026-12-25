@@ -6,7 +6,16 @@
     <string name="auth_title">Fart Map</string>
     <string name="auth_tagline">Leave your mark on the world. Literally.</string>
     <string name="auth_google">Continue with Google</string>
-    <string name="auth_guest">Continue without account</string>
+    <!-- translator: the big first button on the welcome page; starts as a guest. Short and funny. -->
+    <string name="auth_start">Start farting</string>
+    <string name="auth_no_account">No account needed.</string>
+    <string name="auth_private">Your exact spot stays private.</string>
+    <!-- translator: small heading above the sign-in buttons, for people coming back. -->
+    <string name="auth_returning">Been here before?</string>
+    <!-- translator: starting or signing in failed without internet. Pun on farts being air. -->
+    <string name="auth_offline">No connection. Even farts need air.</string>
+    <!-- translator: starting or signing in failed for any other reason. -->
+    <string name="auth_failed">That fizzled out. Try again.</string>
     <!-- translator: shown once on the sign-in screen after deleting the account. -->
     <string name="auth_account_deleted">Account deleted. The air is clear.</string>
 
