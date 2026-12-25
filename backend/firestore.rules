@@ -167,6 +167,15 @@ service cloud.firestore {
             && isNow('updated_at');
         }
 
+        // Which Terms version was accepted, and when (first-run decision 9): both fields or neither. first-run chunk 4
+        // makes them mandatory, once the app shows the Terms line.
+        function validTermsAcceptance() {
+          return !incoming().keys().hasAny(['terms_version', 'terms_accepted_at'])
+            || (incoming().keys().hasAll(['terms_version', 'terms_accepted_at'])
+              && incoming().terms_version is int && incoming().terms_version >= 1
+              && isNow('terms_accepted_at'));
+        }
+
         // The one account field the owner writes: clearing the server's name-reset notice once shown (decision 7).
         function clearsNameNotice() {
           return docId == 'account' && changedOnly(['name_reset_notice']) && incoming().name_reset_notice == false;
@@ -175,7 +184,9 @@ service cloud.firestore {
         allow read: if isUser(userId) && docId in ['account', 'log_guard', 'rename_guard', 'notification_prefs'];
         allow create: if isUser(userId) && (
           (docId == 'account'
-            && hasExactly(['age_band', 'linked_providers', 'is_anonymous', 'is_suspended', 'created_at', 'updated_at'], [])
+            && hasExactly(['age_band', 'linked_providers', 'is_anonymous', 'is_suspended', 'created_at', 'updated_at'],
+              ['terms_version', 'terms_accepted_at'])
+            && validTermsAcceptance()
             && incoming().age_band in ['AGE_13_17', 'AGE_18_PLUS']
             && incoming().linked_providers == []
             && incoming().is_anonymous == (request.auth.token.firebase.sign_in_provider == 'anonymous')

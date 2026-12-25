@@ -32,7 +32,10 @@ The deletion page promises this within 30 days. The owner runs `account:delete` 
 - Guest accounts can only be deleted in the app. Google Play expects a way that doesn't need the app.
 
 ## Keep them true
-Change the pages in the same PR as a change to what is collected, who receives it or how long it is kept (`planning/architecture/DataContracts.md` §3.18, `Observability.md`). They already describe parts that ship before launch but aren't all live yet: the notification switches, the deletion page in Settings, and buying and ads on iOS.
+Change the pages in the same PR as a change to what is collected, who receives it or how long it is kept (`planning/architecture/DataContracts.md` §3.18, `Observability.md`). They already describe parts that ship before launch but aren't all live yet: the notification switches, the deletion page in Settings, the stored Terms acceptance (`first-run` chunk 4), and buying and ads on iOS.
+
+## A new Terms version
+When the Terms change in a way people must accept, raise the number in `terms.html` ("Version 1, in effect from …") and `CURRENT_TERMS_VERSION` in `AllAccessOffer.kt` together; a test fails if they differ. From `first-run` chunk 4 on, new accounts store the version they accepted. Nothing asks existing accounts to accept a new version yet.
 
 ## Preview and deploy
 From `backend/`:

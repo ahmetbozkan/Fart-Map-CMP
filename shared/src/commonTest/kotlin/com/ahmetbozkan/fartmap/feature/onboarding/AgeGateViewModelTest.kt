@@ -34,7 +34,7 @@ private class RecordingSessions(var result: AppResult<AgeGateOutcome> = AppResul
     override suspend fun continueAnonymously(): AppResult<Unit> = AppResult.Success(Unit)
     override suspend fun signInWithGoogle(): AppResult<SignInOutcome> = AppResult.Success(SignInOutcome.SIGNED_IN)
     override suspend fun linkGoogle(): AppResult<LinkOutcome> = AppResult.Success(LinkOutcome.LINKED)
-    override suspend fun declareBirthYear(birthYear: Int): AppResult<AgeGateOutcome> {
+    override suspend fun declareBirthYear(birthYear: Int, acceptedTermsVersion: Int?): AppResult<AgeGateOutcome> {
         declared += birthYear
         return result
     }

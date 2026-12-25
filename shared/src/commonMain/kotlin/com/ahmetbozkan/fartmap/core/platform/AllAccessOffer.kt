@@ -15,6 +15,12 @@ data class LegalLinks(val termsUrl: String?, val privacyUrl: String?) {
 }
 
 /**
+ * The Terms version a new account accepts (first-run decision 9). Raise it together with the version on
+ * `backend/hosting/public/terms.html` when the Terms change in a way people must accept; a test compares the two.
+ */
+const val CURRENT_TERMS_VERSION = 1
+
+/**
  * Whether this build may sell all-access (`20-store/screens/paywall.md` decision 5): prod only with both legal pages,
  * dev always, so the paywall can be tested before they exist.
  */

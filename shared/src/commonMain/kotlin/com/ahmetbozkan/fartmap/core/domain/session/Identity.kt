@@ -38,8 +38,16 @@ interface AccountRepository {
     /** The stored age band, or null while the doc doesn't exist. Pending local writes count as existing. */
     fun observeAgeBand(uid: String): Flow<AgeBand?>
 
-    /** Writes the account doc once (fire-and-forget through AppWriteScope). [ageBand] is ADULT or TEEN. */
-    fun createAccount(uid: String, ageBand: AgeBand, isAnonymous: Boolean): AppResult<Unit>
+    /**
+     * Writes the account doc once (fire-and-forget through AppWriteScope). [ageBand] is ADULT or TEEN.
+     * [acceptedTermsVersion] is stored with the server's time; null stores no acceptance.
+     */
+    fun createAccount(
+        uid: String,
+        ageBand: AgeBand,
+        isAnonymous: Boolean,
+        acceptedTermsVersion: Int? = null,
+    ): AppResult<Unit>
 
     /**
      * Whether the server-managed provider fields (`is_anonymous`, `linked_providers`) are out of date, from
