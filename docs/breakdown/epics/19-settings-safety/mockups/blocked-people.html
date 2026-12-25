@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blocked people · all states</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .scroll { position: absolute; top: 44px; left: 0; right: 0; bottom: 34px; overflow: hidden; padding: 0 16px; }
+  .prow { display: flex; align-items: center; gap: 12px; padding: 8px 0; min-height: 56px; border-bottom: 1px solid var(--outline-variant); }
+  .prow .nm { flex: 1; font: var(--type-title-small); color: var(--on-surface); }
+  .prow .nm.anon { color: var(--on-surface-variant); }
+  .center { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 120px; text-align: center; }
+  .veil { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 5; }
+  .snackpos { position: absolute; left: 12px; right: 12px; bottom: 46px; z-index: 6; }
+  .sk { height: 56px; margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<h1>Blocked people · all states</h1>
+<p class="sub">settings-safety chunk 5 · 2026-12-25 · screen file <code>screens/blocked-people.md</code>. Settings → Blocked people, full screen, no bottom bar. Copy is a proposal; avatars are emoji stand-ins. Visual polish is deferred (function first).</p>
+<div class="frames" id="frames"></div>
+<script>
+const bar = (t) => `<div class="c-topbar" style="margin:0 -4px 8px"><div class="c-iconbtn" aria-label="Back">←</div><div class="c-topbar__title" style="flex:1">${t}</div>${t?'':'<div class="c-iconbtn" aria-label="More">⋯</div>'}</div>`;
+const unblock = `<button class="c-btn c-btn--secondary c-btn--sm">Unblock</button>`;
+const person = ([art, name]) => `<div class="prow"><div class="c-avatar c-avatar--sm"><span class="c-avatar__art">${art}</span></div><div class="nm ${name?'':'anon'}">${name||'Someone you blocked'}</div>${unblock}</div>`;
+const P = [['🌪️','Breezy Bean 40'],['👑','Zesty Tuba 12'],['👤',''],['🧀','Cheddar Cyclone 3']];
+const rows = (l) => l.map(person).join('');
+const dialog = `<div class="veil"><div class="c-dialog"><div class="c-dialog__title">Unblock Zesty Tuba 12?</div><div class="c-dialog__body">Their farts come back on your map, and they can react to yours again. Old follows don't come back. They won't be told.</div><div class="c-dialog__actions"><button class="c-btn c-btn--text">Keep blocked</button><button class="c-btn c-btn--text">Unblock</button></div></div></div>`;
+const snack = (t) => `<div class="snackpos"><div class="c-snack">${t}</div></div>`;
+const state = (t, b, btn='') => `<div class="c-state" style="padding:90px 8px"><div class="c-state__title">${t}</div><div class="c-state__body">${b}</div>${btn}</div>`;
+const off = `<div class="c-offline" style="margin-bottom:8px">📡 You're offline. Showing what we've got.</div>`;
+const phone = (inner, over='', title='Blocked people') => `<div class="phone"><div class="status"><span>9:41</span><span>●●●</span></div><div class="scroll">${bar(title)}${inner}</div>${over}<div class="home-ind"></div></div>`;
+const menu = `<div style="position:absolute;top:100px;right:16px;z-index:5;min-width:170px;padding:14px 16px;border-radius:12px;background:var(--surface-container-high);font:var(--type-body-large)">Report</div>`;
+const profile = `<div class="center"><div class="c-avatar c-avatar--lg"><span class="c-avatar__art">👑</span></div><div class="t-title-large">Zesty Tuba 12</div><div class="t-body-medium muted">You blocked them. Out of sight, out of nose.</div>${unblock}</div>`;
+const F = [
+  ['1 · The list', phone(rows(P)), 'Newest block on top. Tapping a row opens frame 4; Unblock opens frame 2. The third person has no readable profile: not tappable, but Unblock works. Names and avatars fill in without rows moving.'],
+  ['2 · Unblock asks first', phone(rows(P), dialog), 'Now also says that old follows don\'t come back.'],
+  ['3 · Unblocked', phone(rows(P.filter(p => p[1] !== 'Zesty Tuba 12')), snack('Unblocked. Fresh air for everyone.')), 'The row goes at once, also offline. If the server refuses, it comes back.'],
+  ['4 · Their blocked profile', phone(profile, '', ''), 'As today, plus the ⋯ menu. Back returns to the list.'],
+  ['4b · ⋯ on the blocked profile (new)', phone(profile, menu, ''), 'Report only, with the existing report sheet. Today the menu disappears once someone is blocked, so they can\'t be reported any more.'],
+  ['5 · Unblock on the profile (new)', phone(profile, dialog, ''), 'The profile unblocks at once today. It now asks the same question, wherever you came from.'],
+  ['6 · Nobody blocked', phone(state("Nobody's on your naughty list", 'The air is clear. To block someone, open their profile or one of their farts and tap ⋯.')), 'Also shown after the last unblock.'],
+  ['7 · Loading', phone(`<div class="c-skeleton sk"></div>`.repeat(4)), 'Usually for a blink.'],
+  ['8 · Offline, list known', phone(off + rows(P)), 'Unblock still works and is sent later.'],
+  ['9 · Offline, never loaded here', phone(state("Can't check that offline", 'Your block list needs a connection. Everyone you blocked stays blocked.')), 'For example on a new phone. It never claims that nobody is blocked. The list appears by itself once online.'],
+  ['10 · Failed', phone(state("Couldn't sniff out your block list", 'Everyone you blocked stays blocked.', '<button class="c-btn c-btn--primary">Try again</button>')), 'Funny line, plus the reassurance that matters.'],
+];
+document.getElementById('frames').innerHTML = F.map(([l, h, n]) => `<div><div class="frame-label">${l}</div>${h}<div class="note">${n}</div></div>`).join('');
+</script>
+</body>
+</html>

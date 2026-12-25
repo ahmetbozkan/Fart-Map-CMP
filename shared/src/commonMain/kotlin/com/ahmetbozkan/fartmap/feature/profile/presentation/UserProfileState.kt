@@ -34,7 +34,7 @@ enum class FollowConfirm { UNFOLLOW, CANCEL_REQUEST }
 /**
  * Someone's profile. [header] reuses My profile's identity state; [streakSeed] keeps the calm streak line stable for
  * this person. [farts] is "Their farts"; [nothingPublic] replaces it when the gate is NONE or the list was refused.
- * [safety] / [reportReason] drive the report sheet and the block dialog, [look] the "Get this look" sheet.
+ * [safety] / [reportReason] drive the report sheet and the block and unblock dialogs, [look] the "Get this look" sheet.
  */
 data class UserProfileState(
     val page: UserProfilePage = UserProfilePage.LOADING,
@@ -54,10 +54,13 @@ data class UserProfileState(
     val reportReason: ReportReason? = null,
     val look: LookSheet? = null,
     val streakSeed: Int = 0,
-)
+) {
+    /** "Also block them" on the report thank-you: not for someone already blocked. */
+    val canBlockAfterReport: Boolean get() = safety == UserSafetyStep.REPORT_SENT && page != UserProfilePage.BLOCKED
+}
 
 /** Where the report/block flow on this profile is (decision 8). */
-enum class UserSafetyStep { NONE, REPORT_PICK, REPORT_SENT, BLOCK_CONFIRM }
+enum class UserSafetyStep { NONE, REPORT_PICK, REPORT_SENT, BLOCK_CONFIRM, UNBLOCK_CONFIRM }
 
 /**
  * "Get this look" (decision 11): their avatar and how the viewer gets it. [status] is the viewer's: OWNED or FREE →
@@ -113,7 +116,10 @@ sealed interface UserProfileAction {
 
     data object DismissSafety : UserProfileAction
 
-    data object Unblock : UserProfileAction
+    /** Unblock on the blocked card: asks first (blocked-people decision 2). */
+    data object OpenUnblock : UserProfileAction
+
+    data object ConfirmUnblock : UserProfileAction
 
     /** Their avatar: the "Get this look" sheet. */
     data object AvatarTapped : UserProfileAction

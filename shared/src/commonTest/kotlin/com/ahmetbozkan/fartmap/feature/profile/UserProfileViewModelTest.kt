@@ -41,6 +41,7 @@ import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileEvent
 import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfilePage
 import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileViewModel
 import com.ahmetbozkan.fartmap.feature.profile.presentation.UserSafetyStep
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
@@ -475,8 +476,14 @@ class UserProfileViewModelTest {
         assertEquals(UserProfilePage.BLOCKED, vm.state.value.page)
 
         gate(FollowGate.OPEN)
-        vm.onAction(UserProfileAction.Unblock)
+        vm.onAction(UserProfileAction.ConfirmUnblock)
+        assertTrue(safety.unblocks.isEmpty(), "nothing before the question")
+        vm.onAction(UserProfileAction.OpenUnblock)
+        assertEquals(UserSafetyStep.UNBLOCK_CONFIRM, vm.state.value.safety)
+        vm.onAction(UserProfileAction.ConfirmUnblock)
+        vm.onAction(UserProfileAction.ConfirmUnblock)
         assertEquals(listOf("me" to TARGET), safety.unblocks)
+        assertEquals(UserSafetyStep.NONE, vm.state.value.safety)
         assertEquals(listOf<UserProfileEvent>(UserProfileEvent.Unblocked), events)
 
         safety.emitBlocked()
@@ -484,6 +491,60 @@ class UserProfileViewModelTest {
         assertEquals(UserProfilePage.READY, vm.state.value.page)
         assertEquals(FollowButton.FOLLOW, vm.state.value.button)
         assertFalse(vm.state.value.nothingPublic)
+    }
+
+    @Test
+    fun anUnblockLeavesTheBlockedCardWithoutWaitingForASlowGate() = runTest {
+        hasProfile()
+        gate(FollowGate.NONE)
+        val vm = viewModel()
+        safety.emitBlocked(TARGET)
+        val hold = CompletableDeferred<Unit>()
+        follows.gateHold = hold
+        gate(FollowGate.OPEN)
+
+        safety.emitBlocked()
+        assertEquals(UserProfilePage.READY, vm.state.value.page)
+        assertEquals(FollowButton.HIDDEN, vm.state.value.button)
+        assertFalse(vm.state.value.nothingPublic, "not known yet")
+
+        hold.complete(Unit)
+        assertEquals(FollowButton.FOLLOW, vm.state.value.button)
+    }
+
+    @Test
+    fun keepBlockedAndAnUnblockElsewhereCloseTheQuestion() = runTest {
+        hasProfile()
+        val vm = viewModel()
+        vm.onAction(UserProfileAction.OpenUnblock)
+        assertEquals(UserSafetyStep.NONE, vm.state.value.safety, "only for someone blocked")
+        safety.emitBlocked(TARGET)
+
+        vm.onAction(UserProfileAction.OpenUnblock)
+        vm.onAction(UserProfileAction.DismissSafety)
+        assertEquals(UserSafetyStep.NONE, vm.state.value.safety)
+        assertTrue(safety.unblocks.isEmpty())
+
+        vm.onAction(UserProfileAction.OpenUnblock)
+        safety.emitBlocked()
+        assertEquals(UserSafetyStep.NONE, vm.state.value.safety)
+    }
+
+    @Test
+    fun someoneBlockedCanStillBeReportedWithoutAnotherBlockOffer() = runTest {
+        hasProfile()
+        val vm = viewModel()
+        safety.emitBlocked(TARGET)
+
+        vm.onAction(UserProfileAction.OpenReport)
+        vm.onAction(UserProfileAction.PickReason(ReportReason.HARASSMENT))
+        vm.onAction(UserProfileAction.SubmitReport)
+
+        assertEquals(listOf(TARGET to ReportReason.HARASSMENT), safety.userReports)
+        assertEquals(UserSafetyStep.REPORT_SENT, vm.state.value.safety)
+        assertFalse(vm.state.value.canBlockAfterReport)
+        vm.onAction(UserProfileAction.BlockAfterReport)
+        assertEquals(UserSafetyStep.REPORT_SENT, vm.state.value.safety)
     }
 
     // ---- Get this look (decision 11) and the farts list ----

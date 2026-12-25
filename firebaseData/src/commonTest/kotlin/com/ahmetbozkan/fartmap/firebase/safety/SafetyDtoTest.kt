@@ -82,6 +82,21 @@ class SafetyDtoTest {
         assertEquals(setOf("bob", "carol"), SafetyDocs.blockedUids(docs))
     }
 
+    @Test
+    fun theBlockListIsNewestFirstWithUnconfirmedBlocksOnTop() {
+        val docs = listOf(
+            BlockRowReadDto("old", Timestamp(100, 0)),
+            BlockRowReadDto("pending", null),
+            BlockRowReadDto("new", Timestamp(200, 5)),
+            BlockRowReadDto("", Timestamp(300, 0)),
+            null,
+            BlockRowReadDto("b", Timestamp(200, 1)),
+            BlockRowReadDto("a", Timestamp(200, 1)),
+        )
+
+        assertEquals(listOf("pending", "new", "a", "b", "old"), SafetyDocs.newestFirst(docs))
+    }
+
     private companion object {
         const val RULES_REASON_MAX = 40
     }

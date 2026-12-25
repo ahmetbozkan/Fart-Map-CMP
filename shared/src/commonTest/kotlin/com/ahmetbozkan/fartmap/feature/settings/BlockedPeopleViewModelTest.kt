@@ -3,6 +3,7 @@ package com.ahmetbozkan.fartmap.feature.settings
 import com.ahmetbozkan.fartmap.core.domain.profile.PublicProfile
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
+import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
 import com.ahmetbozkan.fartmap.core.fakes.FakeProfileRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeSafetyRepository
 import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
@@ -19,6 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
@@ -28,6 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /** STORY-01-07-02 acceptance 1–5: the block list screen and unblock. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,10 +40,12 @@ class BlockedPeopleViewModelTest {
     private val profiles = FakeProfileRepository().apply {
         publicProfiles.value = mapOf("b" to PublicProfile("Breezy Bean 40"), "z" to PublicProfile("Zesty Tuba 12"))
     }
+    private val network = FakeNetworkStatus()
     private val breezy = BlockedPerson("b", "Breezy Bean 40")
     private val zesty = BlockedPerson("z", "Zesty Tuba 12")
 
-    private fun newViewModel() = BlockedPeopleViewModel(sessions, ObserveBlockedPeople(safety, profiles), safety)
+    private fun newViewModel() =
+        BlockedPeopleViewModel(sessions, ObserveBlockedPeople(safety, profiles), safety, network)
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -59,7 +64,7 @@ class BlockedPeopleViewModelTest {
 
         safety.emitBlocked("z", "b")
         assertEquals(BlockedPeoplePhase.LOADED, vm.state.value.phase)
-        assertEquals(listOf(breezy, zesty), vm.state.value.people)
+        assertEquals(listOf(zesty, breezy), vm.state.value.people, "newest block first, not by name")
 
         safety.emitBlocked()
         assertEquals(BlockedPeoplePhase.EMPTY, vm.state.value.phase)
@@ -152,6 +157,83 @@ class BlockedPeopleViewModelTest {
 
         safety.emitBlocked("b")
         assertNull(vm.state.value.unblockPrompt)
+    }
+
+    @Test
+    fun anEmptyPhoneCopyOfflineNeverSaysNobodyIsBlocked() = runTest {
+        network.online = false
+        val vm = newViewModel()
+
+        safety.emitCachedBlocked()
+        assertEquals(BlockedPeoplePhase.UNKNOWN, vm.state.value.phase)
+
+        // Back online the server answers by itself.
+        network.online = true
+        safety.emitBlocked()
+        assertEquals(BlockedPeoplePhase.EMPTY, vm.state.value.phase)
+    }
+
+    @Test
+    fun anEmptyPhoneCopyOnlineWaitsForTheServerButNotForever() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val vm = newViewModel()
+        safety.emitCachedBlocked()
+        assertEquals(BlockedPeoplePhase.LOADING, vm.state.value.phase)
+
+        advanceTimeBy(BlockedPeopleViewModel.ANSWER_TIMEOUT + 1.seconds)
+        assertEquals(BlockedPeoplePhase.UNKNOWN, vm.state.value.phase)
+
+        safety.emitBlocked("b")
+        assertEquals(BlockedPeoplePhase.LOADED, vm.state.value.phase)
+    }
+
+    @Test
+    fun theTimeoutLeavesAListAlone() = runTest {
+        Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+        val vm = newViewModel()
+        safety.emitBlocked("b")
+
+        advanceTimeBy(BlockedPeopleViewModel.ANSWER_TIMEOUT + 1.seconds)
+
+        assertEquals(BlockedPeoplePhase.LOADED, vm.state.value.phase)
+    }
+
+    @Test
+    fun offlineTheKnownListStaysWithABannerAndItsLastUnblockProvesNothing() = runTest {
+        network.online = false
+        val vm = newViewModel()
+
+        safety.emitCachedBlocked("b")
+        assertEquals(BlockedPeoplePhase.LOADED, vm.state.value.phase)
+        assertTrue(vm.state.value.offline)
+
+        // The phone's copy may have been incomplete.
+        safety.emitCachedBlocked()
+        assertEquals(BlockedPeoplePhase.UNKNOWN, vm.state.value.phase)
+    }
+
+    @Test
+    fun onceConfirmedTheLastUnblockEmptiesTheListOfflineToo() = runTest {
+        val vm = newViewModel()
+        safety.emitBlocked("b")
+
+        network.online = false
+        safety.emitCachedBlocked()
+
+        assertEquals(BlockedPeoplePhase.EMPTY, vm.state.value.phase)
+    }
+
+    @Test
+    fun aRowOpensTheirProfileUnlessItCantBeRead() = runTest {
+        val vm = newViewModel()
+        val events = recording(vm)
+        safety.emitBlocked("gone", "b")
+
+        vm.onAction(BlockedPeopleAction.OpenPerson(BlockedPerson("gone", null)))
+        assertTrue(events.isEmpty())
+        vm.onAction(BlockedPeopleAction.OpenPerson(breezy))
+
+        assertEquals(listOf<BlockedPeopleEvent>(BlockedPeopleEvent.OpenProfile("b")), events)
     }
 
     @Test

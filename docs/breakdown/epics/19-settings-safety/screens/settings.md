@@ -5,7 +5,7 @@
 | Epic / chunk | `settings-safety` / 4 |
 | Size | M |
 | Mockup | `mockups/settings.html` (approved 2026-12-25) |
-| Status | Review |
+| Status | Done (#142) |
 
 ## Purpose
 One place for the account, purchases, notifications, sounds, consent, safety, contact and legal links. Profile ⚙ or the map HUD ⚙ → Settings → back to where they were. Journey decisions 1, 3 and 9–14 apply.

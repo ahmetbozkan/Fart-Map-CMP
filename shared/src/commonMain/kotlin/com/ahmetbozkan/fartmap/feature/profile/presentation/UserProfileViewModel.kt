@@ -125,8 +125,12 @@ class UserProfileViewModel(
                 .collect { isBlocked ->
                     val unblocked = blocked == true && !isBlocked
                     blocked = isBlocked
-                    // After an unblock the gate is read again (it was NONE while blocked) and the farts reload.
+                    // After an unblock the gate is read again (it was NONE while blocked) and the farts reload. The
+                    // profile shows meanwhile, without Follow, so a slow read never leaves the blocked card up.
                     if (unblocked) {
+                        gate = null
+                        setState { copy(farts = HistoryState(loading = true), nothingPublic = false) }
+                        publish()
                         readGate()
                     } else {
                         publish()
@@ -227,6 +231,12 @@ class UserProfileViewModel(
             copy(
                 page = page,
                 header = header,
+                // Unblocked elsewhere: nothing left to ask.
+                safety = if (safety == UserSafetyStep.UNBLOCK_CONFIRM && page != UserProfilePage.BLOCKED) {
+                    UserSafetyStep.NONE
+                } else {
+                    safety
+                },
                 button = button(),
                 // A gate of NONE (an adult on a teen, a block) means the rules would refuse the list too.
                 followingOpen = shown?.followingListPublic == true &&
@@ -383,7 +393,8 @@ class UserProfileViewModel(
             UserProfileAction.DismissLook -> onLookAction(action)
             UserProfileAction.OpenReport, is UserProfileAction.PickReason, UserProfileAction.SubmitReport,
             UserProfileAction.OpenBlock, UserProfileAction.BlockAfterReport, UserProfileAction.ConfirmBlock,
-            UserProfileAction.DismissSafety, UserProfileAction.Unblock -> onSafetyAction(action)
+            UserProfileAction.DismissSafety, UserProfileAction.OpenUnblock,
+            UserProfileAction.ConfirmUnblock -> onSafetyAction(action)
             else -> onListAction(action)
         }
     }
@@ -497,7 +508,8 @@ class UserProfileViewModel(
 
     private fun onSafetyAction(action: UserProfileAction) {
         when (action) {
-            UserProfileAction.OpenReport -> if (state().page == UserProfilePage.READY) {
+            // Someone blocked can still be reported (blocked-people decision 9).
+            UserProfileAction.OpenReport -> if (state().page in reportablePages) {
                 setState { copy(safety = UserSafetyStep.REPORT_PICK, reportReason = null) }
             }
             is UserProfileAction.PickReason -> if (state().safety == UserSafetyStep.REPORT_PICK) {
@@ -507,12 +519,21 @@ class UserProfileViewModel(
             UserProfileAction.OpenBlock -> if (state().page == UserProfilePage.READY) {
                 setState { copy(safety = UserSafetyStep.BLOCK_CONFIRM) }
             }
-            UserProfileAction.BlockAfterReport -> if (state().safety == UserSafetyStep.REPORT_SENT) {
+            UserProfileAction.BlockAfterReport -> if (state().canBlockAfterReport) {
                 setState { copy(safety = UserSafetyStep.BLOCK_CONFIRM) }
             }
             UserProfileAction.ConfirmBlock -> confirmBlock()
             UserProfileAction.DismissSafety -> setState { copy(safety = UserSafetyStep.NONE, reportReason = null) }
-            UserProfileAction.Unblock -> unblock()
+            else -> onUnblockAction(action)
+        }
+    }
+
+    private fun onUnblockAction(action: UserProfileAction) {
+        when (action) {
+            UserProfileAction.OpenUnblock -> if (state().page == UserProfilePage.BLOCKED) {
+                setState { copy(safety = UserSafetyStep.UNBLOCK_CONFIRM) }
+            }
+            UserProfileAction.ConfirmUnblock -> unblock()
             else -> Unit
         }
     }
@@ -547,7 +568,8 @@ class UserProfileViewModel(
     /** Nothing is restored (ADR-0034): the profile comes back with a fresh gate. */
     private fun unblock() {
         val uid = viewer?.uid ?: return
-        if (state().page != UserProfilePage.BLOCKED) return
+        if (state().safety != UserSafetyStep.UNBLOCK_CONFIRM) return
+        setState { copy(safety = UserSafetyStep.NONE) }
         when (val result = safety.unblockUser(uid, targetUid)) {
             is AppResult.Success -> sendEvent(UserProfileEvent.Unblocked)
             is AppResult.Failure -> sendEvent(UserProfileEvent.ShowMessage(result.error))
@@ -608,5 +630,7 @@ class UserProfileViewModel(
 
         /** How long the page waits for a first profile snapshot before offering Retry. */
         val PROFILE_TIMEOUT = 10.seconds
+
+        private val reportablePages = setOf(UserProfilePage.READY, UserProfilePage.BLOCKED)
     }
 }
