@@ -1,0 +1,334 @@
+{
+ "run": {
+  "id": 50419828431,
+  "event": "pull_request",
+  "status": "completed",
+  "conclusion": "failure",
+  "run_attempt": 1,
+  "head_branch": "17-share-fart-card",
+  "head_sha": "e783a9d7ccede38f655f032284b660a255648edd"
+ },
+ "jobs": [
+  {
+   "id": 155567058906,
+   "name": "Android build, shared tests, lint",
+   "status": "completed",
+   "conclusion": "success",
+   "runner_id": 1000002181,
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/setup-java@v6",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run gradle/actions/setup-gradle@v5",
+     "conclusion": "success"
+    },
+    {
+     "name": "Inject Firebase configs",
+     "conclusion": "success"
+    },
+    {
+     "name": "Build and test",
+     "conclusion": "success"
+    },
+    {
+     "name": "Upload reports",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Post Run gradle/actions/setup-gradle@v5",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/setup-java@v6",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "id": 155567059128,
+   "name": "Secret scan",
+   "status": "completed",
+   "conclusion": "success",
+   "runner_id": 1000002182,
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "gitleaks",
+     "conclusion": "success"
+    },
+    {
+     "name": "No tracked config or secret files",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/setup-node@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Doc references resolve",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/setup-node@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "id": 155567059273,
+   "name": "Detect iOS-relevant changes",
+   "status": "completed",
+   "conclusion": "success",
+   "runner_id": 1000002184,
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run bash scripts/ci-ios-affected.sh",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "id": 155567059332,
+   "name": "Backend build, lint, emulator tests",
+   "status": "completed",
+   "conclusion": "success",
+   "runner_id": 1000002183,
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/setup-node@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/setup-java@v6",
+     "conclusion": "success"
+    },
+    {
+     "name": "Install firebase-tools",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run npm ci",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run npm run build",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run npm run lint",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run npm test",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/setup-java@v6",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/setup-node@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "id": 155567147077,
+   "name": "iOS tests and app build (macOS)",
+   "status": "completed",
+   "conclusion": "failure",
+   "runner_id": 1000002185,
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Skipped, no iOS-relevant changes",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Select Xcode 26",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run actions/setup-java@v6",
+     "conclusion": "success"
+    },
+    {
+     "name": "Run gradle/actions/setup-gradle@v5",
+     "conclusion": "success"
+    },
+    {
+     "name": "Restore Kotlin/Native toolchain",
+     "conclusion": "success"
+    },
+    {
+     "name": "Restore Xcode DerivedData",
+     "conclusion": "success"
+    },
+    {
+     "name": "Inject Firebase configs",
+     "conclusion": "success"
+    },
+    {
+     "name": "Shared tests on the iOS simulator",
+     "conclusion": "failure"
+    },
+    {
+     "name": "Save Kotlin/Native toolchain (main only)",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Resolve Swift packages",
+     "conclusion": "success"
+    },
+    {
+     "name": "Build the iOS app (Debug-dev, simulator, unsigned)",
+     "conclusion": "success"
+    },
+    {
+     "name": "Save Xcode DerivedData (main only)",
+     "conclusion": "skipped"
+    },
+    {
+     "name": "Post Run gradle/actions/setup-gradle@v5",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/setup-java@v6",
+     "conclusion": "success"
+    },
+    {
+     "name": "Post Run actions/checkout@v7",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "id": 155570173072,
+   "name": "iOS app build",
+   "status": "completed",
+   "conclusion": "success",
+   "runner_id": 1000002186,
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Mirror the app build step of the iOS job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  },
+  {
+   "id": 155570173099,
+   "name": "iOS shared tests",
+   "status": "completed",
+   "conclusion": "failure",
+   "runner_id": 1000002187,
+   "steps": [
+    {
+     "name": "Set up job",
+     "conclusion": "success"
+    },
+    {
+     "name": "Mirror the shared tests step of the iOS job",
+     "conclusion": "failure"
+    },
+    {
+     "name": "Complete job",
+     "conclusion": "success"
+    }
+   ]
+  }
+ ],
+ "annotations": [
+  {
+   "annotation_level": "failure",
+   "message": "Process completed with exit code 1."
+  },
+  {
+   "annotation_level": "notice",
+   "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."
+  }
+ ]
+}
