@@ -5,7 +5,7 @@
 | Epic / chunk | `settings-safety` / 6 |
 | Size | M |
 | Mockup | `mockups/delete-account.html` (approved 2026-12-25) |
-| Status | Review |
+| Status | Done |
 
 ## Purpose
 Delete the account knowing what goes and what doesn't. Settings → Delete account → final question → sign-in screen. Also adds "Ask us to look" to the hidden-fart banner (`fart-detail`), and the tool behind the web page's deletion by email.

@@ -9,7 +9,7 @@
 | Depends on | none |
 | Unlocks | `monetization-plumbing` |
 | Launch bar | Monetization and safety live |
-| Status | Not started |
+| Status | Building |
 
 ## Goal
 Owner console work: launch cosmetic products and the all-access subscription (monthly and annual) in App Store Connect and Play Console, RevenueCat project with offerings and webhook, AdMob app and rewarded ad units with SSV, paid-apps agreements.
@@ -29,7 +29,7 @@ n/a
 ## Chunks (rough, refined in `frame`)
 | # | Chunk | Kind | Status |
 |---|---|---|---|
-| 1 | Write the console steps from the launch catalog | docs | Not started |
+| 1 | Write the console steps from the launch catalog: [`setup-guide.md`](setup-guide.md) (Android; iOS waits for `owner-apple`) | docs | Review |
 | 2 | Owner does them and records the ids | owner | Not started |
 
 ## Builds on
@@ -43,8 +43,8 @@ n/a
 - iOS uses Apple IAP, Android uses Play Billing, via RevenueCat
 
 ## Decisions from the breakdown
-- One free + a few paid items, each also rewarded-ad unlockable (decision 1)
-- Monthly all-access sub + supporter badge at launch (decision 8)
+- 5 free and 17 paid items plus 3 packs, each paid item also rewarded-ad unlockable (decision 1, as amended by the `store` epic)
+- All-access sub, monthly and annual, + supporter badge at launch (decision 8, as amended by the `store` epic)
 
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
