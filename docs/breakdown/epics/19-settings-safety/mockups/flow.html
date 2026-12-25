@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings and safety · flow</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font-family: system-ui, sans-serif; margin: 0; padding: 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 28px 0 8px; color: var(--primary); }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 16px; font-size: 14px; }
+  svg { width: 100%; max-width: 1180px; height: auto; display: block; }
+  .box { fill: var(--surface-container-high); stroke: var(--primary); stroke-width: 2; }
+  .box.ext { fill: none; stroke: var(--outline); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .box.srv { fill: var(--surface-container); stroke: var(--secondary); stroke-width: 1.5; }
+  .t { fill: var(--on-surface); font: 600 14px system-ui, sans-serif; }
+  .s { fill: var(--on-surface-variant); font: 12px system-ui, sans-serif; }
+  .e { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .l { fill: var(--secondary); font: 11px ui-monospace, monospace; }
+  ul { color: var(--on-surface-variant); font-size: 13px; line-height: 1.6; max-width: 1180px; }
+  b { color: var(--on-surface); }
+</style>
+</head>
+<body>
+<h1>Settings and safety: flow</h1>
+<p class="sub">Epic 19 · framing, 2026-12-25. Solid green = built in this epic; dashed = exists already or belongs to the phone; yellow = server or by hand.</p>
+<svg viewBox="0 0 1180 860" role="img" aria-label="Settings, blocked people, deletion and appeal flow">
+<defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7CFF3A"/></marker>
+  </defs>
+<rect class="box ext" x="20" y="300" width="170" height="62" rx="12"/><text class="t" x="34" y="326">My profile</text><text class="s" x="34" y="346">⚙ button</text>
+<rect class="box " x="290" y="300" width="190" height="62" rx="12"/><text class="t" x="304" y="326">Settings</text><text class="s" x="304" y="346">one list, in groups</text>
+<path class="e" d="M190,331 H288"/><text class="l" x="210" y="324">open</text>
+<rect class="box " x="640" y="20" width="230" height="62" rx="12"/><text class="t" x="654" y="46">Switches</text><text class="s" x="654" y="66">notifications · sounds · stats</text>
+<path class="e" d="M480,331 H560 V51 H638"/><text class="l" x="574" y="45">on / off</text>
+<rect class="box " x="640" y="96" width="230" height="62" rx="12"/><text class="t" x="654" y="122">Restore purchases</text><text class="s" x="654" y="142">asks first, then runs</text>
+<path class="e" d="M480,331 H560 V127 H638"/><text class="l" x="574" y="121">tap</text>
+<rect class="box ext" x="640" y="172" width="230" height="62" rx="12"/><text class="t" x="654" y="198">All-access status</text><text class="s" x="654" y="218">subscribers only</text>
+<path class="e" d="M480,331 H560 V203 H638"/><text class="l" x="574" y="197">manage</text>
+<rect class="box ext" x="640" y="248" width="230" height="62" rx="12"/><text class="t" x="654" y="274">Who I follow</text><text class="s" x="654" y="294">My Following, the switch</text>
+<path class="e" d="M480,331 H560 V279 H638"/><text class="l" x="574" y="273">link</text>
+<rect class="box ext" x="640" y="324" width="230" height="62" rx="12"/><text class="t" x="654" y="350">Ad privacy form</text><text class="s" x="654" y="370">only where required</text>
+<path class="e" d="M480,331 H560 V355 H638"/><text class="l" x="574" y="349">tap</text>
+<rect class="box " x="640" y="400" width="230" height="62" rx="12"/><text class="t" x="654" y="426">Blocked people</text><text class="s" x="654" y="446">see and unblock</text>
+<path class="e" d="M480,331 H560 V431 H638"/><text class="l" x="574" y="425">open</text>
+<rect class="box ext" x="640" y="476" width="230" height="62" rx="12"/><text class="t" x="654" y="502">Contact us</text><text class="s" x="654" y="522">mail app, version filled in</text>
+<path class="e" d="M480,331 H560 V507 H638"/><text class="l" x="574" y="501">email</text>
+<rect class="box " x="640" y="552" width="230" height="62" rx="12"/><text class="t" x="654" y="578">Terms · Privacy</text><text class="s" x="654" y="598">web pages, in the browser</text>
+<path class="e" d="M480,331 H560 V583 H638"/><text class="l" x="574" y="577">link</text>
+<rect class="box " x="640" y="628" width="230" height="62" rx="12"/><text class="t" x="654" y="654">Delete account</text><text class="s" x="654" y="674">what goes, what stays</text>
+<path class="e" d="M480,331 H560 V659 H638"/><text class="l" x="574" y="653">open</text>
+<rect class="box srv" x="970" y="20" width="190" height="62" rx="12"/><text class="t" x="984" y="46">Before each push</text><text class="s" x="984" y="66">server checks the choice</text>
+<path class="e" d="M870,51 H968"/><text class="l" x="884" y="44">per account</text>
+<rect class="box " x="970" y="552" width="190" height="62" rx="12"/><text class="t" x="984" y="578">Deletion web page</text><text class="s" x="984" y="598">explains app and email way</text>
+<path class="e" d="M870,583 H968"/>
+<rect class="box srv" x="970" y="628" width="190" height="62" rx="12"/><text class="t" x="984" y="654">Final dialog</text><text class="s" x="984" y="674">then server deletes all</text>
+<path class="e" d="M870,659 H968"/><text class="l" x="884" y="652">delete</text>
+<text class="t" x="20" y="760">Fart hidden after reports</text>
+<rect class="box ext" x="20" y="780" width="190" height="62" rx="12"/><text class="t" x="34" y="806">Hidden-fart banner</text><text class="s" x="34" y="826">only the author sees it</text>
+<rect class="box " x="290" y="780" width="190" height="62" rx="12"/><text class="t" x="304" y="806">"Ask us to look"</text><text class="s" x="304" y="826">link on the banner</text>
+<rect class="box ext" x="640" y="780" width="230" height="62" rx="12"/><text class="t" x="654" y="806">Mail app</text><text class="s" x="654" y="826">fart reference filled in</text>
+<rect class="box srv" x="970" y="780" width="190" height="62" rx="12"/><text class="t" x="984" y="806">Owner checks</text><text class="s" x="984" y="826">unhides by hand</text>
+<path class="e" d="M210,811 H288"/>
+<path class="e" d="M480,811 H638"/><text class="l" x="530" y="804">fartId</text>
+<path class="e" d="M870,811 H968"/><text class="l" x="884" y="804">by hand</text>
+<text class="s" x="290" y="385">Sign out: asks first,</text><text class="s" x="290" y="402">guests get the warning</text></svg>
+<h2>Decisions on this map</h2>
+<ul>
+  <li><b>Notifications:</b> Reactions and Follows, both on by default. If the phone has them off, the switches say so and link there (1, 9).</li>
+  <li><b>Restore</b> warns first that purchases move to this account (10).</li>
+  <li><b>Delete account</b> has its own page. It says a store subscription keeps running, with a link to cancel it (5).</li>
+  <li><b>By email:</b> contact, a copy of my data, appeals, and deletion without the app (2, 3, 4, 6).</li>
+  <li><b>Web pages:</b> Terms, Privacy and account deletion, on Firebase Hosting (7).</li>
+  <li><b>Back</b> always returns to Settings, then to the profile. Deleting ends at the welcome screen.</li>
+</ul>
+</body>
+</html>

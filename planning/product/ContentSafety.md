@@ -141,7 +141,7 @@ Ties to the Rival persona, Loop L6, and the Spam-Grinder anti-persona (`Product.
 | Requirement | Rule |
 |---|---|
 | **Data minimization** | Collect only what features need; precise location stored privately, exposed coarsely |
-| **User data rights** | Support account deletion and data export (GDPR/CCPA-style); deletion removes/anonymizes user content |
+| **User data rights** | Support account deletion in the app; a copy of the data by email request at launch, no export button (`settings-safety` decision 2); deletion removes/anonymizes user content |
 | **Consent** | Explicit, in-context consent for location and notifications (don't front-load permission walls — `Product.md` Stage 2) |
 | **Secret hygiene** | No secrets in VCS. The PoC committed a Maps API key and `GoogleService-Info.plist` (Audit §5, T9) — this project uses untracked config + CI injection (`Security.md`) |
 | **Firestore security rules** | Backend access governed by security rules enforcing Visibility, ownership, and minor protections (`DataContracts.md`) |
