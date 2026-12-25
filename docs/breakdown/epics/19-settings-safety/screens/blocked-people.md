@@ -22,6 +22,7 @@ Agreed with the owner on 2026-12-25.
 7. **No search and no count.**
 8. **The empty page** says how to block someone.
 9. **Report from the blocked profile:** it gets a ⋯ menu with Report only. Today the menu disappears once someone is blocked.
+10. **A block doesn't hide your PUBLIC farts** from the blocked person; anyone with another account could see them anyway. The block question on a profile says so, and the unblock question speaks only of their farts coming back.
 
 ## States
 | State | What the user sees |

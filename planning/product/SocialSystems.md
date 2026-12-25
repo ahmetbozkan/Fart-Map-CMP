@@ -70,7 +70,7 @@ There is no group membership, no friend-of-friend, and no default-public fallbac
 
 - There is no mutual follow requirement. A can follow B without B following A.
 - There is no bidirectional "friend" concept in MVP.
-- Block is one-directional in intent but mutual in effect: if A blocks B, neither can see each other's content and B cannot send A a follow request.
+- Block is one-directional in intent but mutual in effect: if A blocks B, A no longer sees B's farts, neither can follow, react to or see the other's FOLLOWERS farts, and B can't send A a follow request. **PUBLIC farts stay visible:** B still sees A's on the map and in the Feed, as anyone does, and the block question says so (owner decision 2026-12-25).
 - Territory is out of MVP scope (ADR-0011) and must not be introduced through social features.
 
 ---
@@ -251,7 +251,7 @@ There is no algorithmic personalization in MVP. Feed is chronological with optio
 - `PUBLIC` farts from followed users: shown in feed.
 - `FOLLOWERS` farts from followed users: shown in feed (requester is an approved follower).
 - `PRIVATE` farts: **never shown in feed**, even to the author. Private farts are visible only on the author's own profile history.
-- Farts from users the viewer has blocked or who have blocked the viewer: **never shown**.
+- Farts from users the viewer has blocked: **never shown**. From users who have blocked the viewer: FOLLOWERS farts never, PUBLIC ones still show (owner decision 2026-12-25).
 
 ### Feed items
 
@@ -412,7 +412,7 @@ The following must be satisfied at implementation. These are not guidelines — 
 **Social graph:**
 - [ ] Follow request creates a `PENDING` relationship; does not grant content access until `APPROVED`
 - [ ] `FOLLOWERS` content is invisible to users whose relationship status is not `APPROVED`
-- [ ] Block prevents all content visibility and follow requests from both directions
+- [ ] Block prevents follows, reactions and FOLLOWERS visibility in both directions, and hides the blocked person's farts from the blocker (PUBLIC farts stay visible to the blocked person)
 - [ ] Unblock does not restore prior follow relationship
 - [ ] Rejection is not communicated to the requester (privacy protection)
 - [ ] Removing a follower does not notify the removed follower

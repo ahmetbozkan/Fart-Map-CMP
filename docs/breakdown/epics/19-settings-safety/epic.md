@@ -62,7 +62,7 @@ Agreed with the owner on 2026-12-25.
 14. **Missing addresses:** a row without its web or email address is hidden in prod and marked "(missing)" in dev, like the paywall's links.
 15. **Revoking the Apple sign-in** on deletion comes with Sign in with Apple (`first-run`).
 
-Already settled elsewhere: a block works both ways (`SocialSystems.md` §5), signing out a guest asks first (ADR-0018), consent is opt-in and per device (PRIV-03).
+Already settled elsewhere: a block works both ways, except that PUBLIC farts stay visible to the blocked person (`SocialSystems.md` §5, owner decision 2026-12-25), signing out a guest asks first (ADR-0018), consent is opt-in and per device (PRIV-03).
 
 ### Data and analytics
 - **New data:** the two notification choices; where they live is chunk 2's call (owner-only, removed with the account). Rules and emulator tests, `security-reviewer`.

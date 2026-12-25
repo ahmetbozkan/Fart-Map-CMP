@@ -901,7 +901,7 @@
     <string name="user_report_title">Report %1$s</string>
     <string name="user_report_body">About their name or avatar. They won't know it was you.</string>
     <string name="user_block_title">Block %1$s?</string>
-    <string name="user_block_body">You won't see each other's farts, and any follows between you end. They won't be told. You can unblock them in Settings.</string>
+    <string name="user_block_body">You won't see their farts, they can't react to yours, and any follows between you end. Your public farts stay visible to everyone, them too. They won't be told. You can unblock them in Settings.</string>
     <string name="user_avatar_cd">See %1$s's look</string>
     <string name="user_look_premium">Premium</string>
     <string name="user_look_free">Free for everyone</string>

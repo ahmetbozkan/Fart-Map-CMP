@@ -103,7 +103,7 @@ As A on B's profile, tap ⋯ → **Report**, pick a reason, and send.
 **11. Block and unblock.** Android ☐ iOS ☐
 As A (following B), tap ⋯ → **Block**, then confirm. Then tap **Unblock**.
 **Expected:**
-- the dialog reads **Block B?** with the "won't see each other's farts…" text;
+- the dialog reads **Block B?** with the "You won't see their farts…" text, which also says that your public farts stay visible to them;
 - after blocking, the page becomes B's avatar and name, "You blocked them. Out of sight, out of nose." and **Unblock**. A's follow of B is gone;
 - as B on A's profile: no Follow button and "Nothing public here yet." Nothing says "blocked";
 - after **Unblock**, the normal profile returns with **Follow**. The old follow doesn't come back.
