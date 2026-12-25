@@ -37,8 +37,8 @@ Framed 2026-12-25.
 | 2 | Notification choices: stored per account, checked before every push | backend + shared | S | Done (#139) |
 | 3 | Web pages: Terms, Privacy and account deletion on Firebase Hosting (drafts for the owner's review) | web | S | Done (#141) |
 | 4 | Screen: Settings, with restore, notifications, contact and legal links | screen | M | Done (#142) |
-| 5 | Screen: blocked people | screen | S | Review |
-| 6 | Screen: delete account page, plus "Ask us to look" on the hidden-fart banner and an owner-run script for deletion by email (the web page can't go live without it) | screen | M | Not started |
+| 5 | Screen: blocked people | screen | S | Done (#144) |
+| 6 | Screen: delete account page, plus "Ask us to look" on the hidden-fart banner and an owner-run script for deletion by email (the web page can't go live without it) | screen | M | Review |
 | 7 | Journey close | close | S | Not started |
 
 Chunks 2 and 3 don't depend on each other. The close needs the support address, the reviewed pages online and, for real restores, the dev Play app (`planning/OwnerTodo.md`).

@@ -14,6 +14,7 @@
     "seed:farts": "npm run build && node lib/admin/seedFarts.js",
     "seed:bannedTerms": "npm run build && node lib/admin/seedBannedTerms.js",
     "seed:official": "npm run build && node lib/admin/seedOfficial.js",
+    "account:delete": "npm run build && node lib/admin/deleteAccountByEmail.js",
     "backfill:stats": "npm run build && node lib/admin/backfillStats.js",
     "backfill:publicProfile": "npm run build && node lib/admin/backfillPublicProfile.js",
     "backfill:regionCounts": "npm run build && node lib/admin/backfillRegionCounts.js",

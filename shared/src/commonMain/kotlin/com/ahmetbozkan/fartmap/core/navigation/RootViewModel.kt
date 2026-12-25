@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
+import com.ahmetbozkan.fartmap.core.domain.session.DeletionProgress
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
@@ -11,7 +12,11 @@ import com.ahmetbozkan.fartmap.core.observability.AnalyticsTracker
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
 import kotlinx.coroutines.launch
 
-data class RootState(val session: SessionState = SessionState.Loading)
+data class RootState(
+    val session: SessionState = SessionState.Loading,
+    /** This account's deletion was started, so a missing profile means it is half gone, not new. */
+    val isDeleting: Boolean = false,
+)
 
 sealed interface RootAction {
     /** The app came to the foreground: the notification permission may have changed. */
@@ -31,6 +36,7 @@ class RootViewModel(
     private val preferences: PreferencesRepository,
     private val lastCamera: LastMapCamera,
     private val pushDevices: PushDeviceRegistration,
+    private val deletion: DeletionProgress,
 ) : StateViewModel<RootState, RootAction, RootEvent>(RootState()) {
 
     private var appOpenLogged = false
@@ -39,8 +45,11 @@ class RootViewModel(
         viewModelScope.launch {
             sessions.session.collect { session ->
                 // In memory, and close to the old user's position: the next account must not start there.
-                if (session == SessionState.SignedOut) lastCamera.clear()
-                setState { copy(session = session) }
+                if (session == SessionState.SignedOut) {
+                    lastCamera.clear()
+                    deletion.forgetUnfinished()
+                }
+                setState { copy(session = session, isDeleting = deletion.isStarted) }
                 if (session is SessionState.Active && !appOpenLogged) {
                     appOpenLogged = true
                     val isFirstOpen = preferences.consumeFirstOpen()

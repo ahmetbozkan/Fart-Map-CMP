@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.tooling.preview.Preview
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationChoices
+import com.ahmetbozkan.fartmap.core.presentation.AddressRow
 import kotlinx.datetime.LocalDate
 
 private val guest = SettingsState(
@@ -69,11 +70,3 @@ private fun LinkedSignOutPreview() = Page(subscriber.copy(signOutPrompt = SignOu
 @Preview(heightDp = 1300)
 @Composable
 private fun SigningOutPreview() = Page(guest.copy(signingOut = true))
-
-@Preview
-@Composable
-private fun DeletePromptPreview() = Page(guest.copy(deletePrompt = true))
-
-@Preview(heightDp = 1300)
-@Composable
-private fun DeletingPreview() = Page(guest.copy(deletingAccount = true))

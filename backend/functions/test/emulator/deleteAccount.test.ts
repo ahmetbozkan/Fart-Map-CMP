@@ -7,6 +7,7 @@ import {
   scheduleSweep,
   SWEEP_DELAY_MS,
 } from "../../src/callables/deleteAccount";
+import { summarizeAccount } from "../../src/admin/accountByEmail";
 import { handleAccountDeletionExpired } from "../../src/triggers/accountDeletionExpired";
 
 // Admin SDK against the Firestore emulator (FIRESTORE_EMULATOR_HOST is set by `firebase emulators:exec`).
@@ -103,6 +104,18 @@ afterAll(async () => {
 beforeEach(async () => {
   for (const name of COLLECTIONS) await db.recursiveDelete(db.collection(name));
   await seedWorld();
+});
+
+describe("summarizeAccount (deletion by email)", () => {
+  it("counts only that user's data and changes nothing", async () => {
+    expect(await summarizeAccount(db, "alice")).toEqual({ name: "Gassy alice", farts: 3, reactions: 1, follows: 3 });
+    expect(await exists("users/alice")).toBe(true);
+  });
+
+  it("has no name and no counts once the data is gone", async () => {
+    await deleteUserData(db, "alice");
+    expect(await summarizeAccount(db, "alice")).toEqual({ name: null, farts: 0, reactions: 0, follows: 0 });
+  });
 });
 
 describe("deleteUserData", () => {

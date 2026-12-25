@@ -21,4 +21,6 @@ data class FartSheetActions(
     val onOpenAuthor: (() -> Unit)? = null,
     /** [Share] opens the share preview (share-fart decision 1): set only for your own fart that isn't hidden. */
     val onShare: (() -> Unit)? = null,
+    /** "Ask us to look": only on your own fart hidden after reports, and only where there is an address to write to. */
+    val appeal: FartAppeal? = null,
 )

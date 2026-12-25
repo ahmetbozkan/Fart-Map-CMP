@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.core.navigation
 
 import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
+import com.ahmetbozkan.fartmap.core.domain.session.DeletionProgress
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -35,9 +36,10 @@ class RootViewModelTest {
     private val lastCamera = LastMapCamera()
 
     private val pushDevices = FakePushDeviceRegistration()
+    private val deletion = DeletionProgress()
 
     private fun viewModel() =
-        RootViewModel(sessions, AnalyticsTracker { tracked += it }, prefs, lastCamera, pushDevices)
+        RootViewModel(sessions, AnalyticsTracker { tracked += it }, prefs, lastCamera, pushDevices, deletion)
 
     @Test
     fun resumingTheAppSyncsThePushRegistration() = runTest {
@@ -55,6 +57,22 @@ class RootViewModelTest {
         sessions.signOut()
 
         assertNull(lastCamera.camera.value)
+    }
+
+    @Test
+    fun aHalfDeletedAccountFinishesDeletingAndTheNextOneGetsTheAgeGate() = runTest {
+        val vm = viewModel()
+        fun shown() = rootNavigationFor(null, vm.state.value.session, vm.state.value.isDeleting)
+        sessions.continueAnonymously()
+        deletion.start()
+        assertEquals(MainRoute, shown())
+
+        sessions.set(SessionState.NeedsAgeBand(SessionState.Kind.ANONYMOUS))
+        assertEquals(FinishDeletingRoute, shown())
+
+        sessions.signOut()
+        sessions.set(SessionState.NeedsAgeBand(SessionState.Kind.ANONYMOUS))
+        assertEquals(AgeGateRoute, shown())
     }
 
     @Test

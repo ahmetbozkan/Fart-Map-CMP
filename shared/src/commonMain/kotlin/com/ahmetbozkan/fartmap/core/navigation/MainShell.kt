@@ -77,6 +77,7 @@ import com.ahmetbozkan.fartmap.feature.profile.presentation.FollowTab
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileRoute
 import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleHost
+import com.ahmetbozkan.fartmap.feature.settings.presentation.DeleteAccountHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsHost
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.avatar_rejected
@@ -144,6 +145,7 @@ private val pushedRoutes = listOf(
     FollowListsRoute::class,
     SettingsRoute::class,
     BlockedPeopleRoute::class,
+    DeleteAccountRoute::class,
     ComponentGalleryRoute::class,
 )
 
@@ -672,13 +674,14 @@ private fun NavGraphBuilder.feedTab(
     }
 }
 
-/** The full screens pushed from the Profile tab: Settings, Settings → Blocked people and the component gallery. */
+/** The full screens pushed from the Profile tab: Settings, what it opens and the component gallery. */
 private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
     composable<SettingsRoute> {
         SettingsHost(
             onClose = { navController.popBackStack() },
             onOpenFollowing = { navController.pushLists(FollowListsRoute(tab = FollowTab.FOLLOWING.wireName)) },
             onOpenBlockedPeople = { navController.navigate(BlockedPeopleRoute) },
+            onOpenDeleteAccount = { navController.navigate(DeleteAccountRoute) },
             onOpenComponentGallery = { navController.navigate(ComponentGalleryRoute) },
         )
     }
@@ -690,6 +693,7 @@ private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
             },
         )
     }
+    composable<DeleteAccountRoute> { DeleteAccountHost(onClose = { navController.popBackStack() }) }
     composable<ComponentGalleryRoute> { ComponentGalleryScreen(onBack = { navController.popBackStack() }) }
 }
 

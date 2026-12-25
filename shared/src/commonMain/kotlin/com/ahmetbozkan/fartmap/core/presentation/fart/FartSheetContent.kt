@@ -105,7 +105,7 @@ fun FartSheetContent(
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         GrabHandle(expanded = expanded, actions = actions)
-        if (content.isHidden) HiddenBanner(byFilter = content.hiddenByFilter)
+        if (content.isHidden) HiddenBanner(byFilter = content.hiddenByFilter, appeal = actions.appeal)
         IdentityRow(content = content, author = author, actions = actions)
         DescriptionText(content = content)
         if (content.isOwn) VisibilityPill(content.visibility)

@@ -11,10 +11,6 @@ import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.link_card_button
 import com.ahmetbozkan.fartmap.resources.paywall_restore_body
 import com.ahmetbozkan.fartmap.resources.paywall_restore_title
-import com.ahmetbozkan.fartmap.resources.settings_delete_body
-import com.ahmetbozkan.fartmap.resources.settings_delete_cancel
-import com.ahmetbozkan.fartmap.resources.settings_delete_confirm
-import com.ahmetbozkan.fartmap.resources.settings_delete_title
 import com.ahmetbozkan.fartmap.resources.settings_sign_out_cancel
 import com.ahmetbozkan.fartmap.resources.settings_sign_out_guest_body
 import com.ahmetbozkan.fartmap.resources.settings_sign_out_guest_confirm
@@ -48,17 +44,6 @@ internal fun SettingsDialogs(state: SettingsState, onAction: (SettingsAction) ->
             onConfirm = { onAction(SettingsAction.ConfirmRestore) },
             dismissText = stringResource(Res.string.unlock_not_now),
             onDismiss = { onAction(SettingsAction.CancelRestore) },
-        )
-    }
-    if (state.deletePrompt) {
-        FartDialog(
-            title = stringResource(Res.string.settings_delete_title),
-            body = stringResource(Res.string.settings_delete_body),
-            confirmText = stringResource(Res.string.settings_delete_confirm),
-            onConfirm = { onAction(SettingsAction.ConfirmDeleteAccount) },
-            dismissText = stringResource(Res.string.settings_delete_cancel),
-            onDismiss = { onAction(SettingsAction.CancelDeleteAccount) },
-            destructive = true,
         )
     }
 }

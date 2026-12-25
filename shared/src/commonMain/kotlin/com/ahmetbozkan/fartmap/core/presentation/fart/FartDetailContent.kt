@@ -35,6 +35,9 @@ data class FartDetailContent(
     /** Hidden by the banned-term check, not by reports: the banner says so (log-sheet decision 13). */
     val hiddenByFilter: Boolean = false,
 ) {
+    /** "Ask us to look". Not for the word filter: its banner already promises that someone looks. */
+    val canAppeal: Boolean get() = isHidden && !hiddenByFilter
+
     /** The intensity card's word (fart-detail screen decision 4). */
     val intensityWord: IntensityWord get() = IntensityWord.of(intensityPercent)
 }

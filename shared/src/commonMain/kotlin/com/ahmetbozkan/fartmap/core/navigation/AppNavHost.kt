@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.core.navigation
 
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,6 +17,7 @@ import com.ahmetbozkan.fartmap.core.design.components.LoadingState
 import com.ahmetbozkan.fartmap.feature.auth.presentation.AuthEntryRoute
 import com.ahmetbozkan.fartmap.feature.onboarding.presentation.AgeBlockedScreen
 import com.ahmetbozkan.fartmap.feature.onboarding.presentation.AgeGateEntry
+import com.ahmetbozkan.fartmap.feature.settings.presentation.DeleteAccountHost
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -31,7 +33,8 @@ fun AppNavHost(modifier: Modifier = Modifier, viewModel: RootViewModel = koinVie
     var shownRoute by rememberSaveable { mutableStateOf(RouteCodec.encode(SplashRoute)) }
 
     LaunchedEffect(state.session) {
-        val target = rootNavigationFor(RouteCodec.decode(shownRoute), state.session) ?: return@LaunchedEffect
+        val target = rootNavigationFor(RouteCodec.decode(shownRoute), state.session, state.isDeleting)
+            ?: return@LaunchedEffect
         navController.navigate(target) {
             popUpTo(navController.graph.id) { inclusive = true }
             launchSingleTop = true
@@ -49,6 +52,7 @@ fun AppNavHost(modifier: Modifier = Modifier, viewModel: RootViewModel = koinVie
         composable<SplashRoute> { LoadingState() }
         composable<AuthRoute> { AuthEntryRoute() }
         composable<AgeGateRoute> { AgeGateEntry() }
+        composable<FinishDeletingRoute> { DeleteAccountHost(onClose = null, modifier = Modifier.safeDrawingPadding()) }
         composable<AgeBlockedRoute> { AgeBlockedScreen() }
         composable<MainRoute> { MainShell() }
     }

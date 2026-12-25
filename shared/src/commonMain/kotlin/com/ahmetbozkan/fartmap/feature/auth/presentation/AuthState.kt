@@ -23,4 +23,7 @@ sealed interface AuthAction {
 
 sealed interface AuthEvent {
     data class ShowMessage(val error: AppError) : AuthEvent
+
+    /** The previous account was just deleted. */
+    data object AccountDeleted : AuthEvent
 }

@@ -39,6 +39,14 @@
      - **Breaks the rules:** set `is_removed: true`, `removed_reason: "MODERATION"` on the fart (this also purges its precise location), then set the reports to `ACTIONED`.
      - **Fine:** set the reports to `DISMISSED`. If the fart was hidden, set `is_hidden: false` **and** `report_count: 0`, or the next single report hides it again.
   4. Set `updated_at` on each report you change.
+  5. **"Ask us to look" emails** carry a fart reference: open `farts/{reference}` directly and decide as in step 3. Its reports are the ones whose `target_id` is that reference. Never tell the author who reported it.
+
+- [ ] **Delete accounts asked for by email (settings-safety chunk 6, ongoing once the pages are online).** The web page promises 30 days. Never delete the user in the Firebase console: their farts and exact locations would stay.
+  1. **Always check that the request is real: a sender address is easy to fake.** Write a new email (don't press Reply) to the Google address of the account, with a random code in it, and ask them to answer with that code. Delete only after an answer that quotes the code; an auto-reply doesn't count. The display name proves nothing, because everyone can see it. A guest account can't be found this way; those are deleted in the app.
+  2. Switch to an up-to-date `main` and run `npm --prefix backend/functions ci`, so the script knows everything that has to go. Once per computer: `gcloud auth application-default login`, then `gcloud auth application-default set-quota-project <project id>`.
+  3. Use PowerShell or Windows Terminal, not Git Bash. Look first: `npm --prefix backend/functions run account:delete -- --project <project id>`. It asks for the address (hidden while you type), then shows the name and counts. Nothing is changed.
+  4. If they match the email, run it again with `--delete` at the end and type the name it shows. This can't be undone. Prod also needs `--confirm-prod`.
+  5. If it breaks off, run it again; repeating it is safe. Then answer the email. A store subscription isn't cancelled by this, so remind them to cancel it in the store.
 
 - [x] **Cloud Scheduler on dev, before merging the explore-map official-markers PR.** Done 2026-12-12: API was already on; Cloud Scheduler Admin granted to `firebase-adminsdk-fbsvc@fart-map-dev` (the deploy account). `pruneRegionCounts` is the first scheduled function, and the dev deploy fails without it.
   1. Google Cloud console → project `fart-map-dev` → APIs & Services → enable "Cloud Scheduler API";

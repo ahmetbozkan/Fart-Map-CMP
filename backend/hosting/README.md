@@ -21,10 +21,9 @@ A deploy stops (`check-ready.mjs`) while any `[[NAME]]` is left in a page. Repla
 | `ANALYTICS_RETENTION` | As set in Google Analytics → Admin → Data retention |
 | `EMAIL_RETENTION` | How long support emails are kept |
 | `LEGAL_REVIEW` | A hidden comment in Terms and Privacy. Remove it after the review |
-| `EMAIL_DELETION_TOOL` | A hidden comment in the deletion page. Remove it when the tool below exists |
 
-## Missing: deleting an account by email request
-The deletion page promises this within 30 days, but only the signed-in user can run `deleteAccount` today. **Deleting the user in the Firebase console is not enough:** the profile, farts and exact locations would stay. `settings-safety` chunk 6 adds an owner-run script that does the same as `deleteAccount`: `deleteUserData`, the `account_deletions` marker (which also deletes the RevenueCat customer), then the Auth user.
+## Deleting an account by email request
+The deletion page promises this within 30 days. The owner runs `account:delete` (steps in `planning/OwnerTodo.md`), which does the same as `deleteAccount` in the app. **Deleting the user in the Firebase console is not enough:** the profile, farts and exact locations would stay.
 
 ## Ask the reviewer about
 - Terms: age and parental consent per country, liability, governing law, the content licence, the Apple section.

@@ -5,7 +5,7 @@
 | Epic / chunk | `settings-safety` / 5 |
 | Size | S |
 | Mockup | `mockups/blocked-people.html` (approved 2026-12-25) |
-| Status | Review |
+| Status | Done (#144) |
 
 ## Purpose
 See who you blocked and undo it. Settings → Blocked people → a person's blocked profile, or Unblock → back to Settings. Also changes the Unblock button on someone's profile (`other-profiles`, someone-profile decision 9).
