@@ -54,7 +54,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 | `feed` | Feed | — |
 | `other-profiles` | Followers/following list | Profile screen (someone else's), Fart detail (author tap), Map (Friends tab data) |
 | `store` | Store/wardrobe, unlock sheet, paywall, starter pack sheet | Picker sheet (buy), profile and detail (supporter badge) |
-| `settings-safety` | Settings, blocked people, deletion flow, legal | — |
+| `settings-safety` | Settings, blocked people, delete account page, web pages (Terms, Privacy, deletion) | Fart detail (appeal link on the hidden banner) |
 
 ## Waves
 | Wave | Epics (parallelizable) |
@@ -90,7 +90,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 | 16 | [My profile and progress](epics/16-my-profile/epic.md) | Journey | M | 4 | `fart-detail` | `other-profiles`, `store`, `settings-safety` | Owner test |
 | 17 | [Share a fart](epics/17-share-fart/epic.md) | Journey | M | 4 | `fart-detail` | `launch-readiness` | Owner test |
 | 18 | [Other people](epics/18-other-profiles/epic.md) | Journey | M | 5 | `my-profile`, `follow-graph` | `launch-readiness` | Owner test |
-| 19 | [Settings and safety](epics/19-settings-safety/epic.md) | Journey | M | 5 | `my-profile`, `monetization-plumbing` | `launch-readiness` | Not started |
+| 19 | [Settings and safety](epics/19-settings-safety/epic.md) | Journey | M | 5 | `my-profile`, `monetization-plumbing` | `launch-readiness` | Building |
 | 20 | [Store and cosmetics](epics/20-store/epic.md) | Journey | L | 5 | `monetization-plumbing`, `my-profile`, `log-fart` | `launch-readiness` | Building |
 | 21 | [Launch readiness](epics/21-launch-readiness/epic.md) | Foundation | M | 6 | 10 epics (see graph) | — | Not started |
 
