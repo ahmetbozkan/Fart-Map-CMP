@@ -177,26 +177,52 @@
     <string name="consent_body">Share crash reports and usage stats so we can find what breaks. Never your location or your name. Change it anytime in Settings.</string>
     <string name="consent_accept">Sure, share</string>
     <string name="consent_decline">No thanks</string>
-    <string name="profile_telemetry_title">Crash reports &amp; usage stats</string>
-    <string name="profile_telemetry_body">Helps us find what breaks. Never your location or your name. Off unless you say so.</string>
     <string name="link_card_success">Linked. Your legacy is safe now.</string>
     <string name="link_card_conflict">That Google account already has its own Fart Map. To use it, sign out in Settings. This guest's farts stay behind.</string>
 
     <string name="settings_title">Settings</string>
-    <string name="settings_back">Back</string>
-    <string name="settings_section_sounds">Sounds</string>
-    <string name="settings_section_privacy">Privacy</string>
-    <string name="settings_section_drafts">Drafts</string>
     <string name="settings_section_account">Account</string>
-    <string name="settings_sounds_body">A marker tap plays the fart's sound. "Hear it rip" always works.</string>
-    <string name="settings_draft_title">Saved Log Fart draft</string>
-    <string name="settings_draft_body">A half-written fart waits here until you finish it. Bin it if it's gone stale.</string>
-    <string name="settings_draft_button">Bin the saved draft</string>
-    <string name="settings_draft_cleared">Draft binned.</string>
+    <string name="settings_section_purchases">Purchases</string>
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_section_map">Map</string>
+    <string name="settings_section_privacy">Privacy and safety</string>
+    <string name="settings_section_help">Help and legal</string>
+    <string name="settings_guest">Guest account</string>
+    <string name="settings_guest_body">Lives on this phone only.</string>
+    <string name="settings_linked">Signed in with Google</string>
+    <string name="settings_linked_body">Your farts follow you to a new phone.</string>
+    <string name="settings_link_conflict">That Google account already has its own Fart Map. To use it, sign out here. This guest's farts stay behind.</string>
+    <!-- translator: "all-access" is the subscription's name in the Store. -->
+    <string name="settings_all_access">Manage all-access</string>
+    <string name="settings_restoring">Restoring…</string>
+    <!-- translator: "store account" is the Google Play or App Store account. -->
+    <string name="settings_restore_nothing">Nothing to restore on this store account.</string>
+    <string name="settings_restore_offline">That needs a connection.</string>
+    <!-- translator: the phone's own settings block our notifications. -->
+    <string name="settings_phone_silent">This phone keeps us quiet. Nothing arrives here until you allow it.</string>
+    <string name="settings_phone_silent_button">Turn on</string>
+    <string name="settings_reactions">Reactions</string>
+    <string name="settings_reactions_body">Someone reacts to your fart.</string>
+    <string name="settings_follows">Follows</string>
+    <string name="settings_follows_body">New followers, requests and approvals.</string>
+    <!-- translator: the server refused a changed switch; it already shows the old value again. -->
+    <string name="settings_switch_failed">That didn't stick. Try again in a bit.</string>
+    <string name="settings_sounds_body">A marker tap plays the fart's sound.</string>
+    <string name="settings_telemetry">Crash reports &amp; usage stats</string>
+    <string name="settings_telemetry_body">Never your location or your name. Off unless you say so.</string>
+    <string name="settings_ad_privacy">Ad privacy</string>
+    <string name="settings_ad_privacy_body">Change what you agreed to for ads.</string>
+    <string name="settings_following">Who I follow</string>
+    <string name="settings_following_body">And whether others can see it.</string>
+    <string name="settings_contact">Contact us</string>
+    <string name="settings_contact_body">Questions, bugs, or a copy of your data.</string>
+    <string name="settings_address_copied">No mail app here. We copied the address for you.</string>
+    <!-- translator: the app's name and version, e.g. "Fart Map 1.0". -->
+    <string name="settings_version">Fart Map %1$s</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_signing_out">Signing out…</string>
     <string name="settings_sign_out_guest_title">Sign out of this guest account?</string>
-    <string name="settings_sign_out_guest_body">Your farts stay on the map, but nobody can get back to them. Not even you. Link Google on Profile first to keep them. Anything still waiting for a connection is dropped.</string>
+    <string name="settings_sign_out_guest_body">Your farts stay on the map, but nobody can get back to them. Not even you. Link Google to keep them. Anything still waiting for a connection is dropped.</string>
     <string name="settings_sign_out_guest_confirm">Sign out anyway</string>
     <string name="settings_sign_out_linked_title">Sign out?</string>
     <string name="settings_sign_out_linked_body">Your farts are safe with your Google account. Anything still waiting for a connection is dropped.</string>
@@ -205,13 +231,11 @@
     <string name="settings_delete_account">Delete account</string>
     <string name="settings_deleting_account">Clearing the air…</string>
     <string name="settings_delete_title">Delete your account for good?</string>
-    <!-- translator: Clear first: the facts must be unmistakable. The last sentence is a light joke ("no lingering smell"); drop it if it confuses. -->
-    <string name="settings_delete_body">Every fart you logged, your reactions, blocks, profile and anything you unlocked vanish, and so does the account. No undo, no lingering smell.</string>
+    <!-- translator: Clear first: the facts must be unmistakable. "No lingering smell" is a light joke; drop it if it confuses. -->
+    <string name="settings_delete_body">Every fart you logged, your reactions, blocks, profile and anything you unlocked vanish, and so does the account. No undo, no lingering smell. A store subscription keeps running until you cancel it in the store.</string>
     <string name="settings_delete_confirm">Delete for good</string>
     <string name="settings_delete_cancel">Keep my account</string>
     <string name="settings_blocked_title">Blocked people</string>
-    <string name="settings_blocked_body">The ones whose farts you'd rather not smell. They're never told.</string>
-    <string name="settings_blocked_button">See blocked people</string>
 
     <string name="blocked_title">Blocked people</string>
     <string name="blocked_back">Back to Settings</string>

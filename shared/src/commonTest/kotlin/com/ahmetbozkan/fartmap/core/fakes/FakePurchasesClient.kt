@@ -8,6 +8,7 @@ import com.ahmetbozkan.fartmap.core.platform.StorePurchaseResult
 
 /** Answers with the configured results and records each call as `"operation uid …"`. */
 class FakePurchasesClient : PurchasesClient {
+    override var isAvailable = true
     val calls = mutableListOf<String>()
     var signInError: AppError? = null
     var products: AppResult<List<StoreProduct>> = AppResult.Success(emptyList())

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flowOf
  */
 class FakeCosmeticStore(products: List<StoreProduct> = emptyList()) : CosmeticStore {
     var products: AppResult<List<StoreProduct>> = AppResult.Success(products)
+    override var isAvailable = true
     var progress: Flow<PurchaseProgress> =
         flowOf(PurchaseProgress.InStore, PurchaseProgress.Unlocking, PurchaseProgress.Unlocked)
     var restoreResult: AppResult<Unit> = AppResult.Success(Unit)

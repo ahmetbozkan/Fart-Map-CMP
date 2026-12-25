@@ -224,8 +224,8 @@ private fun ColumnScope.Thanks(state: PaywallState, onAction: (PaywallAction) ->
                 UnlockHost.LOG -> Res.string.paywall_back_to_log
                 UnlockHost.STORE -> Res.string.paywall_back_to_store
                 UnlockHost.PROFILE -> Res.string.paywall_back_to_profile
-                // Never opened from there; only here to keep the `when` exhaustive.
-                UnlockHost.STARTER -> Res.string.unlock_done
+                // Never opened from the starter pack; only here to keep the `when` exhaustive.
+                UnlockHost.SETTINGS, UnlockHost.STARTER -> Res.string.unlock_done
             },
         ),
         onClick = onClose,

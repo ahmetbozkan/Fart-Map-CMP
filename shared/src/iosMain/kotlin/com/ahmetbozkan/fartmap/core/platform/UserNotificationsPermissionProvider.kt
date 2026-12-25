@@ -2,7 +2,12 @@ package com.ahmetbozkan.fartmap.core.platform
 
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
 import com.ahmetbozkan.fartmap.core.observability.Logger
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import platform.Foundation.NSURL
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationOpenSettingsURLString
 import platform.UserNotifications.UNAuthorizationOptionAlert
 import platform.UserNotifications.UNAuthorizationOptionBadge
 import platform.UserNotifications.UNAuthorizationOptionSound
@@ -36,6 +41,24 @@ internal class UserNotificationsPermissionProvider(private val logger: Logger) :
                 if (continuation.isActive) continuation.resume(granted)
             }
         }
+    }
+
+    override suspend fun requestOrOpenSettings(): Boolean? = when (status()) {
+        NotificationPermission.GRANTED -> true
+        NotificationPermission.ASKABLE -> request()
+        NotificationPermission.BLOCKED -> {
+            withContext(Dispatchers.Main) { openSettings() }
+            null
+        }
+    }
+
+    private fun openSettings() {
+        val url = NSURL.URLWithString(UIApplicationOpenSettingsURLString)
+        if (url == null) {
+            warn("open_settings", "no_url")
+            return
+        }
+        UIApplication.sharedApplication.openURL(url, options = emptyMap<Any?, Any?>(), completionHandler = null)
     }
 
     // Anything unknown fails closed: never nag.

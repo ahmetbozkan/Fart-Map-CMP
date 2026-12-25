@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings · all states</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { gap: 32px; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .phone.tall { height: auto; min-height: 844px; }
+  .phone.tall .content { position: relative; top: 0; padding-top: 47px; padding-bottom: 50px; }
+  .content { overflow: hidden; }
+  .group { margin: 14px 0 6px; font: var(--type-label-small); letter-spacing: .1em; text-transform: uppercase; color: var(--primary); }
+  .panel { border-radius: 16px; background: var(--surface-container); padding: 0 14px; }
+  .r { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--outline-variant); }
+  .r:last-child { border-bottom: 0; }
+  .r .x { flex: 1; min-width: 0; font: var(--type-title-small); color: var(--on-surface); }
+  .r small { display: block; font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 2px; }
+  .r .chev { color: var(--on-surface-variant); font-size: 20px; }
+  .r.danger .x { color: var(--error); }
+  .r.off { opacity: .38; }
+  .r .c-btn { white-space: nowrap; }
+  .tog { width: 52px; height: 32px; border-radius: 16px; background: var(--surface-container-highest); border: 2px solid var(--outline); position: relative; flex: none; }
+  .tog::after { content: ''; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--outline); }
+  .tog.on { background: var(--primary); border-color: var(--primary); }
+  .tog.on::after { left: 24px; background: #111; }
+  .ver { text-align: center; margin: 16px 0 0; font: var(--type-body-small); color: var(--on-surface-variant); }
+  .c-notice { align-items: center; margin-bottom: 8px; }
+  .c-notice div { flex: 1; }
+  .c-notice .c-btn { white-space: nowrap; }
+  .veil { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 5; }
+  .stack { display: flex; flex-direction: column; gap: 8px; }
+  .stack .c-btn { width: 100%; }
+  .snackpos { position: absolute; left: 12px; right: 12px; bottom: 46px; z-index: 6; }
+  .miss { color: var(--warning); }
+</style>
+</head>
+<body>
+<h1>Settings · all states</h1>
+<p class="sub">settings-safety chunk 4 · 2026-12-25 · screen file <code>screens/settings.md</code>. Opened from the gear on the profile or the map; full screen, no bottom bar. Copy is a proposal. Visual polish is deferred (function first).</p>
+<div class="frames" id="frames"></div>
+<script>
+const bar = `<div class="c-topbar"><div class="c-iconbtn" aria-label="Back">←</div><div class="c-topbar__title">Settings</div></div>`;
+const row = (t, {sub='', end='<span class="chev">›</span>', cls=''}={}) => `<div class="r ${cls}"><div class="x">${t}${sub?`<small>${sub}</small>`:''}</div>${end}</div>`;
+const tog = (on) => `<div class="tog ${on?'on':''}" role="switch" aria-checked="${on}"></div>`;
+const spin = `<span class="c-spinner" style="width:20px;height:20px;border-width:2px"></span>`;
+const group = (t, body, extra='') => `<div class="group">${t}</div>${extra}<div class="panel">${body}</div>`;
+const linkBtn = (busy) => `<button class="c-btn c-btn--tonal c-btn--sm">${busy?'<span class="c-spinner"></span>':'Link Google'}</button>`;
+const account = (kind) => group('Account', kind==='linked'
+  ? row('Signed in with Google', {sub:'Your farts follow you to a new phone.', end:''})
+  : row('Guest account', {sub:'Lives on this phone only.', end:linkBtn(kind==='linking')}));
+const purchases = ({sub=false, busy=false}={}) => group('Purchases', (sub?row('Manage all-access', {sub:'Paid until 14 March 2027'}):'') + row(busy?'Restoring…':'Restore purchases', busy?{end:spin}:{}));
+const switches = (r, f) => row('Reactions', {sub:'Someone reacts to your fart.', end:tog(r)}) + row('Follows', {sub:'New followers, requests and approvals.', end:tog(f)});
+const notice = `<div class="c-notice"><div>This phone keeps us quiet. Nothing arrives here until you allow it.</div><button class="c-btn c-btn--tonal c-btn--sm">Turn on</button></div>`;
+const notif = ({r=true, f=true, blocked=false, loading=false}={}) => group('Notifications', loading
+  ? `<div class="r"><div class="c-skeleton" style="height:18px;width:55%"></div></div><div class="r"><div class="c-skeleton" style="height:18px;width:42%"></div></div>`
+  : switches(r, f), blocked?notice:'');
+const map = group('Map', row('Play sounds on tap', {sub:"A marker tap plays the fart's sound.", end:tog(true)}));
+const priv = ({ads=false}={}) => group('Privacy and safety', row('Crash reports & usage stats', {sub:'Never your location or your name. Off unless you say so.', end:tog(false)}) + (ads?row('Ad privacy', {sub:'Change what you agreed to for ads.'}):'') + row('Who I follow', {sub:'And whether others can see it.'}) + row('Blocked people'));
+const help = (miss=false) => { const m = miss?' <span class="miss">(missing)</span>':''; return group('Help and legal', row('Contact us'+m, {sub:'Questions, bugs, or a copy of your data.'}) + row('Terms'+m) + row('Privacy'+m)); };
+const leave = ({out=false, del=false}={}) => `<div class="panel" style="margin-top:20px">${row(out?'Signing out…':'Sign out', {end:out?spin:''})}${row(del?'Clearing the air…':'Delete account', {cls:'danger', end:del?spin:''})}</div><div class="ver">Fart Map 1.0.0</div>`;
+const phone = (body, {tall=false, over=''}={}) => `<div class="phone ${tall?'tall':''}"><div class="status"><span>9:41</span><span>●●●</span></div><div class="content">${bar}${body}</div>${over}<div class="home-ind"></div></div>`;
+const page = ({acc='linked', p={}, n={}, v={}, miss=false, l={}}={}) => account(acc) + purchases(p) + notif(n) + map + priv(v) + help(miss) + leave(l);
+const dialog = (t, b, actions) => `<div class="veil"><div class="c-dialog"><div class="c-dialog__title">${t}</div><div class="c-dialog__body">${b}</div>${actions}</div></div>`;
+const two = (no, yes, danger=false) => `<div class="c-dialog__actions"><button class="c-btn c-btn--text">${no}</button><button class="c-btn ${danger?'c-btn--destructive':'c-btn--text'}">${yes}</button></div>`;
+const snack = (t, a='') => `<div class="snackpos"><div class="c-snack"><span style="flex:1">${t}</span>${a?`<button class="c-btn c-btn--text">${a}</button>`:''}</div></div>`;
+const F = [
+  ['1 · Guest, the whole page', phone(page({acc:'guest'}), {tall:true}), 'Scrolls on a real phone. Six groups, then Sign out and Delete account. “Link Google” sits right where a guest looks for their account. No all-access row: Settings never sells.'],
+  ['2 · Linked subscriber, ads consent needed', phone(page({p:{sub:true}, v:{ads:true}}), {tall:true}), '“Manage all-access” opens the existing “All-access is on” page. “Ad privacy” only shows where the law asks for it. The email address is never shown.'],
+  ['3 · This phone blocks notifications', phone(account('linked')+purchases()+notif({blocked:true, f:false})+map), '“Turn on” shows the phone’s own question if it can still be asked, otherwise it opens the phone’s settings. The notice goes away by itself after allowing. The switches stay usable: they belong to the account and count for other phones too.'],
+  ['4 · Choices not known yet', phone(account('linked')+purchases()+notif({loading:true})+map), 'Usually for a blink. Never shows a guessed “on”. Offline, the last known choice shows and can be changed.'],
+  ['5 · A switch couldn’t be saved', phone(account('linked')+purchases()+notif()+map, {over:snack("That didn't stick. Try again in a bit.")}), 'The switch goes back to what is really stored.'],
+  ['6 · Linking Google', phone(account('linking')+purchases()+notif()+map), 'Same linking as on the profile. Success: “Linked. Your legacy is safe now.” Cancelled: nothing happens.'],
+  ['7 · That Google account is taken', phone(account('guest')+purchases()+notif()+map, {over:snack("That Google account already has its own Fart Map. To use it, sign out here. This guest's farts stay behind.")}), 'The existing message, worded for this screen.'],
+  ['8 · Restore asks first', phone(account('linked')+purchases()+notif()+map, {over:dialog('Restore here?', 'This moves all purchases of this store account to this Fart Map account. If another Fart Map account has them, it loses them.', two('Cancel','Restore'))}), 'The paywall’s text. The Purchases group is hidden where the app can’t sell yet (iOS for now).'],
+  ['9 · Restoring', phone(account('linked')+purchases({busy:true})+notif()+map), 'Goes on if they leave Settings. Everything else stays usable.'],
+  ['10 · Restored', phone(account('linked')+purchases()+notif()+map, {over:snack('Restored. Everything you bought is here.')}), 'Nothing found: “Nothing to restore on this store account.” Failed: “Couldn’t restore right now. Your purchases are safe. Try again in a bit.” Offline: “That needs a connection.”'],
+  ['11 · Guest signs out', phone(account('guest')+purchases()+notif()+map, {over:dialog('Sign out of this guest account?', 'Your farts stay on the map, but nobody can get back to them. Not even you. Link Google to keep them. Anything still waiting for a connection is dropped.', '<div class="stack"><button class="c-btn c-btn--tonal">Link Google</button><button class="c-btn c-btn--secondary">Sign out anyway</button><button class="c-btn c-btn--text">Stay</button></div>')}), '“Link Google” closes the dialog and starts linking. They are not signed out afterwards.'],
+  ['12 · Linked user signs out', phone(account('linked')+purchases()+notif()+map, {over:dialog('Sign out?', 'Your farts are safe with your Google account. Anything still waiting for a connection is dropped.', two('Stay','Sign out'))}), 'As today.'],
+  ['13 · Signing out (scrolled down)', phone(priv()+help()+leave({out:true})), 'Nothing else can be tapped meanwhile. Failure: a message, and they stay signed in.'],
+  ['14 · Delete account', phone(priv()+help()+leave(), {over:dialog('Delete your account for good?', 'Every fart you logged, your reactions, blocks, profile and anything you unlocked vanish, and so does the account. No undo, no lingering smell. A store subscription keeps running until you cancel it in the store.', two('Keep my account','Delete for good', true))}), 'Today’s dialog plus one sentence about subscriptions. Chunk 6 replaces it with its own page.'],
+  ['15 · No mail app', phone(priv()+help()+leave(), {over:snack('No mail app here. We copied the address for you.')}), 'Normally “Contact us” opens a new email with only the app version and phone type filled in.'],
+  ['16 · Dev app, addresses missing', phone(priv()+help(true)+leave()), 'In the live app these rows are hidden until their address exists. Dev also keeps the component gallery row.'],
+];
+document.getElementById('frames').innerHTML = F.map(([l, h, n]) => `<div><div class="frame-label">${l}</div>${h}<div class="note">${n}</div></div>`).join('');
+</script>
+</body>
+</html>

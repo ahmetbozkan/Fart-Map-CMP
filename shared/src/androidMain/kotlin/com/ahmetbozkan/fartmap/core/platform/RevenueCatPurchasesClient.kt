@@ -39,6 +39,8 @@ internal class RevenueCatPurchasesClient(
     private val logger: Logger,
 ) : PurchasesClient {
 
+    override val isAvailable: Boolean = true
+
     private val identity = Mutex()
 
     /** The user of the last [signIn], even when the SDK couldn't switch yet (offline). Only touched under [identity]. */

@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.core.design.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -84,6 +85,33 @@ fun FartDialog(
             )
         },
         dismissButton = { FartButton(text = dismissText, onClick = onDismiss, variant = ButtonVariant.Text) },
+    )
+}
+
+/** [FartDialog] for more than two choices: [choices] are full-width buttons under each other, the quiet one last. */
+@Composable
+fun FartStackedDialog(
+    title: String,
+    body: String,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    choices: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = modifier,
+        containerColor = colors.surfaceContainerHigh,
+        shape = MaterialTheme.shapes.extraLarge,
+        title = { Text(title.displayCaps(), style = MaterialTheme.typography.headlineSmall) },
+        text = { Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) },
+        confirmButton = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                content = choices,
+            )
+        },
     )
 }
 

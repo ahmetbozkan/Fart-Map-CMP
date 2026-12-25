@@ -15,7 +15,6 @@ import com.ahmetbozkan.fartmap.core.data.session.AccountProviderSync
 import com.ahmetbozkan.fartmap.core.data.session.DefaultSessionRepository
 import com.ahmetbozkan.fartmap.core.data.write.DefaultAppWriteScope
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
-import com.ahmetbozkan.fartmap.core.domain.draft.DraftCache
 import com.ahmetbozkan.fartmap.core.domain.draft.SentLogRecovery
 import com.ahmetbozkan.fartmap.core.domain.fart.ObserveVisibleMapFarts
 import com.ahmetbozkan.fartmap.core.domain.location.LastMapCamera
@@ -49,6 +48,7 @@ import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
 import com.ahmetbozkan.fartmap.core.platform.BundledSoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.LegalLinks
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
+import com.ahmetbozkan.fartmap.core.platform.SupportContact
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartAuthorViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSoundViewModel
@@ -109,6 +109,7 @@ fun sharedModules(environment: AppEnvironment): List<Module> =
 private fun coreModule(environment: AppEnvironment) = module {
     single { environment }
     single { AllAccessOffer(environment, LegalLinks.Published) }
+    single { SupportContact.Published }
     single(named("console")) {
         val dev = environment == AppEnvironment.DEV
         ConsoleLogSink(minSeverity = if (dev) Severity.DEBUG else Severity.WARN, showThrowableMessage = dev)
@@ -201,7 +202,7 @@ private val dataModule = module {
     single<LocalResetMarker> { DataStoreLocalResetMarker(store = get(), logger = get()) }
     single<NotificationPromptMarker> { DataStoreNotificationPromptMarker(store = get(), logger = get()) }
     single { DataStoreLogDraftRepository(store = get(), logger = get()) } binds
-        arrayOf(LogDraftRepository::class, DraftCache::class, SentLogRecovery::class)
+        arrayOf(LogDraftRepository::class, SentLogRecovery::class)
     single { DefaultAppWriteScope(logger = get(), errorMapper = get()) } binds
         arrayOf(AppWriteScope::class, PendingWriteMonitor::class)
     single { LocalResetLock() }
@@ -250,7 +251,28 @@ private val featureModule = module {
     viewModel {
         EditProfileViewModel(get(), get(), get(), get(), get(), get(), clock = Clock.System)
     }
-    viewModelOf(::SettingsViewModel)
+    viewModel {
+        SettingsViewModel(
+            sessions = get(),
+            preferences = get(),
+            signOut = get(),
+            deleteAccount = get(),
+            pushDevices = get(),
+            choices = get(),
+            permission = get(),
+            cosmetics = get(),
+            store = get(),
+            underway = get(),
+            ads = get(),
+            offer = get(),
+            support = get(),
+            contact = get(),
+            analytics = get(),
+            logger = get(),
+            clock = Clock.System,
+            environment = get(),
+        )
+    }
     factoryOf(::ObserveBlockedPeople)
     viewModelOf(::BlockedPeopleViewModel)
     viewModel { StoreViewModel(get(), get(), get(), get(), get(), get(), get(), get(), clock = Clock.System) }
