@@ -90,5 +90,11 @@ interface PreferencesRepository {
     /** True once an under-13 birth year was declared on this install (device-scoped, survives sign-out). */
     val ageGateBlocked: Flow<Boolean>
 
+    /**
+     * True the first time on this install, when a year under 13 may still be corrected; false ever after. Survives
+     * sign-out. Stores no year.
+     */
+    suspend fun consumeAgeQuestion(): Boolean
+
     suspend fun blockAgeGate(): AppResult<Unit>
 }

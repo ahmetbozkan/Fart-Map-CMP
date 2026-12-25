@@ -144,6 +144,10 @@ class FakePreferencesRepository : PreferencesRepository {
     val blocked = MutableStateFlow(false)
     override val ageGateBlocked: Flow<Boolean> = blocked
 
+    var ageQuestionAsked = false
+
+    override suspend fun consumeAgeQuestion(): Boolean = (!ageQuestionAsked).also { ageQuestionAsked = true }
+
     var blockWriteFails = false
 
     override suspend fun blockAgeGate(): AppResult<Unit> {

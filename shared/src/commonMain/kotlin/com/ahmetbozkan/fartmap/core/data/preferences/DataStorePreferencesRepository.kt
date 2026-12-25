@@ -150,6 +150,16 @@ class DataStorePreferencesRepository(
             emit(false)
         }
 
+    // A storage error asks: a false "already asked" would block for good on a disk error.
+    override suspend fun consumeAgeQuestion(): Boolean = guarded("consume_age_question", fallback = true) {
+        var first = false
+        store.edit { prefs ->
+            first = prefs[AGE_QUESTION_ASKED] != true
+            prefs[AGE_QUESTION_ASKED] = true
+        }
+        first
+    }
+
     override suspend fun blockAgeGate(): AppResult<Unit> = write("block_age_gate") {
         store.edit { it[AGE_GATE_BLOCKED] = true }
     }
@@ -187,6 +197,7 @@ class DataStorePreferencesRepository(
         // Device-scoped: survives sign-out.
         private val FIRST_OPEN_DONE = booleanPreferencesKey("first_open_done")
         private val AGE_GATE_BLOCKED = booleanPreferencesKey("age_gate_blocked")
+        private val AGE_QUESTION_ASKED = booleanPreferencesKey("age_question_asked")
         private val MAP_FILTER_LAST_SELECTED = stringPreferencesKey("map_filter_last_selected")
         private val FEED_SEGMENT_LAST_SELECTED = stringPreferencesKey("feed_segment_last_selected")
         private val PLAY_MARKER_SOUNDS_ENABLED = booleanPreferencesKey("play_marker_sounds_enabled")

@@ -152,3 +152,8 @@ android {
         resValues = true
     }
 }
+
+// No live build without the legal pages. PR CI builds the unsigned prod release only to catch R8 problems and says so.
+if (providers.gradleProperty("fartmap.allowMissingLegalPages").orNull != "true") {
+    tasks.matching { it.name == "preProdReleaseBuild" }.configureEach { dependsOn(":shared:checkLegalPages") }
+}

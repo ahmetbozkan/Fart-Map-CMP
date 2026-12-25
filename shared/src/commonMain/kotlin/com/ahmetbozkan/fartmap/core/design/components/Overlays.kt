@@ -61,7 +61,7 @@ fun FartBottomSheet(
 @Composable
 fun FartDialog(
     title: String,
-    body: String,
+    body: String?,
     confirmText: String,
     onConfirm: () -> Unit,
     dismissText: String,
@@ -76,7 +76,11 @@ fun FartDialog(
         containerColor = colors.surfaceContainerHigh,
         shape = MaterialTheme.shapes.extraLarge,
         title = { Text(title.displayCaps(), style = MaterialTheme.typography.headlineSmall) },
-        text = { Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) },
+        text = if (body == null) {
+            null
+        } else {
+            { Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+        },
         confirmButton = {
             FartButton(
                 text = confirmText,

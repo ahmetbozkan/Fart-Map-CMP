@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Birth year and Terms · all states</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .phone { display: flex; flex-direction: column; }
+  .back { width: 48px; height: 48px; margin: 48px 0 0 8px; display: grid; place-items: center; font-size: 26px; color: var(--on-surface); }
+  .main { padding: 4px 24px 0; text-align: center; }
+  .t { font: var(--type-headline-large); text-transform: uppercase; color: var(--on-surface); }
+  .q { font: var(--type-body-large); color: var(--on-surface); margin-top: 8px; }
+  .wheel { position: relative; margin: 26px auto 18px; width: 230px; }
+  .wheel div { height: 56px; display: grid; place-items: center; font: var(--type-headline-medium); color: var(--on-surface-variant); }
+  .wheel .n1 { opacity: .6; } .wheel .n2 { opacity: .28; font-size: 22px; }
+  .wheel .sel { color: var(--primary); font-family: var(--font-display); font-size: 40px; border: 2px solid var(--primary); border-radius: 16px; background: rgba(124,255,58,.08); box-shadow: var(--glow-md); }
+  .wheel .sel.none { color: var(--on-surface); border-color: var(--outline); background: transparent; box-shadow: none; text-transform: uppercase; font-size: 30px; }
+  .keep { font: var(--type-body-medium); color: var(--on-surface-variant); }
+  .low { position: absolute; left: 24px; right: 24px; bottom: 44px; text-align: center; }
+  .terms { font: var(--type-body-medium); color: var(--on-surface-variant); margin-bottom: 14px; }
+  .terms u { color: var(--on-surface); } .terms i { color: var(--error); font-style: normal; }
+  .prob { text-align: left; padding: 10px 14px; margin-bottom: 14px; border-radius: 12px; border: 1px solid var(--error); background: rgba(255,92,122,.1); font: var(--type-body-medium); color: var(--on-surface); }
+  .veil { position: absolute; inset: 0; background: rgba(0,0,0,.65); display: grid; place-items: center; z-index: 8; }
+  .dim { opacity: .38; }
+  .blocked { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 36px; text-align: center; }
+  .big .t { font-size: 40px; line-height: 46px; } .big .q { font-size: 23px; line-height: 31px; } .big .keep, .big .terms { font-size: 20px; line-height: 27px; }
+  .big .wheel { margin: 16px auto 12px; } .big .wheel div { height: 66px; font-size: 32px; } .big .wheel .sel { font-size: 46px; } .big .wheel .sel.none { font-size: 38px; }
+  .big .c-btn { font-size: 26px; min-height: 64px; }
+</style>
+</head>
+<body>
+<h1>Birth year and Terms · all states</h1>
+<p class="sub">first-run chunk 4 · 2026-12-26 · screen file <code>screens/birth-year.md</code>. Comes after Welcome for every new account, no bottom bar. Copy is a proposal; the Terms line is checked together with the Terms.</p>
+<div class="frames" id="frames"></div>
+<script>
+const wheel = (y, five=true) => {
+  const a = y ? [y-2, y-1, y, y+1, y+2] : [1999, 2000, 'Year', 2001, 2002];
+  const row = (v, c) => `<div class="${c}">${v}</div>`;
+  return `<div class="wheel">${five?row(a[0],'n2'):''}${row(a[1],'n1')}${row(a[2], y?'sel':'sel none')}${row(a[3],'n1')}${five?row(a[4],'n2'):''}</div>`;
+};
+const link = (t, miss) => miss ? `${t} <i>(missing)</i>` : `<u>${t}</u>`;
+const page = ({year=null, prob='', busy=false, over='', cls='', miss=false}={}) => {
+  const d = busy ? 'dim' : '';
+  return `<div class="phone ${cls}"><div class="status"><span>9:41</span><span>●●●</span></div>
+  <div class="back ${d}">‹</div>
+  <div class="main"><div class="t">One quick question</div><div class="q">What year were you born?</div><div class="${d}">${wheel(year, cls!=='big')}</div><div class="keep">We only keep your age group, never the year.</div></div>
+  <div class="low">${prob?`<div class="prob">${prob}</div>`:''}<div class="terms ${d}">By tapping “Let me in” you accept the ${link('Terms',miss)}. Our ${link('Privacy Policy',miss)} says what we keep.</div>
+  <button class="c-btn c-btn--primary c-btn--block ${year?'':'is-disabled'}">${busy?'<span class="c-spinner"></span>&nbsp; ':''}Let me in</button></div>${over}<div class="home-ind"></div></div>`; };
+const ask = `<div class="veil"><div class="c-dialog"><div class="c-dialog__title">Born in 2015. Is that right?</div><div class="c-dialog__actions" style="margin-top:20px"><button class="c-btn c-btn--text">Yes</button><button class="c-btn c-btn--text">Fix it</button></div></div></div>`;
+const blocked = `<div class="phone"><div class="status"><span>9:41</span><span>●●●</span></div><div class="blocked"><div class="t">This one isn’t for you</div><div class="q" style="color:var(--on-surface-variant)">Fart Map is for ages 13 and up.</div></div><div class="home-ind"></div></div>`;
+const F = [
+ ['1 · Opened', page(), 'The wheel stands on “Year”, so nobody gets an age by accident. The button waits.'],
+ ['2 · Year chosen', page({year:1998}), 'The year in the middle counts. The back arrow signs out and returns to Welcome.'],
+ ['3 · Under 13', page({year:2015, over:ask}), 'Only for years that lead to a block. “Fix it” returns to the wheel, “Yes” leads to frame 8.'],
+ ['4 · Saving', page({year:1998, busy:true}), 'Nothing else can be tapped. Next: the map.'],
+ ['5 · No connection', page({year:1998, prob:'📡 No connection. Even farts need air.'}), 'The same line as on Welcome. The year stays; the button is the retry.'],
+ ['6 · Dev app without the pages', page({year:1998, miss:true}), 'Only in the dev app. A live version can’t be built until both pages have an address.'],
+ ['7 · Large text', page({cls:'big', year:1998}), 'Three years instead of five. If that isn’t enough, the page scrolls.'],
+ ['8 · Blocked', blocked, 'No button and no way back on this phone. It no longer says “come back when you’re 13”, because the block doesn’t end.'],
+];
+document.getElementById('frames').innerHTML = F.map(([t, p, n]) => `<div><div class="frame-label">${t}</div>${p}<div class="note">${n}</div></div>`).join('');
+</script>
+</body>
+</html>

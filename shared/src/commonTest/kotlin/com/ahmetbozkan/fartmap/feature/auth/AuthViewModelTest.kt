@@ -66,7 +66,7 @@ private class FakeSessionRepository : SessionRepository {
 
     override suspend fun linkGoogle(): AppResult<LinkOutcome> = AppResult.Success(LinkOutcome.LINKED)
 
-    override suspend fun declareBirthYear(birthYear: Int, acceptedTermsVersion: Int?): AppResult<AgeGateOutcome> =
+    override suspend fun declareBirthYear(birthYear: Int, acceptedTermsVersion: Int): AppResult<AgeGateOutcome> =
         AppResult.Success(AgeGateOutcome.ADMITTED)
 
     override suspend fun signOut(): AppResult<Unit> {

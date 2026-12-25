@@ -219,7 +219,16 @@ private val dataModule = module {
 private val featureModule = module {
     viewModelOf(::RootViewModel)
     viewModelOf(::AuthViewModel)
-    viewModelOf(::AgeGateViewModel)
+    viewModel {
+        AgeGateViewModel(
+            sessions = get(),
+            signOut = get(),
+            preferences = get(),
+            links = get<AllAccessOffer>().links,
+            logger = get(),
+            currentYear = ::currentYear,
+        )
+    }
     viewModel {
         ProfileViewModel(get(), get(), get(), get(), get(), get(), get(), follows = get(), clock = Clock.System)
     }

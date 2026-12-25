@@ -28,6 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 private const val THIS_YEAR = 2026
+private const val TERMS = 1
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultSessionRepositoryTest {
@@ -61,7 +62,7 @@ class DefaultSessionRepositoryTest {
         repo.continueAnonymously()
         assertEquals(SessionState.NeedsAgeBand(ANONYMOUS), repo.session.value)
 
-        assertEquals(AppResult.Success(AgeGateOutcome.ADMITTED), repo.declareBirthYear(1990))
+        assertEquals(AppResult.Success(AgeGateOutcome.ADMITTED), repo.declareBirthYear(1990, TERMS))
         assertEquals(SessionState.Active("anon-1", ANONYMOUS, AgeBand.ADULT), repo.session.value)
         assertEquals(listOf(Triple("anon-1", AgeBand.ADULT, true)), accounts.created)
     }
@@ -70,7 +71,7 @@ class DefaultSessionRepositoryTest {
     fun teenIsAdmittedWithTheTeenBand() = runTest {
         val repo = repo()
         repo.continueAnonymously()
-        repo.declareBirthYear(THIS_YEAR - 15)
+        repo.declareBirthYear(THIS_YEAR - 15, TERMS)
         assertEquals(SessionState.Active("anon-1", ANONYMOUS, AgeBand.TEEN), repo.session.value)
     }
 
@@ -79,7 +80,7 @@ class DefaultSessionRepositoryTest {
         val repo = repo()
         repo.continueAnonymously()
         repo.declareBirthYear(1990, acceptedTermsVersion = 3)
-        assertEquals(listOf<Int?>(3), accounts.acceptedTerms)
+        assertEquals(listOf(3), accounts.acceptedTerms)
     }
 
     @Test
@@ -87,22 +88,14 @@ class DefaultSessionRepositoryTest {
         val repo = repo()
         repo.continueAnonymously()
         repo.declareBirthYear(THIS_YEAR - 15, acceptedTermsVersion = 3)
-        assertEquals(listOf<Int?>(3), accounts.acceptedTerms)
-    }
-
-    @Test
-    fun noAcceptanceIsClaimedWhenNoneWasGiven() = runTest {
-        val repo = repo()
-        repo.continueAnonymously()
-        repo.declareBirthYear(1990)
-        assertEquals(listOf<Int?>(null), accounts.acceptedTerms)
+        assertEquals(listOf(3), accounts.acceptedTerms)
     }
 
     @Test
     fun underThirteenBlocksTheInstallAndSignsOut() = runTest {
         val repo = repo()
         repo.continueAnonymously()
-        assertEquals(AppResult.Success(AgeGateOutcome.BLOCKED), repo.declareBirthYear(THIS_YEAR - 10))
+        assertEquals(AppResult.Success(AgeGateOutcome.BLOCKED), repo.declareBirthYear(THIS_YEAR - 10, TERMS))
         assertEquals(SessionState.AgeBlocked, repo.session.value)
         assertEquals(1, auth.deletes) // the Auth user is deleted, not just signed out
         assertEquals(0, auth.signOuts)
@@ -117,7 +110,7 @@ class DefaultSessionRepositoryTest {
         prefs.blockWriteFails = true
         val repo = repo()
         repo.continueAnonymously()
-        repo.declareBirthYear(THIS_YEAR - 9)
+        repo.declareBirthYear(THIS_YEAR - 9, TERMS)
         assertEquals(SessionState.AgeBlocked, repo.session.value)
         repo.continueAnonymously() // a new anonymous session in the same process stays blocked
         assertEquals(SessionState.AgeBlocked, repo.session.value)
@@ -153,7 +146,7 @@ class DefaultSessionRepositoryTest {
 
     @Test
     fun aReturningUserWithAnAccountGoesStraightToActive() = runTest {
-        accounts.createAccount("u1", AgeBand.ADULT, isAnonymous = false)
+        accounts.createAccount("u1", AgeBand.ADULT, isAnonymous = false, acceptedTermsVersion = TERMS)
         val repo = repo()
         auth.users.emit(AuthUser("u1", isAnonymous = false))
         assertEquals(SessionState.Active("u1", LINKED, AgeBand.ADULT), repo.session.value)
@@ -163,9 +156,12 @@ class DefaultSessionRepositoryTest {
     fun invalidYearAndMissingUserAreTypedFailures() = runTest {
         val repo = repo()
         auth.users.emit(null)
-        assertEquals(AppResult.Failure(AppError.AuthExpired), repo.declareBirthYear(1990))
+        assertEquals(AppResult.Failure(AppError.AuthExpired), repo.declareBirthYear(1990, TERMS))
         repo.continueAnonymously()
-        assertEquals(AppResult.Failure(AppError.ValidationFailed("birth_year")), repo.declareBirthYear(THIS_YEAR + 1))
+        assertEquals(
+            AppResult.Failure(AppError.ValidationFailed("birth_year")),
+            repo.declareBirthYear(THIS_YEAR + 1, TERMS),
+        )
         assertEquals(emptyList<Triple<String, AgeBand, Boolean>>(), accounts.created)
     }
 
@@ -186,14 +182,14 @@ class DefaultSessionRepositoryTest {
         assertEquals("id-token", auth.googleIdToken)
         assertEquals(SessionState.NeedsAgeBand(LINKED), repo.session.value)
 
-        repo.declareBirthYear(1990)
+        repo.declareBirthYear(1990, TERMS)
         assertEquals(SessionState.Active("google-1", LINKED, AgeBand.ADULT), repo.session.value)
         assertEquals(listOf(Triple("google-1", AgeBand.ADULT, false)), accounts.created)
     }
 
     @Test
     fun googleSignInOfAnExistingAccountGoesStraightToActive() = runTest {
-        accounts.createAccount("google-1", AgeBand.TEEN, isAnonymous = false)
+        accounts.createAccount("google-1", AgeBand.TEEN, isAnonymous = false, acceptedTermsVersion = TERMS)
         val repo = repo()
         auth.users.emit(null)
         repo.signInWithGoogle()
@@ -234,7 +230,7 @@ class DefaultSessionRepositoryTest {
         val repo = repo()
         auth.users.emit(null)
         repo.signInWithGoogle()
-        assertEquals(AppResult.Success(AgeGateOutcome.BLOCKED), repo.declareBirthYear(THIS_YEAR - 11))
+        assertEquals(AppResult.Success(AgeGateOutcome.BLOCKED), repo.declareBirthYear(THIS_YEAR - 11, TERMS))
         assertEquals(1, auth.deletes)
         assertEquals(SessionState.AgeBlocked, repo.session.value)
         assertEquals(emptyList<Triple<String, AgeBand, Boolean>>(), accounts.created)
@@ -245,7 +241,7 @@ class DefaultSessionRepositoryTest {
         auth.deleteError = AppError.AuthExpired // e.g. requires-recent-login
         val repo = repo()
         repo.signInWithGoogle()
-        repo.declareBirthYear(THIS_YEAR - 11)
+        repo.declareBirthYear(THIS_YEAR - 11, TERMS)
         assertEquals(1, auth.signOuts)
         assertEquals(SessionState.AgeBlocked, repo.session.value)
     }
@@ -262,7 +258,7 @@ class DefaultSessionRepositoryTest {
     private suspend fun TestScope.activeGuest(): Pair<DefaultSessionRepository, List<SessionState>> {
         val repo = repo()
         repo.continueAnonymously()
-        repo.declareBirthYear(THIS_YEAR - 15)
+        repo.declareBirthYear(THIS_YEAR - 15, TERMS)
         val seen = mutableListOf<SessionState>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { repo.session.collect { seen += it } }
         return repo to seen
@@ -314,7 +310,7 @@ class DefaultSessionRepositoryTest {
 
     @Test
     fun linkingAnAlreadyLinkedUserIsANoOpAndAMissingUserIsTyped() = runTest {
-        accounts.createAccount("u1", AgeBand.ADULT, isAnonymous = false)
+        accounts.createAccount("u1", AgeBand.ADULT, isAnonymous = false, acceptedTermsVersion = TERMS)
         val repo = repo()
         auth.users.emit(null)
         assertEquals(AppResult.Failure(AppError.AuthExpired), repo.linkGoogle())

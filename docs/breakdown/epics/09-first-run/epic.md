@@ -31,8 +31,8 @@ Framed 2026-12-25.
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
 | 2 | Terms acceptance: version and time on the private account, rules and tests; account creation can carry it | backend + shared | S | Done |
-| 3 | Screen: welcome + sign-in | screen | M | In review |
-| 4 | Screen: birth year + Terms line, under-13 confirmation, blocked page. Sends `CURRENT_TERMS_VERSION`, makes the fields mandatory in the rules, adds the prod build check (decision 10) | screen | M | Not started |
+| 3 | Screen: welcome + sign-in | screen | M | Done |
+| 4 | Screen: birth year + Terms line, under-13 confirmation, blocked page. Sends `CURRENT_TERMS_VERSION`, makes the fields mandatory in the rules, adds the prod build check (decision 10) | screen | M | In review |
 | 5 | Map: log-button hint, and the stats question moved to after a first look around | screen | S | Not started |
 | 6 | Sign in with Apple on iPhone: sign in, link a guest, revoke on deletion | iOS + backend | M | Parked (`owner-apple`) |
 | 7 | Journey close | close | S | Not started |
@@ -66,8 +66,8 @@ Details proposed by the agent, confirmed by the owner:
 - **Kept logic:** `SessionRepository` (guest, Google, linking, age gate, install block), `DeletionProgress`, the goodbye note, the consent storage. **Rebuilt UI:** Welcome, birth year, blocked page, stats question.
 - **Events:** none new. Nothing may be collected before the stats question is answered, so the first minutes can't be measured.
 
-### For chunk 4
-- Only PUBLIC farts and follows check that the account document exists. A modified client could skip it, and with it the age question and the Terms, and still create PRIVATE or FOLLOWERS farts and reactions. Decide with `security-reviewer` whether those creates should require it too (mind the rules' lookup limit).
+### Accepted gap (owner, 2026-12-26)
+- Only PUBLIC farts and follows check that the account document exists. A modified client could skip the age question and the Terms and still create PRIVATE or FOLLOWERS farts and reactions. The owner chose to leave it (`screens/birth-year.md` decision 12).
 
 ### For chunk 6
 - The email-deletion tool and its web page speak of a Google address. Apple can hide the real address behind a relay one, so both need another look.

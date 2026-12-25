@@ -104,3 +104,23 @@ tasks.withType<Test>().configureEach {
         rootProject.file("backend/hosting/public/terms.html"),
     ).withPropertyName("parityFiles").withPathSensitivity(PathSensitivity.RELATIVE)
 }
+
+// A live build needs the public Terms and Privacy pages (first-run decision 10): new accounts accept the Terms on the
+// birth-year page. The prod release builds of :androidApp and :umbrella depend on this.
+tasks.register("checkLegalPages") {
+    description = "Fails while LegalLinks.Published has no https address for Terms or Privacy."
+    val source = layout.projectDirectory
+        .file("src/commonMain/kotlin/com/ahmetbozkan/fartmap/core/platform/AllAccessOffer.kt").asFile
+    inputs.file(source)
+    doLast {
+        val published = Regex("""val Published = LegalLinks\(([^)]*)\)""").find(source.readText())?.groupValues?.get(1)
+            ?: throw GradleException("LegalLinks.Published not found in ${source.name}")
+        val missing = listOf("termsUrl", "privacyUrl").filterNot { Regex("$it\\s*=\\s*\"https://").containsMatchIn(published) }
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "No live build without the Terms and Privacy pages: set ${missing.joinToString()} in LegalLinks.Published " +
+                    "(${source.name}). See backend/hosting/README.md.",
+            )
+        }
+    }
+}

@@ -178,6 +178,7 @@ fun FartIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     glass: Boolean = false,
+    enabled: Boolean = true,
 ) {
     val colors = MaterialTheme.colorScheme
     val container = if (glass) colors.surface.copy(alpha = GLASS_ALPHA) else colors.surfaceContainerHigh
@@ -187,13 +188,15 @@ fun FartIconButton(
             .background(container, CircleShape)
             .border(1.dp, colors.outlineVariant, CircleShape)
             .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        Text(icon, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+        val content = if (enabled) colors.onSurface else colors.onSurface.copy(alpha = DISABLED_ICON_ALPHA)
+        Text(icon, style = MaterialTheme.typography.titleMedium, color = content)
     }
 }
 
 /** Opacity of surfaces that float over the map. */
 internal const val GLASS_ALPHA = 0.88f
+private const val DISABLED_ICON_ALPHA = 0.38f

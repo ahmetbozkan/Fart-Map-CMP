@@ -27,3 +27,10 @@ kotlin {
         }
     }
 }
+
+// No live build without the legal pages. Xcode names the configuration it builds; Release-prod is the App Store one.
+if (providers.environmentVariable("CONFIGURATION").orNull == "Release-prod") {
+    tasks.matching { it.name == "embedAndSignAppleFrameworkForXcode" }.configureEach {
+        dependsOn(":shared:checkLegalPages")
+    }
+}
