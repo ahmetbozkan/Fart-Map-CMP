@@ -77,6 +77,7 @@ async function seedWorld(): Promise<void> {
     docs[`users/${uid}`] = { user_id: uid, display_name: `Gassy ${uid}`, avatar_id: "avatar-free" };
     docs[`users/${uid}/private/account`] = { age_band: "AGE_18_PLUS", is_anonymous: true, linked_providers: [] };
     docs[`users/${uid}/private/log_guard`] = { last_fart_at: NOW };
+    docs[`users/${uid}/private/notification_prefs`] = { reactions: false, updated_at: NOW };
     docs[`users/${uid}/devices/d1`] = { fcm_token: "tok", platform: "ANDROID", updated_at: NOW };
     docs[`user_stats/${uid}`] = { user_id: uid, fart_count: 2, reactions_received_count: 1, days_active_count: 1 };
     docs[`public_stats/${uid}`] = { user_id: uid, fart_count: 2 };
@@ -120,6 +121,7 @@ describe("deleteUserData", () => {
       "moderation_reports/alice_FART_b-hidden",
       "user_entitlements/alice", "rewarded_unlocks/alice/tokens/t1",
       "users/alice", "users/alice/private/account", "users/alice/private/log_guard", "users/alice/devices/d1",
+      "users/alice/private/notification_prefs",
       "user_stats/alice", "public_stats/alice", "follow_gates/alice",
     ]) {
       expect(await exists(path), path).toBe(false);
@@ -136,6 +138,7 @@ describe("deleteUserData", () => {
       "moderation_reports/carol_FART_a-public",
       "user_entitlements/bob", "rewarded_unlocks/bob/tokens/t1",
       "users/bob", "users/bob/private/account", "users/bob/private/log_guard", "users/bob/devices/d1",
+      "users/bob/private/notification_prefs",
       "user_stats/bob", "public_stats/bob", "follow_gates/bob",
     ]) {
       expect(await exists(path), path).toBe(true);

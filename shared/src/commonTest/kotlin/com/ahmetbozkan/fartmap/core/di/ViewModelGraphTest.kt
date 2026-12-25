@@ -15,6 +15,7 @@ import com.ahmetbozkan.fartmap.core.domain.follow.FollowRepository
 import com.ahmetbozkan.fartmap.core.domain.map.RegionCountRepository
 import com.ahmetbozkan.fartmap.core.domain.moderation.BannedTermsRepository
 import com.ahmetbozkan.fartmap.core.domain.notifications.DeviceTokenRepository
+import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationChoicesRepository
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
@@ -48,6 +49,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeLocalResetMarker
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocationProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeMapFartRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
+import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationChoicesRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.fakes.FakeOwnFartsRepository
@@ -204,6 +206,7 @@ private val fakes = module {
     single<WriteErrorMapper> { WriteErrorMapper { AppError.Timeout } }
     single<PushTokenSource> { FakePushTokenSource() }
     single<DeviceTokenRepository> { FakeDeviceTokenRepository() }
+    single<NotificationChoicesRepository> { FakeNotificationChoicesRepository() }
     single<PushDeviceRegistration> { FakePushDeviceRegistration() }
     single<PreferencesRepository> { FakePreferencesRepository() }
     single<BannedTermsRepository> { FakeBannedTermsRepository() }

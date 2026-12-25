@@ -218,3 +218,33 @@ describe("handleFollowPush", () => {
     expect(text).not.toContain("Gassy");
   });
 });
+
+describe("onFollowPush: the recipient's choice (settings-safety decision 1)", () => {
+  const prefs = (uid: string, data: Record<string, unknown>) => db.doc(`users/${uid}/private/notification_prefs`).set(data);
+
+  it("one switch covers new followers, requests and acceptances", async () => {
+    await prefs("alice", { follows: false });
+    await prefs("teen", { follows: false });
+    const sender = fakeSender();
+    expect(await write(sender, undefined, edge("bob", "alice", "APPROVED"))).toBe("skipped_switched_off");
+    expect(await write(sender, undefined, edge("teen2", "teen", "PENDING"))).toBe("skipped_switched_off");
+    expect(await write(sender, edge("teen", "teen2", "PENDING"), edge("teen", "teen2", "APPROVED"))).toBe("skipped_switched_off");
+    expect(sender.messages).toHaveLength(0);
+    expect((await db.collection("follow_push_windows").get()).size).toBe(0);
+  });
+
+  it("a follower gained while it was off isn't counted later", async () => {
+    await prefs("alice", { follows: false });
+    const sender = fakeSender();
+    await write(sender, undefined, edge("bob", "alice", "APPROVED"));
+    await prefs("alice", { follows: true });
+    expect(await write(sender, undefined, edge("carol", "alice", "APPROVED"))).toBe("sent");
+    expect(sender.messages[0].notification.title).toBe("New follower 👀");
+  });
+
+  it("the reactions switch and the follower's own choice don't matter", async () => {
+    await prefs("alice", { reactions: false });
+    await prefs("bob", { follows: false });
+    expect(await write(fakeSender(), undefined, edge("bob", "alice", "APPROVED"))).toBe("sent");
+  });
+});

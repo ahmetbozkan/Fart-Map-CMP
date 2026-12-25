@@ -159,12 +159,20 @@ service cloud.firestore {
                 && incoming().count == resource.data.count + 1 && incoming().count <= 3));
         }
 
+        // Which pushes the owner wants (settings-safety decision 1). An absent switch means on; the push triggers read it.
+        function validNotificationPrefs() {
+          return docId == 'notification_prefs' && hasExactly(['updated_at'], ['reactions', 'follows'])
+            && (!('reactions' in incoming()) || incoming().reactions is bool)
+            && (!('follows' in incoming()) || incoming().follows is bool)
+            && isNow('updated_at');
+        }
+
         // The one account field the owner writes: clearing the server's name-reset notice once shown (decision 7).
         function clearsNameNotice() {
           return docId == 'account' && changedOnly(['name_reset_notice']) && incoming().name_reset_notice == false;
         }
 
-        allow read: if isUser(userId) && (docId == 'account' || docId == 'log_guard' || docId == 'rename_guard');
+        allow read: if isUser(userId) && docId in ['account', 'log_guard', 'rename_guard', 'notification_prefs'];
         allow create: if isUser(userId) && (
           (docId == 'account'
             && hasExactly(['age_band', 'linked_providers', 'is_anonymous', 'is_suspended', 'created_at', 'updated_at'], [])
@@ -173,10 +181,11 @@ service cloud.firestore {
             && incoming().is_anonymous == (request.auth.token.firebase.sign_in_provider == 'anonymous')
             && incoming().is_suspended == false
             && isNow('created_at') && isNow('updated_at'))
-          || validLogGuard() || validRenameGuard());
+          || validLogGuard() || validRenameGuard() || validNotificationPrefs());
         // The account doc is server-managed (linking, moderation, the name-reset notice) except clearing that notice;
-        // the guards are client-stamped. Never deleted by a client (account deletion removes it server-side).
-        allow update: if isUser(userId) && (validLogGuard() || validRenameGuard() || clearsNameNotice());
+        // the guards and the notification choices are client-written. Never deleted by a client (account deletion removes it server-side).
+        allow update: if isUser(userId) && (validLogGuard() || validRenameGuard() || validNotificationPrefs()
+          || clearsNameNotice());
         allow delete: if false;
       }
 

@@ -51,6 +51,16 @@ export interface FollowMessage {
 
 export type PushMessage = ReactionMessage | FollowMessage;
 
+/** The switch in `users/{uid}/private/notification_prefs` that covers a push (settings-safety decision 1). */
+export type NotificationSwitch = "reactions" | "follows";
+
+export const notificationPrefsPath = (uid: string): string => `users/${uid}/private/notification_prefs`;
+
+/** Off only when the recipient switched it off: a missing doc or field means on. */
+export function switchedOff(prefs: DocumentSnapshot, name: NotificationSwitch): boolean {
+  return prefs.get(name) === false;
+}
+
 /** One per token, in token order (firebase-admin `SendResponse`, reduced). */
 export interface PushSendResult { success: boolean; errorCode?: string }
 

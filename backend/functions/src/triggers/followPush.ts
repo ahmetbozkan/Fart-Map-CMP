@@ -6,8 +6,10 @@ import {
   FOLLOWS_CHANNEL_ID,
   FOLLOWS_QUIET_CHANNEL_ID,
   MAX_DEVICES_PER_USER,
+  notificationPrefsPath,
   PUSH_TTL_MS,
   PUSH_WINDOW_MS,
+  switchedOff,
   type FollowMessage,
   type PushSender,
   type PushSendResult,
@@ -155,6 +157,7 @@ export type FollowPushOutcome =
   | "skipped_gone"
   | "skipped_declined"
   | "skipped_blocked"
+  | "skipped_switched_off"
   | "skipped_no_devices";
 
 /**
@@ -164,6 +167,7 @@ export type FollowPushOutcome =
  *   than [PUSH_TTL_MS] is dropped.
  * - Skipped when the edge no longer holds (unfollowed or cancelled meanwhile), across a block, and for a request
  *   the target silently declined (its marker still lives, decision 3).
+ * - Skipped while the recipient has follow pushes switched off (settings-safety decision 1).
  * - New-follower pushes are batched per recipient for an hour: the first buzzes, later ones quietly update it.
  * - Logs carry the type, counts and outcomes only: never a uid, a name or a token.
  */
@@ -196,17 +200,20 @@ async function deliver(
 
   const from = push.type === "follow_accepted" ? push.recipient : push.actor;
   const to = push.type === "follow_accepted" ? push.actor : push.recipient;
-  const [edge, decline, blockA, blockB, actor, actorAccount] = await db.getAll(
+  const [edge, decline, blockA, blockB, actor, actorAccount, prefs] = await db.getAll(
     db.doc(`follow_relationships/${from}_${to}`),
     db.doc(`follow_declines/${from}_${to}`),
     db.doc(`blocks/${from}_${to}`),
     db.doc(`blocks/${to}_${from}`),
     db.doc(`users/${push.actor}`),
     db.doc(`users/${push.actor}/private/account`),
+    db.doc(notificationPrefsPath(push.recipient)),
   );
   if (!edge.exists || edge.get("status") !== push.status) return "skipped_gone";
   if (push.type === "follow_request" && decline.exists) return "skipped_declined";
   if (blockA.exists || blockB.exists) return "skipped_blocked";
+  // All three follow pushes share one switch. Before the window, so it never counts towards "and N others".
+  if (switchedOff(prefs, "follows")) return "skipped_switched_off";
 
   const devices = await db.collection(`users/${push.recipient}/devices`)
     .orderBy("updated_at", "desc")
