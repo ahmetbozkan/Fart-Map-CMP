@@ -3,21 +3,18 @@ package com.ahmetbozkan.fartmap.feature.settings.presentation
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationChoices
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationKind
 import com.ahmetbozkan.fartmap.core.observability.AppError
+import com.ahmetbozkan.fartmap.core.presentation.AddressRow
 import kotlinx.datetime.LocalDate
 
 /** Which sign-out confirmation is open: a guest loses access to their farts (ADR-0018 §4), a linked user doesn't. */
 enum class SignOutPrompt { GUEST, LINKED }
 
-/** A row that needs a public address (settings decision 12): prod hides it without one, dev marks it as missing. */
-enum class AddressRow { HIDDEN, MISSING, READY }
-
 /** The pages behind Help and legal. */
 enum class LegalPage { TERMS, PRIVACY }
 
 /**
- * Settings (`19-settings-safety/screens/settings.md`). Every switch only ever shows its stored value. [signingOut] /
- * [deletingAccount] are true from the confirmed sign-out / account deletion (STORY-01-07-03) until the root leaves the
- * shell (or a failure); every action is ignored while either is ([busy]).
+ * Settings (`19-settings-safety/screens/settings.md`). Every switch only ever shows its stored value. [signingOut] is
+ * true from the confirmed sign-out until the root leaves the shell (or a failure); every action is ignored meanwhile.
  */
 data class SettingsState(
     val isGuest: Boolean = false,
@@ -42,13 +39,9 @@ data class SettingsState(
     val appVersion: String = "",
     val signOutPrompt: SignOutPrompt? = null,
     val signingOut: Boolean = false,
-    val deletePrompt: Boolean = false,
-    val deletingAccount: Boolean = false,
     /** Dev builds only: the Settings row that opens the design-system component gallery. */
     val showComponentGallery: Boolean = false,
-) {
-    val busy: Boolean get() = signingOut || deletingAccount
-}
+)
 
 sealed interface SettingsAction {
     /** The screen is in front again: the phone's own settings may have changed meanwhile. */
@@ -98,10 +91,6 @@ sealed interface SettingsAction {
 
     data object DeleteAccountTapped : SettingsAction
 
-    data object ConfirmDeleteAccount : SettingsAction
-
-    data object CancelDeleteAccount : SettingsAction
-
     data object Back : SettingsAction
 }
 
@@ -123,6 +112,8 @@ sealed interface SettingsEvent {
     data object OpenFollowing : SettingsEvent
 
     data object OpenBlockedPeople : SettingsEvent
+
+    data object OpenDeleteAccount : SettingsEvent
 
     data object OpenComponentGallery : SettingsEvent
 

@@ -13,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -31,10 +32,13 @@ import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.resources.Res
+import com.ahmetbozkan.fartmap.resources.auth_account_deleted
 import com.ahmetbozkan.fartmap.resources.auth_google
 import com.ahmetbozkan.fartmap.resources.auth_guest
 import com.ahmetbozkan.fartmap.resources.auth_tagline
 import com.ahmetbozkan.fartmap.resources.auth_title
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -44,9 +48,15 @@ fun AuthEntryRoute(modifier: Modifier = Modifier, viewModel: AuthViewModel = koi
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
+        // Launched, so the goodbye never holds back an error from signing in again.
+        fun show(message: StringResource, duration: SnackbarDuration = SnackbarDuration.Short) = launch {
+            snackbar.currentSnackbarData?.dismiss()
+            snackbar.showSnackbar(getString(message), duration = duration)
+        }
         viewModel.events.collect { event ->
             when (event) {
-                is AuthEvent.ShowMessage -> snackbar.showSnackbar(getString(event.error.messageResource()))
+                is AuthEvent.ShowMessage -> show(event.error.messageResource())
+                AuthEvent.AccountDeleted -> show(Res.string.auth_account_deleted, SnackbarDuration.Long)
             }
         }
     }

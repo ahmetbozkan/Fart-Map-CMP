@@ -89,6 +89,7 @@ import com.ahmetbozkan.fartmap.core.platform.RewardedAdProvider
 import com.ahmetbozkan.fartmap.core.platform.ShareSheet
 import com.ahmetbozkan.fartmap.core.platform.StoreBrand
 import com.ahmetbozkan.fartmap.core.platform.Storefront
+import com.ahmetbozkan.fartmap.core.presentation.fart.FartAppealViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartAuthorViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSoundViewModel
@@ -109,6 +110,7 @@ import com.ahmetbozkan.fartmap.feature.profile.presentation.FollowTab
 import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileViewModel
 import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileViewModel
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleViewModel
+import com.ahmetbozkan.fartmap.feature.settings.presentation.DeleteAccountViewModel
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsViewModel
 import com.ahmetbozkan.fartmap.feature.store.presentation.StoreViewModel
 import kotlinx.coroutines.Dispatchers
@@ -151,6 +153,8 @@ class ViewModelGraphTest {
         koin.get<EditProfileViewModel>()
         koin.get<SettingsViewModel>()
         koin.get<BlockedPeopleViewModel>()
+        koin.get<DeleteAccountViewModel>()
+        koin.get<FartAppealViewModel>()
         koin.get<StoreViewModel>()
         koin.get<MapViewModel>()
         koin.get<FeedViewModel>()

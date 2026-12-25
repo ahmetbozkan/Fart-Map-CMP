@@ -7,6 +7,8 @@
     <string name="auth_tagline">Leave your mark on the world. Literally.</string>
     <string name="auth_google">Continue with Google</string>
     <string name="auth_guest">Continue without account</string>
+    <!-- translator: shown once on the sign-in screen after deleting the account. -->
+    <string name="auth_account_deleted">Account deleted. The air is clear.</string>
 
     <string name="age_gate_title">One quick question</string>
     <string name="age_gate_body">What year were you born? We only keep your age group, never the year.</string>
@@ -232,9 +234,27 @@
     <string name="settings_deleting_account">Clearing the air…</string>
     <string name="settings_delete_title">Delete your account for good?</string>
     <!-- translator: Clear first: the facts must be unmistakable. "No lingering smell" is a light joke; drop it if it confuses. -->
-    <string name="settings_delete_body">Every fart you logged, your reactions, blocks, profile and anything you unlocked vanish, and so does the account. No undo, no lingering smell. A store subscription keeps running until you cancel it in the store.</string>
+    <string name="settings_delete_body">No undo, no lingering smell.</string>
     <string name="settings_delete_confirm">Delete for good</string>
     <string name="settings_delete_cancel">Keep my account</string>
+    <!-- translator: the delete account page. Facts first, no jokes in the lists. -->
+    <string name="delete_gone_title">Gone for good</string>
+    <string name="delete_gone_farts">Your farts, with their stories and places</string>
+    <string name="delete_gone_social">Your reactions, follows and blocks</string>
+    <string name="delete_gone_profile">Your profile, streak and counts</string>
+    <string name="delete_gone_unlocks">Everything you bought or unlocked</string>
+    <string name="delete_stays_title">What stays</string>
+    <string name="delete_stays_reports">Reports others filed about you, without your text or places</string>
+    <string name="delete_stays_purchases">Purchase records at the store</string>
+    <string name="delete_subscription_line">Deleting doesn't cancel a store subscription. If you have one, cancel it in the store.</string>
+    <!-- translator: "All-access" is the name of the subscription. -->
+    <string name="delete_all_access_title">All-access keeps charging</string>
+    <string name="delete_all_access_body">Deleting your account doesn't cancel it. Only the store can.</string>
+    <string name="delete_all_access_button">Cancel it there</string>
+    <string name="delete_offline">You're offline. Deleting needs a connection.</string>
+    <string name="delete_unfinished_title">Not everything went</string>
+    <string name="delete_unfinished_body">Some of it may already be gone. Finish the job when you're ready.</string>
+    <string name="delete_finish">Finish deleting</string>
     <string name="settings_blocked_title">Blocked people</string>
 
     <string name="blocked_title">Blocked people</string>
@@ -398,6 +418,10 @@
     <!-- translator: banner on the author's own fart after it was hidden by reports. Calm, not scolding. -->
     <string name="fart_detail_hidden_title">Hidden after reports.</string>
     <string name="fart_detail_hidden_body">Only you can see this. You can still delete it.</string>
+    <!-- translator: link on that banner; opens an email to us, so a person checks the fart again. -->
+    <string name="fart_detail_appeal">Ask us to look ›</string>
+    <string name="fart_detail_appeal_missing">Ask us to look (missing)</string>
+    <string name="fart_detail_appeal_copied">No mail app here. We copied the address and the reference.</string>
     <!-- translator: banner on the author's own fart after the word filter hid it (log-sheet decision 13). Calm, not scolding; never quote the word. -->
     <string name="fart_detail_hidden_filter">A word in this one tripped our filter. A human will take a look.</string>
     <!-- translator: footer with the rough distance from the reader in whole km; the location is blurred on purpose. -->

@@ -11,8 +11,8 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
 import com.ahmetbozkan.fartmap.core.platform.LegalLinks
+import com.ahmetbozkan.fartmap.core.presentation.AddressRow
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlocksUnderway
-import com.ahmetbozkan.fartmap.feature.settings.presentation.AddressRow
 import com.ahmetbozkan.fartmap.feature.settings.presentation.LegalPage
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsAction
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsEvent
@@ -133,11 +133,12 @@ class SettingsAccountTest {
     fun nobodyLeavesWhileLinking() = test {
         parts.sessions.linkGate = CompletableDeferred()
         val vm = opened()
+        val events = recording(vm)
 
         act(vm, SettingsAction.LinkGoogle, SettingsAction.SignOutTapped, SettingsAction.DeleteAccountTapped)
 
         assertNull(vm.state.value.signOutPrompt, "it would still ask as for a guest after the link lands")
-        assertFalse(vm.state.value.deletePrompt)
+        assertTrue(events.isEmpty())
     }
 
     // Purchases.

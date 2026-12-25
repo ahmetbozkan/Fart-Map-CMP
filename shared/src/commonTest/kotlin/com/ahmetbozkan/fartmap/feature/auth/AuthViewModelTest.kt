@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.feature.auth
 
 import com.ahmetbozkan.fartmap.core.domain.session.AgeGateOutcome
+import com.ahmetbozkan.fartmap.core.domain.session.DeletionProgress
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
 import com.ahmetbozkan.fartmap.core.domain.session.RetryPendingLocalReset
@@ -76,6 +77,7 @@ private class FakeSessionRepository : SessionRepository {
 class AuthViewModelTest {
     private val sessions = FakeSessionRepository()
     private val marker = FakeLocalResetMarker()
+    private val deletion = DeletionProgress()
     private var resets = 0
     private var resetResult: AppResult<Unit> = AppResult.Success(Unit)
 
@@ -85,11 +87,33 @@ class AuthViewModelTest {
             resets++
             resetResult
         },
+        deletion,
     )
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @AfterTest fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun aDeletedAccountIsMentionedOnceAlsoByAScreenOlderThanTheDeletion() = runTest {
+        val old = newViewModel()
+        val events = mutableListOf<AuthEvent>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { old.events.collect { events += it } }
+        assertTrue(events.isEmpty())
+
+        deletion.finish()
+        assertEquals(listOf<AuthEvent>(AuthEvent.AccountDeleted), events)
+
+        val next = newViewModel()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { next.events.collect { events += it } }
+        assertEquals(1, events.size)
+    }
+
+    @Test
+    fun aScreenOpenedAfterTheDeletionMentionsIt() = runTest {
+        deletion.finish()
+        assertEquals(AuthEvent.AccountDeleted, newViewModel().events.first())
+    }
 
     @Test
     fun withNoPendingWipeSignInGoesStraightThrough() = runTest {

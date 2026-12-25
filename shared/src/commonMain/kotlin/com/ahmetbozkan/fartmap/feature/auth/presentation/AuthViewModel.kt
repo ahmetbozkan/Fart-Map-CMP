@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.feature.auth.presentation
 
 import androidx.lifecycle.viewModelScope
+import com.ahmetbozkan.fartmap.core.domain.session.DeletionProgress
 import com.ahmetbozkan.fartmap.core.domain.session.RetryPendingLocalReset
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AppResult
@@ -17,7 +18,15 @@ import kotlinx.coroutines.launch
 class AuthViewModel(
     private val sessions: SessionRepository,
     private val retryReset: RetryPendingLocalReset,
+    private val deletion: DeletionProgress,
 ) : StateViewModel<AuthState, AuthAction, AuthEvent>(AuthState()) {
+
+    init {
+        // Collected, not read once: this ViewModel can be older than the session that was deleted.
+        viewModelScope.launch {
+            deletion.stage.collect { if (deletion.takeDone()) sendEvent(AuthEvent.AccountDeleted) }
+        }
+    }
 
     override fun onAction(action: AuthAction) {
         when (action) {

@@ -55,6 +55,7 @@ fun SettingsHost(
     onClose: () -> Unit,
     onOpenFollowing: () -> Unit,
     onOpenBlockedPeople: () -> Unit,
+    onOpenDeleteAccount: () -> Unit,
     onOpenComponentGallery: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = koinViewModel(),
@@ -65,6 +66,7 @@ fun SettingsHost(
     val currentOnClose by rememberUpdatedState(onClose)
     val currentOnOpenFollowing by rememberUpdatedState(onOpenFollowing)
     val currentOnOpenBlockedPeople by rememberUpdatedState(onOpenBlockedPeople)
+    val currentOnOpenDeleteAccount by rememberUpdatedState(onOpenDeleteAccount)
     val currentOnOpenComponentGallery by rememberUpdatedState(onOpenComponentGallery)
     LaunchedEffect(viewModel, pages) {
         // Launched, so a showing message never holds back the next event.
@@ -77,6 +79,7 @@ fun SettingsHost(
                 SettingsEvent.Close -> currentOnClose()
                 SettingsEvent.OpenFollowing -> currentOnOpenFollowing()
                 SettingsEvent.OpenBlockedPeople -> currentOnOpenBlockedPeople()
+                SettingsEvent.OpenDeleteAccount -> currentOnOpenDeleteAccount()
                 SettingsEvent.OpenComponentGallery -> currentOnOpenComponentGallery()
                 is SettingsEvent.OpenUrl -> try {
                     pages.openUri(event.url)
@@ -169,7 +172,7 @@ private fun SettingsList(state: SettingsState, onAction: (SettingsAction) -> Uni
             SettingsPanel(Modifier.padding(top = Spacing.lg)) {
                 LinkRow(
                     title = stringResource(Res.string.component_gallery_entry),
-                    enabled = !state.busy,
+                    enabled = !state.signingOut,
                     onClick = { onAction(SettingsAction.OpenComponentGallery) },
                 )
             }

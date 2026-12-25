@@ -52,11 +52,11 @@ Give users control over permissions, export, deletion, and notification/privacy 
 - Ads consent (UMP/ATT, ADR-0017) is separate.
 
 **Phase 1 baseline: delete account (STORY-01-07-03)**
-- Settings → Account → "Delete account", one confirmation dialog (same for guests and linked users, equal-weight buttons, no re-authentication). Online-only.
+- Settings → "Delete account" opens a page that lists what goes and what stays, then one confirmation dialog (same for guests and linked users, no re-authentication). Online-only. A deletion that breaks off can be finished from the same page (`settings-safety` chunk 6).
 - The server **removes** (doesn't anonymize) the user's farts with their precise locations and reactions, the user's reactions on other farts, blocks in both directions, the reports the user filed, entitlements and unlock tokens, the profile and the private account doc, then the Firebase Auth user. Reports other people filed about the user's farts stay, kept for safety and moderation: they hold a reason code, the (now deleted) fart id and the other reporter's uid, nothing the deleted user wrote and no location.
 - A second pass runs after the user's last ID token has expired (normally within a day), catching anything another signed-in device wrote meanwhile. It keeps only the deleted uid and an expiry until then (`account_deletions`, DataContracts).
-- The device then signs out and wipes its local data (LocalData §7) and shows the auth entry.
-- Google Play also wants a web page for deletion requests (`OwnerTodo.md`, with the domain).
+- The device then signs out and wipes its local data (LocalData §7) and shows the auth entry with a short goodbye note.
+- Without the app: a web page explains deletion by email (`backend/hosting/`), which the owner carries out with the `account:delete` script (`OwnerTodo.md`).
 - When Sign in with Apple ships (Phase 2), deletion must also revoke the Apple token (App Store 5.1.1(v)).
 
 **Notes / open questions**

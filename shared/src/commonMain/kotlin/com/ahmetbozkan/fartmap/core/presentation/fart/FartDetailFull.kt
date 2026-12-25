@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -39,6 +40,8 @@ import com.ahmetbozkan.fartmap.core.design.components.flavorName
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.component_play
+import com.ahmetbozkan.fartmap.resources.fart_detail_appeal
+import com.ahmetbozkan.fartmap.resources.fart_detail_appeal_missing
 import com.ahmetbozkan.fartmap.resources.fart_detail_area
 import com.ahmetbozkan.fartmap.resources.fart_detail_area_km
 import com.ahmetbozkan.fartmap.resources.fart_detail_area_official
@@ -202,7 +205,7 @@ private fun AreaFooter(content: FartDetailContent) {
 
 /** On the author's own fart after 3 reports (decision 8): calm, at both heights. */
 @Composable
-internal fun HiddenBanner(modifier: Modifier = Modifier, byFilter: Boolean = false) {
+internal fun HiddenBanner(modifier: Modifier = Modifier, byFilter: Boolean = false, appeal: FartAppeal? = null) {
     val gold = FartMap.semantic.official
     Row(
         modifier = modifier
@@ -228,10 +231,25 @@ internal fun HiddenBanner(modifier: Modifier = Modifier, byFilter: Boolean = fal
                     text = stringResource(Res.string.fart_detail_hidden_body),
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                appeal?.let { AppealLink(it) }
             }
         }
     }
 }
+
+/** In dev without a support address it is only marked, not tappable. */
+@Composable
+private fun AppealLink(appeal: FartAppeal) = Text(
+    text = stringResource(
+        if (appeal.isMissing) Res.string.fart_detail_appeal_missing else Res.string.fart_detail_appeal,
+    ),
+    style = MaterialTheme.typography.labelLarge,
+    color = if (appeal.isMissing) FartMap.semantic.warning else MaterialTheme.colorScheme.primary,
+    modifier = Modifier
+        .clickable(enabled = !appeal.isMissing, role = Role.Button, onClick = appeal.onAsk)
+        .heightIn(min = Spacing.minTouchTarget)
+        .wrapContentHeight(),
+)
 
 /** The word's string, shared with the log sheet's intensity header. */
 internal fun IntensityWord.label(): StringResource = when (this) {

@@ -7,6 +7,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
@@ -98,6 +99,8 @@ fun FartSheetHost(
                     expanded = expanded,
                     safety = safety,
                     onSafetyAction = onSafetyAction,
+                    snackbar = share.snackbar,
+                    isLive = fart != null,
                     actions = { react ->
                         if (fart == null) return@SheetBody FartSheetActions()
                         liveActions(shown, react, onSafetyAction, onRequestDelete, onPlaySound, onOpenStore, expand)
@@ -199,6 +202,8 @@ private fun SheetBody(
     expanded: Boolean,
     safety: FartSafetyState,
     onSafetyAction: (FartSafetyAction) -> Unit,
+    snackbar: SnackbarHostState,
+    isLive: Boolean,
     actions: ((ReactionType) -> Unit) -> FartSheetActions,
     modifier: Modifier = Modifier,
 ) {
@@ -224,13 +229,14 @@ private fun SheetBody(
         val vm: FartAuthorViewModel = koinViewModel(key = "author-${fart.authorUid}") { parametersOf(fart.authorUid) }
         vm.state.collectAsStateWithLifecycle().value
     }
+    val appeal = if (content.canAppeal) fartAppeal(fart.id, snackbar, isLive) else null
     FartSheetContent(
         content = content,
         author = author,
         own = reactionState.own,
         reactionBreakdown = reactionState.applyTo(fart.reactionBreakdown),
         expanded = expanded,
-        actions = actions { reactions.onAction(ReactionsAction.Toggle(it)) },
+        actions = actions { reactions.onAction(ReactionsAction.Toggle(it)) }.copy(appeal = appeal),
         modifier = modifier,
         sound = sound,
     )

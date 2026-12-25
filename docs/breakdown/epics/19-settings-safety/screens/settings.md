@@ -23,7 +23,7 @@ Agreed with the owner on 2026-12-25.
 8. **The notification switches** work offline. Until the account's choice is known they show a placeholder, never a guessed "on".
 9. **Contact us** opens the mail app with only the app version and phone type filled in. Without a mail app the address is copied and a message says so.
 10. **Who I follow** opens My Following, which holds the "Show who I follow" switch.
-11. **Delete account** keeps today's dialog until chunk 6 builds the page.
+11. **Delete account** opens its own page (`delete-account.md`, chunk 6).
 12. **Terms, Privacy, Contact:** hidden in prod while their address is missing, marked "(missing)" in dev.
 13. **The app version** closes the list. Dev builds also keep the component gallery row.
 
@@ -40,7 +40,6 @@ Agreed with the owner on 2026-12-25.
 | A switch couldn't be saved | It returns to the stored value + message |
 | Restore: asks / running / done / failed / offline | Dialog / row spinner / message / message / message |
 | Sign out: guest / linked / running | Three choices / two choices / "Signing out…", the rest disabled |
-| Delete: asks / running | Today's dialog / "Clearing the air…", the rest disabled |
 | Restore found nothing | "Nothing to restore…", after the server had 20 seconds |
 | No mail app | "No mail app here. We copied the address for you." |
 

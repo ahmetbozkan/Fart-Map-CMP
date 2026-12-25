@@ -19,6 +19,10 @@ data object AuthRoute : Route
 @Serializable
 data object AgeGateRoute : Route
 
+/** A deletion broke off after the server had removed the profile: only finishing it makes sense. */
+@Serializable
+data object FinishDeletingRoute : Route
+
 /** Shown when an under-13 birth year was declared on this install. */
 @Serializable
 data object AgeBlockedRoute : Route
@@ -73,15 +77,19 @@ data object SettingsRoute
 @Serializable
 data object BlockedPeopleRoute
 
+/** Delete account (settings-safety chunk 6), pushed from Settings without the bottom bar. */
+@Serializable
+data object DeleteAccountRoute
+
 /** The design-system component gallery (design-system chunk 3), pushed from Settings in dev builds only. */
 @Serializable
 data object ComponentGalleryRoute
 
-/** Session → root destination (Architecture.md §7). */
-fun SessionState.rootRoute(): Route = when (this) {
+/** Session → root destination (Architecture.md §7). [isDeleting]: this account's deletion was started. */
+fun SessionState.rootRoute(isDeleting: Boolean = false): Route = when (this) {
     SessionState.Loading -> SplashRoute
     SessionState.SignedOut -> AuthRoute
-    is SessionState.NeedsAgeBand -> AgeGateRoute
+    is SessionState.NeedsAgeBand -> if (isDeleting) FinishDeletingRoute else AgeGateRoute
     SessionState.AgeBlocked -> AgeBlockedRoute
     is SessionState.Active -> MainRoute
 }
@@ -92,8 +100,8 @@ fun SessionState.rootRoute(): Route = when (this) {
  * finishing auth clears the auth graph, and signing out clears the protected graph. While the session is still
  * Loading nothing moves, so a restored screen doesn't flicker through Splash while the session resolves.
  */
-fun rootNavigationFor(current: Route?, session: SessionState): Route? =
-    if (session == SessionState.Loading) null else session.rootRoute().takeIf { it != current }
+fun rootNavigationFor(current: Route?, session: SessionState, isDeleting: Boolean = false): Route? =
+    if (session == SessionState.Loading) null else session.rootRoute(isDeleting).takeIf { it != current }
 
 /** Decodes a route from external input (deep links, restored state); anything invalid falls back to the start. */
 object RouteCodec {

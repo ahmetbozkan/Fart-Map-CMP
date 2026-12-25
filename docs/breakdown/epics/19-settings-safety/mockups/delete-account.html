@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Delete account · all states</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .scroll { position: absolute; top: 44px; left: 0; right: 0; bottom: 34px; overflow: hidden; padding: 0 16px; }
+  .group { margin: 16px 0 6px; font: var(--type-label-small); letter-spacing: .1em; text-transform: uppercase; color: var(--on-surface-variant); }
+  .panel { border-radius: 16px; background: var(--surface-container); padding: 6px 14px; }
+  .li { display: flex; gap: 12px; padding: 8px 0; font: var(--type-body-medium); color: var(--on-surface); }
+  .li span { width: 22px; text-align: center; }
+  .plain { font: var(--type-body-small); color: var(--on-surface-variant); margin: 14px 2px; }
+  .c-notice { display: block; margin: 4px 0 8px; }
+  .c-notice b { display: block; margin-bottom: 4px; }
+  .c-notice .c-btn { margin-top: 10px; }
+  .err { border-color: var(--error); }
+  .veil { position: absolute; inset: 0; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; z-index: 5; }
+  .snackpos { position: absolute; left: 12px; right: 12px; bottom: 46px; z-index: 6; }
+  .auth { position: absolute; inset: 44px 24px 34px; display: flex; flex-direction: column; justify-content: center; gap: 14px; text-align: center; }
+  .mapbg { position: absolute; inset: 0; background: linear-gradient(160deg,#16201a,#0c110d); }
+  .half { position: absolute; left: 0; right: 0; bottom: 0; }
+  .banner { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; margin: 4px 0 14px; background: rgba(255,200,61,.08); border: 1px solid rgba(255,200,61,.45); font: var(--type-body-medium); color: var(--on-surface); }
+  .banner b { display: block; }
+  .banner a { display: inline-block; padding: 10px 0 4px; color: var(--primary); font: var(--type-label-large); }
+  .who { display: flex; align-items: center; gap: 12px; }
+  .miss { color: var(--warning); }
+  .off { opacity: .38; }
+  pre { width: 620px; box-sizing: border-box; margin: 0; padding: 16px; border-radius: 12px; background: #101410; border: 1px solid #334; color: #cfe8cf; font: 12.5px/1.55 ui-monospace, Consolas, monospace; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<h1>Delete account, "Ask us to look", deletion by email · all states</h1>
+<p class="sub">settings-safety chunk 6 · 2026-12-25 · screen file <code>screens/delete-account.md</code>. Settings → Delete account, full screen, no bottom bar. Copy is a proposal. Visual polish is deferred (function first).</p>
+<div class="frames" id="frames"></div>
+<script>
+const li = (e, t) => `<div class="li"><span>${e}</span><div>${t}</div></div>`;
+const gone = `<div class="group">Gone for good</div><div class="panel">${li('💨','Your farts, with their stories and places')}${li('😂','Your reactions, follows and blocks')}${li('👤','Your profile, streak and counts')}${li('👑','Everything you bought or unlocked')}</div>`;
+const stays = `<div class="group">What stays</div><div class="panel">${li('🚩','Reports others filed about you, without your text or places')}${li('🧾','Purchase records at the store')}</div>`;
+const plain = `<div class="plain">Deleting doesn't cancel a store subscription. If you have one, cancel it in the store.</div>`;
+const sub = `<div class="c-notice"><b>All-access keeps charging</b>Deleting your account doesn't cancel it. Only the store can.<br><button class="c-btn c-btn--tonal c-btn--sm">Cancel it there</button></div>`;
+const fail = `<div class="c-notice err"><b>Not everything went</b>Some of it may already be gone, but your account is still here. Finish the job when you're ready.</div>`;
+const offline = `<div class="c-offline" style="margin-bottom:8px">📡 You're offline. Deleting needs a connection.</div>`;
+const btn = (t='Delete account', x='') => `<button class="c-btn c-btn--destructive c-btn--block ${x}" style="margin-top:14px">${t}</button>`;
+const busy = `<button class="c-btn c-btn--destructive c-btn--block" style="margin-top:14px"><span class="c-spinner" style="width:18px;height:18px;border-width:2px"></span>&nbsp; Clearing the air…</button>`;
+const shell = (inner, over='') => `<div class="phone"><div class="status"><span>9:41</span><span>●●●</span></div>${inner}${over}<div class="home-ind"></div></div>`;
+const page = ({top='', line=plain, end=btn(), over='', lock=false}={}) => shell(`<div class="scroll"><div class="c-topbar" style="margin:0 -4px 8px"><div class="c-iconbtn ${lock?'off':''}" aria-label="Back">←</div><div class="c-topbar__title">Delete account</div></div>${top}<div class="${lock?'off':''}">${gone}${stays}${line}</div>${end}</div>`, over);
+const dialog = `<div class="veil"><div class="c-dialog"><div class="c-dialog__title">Delete your account for good?</div><div class="c-dialog__body">No undo, no lingering smell.</div><div class="c-dialog__actions"><button class="c-btn c-btn--text">Keep my account</button><button class="c-btn c-btn--destructive">Delete for good</button></div></div></div>`;
+const snack = (t) => `<div class="snackpos"><div class="c-snack">${t}</div></div>`;
+const auth = shell(`<div class="auth"><div class="t-title-large" style="color:var(--primary);font-size:32px">Fart Map</div><div class="t-body-medium">Leave your mark on the world. Literally.</div><button class="c-btn c-btn--secondary c-btn--block">Continue with Google</button><button class="c-btn c-btn--primary c-btn--block">Continue without account</button></div>`, snack('Account deleted. The air is clear.'));
+const byReports = (l) => `<div class="banner">🙈<div><b>Hidden after reports.</b>Only you can see this. You can still delete it.${l?`<br><a>${l}</a>`:''}</div></div>`;
+const byFilter = `<div class="banner">🙈<div>A word in this one tripped our filter. A human will take a look.</div></div>`;
+const sheet = (b, over='') => shell(`<div class="mapbg"></div><div class="half"><div class="c-sheet"><div class="c-sheet__grab"></div>${b}<div class="who"><div class="c-avatar"><span class="c-avatar__art">🫘</span></div><div><div class="t-title-medium">You</div><div class="t-body-small muted">3 h ago · Everyone</div></div></div><p class="t-body-medium">Elevator. Four floors. No survivors.</p></div></div>`, over);
+const mail = shell(`<div class="scroll"><div class="c-topbar"><div class="c-topbar__title">New email</div></div><div class="panel t-body-medium" style="padding:14px"><div class="muted">To: support address</div><div class="muted">Subject: Please look at my hidden fart</div><br><br><br>Fart reference: 8Fk2…q9<br>Fart Map 1.0.0</div></div>`);
+const tool = (t) => `<pre>${t}</pre>`;
+const F = [
+  ['1 · The page', page(), 'For everyone without all-access. The same lists as on the web page, in plain words.'],
+  ['2 · With active all-access', page({top:sub, line:''}), 'The note replaces the plain line. “Cancel it there” opens the store’s own subscription page. It never blocks deleting.'],
+  ['3 · Final question', page({over:dialog}), 'Short, because the page has already explained everything.'],
+  ['4 · Deleting', page({end:busy, lock:true}), 'Usually a few seconds. Back does nothing until it’s done, so nobody leaves a half-deleted account unnoticed.'],
+  ['5 · Offline', page({top:offline, end:btn('Delete account','off')}), 'The page can be read, but the button waits for a connection.'],
+  ['6 · Failed halfway', page({top:fail, end:btn('Finish deleting')}), 'The server removes the data first and the account last, so they can always try again. If the connection was gone before it started, frame 5 shows instead.'],
+  ['7 · Deleted', auth, 'The sign-in screen with a goodbye note, shown once. Today nothing is said.'],
+  ['8 · Hidden after reports', sheet(byReports('Ask us to look ›')), 'New link on your own hidden fart, at both sheet heights.'],
+  ['9 · The email', mail, 'Room to write, then only the fart’s reference and the app version. They send it themselves.'],
+  ['10 · No mail app', sheet(byReports('Ask us to look ›'), snack('No mail app here. We copied the address and the reference.')), 'Both are copied, so they can paste them anywhere.'],
+  ['11 · Hidden by the word filter', sheet(byFilter), 'Unchanged, no link: it’s already on your review list.'],
+  ['12 · No support address yet', sheet(byReports('Ask us to look <span class="miss">(missing)</span>')), 'Dev app only. The live app hides the link until the address exists.'],
+  ['13 · Your tool: look first', tool(`Google address: ********\n\nFound one account. Nothing has been changed.\n\n  Name        Zesty Tuba 12\n  Signs in    with Google\n  Farts       42\n  Reactions   118\n  Follows     23\n\nCheck that the name matches the email you got.\nTo delete it, run this again with --delete.`), 'Runs on your computer. The address is typed in when asked, so it doesn’t end up in the command history.'],
+  ['14 · Your tool: delete', tool(`Google address: ********\n\n  Name        Zesty Tuba 12\n  Farts       42\n\nThis can't be undone.\nType the name to delete it: Zesty Tuba 12\n\nDeleted. A second clean-up runs by itself,\nnormally within a day.`), 'Does exactly what the in-app deletion does. A wrong name stops it. The live project needs one more flag.'],
+];
+document.getElementById('frames').innerHTML = F.map(([l, h, n]) => `<div><div class="frame-label">${l}</div>${h}<div class="note">${n}</div></div>`).join('');
+</script>
+</body>
+</html>

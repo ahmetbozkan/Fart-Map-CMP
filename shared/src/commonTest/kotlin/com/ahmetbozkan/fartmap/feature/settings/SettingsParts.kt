@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.feature.settings
 
 import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
+import com.ahmetbozkan.fartmap.core.domain.session.DeletionProgress
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.session.SignOut
@@ -11,6 +12,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeContactHandoff
 import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticStore
 import com.ahmetbozkan.fartmap.core.fakes.FakeLocalResetMarker
+import com.ahmetbozkan.fartmap.core.fakes.FakeNetworkStatus
 import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationChoicesRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeNotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
@@ -26,8 +28,11 @@ import com.ahmetbozkan.fartmap.core.observability.Logger
 import com.ahmetbozkan.fartmap.core.platform.AllAccessOffer
 import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
 import com.ahmetbozkan.fartmap.core.platform.LegalLinks
+import com.ahmetbozkan.fartmap.core.platform.StoreBrand
+import com.ahmetbozkan.fartmap.core.platform.Storefront
 import com.ahmetbozkan.fartmap.core.platform.SupportContact
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlocksUnderway
+import com.ahmetbozkan.fartmap.feature.settings.presentation.DeleteAccountViewModel
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +62,8 @@ internal class SettingsParts(dispatcher: CoroutineDispatcher) {
     var resets = 0
     var resetResult: AppResult<Unit> = AppResult.Success(Unit)
     val deleter = FakeAccountDeleter()
+    val deletion = DeletionProgress()
+    val network = FakeNetworkStatus()
     val pushDevices = FakePushDeviceRegistration()
     val choices = FakeNotificationChoicesRepository()
     val permission = FakeNotificationPermissionProvider()
@@ -70,16 +77,31 @@ internal class SettingsParts(dispatcher: CoroutineDispatcher) {
     private val underway =
         UnlocksUnderway(store, FakeRewardedAds(), FakeRewardedUnlockRepository(), CoroutineScope(dispatcher))
 
+    private val clock = object : Clock {
+        override fun now(): Instant = Instant.fromEpochMilliseconds(nowMs)
+    }
+
+    private fun signOut() = SignOut(sessions, writes, {
+        resets++
+        resetResult
+    }, prefs, marker, LocalResetLock())
+
+    fun deleteAccountViewModel() = DeleteAccountViewModel(
+        sessions = sessions,
+        deleteAccount = DeleteAccount(deleter, signOut(), deletion),
+        progress = deletion,
+        cosmetics = cosmetics,
+        storefront = Storefront(StoreBrand.GOOGLE_PLAY, subscriptionsUrl = "https://example.com/subscriptions"),
+        network = network,
+        logger = Logger(sinks = emptyList()),
+        clock = clock,
+    )
+
     fun viewModel(environment: AppEnvironment = AppEnvironment.PROD): SettingsViewModel {
-        val signOut = SignOut(sessions, writes, {
-            resets++
-            resetResult
-        }, prefs, marker, LocalResetLock())
         return SettingsViewModel(
             sessions = sessions,
             preferences = prefs,
-            signOut = signOut,
-            deleteAccount = DeleteAccount(deleter, signOut),
+            signOut = signOut(),
             pushDevices = pushDevices,
             choices = choices,
             permission = permission,
@@ -92,9 +114,7 @@ internal class SettingsParts(dispatcher: CoroutineDispatcher) {
             contact = contact,
             analytics = AnalyticsTracker { tracked += it },
             logger = Logger(sinks = emptyList()),
-            clock = object : Clock {
-                override fun now(): Instant = Instant.fromEpochMilliseconds(nowMs)
-            },
+            clock = clock,
             environment = environment,
             zone = TimeZone.UTC,
         )

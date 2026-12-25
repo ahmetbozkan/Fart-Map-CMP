@@ -35,7 +35,6 @@ class SettingsViewModelTest {
     private val prefs = parts.prefs
     private val writes = parts.writes
     private val marker = parts.marker
-    private val deleter = parts.deleter
     private val pushDevices = parts.pushDevices
 
     private fun newViewModel(environment: AppEnvironment = AppEnvironment.PROD) = parts.viewModel(environment)
@@ -61,16 +60,6 @@ class SettingsViewModelTest {
         assertEquals(1, pushDevices.unregisters)
         assertEquals(0, signOutsAtUnregister)
         assertEquals(1, sessions.signOutRequests)
-    }
-
-    @Test
-    fun deletingTheAccountLeavesTheDevicesToTheServer() = runTest {
-        val vm = newViewModel()
-        vm.onAction(SettingsAction.DeleteAccountTapped)
-        vm.onAction(SettingsAction.ConfirmDeleteAccount)
-
-        assertEquals(SessionState.SignedOut, sessions.session.value)
-        assertEquals(0, pushDevices.unregisters)
     }
 
     @Test
@@ -248,107 +237,16 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun deleteAccountAsksFirstForGuestsAndLinkedUsersAndCancelDoesNothing() = runTest {
+    fun deleteAccountOpensItsPageOnlyWithASession() = runTest {
         val vm = newViewModel()
+        val events = recording(vm)
         vm.onAction(SettingsAction.DeleteAccountTapped)
-        assertTrue(vm.state.value.deletePrompt)
-
-        vm.onAction(SettingsAction.CancelDeleteAccount)
-        assertFalse(vm.state.value.deletePrompt)
-        assertEquals(0, deleter.calls)
-        assertEquals(guest, sessions.session.value)
-
-        sessions.set(guest.copy(kind = LINKED))
-        vm.onAction(SettingsAction.DeleteAccountTapped)
-        assertTrue(vm.state.value.deletePrompt)
+        assertEquals(listOf<SettingsEvent>(SettingsEvent.OpenDeleteAccount), events)
 
         sessions.set(SessionState.SignedOut)
-        vm.onAction(SettingsAction.CancelDeleteAccount)
         vm.onAction(SettingsAction.DeleteAccountTapped)
-        assertFalse(vm.state.value.deletePrompt, "no prompt without an Active session")
-    }
-
-    @Test
-    fun confirmDeleteWithoutAPromptDoesNothing() = runTest {
-        val vm = newViewModel()
-        vm.onAction(SettingsAction.ConfirmDeleteAccount)
-        assertEquals(0, deleter.calls)
-        assertFalse(vm.state.value.deletingAccount)
-    }
-
-    @Test
-    fun confirmingDeletesOnceThenSignsOutAndWipes() = runTest {
-        val vm = newViewModel()
-        vm.onAction(SettingsAction.DeleteAccountTapped)
-        vm.onAction(SettingsAction.ConfirmDeleteAccount)
-
-        assertEquals(1, deleter.calls)
-        assertEquals(SessionState.SignedOut, sessions.session.value)
-        assertEquals(1, parts.resets)
-        assertEquals(1, prefs.userScopedClears)
-        assertFalse(vm.state.value.deletePrompt)
-    }
-
-    @Test
-    fun whileDeletingEveryActionIsIgnored() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        deleter.gate = gate
-        val vm = newViewModel()
-        val events = recording(vm)
-        vm.onAction(SettingsAction.DeleteAccountTapped)
-        vm.onAction(SettingsAction.ConfirmDeleteAccount)
-        assertTrue(vm.state.value.deletingAccount)
-        assertTrue(vm.state.value.busy)
-
-        vm.onAction(SettingsAction.DeleteAccountTapped)
-        vm.onAction(SettingsAction.ConfirmDeleteAccount)
-        vm.onAction(SettingsAction.SignOutTapped)
-        vm.onAction(SettingsAction.OpenBlockedPeople)
-        assertEquals(1, deleter.calls)
-        assertNull(vm.state.value.signOutPrompt)
-        assertFalse(vm.state.value.deletePrompt)
-        assertTrue(events.isEmpty())
-
-        gate.complete(Unit)
-        assertEquals(SessionState.SignedOut, sessions.session.value)
-    }
-
-    @Test
-    fun aFailedDeletionKeepsTheUserSignedInAndShowsTheError() = runTest {
-        deleter.result = AppResult.Failure(AppError.NetworkUnavailable)
-        val vm = newViewModel()
-        val events = recording(vm)
-        vm.onAction(SettingsAction.DeleteAccountTapped)
-        vm.onAction(SettingsAction.ConfirmDeleteAccount)
-
-        assertEquals(listOf<SettingsEvent>(SettingsEvent.ShowMessage(AppError.NetworkUnavailable)), events)
-        assertFalse(vm.state.value.deletingAccount)
-        assertEquals(guest, sessions.session.value)
-        assertEquals(0, parts.resets)
-        assertEquals(0, prefs.userScopedClears)
-    }
-
-    @Test
-    fun aFailedSignOutAfterTheServerDeletedIsShownAndATapAgainFinishesIt() = runTest {
-        // The server already deleted; the ID token stays valid for a while, so the retried call is an idempotent
-        // no-op on the server (Auth user already gone counts as done) and the local sign-out runs again.
-        sessions.signOutResult = AppResult.Failure(AppError.Unknown)
-        val vm = newViewModel()
-        val events = recording(vm)
-        vm.onAction(SettingsAction.DeleteAccountTapped)
-        vm.onAction(SettingsAction.ConfirmDeleteAccount)
-
-        assertEquals(listOf<SettingsEvent>(SettingsEvent.ShowMessage(AppError.Unknown)), events)
-        assertFalse(vm.state.value.deletingAccount)
-        assertEquals(guest, sessions.session.value)
-
-        sessions.signOutResult = AppResult.Success(Unit)
-        vm.onAction(SettingsAction.DeleteAccountTapped)
-        vm.onAction(SettingsAction.ConfirmDeleteAccount)
-
-        assertEquals(2, deleter.calls)
-        assertEquals(SessionState.SignedOut, sessions.session.value)
-        assertEquals(1, parts.resets)
+        assertEquals(1, events.size)
+        assertEquals(0, parts.deleter.calls)
     }
 
     @Test

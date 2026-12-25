@@ -10,7 +10,6 @@ import com.ahmetbozkan.fartmap.core.domain.notifications.PushDeviceRegistration
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.purchases.CosmeticStore
-import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
 import com.ahmetbozkan.fartmap.core.domain.session.LinkOutcome
 import com.ahmetbozkan.fartmap.core.domain.session.SessionRepository
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
@@ -29,6 +28,7 @@ import com.ahmetbozkan.fartmap.core.platform.NotificationPermissionProvider
 import com.ahmetbozkan.fartmap.core.platform.RewardedAdProvider
 import com.ahmetbozkan.fartmap.core.platform.SupportContact
 import com.ahmetbozkan.fartmap.core.presentation.StateViewModel
+import com.ahmetbozkan.fartmap.core.presentation.rowFor
 import com.ahmetbozkan.fartmap.core.presentation.unlock.UnlocksUnderway
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -54,7 +54,7 @@ import kotlin.time.Instant
 
 /**
  * Settings: the account, purchases, notification choices, sounds, consent, the ways to safety and help, sign-out and
- * account deletion (STORY-01-07-03, same confirm → run → session ends pattern as sign-out).
+ * the way to the delete account page.
  *
  * Sign-out asks first; the guest variant carries the ADR-0018 §4 warning. A confirmed sign-out first unregisters the
  * push device (it needs the session; bounded, never blocks) and then runs [SignOut], whose
@@ -69,7 +69,6 @@ class SettingsViewModel(
     private val sessions: SessionRepository,
     private val preferences: PreferencesRepository,
     private val signOut: SignOut,
-    private val deleteAccount: DeleteAccount,
     private val pushDevices: PushDeviceRegistration,
     private val choices: NotificationChoicesRepository,
     private val permission: NotificationPermissionProvider,
@@ -128,7 +127,7 @@ class SettingsViewModel(
     }
 
     override fun onAction(action: SettingsAction) {
-        if (state.value.busy) return
+        if (state.value.signingOut) return
         when (action) {
             SettingsAction.Resumed -> onResumed()
             SettingsAction.LinkGoogle -> linkGoogle()
@@ -174,9 +173,7 @@ class SettingsViewModel(
             SettingsAction.SignOutTapped -> askSignOut()
             SettingsAction.ConfirmSignOut -> confirmSignOut()
             SettingsAction.CancelSignOut -> setState { copy(signOutPrompt = null) }
-            SettingsAction.DeleteAccountTapped -> if (canLeave()) setState { copy(deletePrompt = true) }
-            SettingsAction.ConfirmDeleteAccount -> confirmDeleteAccount()
-            SettingsAction.CancelDeleteAccount -> setState { copy(deletePrompt = false) }
+            SettingsAction.DeleteAccountTapped -> if (canLeave()) sendEvent(SettingsEvent.OpenDeleteAccount)
             else -> Unit
         }
     }
@@ -401,27 +398,8 @@ class SettingsViewModel(
         }
     }
 
-    /** Same shape as sign-out: success ends the session (the root leaves), a failure while still Active is shown. */
-    private fun confirmDeleteAccount() {
-        if (!state.value.deletePrompt) return
-        setState { copy(deletePrompt = false, deletingAccount = true) }
-        viewModelScope.launch {
-            val result = deleteAccount()
-            if (result is AppResult.Failure && activeSession() != null) {
-                setState { copy(deletingAccount = false) }
-                sendEvent(SettingsEvent.ShowMessage(result.error))
-            }
-        }
-    }
-
     private companion object {
         /** The product's name, the same in every language. */
         const val APP_NAME = "Fart Map"
     }
-}
-
-private fun AppEnvironment.rowFor(address: String?): AddressRow = when {
-    address != null -> AddressRow.READY
-    this == AppEnvironment.DEV -> AddressRow.MISSING
-    else -> AddressRow.HIDDEN
 }

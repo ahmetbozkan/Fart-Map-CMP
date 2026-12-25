@@ -49,6 +49,10 @@ class FartDetailContentTest {
         assertFalse(fart(author = "other").copy(isHidden = true).toDetailContent("me", now).isHidden)
         val filtered = fart(author = "me").copy(isHidden = true, hiddenReason = HiddenReason.BANNED_TERM)
         assertTrue(filtered.toDetailContent("me", now).hiddenByFilter)
+        assertFalse(filtered.toDetailContent("me", now).canAppeal)
+        assertTrue(fart(author = "me").copy(isHidden = true).toDetailContent("me", now).canAppeal)
+        assertFalse(fart(author = "other").copy(isHidden = true).toDetailContent("me", now).canAppeal)
+        assertFalse(fart(author = "me").toDetailContent("me", now).canAppeal)
         assertFalse(filtered.copy(hiddenReason = HiddenReason.OTHER).toDetailContent("me", now).hiddenByFilter)
         assertEquals(
             "sound_free_squeak",

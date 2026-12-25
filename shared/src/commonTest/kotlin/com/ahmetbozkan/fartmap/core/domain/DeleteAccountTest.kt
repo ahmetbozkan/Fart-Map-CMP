@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.domain
 
 import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
+import com.ahmetbozkan.fartmap.core.domain.session.DeletionProgress
 import com.ahmetbozkan.fartmap.core.domain.session.LocalDataReset
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
@@ -21,7 +22,9 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeleteAccountTest {
@@ -29,6 +32,7 @@ class DeleteAccountTest {
     private val sessions = InMemorySessionRepository(active)
     private val deleter = FakeAccountDeleter()
     private val prefs = FakePreferencesRepository().apply { lastVisibility = VisibilityMode.PUBLIC }
+    private val progress = DeletionProgress()
     private var cancels = 0
     private var resets = 0
     private val writes = object : AppWriteScope {
@@ -46,6 +50,7 @@ class DeleteAccountTest {
     private fun deleteAccount() = DeleteAccount(
         deleter,
         SignOut(sessions, writes, countingReset, prefs, FakeLocalResetMarker(), LocalResetLock()),
+        progress,
     )
 
     @Test
@@ -56,6 +61,8 @@ class DeleteAccountTest {
         assertEquals(1, deleter.calls)
         assertEquals(SessionState.SignedOut, sessions.session.value)
         assertEquals(1, cancels)
+        assertTrue(progress.takeDone())
+        assertFalse(progress.takeDone(), "shown once")
         assertEquals(1, resets)
         assertNull(prefs.lastVisibility)
     }
@@ -69,6 +76,7 @@ class DeleteAccountTest {
         assertEquals(AppResult.Failure(AppError.NetworkUnavailable), result)
         assertEquals(active, sessions.session.value)
         assertEquals(0, sessions.signOutRequests)
+        assertEquals(DeletionProgress.Stage.STARTED, progress.stage.value)
         assertEquals(0, cancels)
         assertEquals(0, resets)
         assertEquals(VisibilityMode.PUBLIC, prefs.lastVisibility)

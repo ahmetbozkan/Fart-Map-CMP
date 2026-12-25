@@ -20,6 +20,7 @@ import com.ahmetbozkan.fartmap.core.design.components.Notice
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationChoices
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationKind
+import com.ahmetbozkan.fartmap.core.presentation.AddressRow
 import com.ahmetbozkan.fartmap.core.presentation.paywall.longText
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.link_card_button
@@ -35,7 +36,6 @@ import com.ahmetbozkan.fartmap.resources.settings_blocked_title
 import com.ahmetbozkan.fartmap.resources.settings_contact
 import com.ahmetbozkan.fartmap.resources.settings_contact_body
 import com.ahmetbozkan.fartmap.resources.settings_delete_account
-import com.ahmetbozkan.fartmap.resources.settings_deleting_account
 import com.ahmetbozkan.fartmap.resources.settings_following
 import com.ahmetbozkan.fartmap.resources.settings_following_body
 import com.ahmetbozkan.fartmap.resources.settings_follows
@@ -79,7 +79,7 @@ internal fun AccountGroup(state: SettingsState, onAction: (SettingsAction) -> Un
                     onClick = { onAction(SettingsAction.LinkGoogle) },
                     variant = ButtonVariant.Tonal,
                     size = ButtonSize.Small,
-                    enabled = !state.busy,
+                    enabled = !state.signingOut,
                     loading = state.isLinking,
                 )
             }
@@ -101,7 +101,7 @@ internal fun PurchasesGroup(state: SettingsState, onAction: (SettingsAction) -> 
             LinkRow(
                 title = stringResource(Res.string.settings_all_access),
                 body = stringResource(Res.string.paywall_paid_until, it.longText()),
-                enabled = !state.busy,
+                enabled = !state.signingOut,
                 onClick = { onAction(SettingsAction.OpenAllAccess) },
             )
             if (state.canRestore) RowDivider()
@@ -110,7 +110,7 @@ internal fun PurchasesGroup(state: SettingsState, onAction: (SettingsAction) -> 
             val title = if (state.isRestoring) Res.string.settings_restoring else Res.string.unlock_restore
             LinkRow(
                 title = stringResource(title),
-                enabled = !state.busy && !state.isRestoring,
+                enabled = !state.signingOut && !state.isRestoring,
                 running = state.isRestoring,
                 onClick = { onAction(SettingsAction.RestoreTapped) },
             )
@@ -126,7 +126,7 @@ internal fun NotificationsGroup(state: SettingsState, onAction: (SettingsAction)
         if (state.notifications == null) {
             ChoicesPlaceholder()
         } else {
-            NotificationSwitches(state.notifications, !state.busy, onAction)
+            NotificationSwitches(state.notifications, !state.signingOut, onAction)
         }
     }
 }
@@ -144,7 +144,7 @@ private fun PhoneSilentNotice(state: SettingsState, onAction: (SettingsAction) -
             onClick = { onAction(SettingsAction.TurnOnNotifications) },
             variant = ButtonVariant.Tonal,
             size = ButtonSize.Small,
-            enabled = !state.busy,
+            enabled = !state.signingOut,
         )
     }
 }
@@ -192,7 +192,7 @@ internal fun MapGroup(state: SettingsState, onAction: (SettingsAction) -> Unit) 
             title = Res.string.log_sound_play_on_tap,
             body = Res.string.settings_sounds_body,
             checked = state.playMarkerSounds,
-            enabled = !state.busy,
+            enabled = !state.signingOut,
             onChange = { onAction(SettingsAction.SetPlayMarkerSounds(it)) },
         )
     }
@@ -200,7 +200,7 @@ internal fun MapGroup(state: SettingsState, onAction: (SettingsAction) -> Unit) 
 
 @Composable
 internal fun PrivacyGroup(state: SettingsState, onAction: (SettingsAction) -> Unit) {
-    val enabled = !state.busy
+    val enabled = !state.signingOut
     GroupTitle(Res.string.settings_section_privacy)
     SettingsPanel {
         SwitchRow(
@@ -264,7 +264,7 @@ internal fun HelpGroup(state: SettingsState, onAction: (SettingsAction) -> Unit)
             LinkRow(
                 title = if (isReady) title else stringResource(Res.string.paywall_link_missing, title),
                 body = row.body?.let { stringResource(it) },
-                enabled = isReady && !state.busy,
+                enabled = isReady && !state.signingOut,
                 onClick = { onAction(row.action) },
             )
         }
@@ -278,19 +278,15 @@ internal fun LeavingGroup(state: SettingsState, onAction: (SettingsAction) -> Un
             title = stringResource(
                 if (state.signingOut) Res.string.settings_signing_out else Res.string.settings_sign_out,
             ),
-            enabled = !state.busy,
+            enabled = !state.signingOut,
             running = state.signingOut,
             hasArrow = false,
             onClick = { onAction(SettingsAction.SignOutTapped) },
         )
         RowDivider()
         LinkRow(
-            title = stringResource(
-                if (state.deletingAccount) Res.string.settings_deleting_account else Res.string.settings_delete_account,
-            ),
-            enabled = !state.busy,
-            running = state.deletingAccount,
-            hasArrow = false,
+            title = stringResource(Res.string.settings_delete_account),
+            enabled = !state.signingOut,
             color = MaterialTheme.colorScheme.error,
             onClick = { onAction(SettingsAction.DeleteAccountTapped) },
         )

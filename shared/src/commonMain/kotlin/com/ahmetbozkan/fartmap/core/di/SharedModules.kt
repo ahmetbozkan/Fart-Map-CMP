@@ -26,6 +26,7 @@ import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
 import com.ahmetbozkan.fartmap.core.domain.purchases.CosmeticStore
 import com.ahmetbozkan.fartmap.core.domain.rewards.RewardedAds
 import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
+import com.ahmetbozkan.fartmap.core.domain.session.DeletionProgress
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
 import com.ahmetbozkan.fartmap.core.domain.session.LocalResetMarker
 import com.ahmetbozkan.fartmap.core.domain.session.RetryPendingLocalReset
@@ -49,6 +50,7 @@ import com.ahmetbozkan.fartmap.core.platform.BundledSoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.LegalLinks
 import com.ahmetbozkan.fartmap.core.platform.SoundPlayer
 import com.ahmetbozkan.fartmap.core.platform.SupportContact
+import com.ahmetbozkan.fartmap.core.presentation.fart.FartAppealViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartAuthorViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSoundViewModel
@@ -75,6 +77,7 @@ import com.ahmetbozkan.fartmap.feature.profile.presentation.ProfileViewModel
 import com.ahmetbozkan.fartmap.feature.profile.presentation.UserProfileViewModel
 import com.ahmetbozkan.fartmap.feature.settings.domain.ObserveBlockedPeople
 import com.ahmetbozkan.fartmap.feature.settings.presentation.BlockedPeopleViewModel
+import com.ahmetbozkan.fartmap.feature.settings.presentation.DeleteAccountViewModel
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsViewModel
 import com.ahmetbozkan.fartmap.feature.store.presentation.StoreViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -207,6 +210,7 @@ private val dataModule = module {
         arrayOf(AppWriteScope::class, PendingWriteMonitor::class)
     single { LocalResetLock() }
     factoryOf(::SignOut)
+    single { DeletionProgress() }
     factoryOf(::DeleteAccount)
     factoryOf(::RetryPendingLocalReset)
 }
@@ -256,7 +260,6 @@ private val featureModule = module {
             sessions = get(),
             preferences = get(),
             signOut = get(),
-            deleteAccount = get(),
             pushDevices = get(),
             choices = get(),
             permission = get(),
@@ -275,6 +278,7 @@ private val featureModule = module {
     }
     factoryOf(::ObserveBlockedPeople)
     viewModelOf(::BlockedPeopleViewModel)
+    viewModel { DeleteAccountViewModel(get(), get(), get(), get(), get(), get(), get(), clock = Clock.System) }
     viewModel { StoreViewModel(get(), get(), get(), get(), get(), get(), get(), get(), clock = Clock.System) }
     // A fresh use case per map ViewModel: it remembers the last block list across the map's re-subscriptions.
     factory { ObserveVisibleMapFarts(get(), get()) }
@@ -297,6 +301,7 @@ private val featureModule = module {
         )
     }
     viewModelOf(::FartSafetyViewModel)
+    viewModelOf(::FartAppealViewModel)
     factory { OwnFartDeleter(get(), get(), get(), get()) }
     viewModel { (fartId: String, isOwn: Boolean) -> ReactionsViewModel(fartId, isOwn, get(), get(), get(), get()) }
     viewModel { (soundId: String, isOwn: Boolean) -> FartSoundViewModel(soundId, isOwn, get(), get()) }
