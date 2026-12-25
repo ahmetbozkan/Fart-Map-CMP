@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.feature.settings.presentation
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,23 +8,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,53 +28,72 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
-import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.components.Avatar
+import com.ahmetbozkan.fartmap.core.design.components.AvatarScale
+import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
+import com.ahmetbozkan.fartmap.core.design.components.EmptyState
+import com.ahmetbozkan.fartmap.core.design.components.FartButton
+import com.ahmetbozkan.fartmap.core.design.components.FartTopBar
+import com.ahmetbozkan.fartmap.core.design.components.OfflineBanner
+import com.ahmetbozkan.fartmap.core.design.components.Skeleton
+import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
+import com.ahmetbozkan.fartmap.core.presentation.fart.UnblockUserDialog
 import com.ahmetbozkan.fartmap.feature.settings.domain.BlockedPerson
 import com.ahmetbozkan.fartmap.resources.Res
-import com.ahmetbozkan.fartmap.resources.blocked_back
-import com.ahmetbozkan.fartmap.resources.blocked_dialog_body
-import com.ahmetbozkan.fartmap.resources.blocked_dialog_cancel
-import com.ahmetbozkan.fartmap.resources.blocked_dialog_confirm
-import com.ahmetbozkan.fartmap.resources.blocked_dialog_title
-import com.ahmetbozkan.fartmap.resources.blocked_empty
-import com.ahmetbozkan.fartmap.resources.blocked_error
+import com.ahmetbozkan.fartmap.resources.blocked_empty_body
+import com.ahmetbozkan.fartmap.resources.blocked_empty_title
+import com.ahmetbozkan.fartmap.resources.blocked_error_body
+import com.ahmetbozkan.fartmap.resources.blocked_error_title
+import com.ahmetbozkan.fartmap.resources.blocked_offline_body
+import com.ahmetbozkan.fartmap.resources.blocked_offline_title
 import com.ahmetbozkan.fartmap.resources.blocked_retry
 import com.ahmetbozkan.fartmap.resources.blocked_title
 import com.ahmetbozkan.fartmap.resources.blocked_unblock
 import com.ahmetbozkan.fartmap.resources.blocked_unblock_cd
 import com.ahmetbozkan.fartmap.resources.blocked_unblocked
 import com.ahmetbozkan.fartmap.resources.blocked_unknown_name
-import com.ahmetbozkan.fartmap.resources.ic_arrow_back
+import com.ahmetbozkan.fartmap.resources.lists_open_person
+import com.ahmetbozkan.fartmap.resources.profile_offline
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
-import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Settings → Blocked people (STORY-01-07-02), pushed from Settings without the tab bar. */
+private const val UNKNOWN_GLYPH = "👤"
+private const val LOADING_ROWS = 4
+
+/** Settings → Blocked people (`19-settings-safety/screens/blocked-people.md`), pushed without the tab bar. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun BlockedPeopleHost(
     onClose: () -> Unit,
+    onOpenProfile: (uid: String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: BlockedPeopleViewModel = koinViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val currentOnClose by rememberUpdatedState(onClose)
+    val currentOnOpenProfile by rememberUpdatedState(onOpenProfile)
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
                 BlockedPeopleEvent.Close -> currentOnClose()
-                BlockedPeopleEvent.Unblocked -> snackbar.showSnackbar(getString(Res.string.blocked_unblocked))
-                is BlockedPeopleEvent.ShowMessage -> snackbar.showSnackbar(getString(event.error.messageResource()))
+                is BlockedPeopleEvent.OpenProfile -> currentOnOpenProfile(event.uid)
+                // Launched, so a showing snackbar never holds back the collector.
+                BlockedPeopleEvent.Unblocked ->
+                    launch { snackbar.showSnackbar(getString(Res.string.blocked_unblocked)) }
+                is BlockedPeopleEvent.ShowMessage ->
+                    launch { snackbar.showSnackbar(getString(event.error.messageResource())) }
             }
         }
     }
@@ -99,129 +113,124 @@ fun BlockedPeopleScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    Surface(modifier = modifier.fillMaxSize()) {
+    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
-                TopBar(onBack = { onAction(BlockedPeopleAction.Back) })
+                FartTopBar(
+                    title = stringResource(Res.string.blocked_title),
+                    onBack = { onAction(BlockedPeopleAction.Back) },
+                    modifier = Modifier.padding(horizontal = Spacing.screenEdge, vertical = Spacing.sm),
+                )
                 when (state.phase) {
-                    BlockedPeoplePhase.LOADING -> Centered { CircularProgressIndicator() }
-                    BlockedPeoplePhase.EMPTY -> Centered { Message(stringResource(Res.string.blocked_empty)) }
-                    BlockedPeoplePhase.ERROR -> Centered {
-                        Message(stringResource(Res.string.blocked_error))
-                        OutlinedButton(
-                            onClick = { onAction(BlockedPeopleAction.Retry) },
-                            shape = PillShape,
-                            modifier = Modifier.padding(top = Spacing.md).heightIn(min = Spacing.minTouchTarget),
-                        ) {
-                            Text(stringResource(Res.string.blocked_retry))
-                        }
-                    }
-                    BlockedPeoplePhase.LOADED -> PeopleList(
-                        people = state.people,
-                        onUnblock = { onAction(BlockedPeopleAction.UnblockTapped(it)) },
+                    BlockedPeoplePhase.LOADING -> LoadingRows()
+                    BlockedPeoplePhase.EMPTY -> EmptyState(
+                        title = stringResource(Res.string.blocked_empty_title),
+                        body = stringResource(Res.string.blocked_empty_body),
                     )
+                    BlockedPeoplePhase.UNKNOWN -> EmptyState(
+                        title = stringResource(Res.string.blocked_offline_title),
+                        body = stringResource(Res.string.blocked_offline_body),
+                    )
+                    BlockedPeoplePhase.ERROR -> EmptyState(
+                        title = stringResource(Res.string.blocked_error_title),
+                        body = stringResource(Res.string.blocked_error_body),
+                    ) {
+                        FartButton(
+                            text = stringResource(Res.string.blocked_retry),
+                            onClick = { onAction(BlockedPeopleAction.Retry) },
+                        )
+                    }
+                    BlockedPeoplePhase.LOADED -> PeopleList(state, onAction)
                 }
             }
             SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter))
         }
     }
     state.unblockPrompt?.let { person ->
-        UnblockDialog(
-            name = person.nameOrFallback(),
+        UnblockUserDialog(
+            name = person.displayName,
             onConfirm = { onAction(BlockedPeopleAction.ConfirmUnblock) },
-            onCancel = { onAction(BlockedPeopleAction.CancelUnblock) },
+            onDismiss = { onAction(BlockedPeopleAction.CancelUnblock) },
         )
     }
 }
 
 @Composable
-private fun BlockedPerson.nameOrFallback(): String = displayName ?: stringResource(Res.string.blocked_unknown_name)
-
-@Composable
-private fun TopBar(onBack: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.topBarHeight).padding(horizontal = Spacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        IconButton(onClick = onBack, modifier = Modifier.size(Spacing.minTouchTarget)) {
-            Icon(
-                painter = painterResource(Res.drawable.ic_arrow_back),
-                contentDescription = stringResource(Res.string.blocked_back),
-            )
-        }
-        Text(text = stringResource(Res.string.blocked_title), style = MaterialTheme.typography.titleLarge)
-    }
-}
-
-@Composable
-private fun Centered(content: @Composable () -> Unit) {
+private fun LoadingRows() {
     Column(
-        modifier = Modifier.fillMaxSize().padding(Spacing.screenEdge),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.screenEdge, vertical = Spacing.sm),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        content()
+        repeat(LOADING_ROWS) { Skeleton(Modifier.fillMaxWidth().height(Spacing.minTouchTarget + Spacing.sm)) }
     }
 }
 
 @Composable
-private fun Message(text: String) {
-    Text(text = text, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-}
-
-@Composable
-private fun PeopleList(people: List<BlockedPerson>, onUnblock: (BlockedPerson) -> Unit) {
+private fun PeopleList(state: BlockedPeopleState, onAction: (BlockedPeopleAction) -> Unit) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(Spacing.screenEdge),
-        verticalArrangement = Arrangement.spacedBy(Spacing.listItemGap),
+        contentPadding = PaddingValues(horizontal = Spacing.screenEdge, vertical = Spacing.sm),
     ) {
-        items(people, key = { it.uid }) { person -> PersonRow(person = person, onUnblock = { onUnblock(person) }) }
-    }
-}
-
-@Composable
-private fun PersonRow(person: BlockedPerson, onUnblock: () -> Unit) {
-    val name = person.nameOrFallback()
-    val unblockDescription = stringResource(Res.string.blocked_unblock_cd, name)
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = Spacing.cardPadding, end = Spacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(text = name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            TextButton(
-                onClick = onUnblock,
-                modifier = Modifier.heightIn(min = Spacing.minTouchTarget)
-                    .semantics { contentDescription = unblockDescription },
-            ) {
-                Text(stringResource(Res.string.blocked_unblock))
-            }
+        if (state.offline) {
+            item(key = "offline") { OfflineBanner(text = stringResource(Res.string.profile_offline)) }
+        }
+        items(state.people, key = { it.uid }) { person ->
+            PersonRow(person, onAction)
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
     }
 }
 
-/** Two equal text buttons: informing, not pushing. */
+/** Avatar + name; the row opens their blocked profile. Without a readable profile only Unblock works (decision 4). */
 @Composable
-private fun UnblockDialog(name: String, onConfirm: () -> Unit, onCancel: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onCancel,
-        title = { Text(stringResource(Res.string.blocked_dialog_title, name)) },
-        text = { Text(stringResource(Res.string.blocked_dialog_body)) },
-        confirmButton = {
-            TextButton(onClick = onConfirm) { Text(stringResource(Res.string.blocked_dialog_confirm)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onCancel) { Text(stringResource(Res.string.blocked_dialog_cancel)) }
-        },
-    )
+private fun PersonRow(person: BlockedPerson, onAction: (BlockedPeopleAction) -> Unit) {
+    val known = person.displayName != null
+    val name = person.displayName ?: stringResource(Res.string.blocked_unknown_name)
+    val openLabel = stringResource(Res.string.lists_open_person)
+    val unblockLabel = stringResource(Res.string.blocked_unblock_cd, name)
+    val open = if (known) {
+        Modifier.clickable(role = Role.Button, onClickLabel = openLabel) {
+            onAction(BlockedPeopleAction.OpenPerson(person))
+        }
+    } else {
+        Modifier
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = Spacing.minTouchTarget + Spacing.sm)
+            .then(open)
+            .padding(vertical = Spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.md),
+    ) {
+        Avatar(
+            content = if (known) avatarGlyph(person.avatarId) else UNKNOWN_GLYPH,
+            size = AvatarScale.Small,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (known) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        FartButton(
+            text = stringResource(Res.string.blocked_unblock),
+            onClick = { onAction(BlockedPeopleAction.UnblockTapped(person)) },
+            variant = ButtonVariant.Secondary,
+            modifier = Modifier.semantics { contentDescription = unblockLabel },
+        )
+    }
 }
 
 private val previewPeople = listOf(
-    BlockedPerson(uid = "b", displayName = "Breezy Bean 40"),
-    BlockedPerson(uid = "z", displayName = "Zesty Tuba 12"),
+    BlockedPerson(uid = "b", displayName = "Breezy Bean 40", avatarId = "avatar_free_bean"),
     BlockedPerson(uid = "x", displayName = null),
+    BlockedPerson(uid = "z", displayName = "Zesty Tuba 12"),
 )
+
+private val previewLoaded = BlockedPeopleState(phase = BlockedPeoplePhase.LOADED, people = previewPeople)
 
 @Preview
 @Composable
@@ -235,8 +244,12 @@ private fun BlockedPeopleEmptyPreview() = FartMapTheme {
 
 @Preview
 @Composable
-private fun BlockedPeopleLoadedPreview() = FartMapTheme {
-    BlockedPeopleScreen(BlockedPeopleState(phase = BlockedPeoplePhase.LOADED, people = previewPeople), {})
+private fun BlockedPeopleLoadedPreview() = FartMapTheme { BlockedPeopleScreen(previewLoaded.copy(offline = true), {}) }
+
+@Preview
+@Composable
+private fun BlockedPeopleUnknownPreview() = FartMapTheme {
+    BlockedPeopleScreen(BlockedPeopleState(phase = BlockedPeoplePhase.UNKNOWN), {})
 }
 
 @Preview
@@ -248,8 +261,5 @@ private fun BlockedPeopleErrorPreview() = FartMapTheme {
 @Preview
 @Composable
 private fun BlockedPeopleDialogPreview() = FartMapTheme {
-    BlockedPeopleScreen(
-        BlockedPeopleState(phase = BlockedPeoplePhase.LOADED, people = previewPeople, unblockPrompt = previewPeople[1]),
-        {},
-    )
+    BlockedPeopleScreen(previewLoaded.copy(unblockPrompt = previewPeople[2]), {})
 }

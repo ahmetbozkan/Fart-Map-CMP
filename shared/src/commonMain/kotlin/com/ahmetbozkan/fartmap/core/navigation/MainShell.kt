@@ -682,7 +682,14 @@ private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
             onOpenComponentGallery = { navController.navigate(ComponentGalleryRoute) },
         )
     }
-    composable<BlockedPeopleRoute> { BlockedPeopleHost(onClose = { navController.popBackStack() }) }
+    composable<BlockedPeopleRoute> {
+        BlockedPeopleHost(
+            onClose = { navController.popBackStack() },
+            onOpenProfile = { uid ->
+                navController.pushProfile(UserProfileRoute(uid, AnalyticsEvent.ProfileSource.LIST.wireName))
+            },
+        )
+    }
     composable<ComponentGalleryRoute> { ComponentGalleryScreen(onBack = { navController.popBackStack() }) }
 }
 

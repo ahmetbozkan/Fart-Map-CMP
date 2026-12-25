@@ -24,6 +24,12 @@ enum class ReportReason(val wireName: String) {
 }
 
 /**
+ * The people a user blocked, newest block first. [fromCache]: only the phone's copy so far, so an empty [uids] doesn't
+ * prove that nobody is blocked.
+ */
+data class BlockList(val uids: List<String>, val fromCache: Boolean = false)
+
+/**
  * Report and block (MOD-01, PRIV-01). Writes go through the app write scope and are never awaited, so both work
  * offline; a server refusal (a repeated report, for one) is logged by the write scope, never shown.
  */
@@ -53,4 +59,10 @@ interface SafetyRepository {
      * a failed read, which is logged. The map keeps the last set it saw; the blocked-people list shows an error.
      */
     fun observeBlockedUids(uid: String): Flow<Set<String>>
+
+    /**
+     * [observeBlockedUids] for the blocked-people list: in order, and saying whether the server has answered. Same
+     * contract: it ends only after a failed read.
+     */
+    fun observeBlockList(uid: String): Flow<BlockList>
 }

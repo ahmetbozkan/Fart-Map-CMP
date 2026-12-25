@@ -57,7 +57,7 @@ other-profiles: Follow (or Request) on someone's profile → instant follow for 
 ## Rules that apply
 - Following list is private by default (ADR-0012)
 - Server is authoritative for counters and visibility
-- Blocked users can't follow or see each other's content
+- Blocked users can't follow each other or see each other's FOLLOWERS farts
 
 ## Decisions from the breakdown
 - Follow graph is in the MVP; it powers the Friends map tab, Feed and follow push (decisions 4, 5, 9)

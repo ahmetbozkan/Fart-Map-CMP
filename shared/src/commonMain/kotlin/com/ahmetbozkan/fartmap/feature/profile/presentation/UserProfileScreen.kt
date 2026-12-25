@@ -75,9 +75,11 @@ import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyAction
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyState
 import com.ahmetbozkan.fartmap.core.presentation.fart.ReportReasonSheet
 import com.ahmetbozkan.fartmap.core.presentation.fart.SafetyStep
+import com.ahmetbozkan.fartmap.core.presentation.fart.UnblockUserDialog
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.blocked_unblock
 import com.ahmetbozkan.fartmap.resources.blocked_unblocked
+import com.ahmetbozkan.fartmap.resources.blocked_unknown_name
 import com.ahmetbozkan.fartmap.resources.lists_open_their_following
 import com.ahmetbozkan.fartmap.resources.profile_history_page_failed
 import com.ahmetbozkan.fartmap.resources.profile_offline
@@ -237,7 +239,9 @@ fun UserProfileScreen(
             else -> Column(
                 modifier = Modifier.fillMaxSize().padding(horizontal = Spacing.screenEdge, vertical = Spacing.sm),
             ) {
-                FartTopBar(title = "", onBack = { onAction(UserProfileAction.Back) })
+                FartTopBar(title = "", onBack = { onAction(UserProfileAction.Back) }) {
+                    if (state.page == UserProfilePage.BLOCKED) MoreMenu(onAction, canBlock = false)
+                }
                 when (state.page) {
                     UserProfilePage.LOADING -> LoadingContent()
                     UserProfilePage.FAILED -> FailedContent(state.streakSeed, onAction)
@@ -286,9 +290,9 @@ private fun ReadyContent(state: UserProfileState, onAction: (UserProfileAction) 
     }
 }
 
-/** ⋯ → Report or Block (decision 8). The open flag is plain UI state. */
+/** ⋯ → Report or Block (decision 8); only Report for someone already blocked. The open flag is plain UI state. */
 @Composable
-private fun MoreMenu(onAction: (UserProfileAction) -> Unit) {
+private fun MoreMenu(onAction: (UserProfileAction) -> Unit, canBlock: Boolean = true) {
     var open by remember { mutableStateOf(false) }
     Box {
         FartIconButton(icon = MORE_GLYPH, contentDescription = stringResource(Res.string.user_more), onClick = {
@@ -302,13 +306,17 @@ private fun MoreMenu(onAction: (UserProfileAction) -> Unit) {
                     onAction(UserProfileAction.OpenReport)
                 },
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(Res.string.user_menu_block), color = MaterialTheme.colorScheme.error) },
-                onClick = {
-                    open = false
-                    onAction(UserProfileAction.OpenBlock)
-                },
-            )
+            if (canBlock) {
+                DropdownMenuItem(
+                    text = {
+                        Text(stringResource(Res.string.user_menu_block), color = MaterialTheme.colorScheme.error)
+                    },
+                    onClick = {
+                        open = false
+                        onAction(UserProfileAction.OpenBlock)
+                    },
+                )
+            }
         }
     }
 }
@@ -540,7 +548,7 @@ private fun BlockedContent(header: ProfileHeaderState, onAction: (UserProfileAct
         )
         FartButton(
             text = stringResource(Res.string.blocked_unblock),
-            onClick = { onAction(UserProfileAction.Unblock) },
+            onClick = { onAction(UserProfileAction.OpenUnblock) },
             variant = ButtonVariant.Secondary,
         )
     }
@@ -564,16 +572,24 @@ private fun UserProfileOverlays(state: UserProfileState, onAction: (UserProfileA
             state = FartSafetyState(
                 step = if (state.safety == UserSafetyStep.REPORT_PICK) SafetyStep.REPORT_PICK else SafetyStep.REPORT_SENT,
                 reason = state.reportReason,
-                canBlock = true,
+                canBlock = state.canBlockAfterReport,
             ),
             onAction = forward,
-            title = stringResource(Res.string.user_report_title, name),
+            title = stringResource(
+                Res.string.user_report_title,
+                name.ifEmpty { stringResource(Res.string.blocked_unknown_name) },
+            ),
             body = stringResource(Res.string.user_report_body),
         )
         UserSafetyStep.BLOCK_CONFIRM -> BlockUserDialog(
             onAction = forward,
             title = stringResource(Res.string.user_block_title, name),
             body = stringResource(Res.string.user_block_body),
+        )
+        UserSafetyStep.UNBLOCK_CONFIRM -> UnblockUserDialog(
+            name = state.header.displayName,
+            onConfirm = { onAction(UserProfileAction.ConfirmUnblock) },
+            onDismiss = { onAction(UserProfileAction.DismissSafety) },
         )
         UserSafetyStep.NONE -> Unit
     }

@@ -40,9 +40,9 @@ class ObserveBlockedPeopleTest {
     }
 
     @Test
-    fun namesAreJoinedAndSortedWithTheUnnamedLast() = runTest {
+    fun profilesAreJoinedAndTheBlockOrderStays() = runTest {
         profiles.publicProfiles.value = mapOf(
-            "z" to PublicProfile("Zesty Tuba 12"),
+            "z" to PublicProfile("Zesty Tuba 12", "avatar_king"),
             "b" to PublicProfile("breezy Bean 40"),
             "gone" to null,
         )
@@ -53,9 +53,9 @@ class ObserveBlockedPeopleTest {
         assertEquals(
             BlockedPeopleUpdate.Loaded(
                 listOf(
-                    BlockedPerson("b", "breezy Bean 40"),
-                    BlockedPerson("z", "Zesty Tuba 12"),
+                    BlockedPerson("z", "Zesty Tuba 12", "avatar_king"),
                     BlockedPerson("gone", null),
+                    BlockedPerson("b", "breezy Bean 40"),
                     BlockedPerson("pending", null),
                 ),
             ),
@@ -112,6 +112,22 @@ class ObserveBlockedPeopleTest {
         assertEquals(
             BlockedPeopleUpdate.Loaded(listOf(BlockedPerson("z", "Zesty Tuba 12"), BlockedPerson("n", null))),
             updates.last(),
+        )
+    }
+
+    @Test
+    fun aListFromThePhoneSaysSo() = runTest {
+        val updates = collecting()
+
+        safety.emitCachedBlocked()
+        safety.emitCachedBlocked("b")
+
+        assertEquals(
+            listOf<BlockedPeopleUpdate>(
+                BlockedPeopleUpdate.Loaded(emptyList(), fromCache = true),
+                BlockedPeopleUpdate.Loaded(listOf(BlockedPerson("b", null)), fromCache = true),
+            ),
+            listOf(updates.first(), updates.last()),
         )
     }
 

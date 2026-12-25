@@ -70,7 +70,7 @@ Fart Map *wants* friendly competition and callouts (Loops L2/L6, Motivation M6) 
 
 | Control | Requirement | Ships with |
 |---|---|---|
-| **Block** | Any user can block any user (removes visibility/interaction both ways) | Any social feature (L2/L4) |
+| **Block** | Any user can block any user (ends follows, reactions and FOLLOWERS visibility both ways, and hides the blocked person's farts from the blocker; the blocker's PUBLIC farts stay visible to them, owner decision 2026-12-25) | Any social feature (L2/L4) |
 | **Report** | Report Farts, Comments, profiles, users; routed to moderation | Any UGC feature |
 | **Mute** | Silence a user/thread without blocking | Comments/notifications |
 | **Anti-harassment in rivalry** | Competitive callouts must not enable targeted pile-ons; rate-limit and dampen abuse vectors | L6 Competition |

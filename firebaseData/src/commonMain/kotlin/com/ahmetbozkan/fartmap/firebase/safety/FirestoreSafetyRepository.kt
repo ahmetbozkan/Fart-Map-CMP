@@ -1,5 +1,6 @@
 package com.ahmetbozkan.fartmap.firebase.safety
 
+import com.ahmetbozkan.fartmap.core.domain.safety.BlockList
 import com.ahmetbozkan.fartmap.core.domain.safety.ReportReason
 import com.ahmetbozkan.fartmap.core.domain.safety.SafetyRepository
 import com.ahmetbozkan.fartmap.core.domain.write.AppWriteScope
@@ -14,7 +15,9 @@ import dev.gitlive.firebase.firestore.DocumentSnapshot
 import dev.gitlive.firebase.firestore.Timestamp
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -48,6 +51,14 @@ internal data class BlockDto(
 @Serializable
 internal data class BlockReadDto(@SerialName("blocked_id") val blockedId: String = "")
 
+/** The blocked-people list's projection. [createdAt] is null while the server hasn't confirmed the block yet. */
+@Serializable
+internal data class BlockRowReadDto(
+    @SerialName("blocked_id") val blockedId: String = "",
+    @SerialName("created_at") @Serializable(with = BaseTimestampSerializer::class)
+    val createdAt: BaseTimestamp? = null,
+)
+
 internal object SafetyDocs {
     const val TARGET_FART = "FART"
     const val TARGET_USER = "USER"
@@ -76,6 +87,17 @@ internal object SafetyDocs {
     /** The blocked uids of the caller's block docs; blank ids (malformed docs) are dropped. */
     fun blockedUids(docs: List<BlockReadDto?>): Set<String> =
         docs.mapNotNull { it?.blockedId?.takeIf(String::isNotBlank) }.toSet()
+
+    /** The blocked uids, newest block first; unconfirmed blocks are the newest. Ties by uid, so rows never jump. */
+    fun newestFirst(docs: List<BlockRowReadDto?>): List<String> = docs.filterNotNull()
+        .filter { it.blockedId.isNotBlank() }
+        .sortedWith(
+            compareByDescending<BlockRowReadDto> { (it.createdAt as? Timestamp)?.seconds ?: Long.MAX_VALUE }
+                .thenByDescending { (it.createdAt as? Timestamp)?.nanoseconds ?: 0 }
+                .thenBy { it.blockedId },
+        )
+        .map { it.blockedId }
+        .distinct()
 }
 
 /**
@@ -135,23 +157,38 @@ class FirestoreSafetyRepository(
         invalid(uid, otherUid) ?: AppError.ValidationFailed(selfKey).takeIf { uid == otherUid }
 
     override fun observeBlockedUids(uid: String): Flow<Set<String>> =
-        firestore.get().collection(BLOCKS)
-            .where { "blocker_id" equalTo uid }
-            .snapshots
-            .map { snapshot -> SafetyDocs.blockedUids(snapshot.documents.map { it.toBlockRead() }) }
-            .catch { failure ->
-                if (failure is CancellationException) throw failure
-                // Ends the flow (the SafetyRepository contract): the map keeps the last set it saw, the blocked-people
-                // list shows an error. The exception itself isn't passed on: its message could name the caller's
-                // block docs (blocker and blocked uids).
-                logger.error(
-                    feature = FEATURE,
-                    operation = "observe_blocks",
-                    event = "blocks_listen_failed",
-                    error = FirestoreWriteErrorMapper.map(failure),
-                    attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),
-                )
+        blocksOf(uid).snapshots
+            .map { snapshot -> snapshot.documents.map { it.readBlock(BlockReadDto.serializer()) } }
+            .map(SafetyDocs::blockedUids)
+            .endOnFailure()
+
+    // With metadata changes: the server confirming what the cache had (also "nobody") changes only the metadata.
+    override fun observeBlockList(uid: String): Flow<BlockList> =
+        blocksOf(uid).snapshots(includeMetadataChanges = true)
+            .map { snapshot ->
+                val rows = snapshot.documents.map { it.readBlock(BlockRowReadDto.serializer()) }
+                BlockList(uids = SafetyDocs.newestFirst(rows), fromCache = snapshot.metadata.isFromCache)
             }
+            .distinctUntilChanged()
+            .endOnFailure()
+
+    private fun blocksOf(uid: String) = firestore.get().collection(BLOCKS).where { "blocker_id" equalTo uid }
+
+    /**
+     * Ends the flow (the [SafetyRepository] contract): the map keeps the last set it saw, the blocked-people list shows
+     * an error. The exception itself isn't passed on: its message could name the caller's block docs (blocker and
+     * blocked uids).
+     */
+    private fun <T> Flow<T>.endOnFailure(): Flow<T> = catch { failure ->
+        if (failure is CancellationException) throw failure
+        logger.error(
+            feature = FEATURE,
+            operation = "observe_blocks",
+            event = "blocks_listen_failed",
+            error = FirestoreWriteErrorMapper.map(failure),
+            attributes = mapOf("exception" to (failure::class.simpleName ?: "unknown")),
+        )
+    }
 
     private fun invalid(uid: String, otherId: String): AppError? = when {
         uid.isBlank() -> AppError.ValidationFailed("uid")
@@ -160,8 +197,8 @@ class FirestoreSafetyRepository(
     }
 
     // A malformed doc is skipped (it hides no one), never fatal. No ids are logged.
-    private fun DocumentSnapshot.toBlockRead(): BlockReadDto? = try {
-        data(BlockReadDto.serializer())
+    private fun <T> DocumentSnapshot.readBlock(serializer: KSerializer<T>): T? = try {
+        data(serializer)
     } catch (failure: SerializationException) {
         logger.warn(
             feature = FEATURE,

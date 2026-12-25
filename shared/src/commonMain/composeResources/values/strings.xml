@@ -238,16 +238,20 @@
     <string name="settings_blocked_title">Blocked people</string>
 
     <string name="blocked_title">Blocked people</string>
-    <string name="blocked_back">Back to Settings</string>
     <!-- translator: "Naughty list" = the people you blocked; "the air is clear" plays on smell. Keep it kind. -->
-    <string name="blocked_empty">Nobody's on your naughty list. The air is clear.</string>
-    <string name="blocked_error">We couldn't sniff out your block list. Check your connection and try again.</string>
+    <string name="blocked_empty_title">Nobody's on your naughty list</string>
+    <string name="blocked_empty_body">The air is clear. To block someone, open their profile or one of their farts and tap ⋯.</string>
+    <string name="blocked_offline_title">Can't check that offline</string>
+    <string name="blocked_offline_body">Your block list needs a connection. Everyone you blocked stays blocked.</string>
+    <string name="blocked_error_title">Couldn't sniff out your block list</string>
+    <string name="blocked_error_body">Everyone you blocked stays blocked.</string>
     <string name="blocked_retry">Try again</string>
     <string name="blocked_unknown_name">Someone you blocked</string>
     <string name="blocked_unblock">Unblock</string>
     <string name="blocked_unblock_cd">Unblock %1$s</string>
     <string name="blocked_dialog_title">Unblock %1$s?</string>
-    <string name="blocked_dialog_body">Their farts come back on your map and they can react to yours again. They won't be told.</string>
+    <string name="blocked_dialog_title_unknown">Unblock them?</string>
+    <string name="blocked_dialog_body">Their farts come back on your map, and they can react to yours again. Old follows don't come back. They won't be told.</string>
     <string name="blocked_dialog_confirm">Unblock</string>
     <string name="blocked_dialog_cancel">Keep blocked</string>
     <string name="blocked_unblocked">Unblocked. Fresh air for everyone.</string>
@@ -897,7 +901,7 @@
     <string name="user_report_title">Report %1$s</string>
     <string name="user_report_body">About their name or avatar. They won't know it was you.</string>
     <string name="user_block_title">Block %1$s?</string>
-    <string name="user_block_body">You won't see each other's farts, and any follows between you end. They won't be told. You can unblock them in Settings.</string>
+    <string name="user_block_body">You won't see their farts, they can't react to yours, and any follows between you end. Your public farts stay visible to everyone, them too. They won't be told. You can unblock them in Settings.</string>
     <string name="user_avatar_cd">See %1$s's look</string>
     <string name="user_look_premium">Premium</string>
     <string name="user_look_free">Free for everyone</string>

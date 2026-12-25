@@ -27,9 +27,15 @@ import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.ChoiceRow
+import com.ahmetbozkan.fartmap.core.design.components.FartDialog
 import com.ahmetbozkan.fartmap.core.design.components.Notice
 import com.ahmetbozkan.fartmap.core.domain.safety.ReportReason
 import com.ahmetbozkan.fartmap.resources.Res
+import com.ahmetbozkan.fartmap.resources.blocked_dialog_body
+import com.ahmetbozkan.fartmap.resources.blocked_dialog_cancel
+import com.ahmetbozkan.fartmap.resources.blocked_dialog_confirm
+import com.ahmetbozkan.fartmap.resources.blocked_dialog_title
+import com.ahmetbozkan.fartmap.resources.blocked_dialog_title_unknown
 import com.ahmetbozkan.fartmap.resources.safety_block_body
 import com.ahmetbozkan.fartmap.resources.safety_block_cancel
 import com.ahmetbozkan.fartmap.resources.safety_block_confirm
@@ -227,6 +233,24 @@ fun BlockUserDialog(
                 Text(stringResource(Res.string.safety_block_cancel))
             }
         },
+    )
+}
+
+/**
+ * "Unblock X?" (blocked-people decision 2), the same on Settings → Blocked people and on their profile. Two equal text
+ * buttons: informing, not pushing. [name] is null when their profile can't be read.
+ */
+@Composable
+fun UnblockUserDialog(name: String?, onConfirm: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    FartDialog(
+        title = name?.let { stringResource(Res.string.blocked_dialog_title, it) }
+            ?: stringResource(Res.string.blocked_dialog_title_unknown),
+        body = stringResource(Res.string.blocked_dialog_body),
+        confirmText = stringResource(Res.string.blocked_dialog_confirm),
+        onConfirm = onConfirm,
+        dismissText = stringResource(Res.string.blocked_dialog_cancel),
+        onDismiss = onDismiss,
+        modifier = modifier,
     )
 }
 

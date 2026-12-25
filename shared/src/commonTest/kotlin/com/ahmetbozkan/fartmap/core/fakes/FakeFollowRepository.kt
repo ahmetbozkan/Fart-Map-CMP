@@ -8,6 +8,7 @@ import com.ahmetbozkan.fartmap.core.domain.follow.FollowRequest
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.observability.AppResult
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -41,8 +42,12 @@ class FakeFollowRepository : FollowRepository {
     /** Per-target gate answers; an absent target answers [FollowGate.NONE]. */
     val gates = mutableMapOf<String, AppResult<FollowGate>>()
 
+    /** Set to hold back the gate's answer (a slow connection) until it completes. */
+    var gateHold: CompletableDeferred<Unit>? = null
+
     override suspend fun followGate(targetUid: String): AppResult<FollowGate> {
         calls += "gate:$targetUid"
+        gateHold?.await()
         return gates[targetUid] ?: AppResult.Success(FollowGate.NONE)
     }
 

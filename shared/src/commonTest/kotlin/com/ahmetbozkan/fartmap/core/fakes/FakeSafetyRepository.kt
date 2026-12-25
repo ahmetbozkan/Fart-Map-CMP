@@ -1,10 +1,12 @@
 package com.ahmetbozkan.fartmap.core.fakes
 
+import com.ahmetbozkan.fartmap.core.domain.safety.BlockList
 import com.ahmetbozkan.fartmap.core.domain.safety.ReportReason
 import com.ahmetbozkan.fartmap.core.domain.safety.SafetyRepository
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformWhile
 
 /**
@@ -24,7 +26,7 @@ class FakeSafetyRepository : SafetyRepository {
         private set
 
     private sealed interface Signal {
-        data class Set(val uids: kotlin.collections.Set<String>) : Signal
+        data class Listed(val list: BlockList) : Signal
 
         data object End : Signal
     }
@@ -54,19 +56,26 @@ class FakeSafetyRepository : SafetyRepository {
         return result
     }
 
-    override fun observeBlockedUids(uid: String): Flow<Set<String>> {
+    override fun observeBlockedUids(uid: String): Flow<Set<String>> = observeBlockList(uid).map { it.uids.toSet() }
+
+    override fun observeBlockList(uid: String): Flow<BlockList> {
         observeCount++
         return blocked.transformWhile { signal ->
-            if (signal is Signal.Set) emit(signal.uids)
-            signal is Signal.Set
+            if (signal is Signal.Listed) emit(signal.list)
+            signal is Signal.Listed
         }
     }
 
-    suspend fun emitBlocked(vararg uids: String) = blocked.emit(Signal.Set(uids.toSet()))
+    /** The server's answer, newest block first. */
+    suspend fun emitBlocked(vararg uids: String) = blocked.emit(Signal.Listed(BlockList(uids.toList())))
+
+    /** Only the phone's copy: the server hasn't answered. */
+    suspend fun emitCachedBlocked(vararg uids: String) =
+        blocked.emit(Signal.Listed(BlockList(uids.toList(), fromCache = true)))
 
     /** [emitBlocked] for set-up outside a coroutine: the replay keeps it for the next subscriber. */
     fun startBlocked(vararg uids: String) {
-        blocked.tryEmit(Signal.Set(uids.toSet()))
+        blocked.tryEmit(Signal.Listed(BlockList(uids.toList())))
     }
 
     suspend fun failBlocked() = blocked.emit(Signal.End)
