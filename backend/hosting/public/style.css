@@ -1,0 +1,30 @@
+/* Fart Map public pages. Colors from docs/breakdown/design/kit.css (Neon Gas). No scripts, no fonts to download. */
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: #08090A; color: #EAFBE7;
+  font: 17px/1.65 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+header, main, footer { max-width: 44rem; margin: 0 auto; padding: 0 1.25rem; }
+header { padding-top: 1.5rem; }
+header a { font-weight: 800; text-decoration: none; }
+h1 { font-size: 2rem; line-height: 1.2; margin: 1.5rem 0 .25rem; }
+h2 { font-size: 1.3rem; line-height: 1.3; margin: 2.5rem 0 .5rem; color: #7CFF3A; }
+h3 { font-size: 1.05rem; margin: 1.5rem 0 .25rem; }
+p, ul, ol { margin: .6rem 0; }
+li { margin: .35rem 0; }
+a { color: #5BE4FF; overflow-wrap: anywhere; }
+a:focus-visible { outline: 3px solid #E9FF4A; outline-offset: 3px; border-radius: 4px; }
+.date, footer { color: #9DB098; }
+.box { background: #121512; border: 1px solid #3A5A33; border-radius: 16px; padding: .4rem 1.25rem .8rem; margin: 1.5rem 0; }
+.box h2 { margin-top: 1rem; }
+.button {
+  display: inline-block; background: #7CFF3A; color: #071300; font-weight: 700; text-decoration: none;
+  padding: .8rem 1.4rem; border-radius: 999px; margin: .4rem 0;
+}
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 32rem; font-size: .95rem; }
+th, td { text-align: left; vertical-align: top; padding: .6rem .75rem .6rem 0; border-bottom: 1px solid #263026; }
+mark { background: #FFA530; color: #1F1200; padding: 0 .25rem; border-radius: 4px; }
+footer { margin-top: 3rem; padding-top: 1rem; padding-bottom: 3rem; border-top: 1px solid #263026; }
+footer a { margin-right: 1.25rem; }
