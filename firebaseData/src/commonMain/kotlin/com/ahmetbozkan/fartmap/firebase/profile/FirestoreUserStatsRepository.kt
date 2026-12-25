@@ -10,6 +10,7 @@ import com.ahmetbozkan.fartmap.firebase.firestore.FirestoreWriteErrorMapper
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.SerialName
@@ -64,7 +65,8 @@ class FirestoreUserStatsRepository(
 ) : UserStatsRepository {
 
     override fun observeOwnStats(uid: String): Flow<UserStatsUpdate> =
-        firestore.get().document("$COLLECTION/$uid").snapshots
+        // With metadata changes: the server confirming a miss first seen offline changes only the metadata.
+        firestore.get().document("$COLLECTION/$uid").snapshots(includeMetadataChanges = true)
             .mapNotNull { snap -> statsUpdateFor(snap.exists, snap.metadata.isFromCache) { snap.toStats() } }
             .catch { failure ->
                 if (failure is CancellationException) throw failure
@@ -78,6 +80,7 @@ class FirestoreUserStatsRepository(
                 )
                 emit(UserStatsUpdate.Failed)
             }
+            .distinctUntilChanged()
 
     // A malformed doc shows zeros rather than failing the tab; only the reason is logged.
     private fun DocumentSnapshot.toStats(): UserStats = try {

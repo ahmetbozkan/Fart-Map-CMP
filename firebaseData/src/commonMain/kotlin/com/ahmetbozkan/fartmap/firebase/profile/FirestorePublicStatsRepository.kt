@@ -11,6 +11,7 @@ import com.ahmetbozkan.fartmap.firebase.firestore.isSafeDocId
 import dev.gitlive.firebase.firestore.DocumentSnapshot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.datetime.LocalDate
@@ -58,7 +59,8 @@ class FirestorePublicStatsRepository(
 
     override fun observePublicStats(uid: String): Flow<PublicStatsUpdate> {
         if (!isSafeDocId(uid)) return flowOf(PublicStatsUpdate.Failed)
-        return firestore.get().document("$COLLECTION/$uid").snapshots
+        // With metadata changes: the server confirming a miss first seen offline changes only the metadata.
+        return firestore.get().document("$COLLECTION/$uid").snapshots(includeMetadataChanges = true)
             .mapNotNull { snap -> publicStatsUpdateFor(snap.exists, snap.metadata.isFromCache) { snap.toStats() } }
             .catch { failure ->
                 if (failure is CancellationException) throw failure
@@ -72,6 +74,7 @@ class FirestorePublicStatsRepository(
                 )
                 emit(PublicStatsUpdate.Failed)
             }
+            .distinctUntilChanged()
     }
 
     // A malformed doc shows zeros rather than failing the profile; only the reason is logged.

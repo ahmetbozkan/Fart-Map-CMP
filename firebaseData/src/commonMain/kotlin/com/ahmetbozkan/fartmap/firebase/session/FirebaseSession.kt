@@ -23,9 +23,11 @@ import dev.gitlive.firebase.firestore.Timestamp
 import dev.gitlive.firebase.functions.functions
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.transform
@@ -135,6 +137,28 @@ internal fun AgeBand.toWire(): String = if (this == AgeBand.ADULT) WIRE_AGE_ADUL
 
 internal fun ageBandFromWire(value: String): AgeBand = if (value == WIRE_AGE_ADULT) AgeBand.ADULT else AgeBand.TEEN
 
+/**
+ * What one account snapshot says about the age band: the stored band, null when the server confirms there is no doc,
+ * and nothing at all for a miss served only from the local cache.
+ */
+internal suspend fun FlowCollector<AgeBand?>.emitAgeBand(exists: Boolean, fromCache: Boolean, decode: () -> AgeBand) {
+    when {
+        exists -> emit(decode())
+        !fromCache -> emit(null)
+    }
+}
+
+/**
+ * Whether the provider fields are stale, or null (no answer) unless the server has confirmed the doc: a pending local
+ * create still carries the client-side defaults.
+ */
+internal fun providersStaleFor(
+    exists: Boolean,
+    fromCache: Boolean,
+    hasPendingWrites: Boolean,
+    decode: () -> Boolean,
+): Boolean? = if (exists && !fromCache && !hasPendingWrites) decode() else null
+
 class FirestoreAccountRepository(
     private val firestore: FirestoreProvider,
     private val writes: AppWriteScope,
@@ -148,24 +172,29 @@ class FirestoreAccountRepository(
      * cache is not trusted (a new device may simply not have the doc cached yet), so it emits nothing. The listener
      * also emits the pending local write at once, so the gate passes offline after the first sign-in. A listener
      * failure is logged and retried with backoff rather than freezing the session.
+     *
+     * Listens with metadata changes: when the server confirms a miss first seen offline, only the metadata changes, and
+     * without them the session would stay Loading.
      */
-    override fun observeAgeBand(uid: String): Flow<AgeBand?> = accountDoc(uid).snapshots
+    override fun observeAgeBand(uid: String): Flow<AgeBand?> = accountDoc(uid).snapshots(includeMetadataChanges = true)
         .transform { snap ->
-            when {
-                snap.exists -> emit(ageBandFromWire(snap.data(AccountAgeBandDto.serializer()).ageBand))
-                !snap.metadata.isFromCache -> emit(null)
+            emitAgeBand(snap.exists, snap.metadata.isFromCache) {
+                ageBandFromWire(snap.data(AccountAgeBandDto.serializer()).ageBand)
             }
         }
         .retryOnFailure()
+        .distinctUntilChanged()
 
-    override fun observeProvidersStale(uid: String): Flow<Boolean> = accountDoc(uid).snapshots
-        .transform { snap ->
-            // Only what the server has confirmed: a pending local create still carries the client-side defaults.
-            if (snap.exists && !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites) {
-                emit(snap.data(AccountProvidersDto.serializer()).isStale)
+    // With metadata changes: the server confirming an unchanged cached doc changes nothing else.
+    override fun observeProvidersStale(uid: String): Flow<Boolean> =
+        accountDoc(uid).snapshots(includeMetadataChanges = true)
+            .mapNotNull { snap ->
+                providersStaleFor(snap.exists, snap.metadata.isFromCache, snap.metadata.hasPendingWrites) {
+                    snap.data(AccountProvidersDto.serializer()).isStale
+                }
             }
-        }
-        .retryOnFailure()
+            .retryOnFailure()
+            .distinctUntilChanged()
 
     override suspend fun syncLinkedProviders(): AppResult<Unit> = try {
         Firebase.functions(FUNCTIONS_REGION).httpsCallable(SYNC_ACCOUNT_PROVIDERS).invoke()
