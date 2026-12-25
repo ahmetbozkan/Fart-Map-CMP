@@ -113,7 +113,7 @@ core/observability            Result/AppError, logger, analytics event contracts
 
 - **Session → start destination:**
   - `Loading` → splash gate;
-  - `SignedOut` → auth (Google / "Continue without account"; Apple is Phase 2, owner 2026-11-25);
+  - `SignedOut` → auth ("Start farting" as a guest, or Google; Apple on iPhone comes with `first-run` chunk 6);
   - `Active(anonymous | linked)` → map-first root (ADR-0018).
 - **Root tabs:** Map (default) / Social / Rank / Profile (ADR-0020). Log Fart is a modal launched from the map FAB. Account linking happens inside the Active session and leaves the session, uid and back stack unchanged.
 - **Navigation calls:** ViewModels emit navigation Events and the UI calls the navigator. Never navigate from repositories or domain code.

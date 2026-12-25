@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome and sign-in · all states</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  p.sub { color: #999; margin: 0 0 24px; font-size: 14px; max-width: 1100px; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .phone { display: flex; flex-direction: column; }
+  .pic { position: absolute; top: 0; left: 0; right: 0; overflow: hidden; }
+  .pic svg { width: 100%; height: 100%; display: block; }
+  .pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 60%, var(--background, #08090A)); }
+  .low { position: absolute; left: 24px; right: 24px; bottom: 44px; display: flex; flex-direction: column; text-align: center; }
+  .name { font: var(--type-display-medium); color: var(--primary); text-transform: uppercase; text-shadow: 0 0 24px rgba(124,255,58,.45); }
+  .tag { font: var(--type-body-large); color: var(--on-surface); margin-top: 4px; }
+  .priv { font: var(--type-body-medium); color: var(--on-surface-variant); margin: 8px 0 22px; }
+  .under { font: var(--type-body-small); color: var(--on-surface-variant); margin-top: 8px; }
+  .again { font: var(--type-label-large); color: var(--on-surface-variant); margin: 22px 0 8px; }
+  .c-btn .mark { width: 20px; margin-right: 10px; font-weight: 800; }
+  .low .c-btn + .c-btn { margin-top: 10px; }
+  .prob { text-align: left; padding: 10px 14px; margin-bottom: 12px; border-radius: 12px; border: 1px solid var(--error); background: rgba(255,92,122,.1); font: var(--type-body-medium); color: var(--on-surface); }
+  .snackpos { position: absolute; left: 12px; right: 12px; bottom: 46px; z-index: 6; }
+  .puff { transform-box: fill-box; transform-origin: 50% 100%; animation: puff 2.6s ease-in-out infinite; }
+  .puff.b { animation-delay: -.9s; } .puff.c { animation-delay: -1.7s; }
+  @keyframes puff { 50% { transform: scale(1.09); } }
+  @media (prefers-reduced-motion: reduce) { .puff { animation: none; } }
+  .big .name { font-size: 54px; line-height: 60px; } .big .tag { font-size: 23px; line-height: 32px; } .big .priv, .big .again { font-size: 20px; line-height: 27px; }
+  .big .under { font-size: 18px; line-height: 24px; } .big .c-btn { font-size: 21px; min-height: 64px; line-height: 1.2; } .big .c-btn--primary { font-size: 26px; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="m" viewBox="0 0 100 100"><g stroke="#08090A" stroke-width="4" stroke-linejoin="round"><path d="M24 70 C10 70 8 52 20 48 C18 32 36 26 44 34 C50 20 72 22 74 38 C90 38 94 60 80 66 C78 74 66 76 60 72 C52 78 34 78 24 70 Z" fill="#EAFBE7"/></g><ellipse cx="42" cy="50" rx="5" ry="7" fill="#08090A"/><ellipse cx="60" cy="50" rx="5" ry="7" fill="#08090A"/><path d="M43 61 Q51 68 60 61" fill="none" stroke="#08090A" stroke-width="3" stroke-linecap="round"/></symbol>
+</defs></svg>
+<h1>Welcome and sign-in · all states</h1>
+<p class="sub">first-run chunk 3 · 2026-12-26 · screen file <code>screens/welcome.md</code>. The first page, no bottom bar. Copy is a proposal. The picture is a placeholder until the mascot art exists. G and A stand for the providers' official logos.</p>
+<div class="frames" id="frames"></div>
+<script>
+const pin = (x, y, s, c, k='') => `<g class="puff ${k}"><circle cx="${x}" cy="${y}" r="${s}" fill="#0d130e" stroke="${c}" stroke-width="3"/><path d="M${x-7} ${y+s} L${x} ${y+s+11} L${x+7} ${y+s} Z" fill="${c}"/><use href="#m" x="${x-s*.8}" y="${y-s*.8}" width="${s*1.6}" height="${s*1.6}"/></g>`;
+const pic = (h) => `<div class="pic" style="height:${h}px" aria-hidden="true"><svg viewBox="0 0 390 420" preserveAspectRatio="xMidYMid slice"><rect width="390" height="420" fill="#0b100c"/><path d="M-10 300 C60 250 90 330 170 290 S300 220 400 270 V430 H-10Z" fill="#0c1a22"/><g fill="none" stroke="#1f2b21" stroke-width="7"><path d="M-10 120 C90 90 160 170 400 110"/><path d="M80 -10 C110 120 60 220 120 440"/><path d="M290 -10 C250 130 320 210 280 430"/></g><g fill="none" stroke="#18211a" stroke-width="3"><path d="M-10 60 H400 M-10 200 H400 M30 -10 V430 M200 -10 V280 M350 -10 V250"/></g><circle cx="205" cy="165" r="95" fill="#7CFF3A" opacity=".07"/>${pin(205,160,36,'#7CFF3A')}${pin(78,118,24,'#5BE4FF','b')}${pin(322,205,26,'#FFC83D','c')}${pin(108,262,21,'#7CFF3A','c')}${pin(318,86,20,'#FF5C7A','b')}</svg></div>`;
+const spin = '<span class="c-spinner" style="width:18px;height:18px;border-width:2px"></span>&nbsp; ';
+const page = ({busy='', prob='', apple=false, over='', h=430, cls='', shift=0}={}) => {
+  const d = (k) => busy && busy !== k ? 'is-disabled' : '';
+  return `<div class="phone ${cls}">${pic(h)}<div class="status" style="position:relative;z-index:2"><span>9:41</span><span>●●●</span></div>
+  <div class="low" style="bottom:${44-shift}px"><div class="name">Fart Map</div><div class="tag">Leave your mark on the world. Literally.</div><div class="priv">🔒 Your exact spot stays private.</div>
+  ${prob?`<div class="prob">${prob}</div>`:''}
+  <button class="c-btn c-btn--primary c-btn--block ${d('start')}">${busy==='start'?spin:''}Start farting</button><div class="under">No account needed.</div>
+  <div class="again">Been here before?</div>
+  <button class="c-btn c-btn--secondary c-btn--block ${d('g')}">${busy==='g'?spin:'<span class="mark">G</span>'}Continue with Google</button>
+  ${apple?`<button class="c-btn c-btn--secondary c-btn--block ${d('a')}"><span class="mark">A</span>Continue with Apple</button>`:''}</div>${over}<div class="home-ind"></div></div>`; };
+const F = [
+ ['1 · Welcome', page(), 'Android, and iPhone until Apple sign-in exists. One big way in; Google for people who want an account or are coming back. The pins puff softly.'],
+ ['2 · iPhone, later', page({apple:true, h:390}), 'Same page with Apple, equal to Google. Built in chunk 6, once the Apple account exists.'],
+ ['3 · Starting', page({busy:'start'}), 'The tapped button shows it is working. Next: birth year.'],
+ ['4 · Signing in with Google', page({busy:'g'}), 'Same for Google. Closing Google\'s window returns to frame 1 without a word.'],
+ ['5 · No connection', page({prob:'📡 No connection. Even farts need air.', h:390}), 'The line stays until the next try. The buttons are the retry.'],
+ ['6 · Something else went wrong', page({prob:'💨 That fizzled out. Try again.', h:390}), 'For every other failure.'],
+ ['7 · Account just deleted', page({over:'<div class="snackpos"><div class="c-snack">Account deleted. The air is clear.</div></div>'}), 'Shown once, then gone. It covers the Google button for a few seconds.'],
+ ['8 · Large text', page({cls:'big', h:230}), 'The picture shrinks first. If that isn\'t enough, the page scrolls.'],
+];
+document.getElementById('frames').innerHTML = F.map(([t, p, n]) => `<div><div class="frame-label">${t}</div>${p}<div class="note">${n}</div></div>`).join('');
+</script>
+</body>
+</html>

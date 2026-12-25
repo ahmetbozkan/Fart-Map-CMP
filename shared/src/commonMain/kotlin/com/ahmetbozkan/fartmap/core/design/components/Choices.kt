@@ -63,17 +63,23 @@ fun ChoiceRow(
 
 /**
  * Plain help text for a safety moment (`c-notice`): an outlined box, no joke, no link. Read as one node; [icon] is
- * decorative. To announce one that appears, put it inside a container that is always composed and is a live region
- * (screen readers announce changes to an existing region, not a region that just appeared).
+ * decorative; [outline] marks a failure with the error color. To announce one that appears, put it inside a container
+ * that is always composed and is a live region (screen readers announce changes to an existing region, not a region
+ * that just appeared).
  */
 @Composable
-fun Notice(text: String, modifier: Modifier = Modifier, icon: String = NOTICE_ICON) {
+fun Notice(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: String = NOTICE_ICON,
+    outline: Color = MaterialTheme.colorScheme.outline,
+) {
     val colors = MaterialTheme.colorScheme
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(colors.surfaceContainer, ChoiceShape)
-            .border(1.dp, colors.outline, ChoiceShape)
+            .border(1.dp, outline, ChoiceShape)
             .padding(horizontal = Spacing.md, vertical = Spacing.md - 2.dp)
             .semantics(mergeDescendants = true) { },
         horizontalArrangement = Arrangement.spacedBy(Spacing.sm),

@@ -61,7 +61,8 @@ private val SpinnerSize = 18.dp
 
 /**
  * The app's button (`c-btn`). Primary is the neon pill with display caps and the md glow; it springs on press (still
- * when reduced motion is on). [loading] shows a spinner, keeps the label and blocks clicks.
+ * when reduced motion is on). [loading] shows a spinner, keeps the label and blocks clicks. [leadingIcon] is for a
+ * brand mark that can't be a glyph; it wins over [leading].
  */
 @Composable
 fun FartButton(
@@ -73,6 +74,7 @@ fun FartButton(
     enabled: Boolean = true,
     loading: Boolean = false,
     leading: String? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -108,15 +110,7 @@ fun FartButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides look.content) {
-            if (loading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(SpinnerSize),
-                    color = look.content,
-                    strokeWidth = 2.dp
-                )
-            } else if (leading != null) {
-                Text(leading, style = style)
-            }
+            ButtonLead(loading, leadingIcon, leading, style)
             // Large text wraps: keep the lines centered and off the pill's edge.
             Text(
                 text = label,
@@ -126,6 +120,19 @@ fun FartButton(
                 modifier = Modifier.padding(vertical = Spacing.xs),
             )
         }
+    }
+}
+
+@Composable
+private fun ButtonLead(loading: Boolean, icon: (@Composable () -> Unit)?, glyph: String?, style: TextStyle) {
+    when {
+        loading -> CircularProgressIndicator(
+            modifier = Modifier.size(SpinnerSize),
+            color = LocalContentColor.current,
+            strokeWidth = 2.dp,
+        )
+        icon != null -> icon()
+        glyph != null -> Text(glyph, style = style)
     }
 }
 
