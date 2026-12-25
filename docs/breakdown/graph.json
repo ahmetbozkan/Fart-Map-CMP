@@ -69,8 +69,8 @@
       "title": "First run",
       "area": "journey",
       "size": "M",
-      "summary": "Welcome and sign-in (Google, Apple, guest), age gate with the 13+ band, terms acceptance for UGC, landing on the map. Adds Sign in with Apple on both platforms.",
-      "doneWhen": "A brand-new install on Android and iOS gets from launch to the map through each sign-in path, and under-13 is blocked.",
+      "summary": "Welcome and sign-in (Google, Apple, guest), age gate with the 13+ band, terms acceptance for UGC, landing on the map. Adds Sign in with Apple on iPhone.",
+      "doneWhen": "A brand-new install on Android and iOS gets from launch to the map through each sign-in path it offers (Apple on iPhone only), and under-13 is blocked.",
       "dependsOn": ["explore-map", "owner-apple"]
     },
     {
