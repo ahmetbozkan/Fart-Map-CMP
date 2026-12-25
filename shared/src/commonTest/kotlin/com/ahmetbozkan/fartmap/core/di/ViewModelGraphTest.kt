@@ -39,6 +39,7 @@ import com.ahmetbozkan.fartmap.core.fakes.FakeAudioClipPlayer
 import com.ahmetbozkan.fartmap.core.fakes.FakeAuthGateway
 import com.ahmetbozkan.fartmap.core.fakes.FakeAuthorFartsRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeBannedTermsRepository
+import com.ahmetbozkan.fartmap.core.fakes.FakeContactHandoff
 import com.ahmetbozkan.fartmap.core.fakes.FakeCosmeticRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeDeviceTokenRepository
 import com.ahmetbozkan.fartmap.core.fakes.FakeFartRepository
@@ -75,6 +76,7 @@ import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
 import com.ahmetbozkan.fartmap.core.platform.AudioClipPlayer
+import com.ahmetbozkan.fartmap.core.platform.ContactHandoff
 import com.ahmetbozkan.fartmap.core.platform.DefaultsRemoteConfig
 import com.ahmetbozkan.fartmap.core.platform.GoogleIdTokenProvider
 import com.ahmetbozkan.fartmap.core.platform.LocationProvider
@@ -214,6 +216,7 @@ private val fakes = module {
     single<NotificationPromptMarker> { FakeNotificationPromptMarker() }
     single<NotificationPermissionProvider> { FakeNotificationPermissionProvider() }
     single<LocationProvider> { FakeLocationProvider() }
+    single<ContactHandoff> { FakeContactHandoff() }
     single<NetworkStatus> { FakeNetworkStatus() }
     single<ShareSheet> { FakeShareSheet() }
     single<AudioClipPlayer> { FakeAudioClipPlayer() }

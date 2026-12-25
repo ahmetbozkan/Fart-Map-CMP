@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import com.ahmetbozkan.fartmap.core.design.Motion
 import com.ahmetbozkan.fartmap.core.domain.draft.SentLogRecovery
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
+import com.ahmetbozkan.fartmap.core.domain.notifications.NOTIFICATION_CHOICE_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
@@ -157,6 +158,9 @@ sealed interface MainShellEvent {
     /** The server refused an avatar change (STORY-01-07-05); the cache already rolled it back. */
     data object AvatarRejected : MainShellEvent
 
+    /** A notification switch in Settings; it already shows the stored value again. */
+    data object NotificationChoiceRejected : MainShellEvent
+
     data object LinkNudgeLinked : MainShellEvent
 
     /** The Google account already has its own Fart Map; the user stays a guest. */
@@ -246,6 +250,8 @@ class MainShellViewModel(
                     rejected.op == FART_CREATE_OP -> onFartCreateRejected(rejected.key)
                     rejected.op.startsWith(FART_OP_PREFIX) -> sendEvent(MainShellEvent.FartRejected)
                     rejected.op == AVATAR_WRITE_OP -> sendEvent(MainShellEvent.AvatarRejected)
+                    rejected.op == NOTIFICATION_CHOICE_WRITE_OP ->
+                        sendEvent(MainShellEvent.NotificationChoiceRejected)
                 }
             }
         }

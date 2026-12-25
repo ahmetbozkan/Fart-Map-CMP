@@ -35,8 +35,8 @@ Framed 2026-12-25.
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
 | 2 | Notification choices: stored per account, checked before every push | backend + shared | S | Done (#139) |
-| 3 | Web pages: Terms, Privacy and account deletion on Firebase Hosting (drafts for the owner's review) | web | S | Review |
-| 4 | Screen: Settings, with restore, notifications, contact and legal links | screen | M | Not started |
+| 3 | Web pages: Terms, Privacy and account deletion on Firebase Hosting (drafts for the owner's review) | web | S | Done (#141) |
+| 4 | Screen: Settings, with restore, notifications, contact and legal links | screen | M | Review |
 | 5 | Screen: blocked people | screen | S | Not started |
 | 6 | Screen: delete account page, plus "Ask us to look" on the hidden-fart banner and an owner-run script for deletion by email (the web page can't go live without it) | screen | M | Not started |
 | 7 | Journey close | close | S | Not started |

@@ -56,7 +56,18 @@ class FakeRewardedAdProvider : RewardedAdProvider {
         return result
     }
 
-    override suspend fun needsPrivacyOptions(underAge: Boolean): Boolean = false
+    var needsPrivacy = false
+    var privacyResult: AppResult<Unit> = AppResult.Success(Unit)
+    var privacyForms = 0
+    val privacyChecks = mutableListOf<Boolean>()
 
-    override suspend fun showPrivacyOptions(): AppResult<Unit> = AppResult.Success(Unit)
+    override suspend fun needsPrivacyOptions(underAge: Boolean): Boolean {
+        privacyChecks += underAge
+        return needsPrivacy
+    }
+
+    override suspend fun showPrivacyOptions(): AppResult<Unit> {
+        privacyForms++
+        return privacyResult
+    }
 }

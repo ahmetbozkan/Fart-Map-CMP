@@ -118,6 +118,7 @@ import com.ahmetbozkan.fartmap.resources.notification_prompt_body
 import com.ahmetbozkan.fartmap.resources.notification_prompt_confirm
 import com.ahmetbozkan.fartmap.resources.notification_prompt_dismiss
 import com.ahmetbozkan.fartmap.resources.notification_prompt_title
+import com.ahmetbozkan.fartmap.resources.settings_switch_failed
 import com.ahmetbozkan.fartmap.resources.share_action
 import com.ahmetbozkan.fartmap.resources.share_shared
 import com.ahmetbozkan.fartmap.resources.tab_feed
@@ -676,6 +677,7 @@ private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
     composable<SettingsRoute> {
         SettingsHost(
             onClose = { navController.popBackStack() },
+            onOpenFollowing = { navController.pushLists(FollowListsRoute(tab = FollowTab.FOLLOWING.wireName)) },
             onOpenBlockedPeople = { navController.navigate(BlockedPeopleRoute) },
             onOpenComponentGallery = { navController.navigate(ComponentGalleryRoute) },
         )
@@ -871,6 +873,7 @@ private fun MainShellEvent.messageResource(): StringResource? = when (this) {
     MainShellEvent.FartRejectedRestored, is MainShellEvent.OpenLogged, is MainShellEvent.OpenUserProfile,
     MainShellEvent.OpenOwnProfile, MainShellEvent.OpenMyFollowers -> null
     MainShellEvent.AvatarRejected -> Res.string.avatar_rejected
+    MainShellEvent.NotificationChoiceRejected -> Res.string.settings_switch_failed
     MainShellEvent.LinkNudgeLinked -> Res.string.link_card_success
     MainShellEvent.LinkNudgeConflict -> Res.string.link_card_conflict
     is MainShellEvent.LinkNudgeFailed -> error.messageResource()

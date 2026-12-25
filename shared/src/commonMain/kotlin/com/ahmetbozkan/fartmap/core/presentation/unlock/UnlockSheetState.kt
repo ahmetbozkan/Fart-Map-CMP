@@ -9,8 +9,9 @@ import com.ahmetbozkan.fartmap.core.domain.cosmetics.UnlockTarget
  * themselves after an unlock; [STORE] stays and offers "Wear it" / "Log with it". [PROFILE] has no ad option: an ad
  * pays for one fart, never for a profile avatar. [STARTER] is the one-time starter pack offer over the map
  * (`starter-pack.md`): it stays after buying to offer the pack's avatar, and never shows an ad or all-access.
+ * [SETTINGS] only opens the all-access page, never this sheet.
  */
-enum class UnlockHost { LOG, STORE, PROFILE, STARTER }
+enum class UnlockHost { LOG, STORE, PROFILE, STARTER, SETTINGS }
 
 /** The two ways to unlock: [BUY] is forever, [AD] is good for one fart. */
 enum class UnlockPath { BUY, AD }

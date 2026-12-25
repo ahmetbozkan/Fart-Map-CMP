@@ -1,6 +1,7 @@
 package com.ahmetbozkan.fartmap.core.navigation
 
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
+import com.ahmetbozkan.fartmap.core.domain.notifications.NOTIFICATION_CHOICE_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
@@ -167,7 +168,7 @@ class MainShellViewModelTest {
     }
 
     @Test
-    fun onlyFartAndAvatarRejectionsReachTheUser() = runTest {
+    fun onlyRejectionsTheUserCausedReachTheUser() = runTest {
         val vm = viewModel()
         val events = collect(vm)
 
@@ -175,8 +176,16 @@ class MainShellViewModelTest {
         rejections.send(WriteRejected("fart.create", AppError.PermissionDenied))
         rejections.send(WriteRejected(AVATAR_WRITE_OP, AppError.PermissionDenied))
         rejections.send(WriteRejected("block.delete", AppError.PermissionDenied))
+        rejections.send(WriteRejected(NOTIFICATION_CHOICE_WRITE_OP, AppError.PermissionDenied))
 
-        assertEquals(listOf(MainShellEvent.FartRejected, MainShellEvent.AvatarRejected), events)
+        assertEquals(
+            listOf(
+                MainShellEvent.FartRejected,
+                MainShellEvent.AvatarRejected,
+                MainShellEvent.NotificationChoiceRejected,
+            ),
+            events,
+        )
     }
 
     @Test

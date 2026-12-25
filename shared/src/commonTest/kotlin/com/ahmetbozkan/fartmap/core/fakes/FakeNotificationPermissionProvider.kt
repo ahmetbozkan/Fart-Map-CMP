@@ -15,6 +15,17 @@ class FakeNotificationPermissionProvider : NotificationPermissionProvider {
 
     override suspend fun status(): NotificationPermission = status
 
+    var settingsOpened = 0
+
+    override suspend fun requestOrOpenSettings(): Boolean? = when (status) {
+        NotificationPermission.GRANTED -> true
+        NotificationPermission.ASKABLE -> request().also { if (it) status = NotificationPermission.GRANTED }
+        NotificationPermission.BLOCKED -> {
+            settingsOpened++
+            null
+        }
+    }
+
     override suspend fun request(): Boolean {
         requests++
         requestGate?.await()

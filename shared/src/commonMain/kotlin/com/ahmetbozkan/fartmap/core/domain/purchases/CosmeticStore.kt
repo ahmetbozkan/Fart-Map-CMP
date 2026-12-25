@@ -75,6 +75,9 @@ sealed interface PurchaseProgress {
  * never grants anything; the owned state always comes from `CosmeticRepository`.
  */
 interface CosmeticStore {
+    /** Whether this build can sell or restore anything. */
+    val isAvailable: Boolean
+
     /** What the current offering sells, with live prices. A catalog item missing here can't be bought now. */
     suspend fun products(): AppResult<List<StoreProduct>>
 

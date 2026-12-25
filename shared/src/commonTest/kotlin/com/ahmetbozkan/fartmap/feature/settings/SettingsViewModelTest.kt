@@ -1,20 +1,8 @@
 package com.ahmetbozkan.fartmap.feature.settings
 
 import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
-import com.ahmetbozkan.fartmap.core.domain.session.DeleteAccount
-import com.ahmetbozkan.fartmap.core.domain.session.LocalResetLock
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
-import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.ANONYMOUS
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState.Kind.LINKED
-import com.ahmetbozkan.fartmap.core.domain.session.SignOut
-import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
-import com.ahmetbozkan.fartmap.core.domain.write.AppWriteScope
-import com.ahmetbozkan.fartmap.core.fakes.FakeAccountDeleter
-import com.ahmetbozkan.fartmap.core.fakes.FakeLocalResetMarker
-import com.ahmetbozkan.fartmap.core.fakes.FakeLogDraftRepository
-import com.ahmetbozkan.fartmap.core.fakes.FakePreferencesRepository
-import com.ahmetbozkan.fartmap.core.fakes.FakePushDeviceRegistration
-import com.ahmetbozkan.fartmap.core.fakes.InMemorySessionRepository
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.core.observability.AppResult
 import com.ahmetbozkan.fartmap.core.platform.AppEnvironment
@@ -39,43 +27,18 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-private class CountingWrites : AppWriteScope {
-    var cancels = 0
-    override fun launchWrite(op: String, key: String?, block: suspend () -> Unit) = Unit
-    override fun cancelPending() {
-        cancels++
-    }
-}
-
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
-    private val guest = SessionState.Active("u1", ANONYMOUS, AgeBand.ADULT)
-    private val sessions = InMemorySessionRepository(guest)
-    private val prefs = FakePreferencesRepository()
-    private val drafts = FakeLogDraftRepository()
-    private val writes = CountingWrites()
-    private val marker = FakeLocalResetMarker()
-    private var resets = 0
-    private var resetResult: AppResult<Unit> = AppResult.Success(Unit)
+    private val parts = SettingsParts(UnconfinedTestDispatcher())
+    private val guest = parts.guest
+    private val sessions = parts.sessions
+    private val prefs = parts.prefs
+    private val writes = parts.writes
+    private val marker = parts.marker
+    private val deleter = parts.deleter
+    private val pushDevices = parts.pushDevices
 
-    private val deleter = FakeAccountDeleter()
-    private val pushDevices = FakePushDeviceRegistration()
-
-    private fun newViewModel(environment: AppEnvironment = AppEnvironment.PROD): SettingsViewModel {
-        val signOut = SignOut(sessions, writes, {
-            resets++
-            resetResult
-        }, prefs, marker, LocalResetLock())
-        return SettingsViewModel(
-            sessions = sessions,
-            preferences = prefs,
-            drafts = drafts,
-            signOut = signOut,
-            deleteAccount = DeleteAccount(deleter, signOut),
-            pushDevices = pushDevices,
-            environment = environment,
-        )
-    }
+    private fun newViewModel(environment: AppEnvironment = AppEnvironment.PROD) = parts.viewModel(environment)
 
     @BeforeTest fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -164,20 +127,6 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun binningTheDraftClearsItOnceAndSaysSo() = runTest {
-        val vm = newViewModel()
-        val events = recording(vm)
-
-        vm.onAction(SettingsAction.ClearDraft)
-        assertEquals(1, drafts.clears)
-        assertEquals(listOf<SettingsEvent>(SettingsEvent.DraftCleared), events)
-
-        drafts.failWrites = true
-        vm.onAction(SettingsAction.ClearDraft)
-        assertEquals(SettingsEvent.ShowMessage(AppError.Unknown), events.last())
-    }
-
-    @Test
     fun aGuestGetsTheWarningAndALinkedUserTheShortConfirm() = runTest {
         val vm = newViewModel()
         vm.onAction(SettingsAction.SignOutTapped)
@@ -202,7 +151,7 @@ class SettingsViewModelTest {
         assertEquals(SessionState.SignedOut, sessions.session.value)
         assertEquals(1, sessions.signOutRequests)
         assertEquals(1, writes.cancels)
-        assertEquals(1, resets)
+        assertEquals(1, parts.resets)
         assertEquals(1, prefs.userScopedClears)
         assertFalse(marker.value)
         assertNull(vm.state.value.signOutPrompt)
@@ -217,13 +166,14 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun blockedPeopleOpensFromSettings() = runTest {
+    fun blockedPeopleAndWhoIFollowOpenFromSettings() = runTest {
         val vm = newViewModel()
         val events = recording(vm)
 
         vm.onAction(SettingsAction.OpenBlockedPeople)
+        vm.onAction(SettingsAction.OpenFollowing)
 
-        assertEquals(listOf<SettingsEvent>(SettingsEvent.OpenBlockedPeople), events)
+        assertEquals(listOf(SettingsEvent.OpenBlockedPeople, SettingsEvent.OpenFollowing), events)
     }
 
     @Test
@@ -255,10 +205,8 @@ class SettingsViewModelTest {
         assertTrue(events.isEmpty(), "Blocked people doesn't open mid sign-out")
         vm.onAction(SettingsAction.SignOutTapped)
         vm.onAction(SettingsAction.ConfirmSignOut)
-        vm.onAction(SettingsAction.ClearDraft)
         vm.onAction(SettingsAction.SetPlayMarkerSounds(false))
         assertEquals(1, sessions.signOutRequests)
-        assertEquals(0, drafts.clears)
         assertEquals(0, prefs.markerSoundWrites)
         assertNull(vm.state.value.signOutPrompt)
 
@@ -278,7 +226,7 @@ class SettingsViewModelTest {
         assertFalse(vm.state.value.signingOut)
         assertEquals(guest, sessions.session.value)
         assertEquals(0, writes.cancels)
-        assertEquals(0, resets)
+        assertEquals(0, parts.resets)
         assertEquals(0, prefs.userScopedClears)
     }
 
@@ -286,7 +234,7 @@ class SettingsViewModelTest {
     fun aFailedWipeAfterTheSessionEndedShowsNothingAndLeavesTheMarkForTheAuthEntry() = runTest {
         // The session is gone, so the root already replaces this screen with the auth entry; the retry there finishes
         // the wipe before any sign-in. Showing the error on a screen being torn down would only flash.
-        resetResult = AppResult.Failure(AppError.Unknown)
+        parts.resetResult = AppResult.Failure(AppError.Unknown)
         val vm = newViewModel()
         val events = recording(vm)
         vm.onAction(SettingsAction.SignOutTapped)
@@ -336,7 +284,7 @@ class SettingsViewModelTest {
 
         assertEquals(1, deleter.calls)
         assertEquals(SessionState.SignedOut, sessions.session.value)
-        assertEquals(1, resets)
+        assertEquals(1, parts.resets)
         assertEquals(1, prefs.userScopedClears)
         assertFalse(vm.state.value.deletePrompt)
     }
@@ -355,12 +303,10 @@ class SettingsViewModelTest {
         vm.onAction(SettingsAction.DeleteAccountTapped)
         vm.onAction(SettingsAction.ConfirmDeleteAccount)
         vm.onAction(SettingsAction.SignOutTapped)
-        vm.onAction(SettingsAction.ClearDraft)
         vm.onAction(SettingsAction.OpenBlockedPeople)
         assertEquals(1, deleter.calls)
         assertNull(vm.state.value.signOutPrompt)
         assertFalse(vm.state.value.deletePrompt)
-        assertEquals(0, drafts.clears)
         assertTrue(events.isEmpty())
 
         gate.complete(Unit)
@@ -378,7 +324,7 @@ class SettingsViewModelTest {
         assertEquals(listOf<SettingsEvent>(SettingsEvent.ShowMessage(AppError.NetworkUnavailable)), events)
         assertFalse(vm.state.value.deletingAccount)
         assertEquals(guest, sessions.session.value)
-        assertEquals(0, resets)
+        assertEquals(0, parts.resets)
         assertEquals(0, prefs.userScopedClears)
     }
 
@@ -402,7 +348,7 @@ class SettingsViewModelTest {
 
         assertEquals(2, deleter.calls)
         assertEquals(SessionState.SignedOut, sessions.session.value)
-        assertEquals(1, resets)
+        assertEquals(1, parts.resets)
     }
 
     @Test

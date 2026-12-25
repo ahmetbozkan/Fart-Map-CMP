@@ -45,6 +45,8 @@ class DefaultCosmeticStore(
     private val clock: Clock,
 ) : CosmeticStore {
 
+    override val isAvailable: Boolean get() = purchases.isAvailable
+
     override suspend fun products(): AppResult<List<StoreProduct>> =
         online { uid -> purchases.products(uid, offeringId()) }
 
