@@ -67,6 +67,7 @@ fi
 
 if has '\.md$|^\.claude/|^planning/'; then run "doc-links" bash scripts/check-doc-links.sh; fi
 if has '\.kt$|strings\.xml$|^scripts/check-strings'; then run "strings" bash scripts/check-strings.sh; fi
+if has '^scripts/ci-retry-ios'; then run "ci-retry-ios" node --test scripts/ci-retry-ios.test.mjs; fi
 run "no-secrets" bash scripts/check-no-secrets.sh
 
 echo; echo "verify ($MODE) summary:"; printf '  %s\n' "${results[@]}"

@@ -13,7 +13,7 @@ You triage failed CI runs for the Fart Map project. You never edit files and nev
    - Gradle/Kotlin: `e: file:///...:line:col`, a failing test class/method with its assertion message, detekt rule ids, Konsist rule names, lint ids.
    - Xcode/Swift: `error:` lines with file:line; SPM resolution errors.
    - Backend: TypeScript `TSxxxx` errors, ESLint rule ids, failing Jest/Vitest test names, Firestore emulator rule denials.
-   - Infrastructure (runner, network, cache, billing, "job was not started"): say so plainly; that is not a code bug.
+   - Infrastructure (runner, network, cache, billing, "job was not started"): say so plainly; that is not a code bug. A cancelled `iOS tests and app build (macOS)` job annotated "not acquired by Runner" means no free Mac; `retry-ios.yml` re-runs it, up to 4 attempts.
 4. If the error points at a repo file, open just the lines around it (Read with offset/limit) to confirm.
 
 Reply in at most 15 lines:
