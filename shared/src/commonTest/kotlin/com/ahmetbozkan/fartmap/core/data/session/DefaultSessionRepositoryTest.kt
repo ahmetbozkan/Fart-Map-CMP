@@ -75,6 +75,30 @@ class DefaultSessionRepositoryTest {
     }
 
     @Test
+    fun theAcceptedTermsVersionGoesWithTheAccount() = runTest {
+        val repo = repo()
+        repo.continueAnonymously()
+        repo.declareBirthYear(1990, acceptedTermsVersion = 3)
+        assertEquals(listOf<Int?>(3), accounts.acceptedTerms)
+    }
+
+    @Test
+    fun aTeenAcceptsTheTermsTheSameWay() = runTest {
+        val repo = repo()
+        repo.continueAnonymously()
+        repo.declareBirthYear(THIS_YEAR - 15, acceptedTermsVersion = 3)
+        assertEquals(listOf<Int?>(3), accounts.acceptedTerms)
+    }
+
+    @Test
+    fun noAcceptanceIsClaimedWhenNoneWasGiven() = runTest {
+        val repo = repo()
+        repo.continueAnonymously()
+        repo.declareBirthYear(1990)
+        assertEquals(listOf<Int?>(null), accounts.acceptedTerms)
+    }
+
+    @Test
     fun underThirteenBlocksTheInstallAndSignsOut() = runTest {
         val repo = repo()
         repo.continueAnonymously()

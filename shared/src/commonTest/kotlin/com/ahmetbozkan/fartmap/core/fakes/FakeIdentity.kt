@@ -100,7 +100,16 @@ class FakeAccountRepository : AccountRepository {
             bands.map { it[uid] }.onStart { activeListeners++ }.onCompletion { activeListeners-- }
         }
 
-    override fun createAccount(uid: String, ageBand: AgeBand, isAnonymous: Boolean): AppResult<Unit> {
+    /** The Terms version sent with each account in [created]. */
+    val acceptedTerms = mutableListOf<Int?>()
+
+    override fun createAccount(
+        uid: String,
+        ageBand: AgeBand,
+        isAnonymous: Boolean,
+        acceptedTermsVersion: Int?,
+    ): AppResult<Unit> {
+        acceptedTerms += acceptedTermsVersion
         created += Triple(uid, ageBand, isAnonymous)
         bands.value = bands.value + (uid to ageBand) // like the Firestore listener's pending local write
         return AppResult.Success(Unit)

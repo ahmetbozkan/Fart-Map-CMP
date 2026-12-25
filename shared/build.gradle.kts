@@ -93,3 +93,14 @@ dependencies {
 compose.resources {
     packageOfResClass = "com.ahmetbozkan.fartmap.resources"
 }
+
+// The parity host tests read these files from the source tree. Declared as inputs so that changing one reruns the tests
+// instead of reusing a cached pass.
+tasks.withType<Test>().configureEach {
+    inputs.files(
+        rootProject.fileTree("backend/catalog"),
+        rootProject.fileTree("backend/moderation"),
+        rootProject.file("backend/functions/test/fixtures/location-fuzz-vectors.json"),
+        rootProject.file("backend/hosting/public/terms.html"),
+    ).withPropertyName("parityFiles").withPathSensitivity(PathSensitivity.RELATIVE)
+}

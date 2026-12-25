@@ -68,9 +68,13 @@ It does not set `bio` or `signature_style_id`. The create is tried once per uid 
 | `linked_providers` | Array<String> | Yes | e.g. `google`, `apple`; empty for anonymous. Server-managed: `[]` on the client create, then derived from the Firebase Auth record by the `syncAccountProviders` callable (STORY-01-02-04) |
 | `is_anonymous` | Boolean | Yes | ADR-0018; flips to false on account linking. Server-managed: set on the client create from the sign-in provider (rules check it), then re-derived by `syncAccountProviders`, which the client calls when a linked session's doc is stale |
 | `is_suspended` | Boolean | Yes | Moderation enforcement. Server-managed |
+| `terms_version` | Int | No* | The Terms version accepted at sign-up, 1 or higher (`first-run` decision 9). Set once on create, together with `terms_accepted_at` |
+| `terms_accepted_at` | Timestamp | No* | Server time of that acceptance; both fields or neither |
 | `name_reset_notice` | Boolean | No | `true` when `onProfileNameWritten` swapped a banned name; Profile shows a one-time notice. The owner may only set it to `false` (edit-profile decision 7) |
 | `created_at` | Timestamp | Yes | Server timestamp |
 | `updated_at` | Timestamp | Yes | Server timestamp |
+
+\* The rules accept a create without them until `first-run` chunk 4 puts the Terms line on screen; then both become required. Accounts created before that stay without them.
 
 Readable by the owner only; never readable by other users (it reveals whether a user is a minor).
 

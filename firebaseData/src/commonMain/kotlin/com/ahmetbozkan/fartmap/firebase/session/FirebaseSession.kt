@@ -110,6 +110,25 @@ internal data class AccountDto(
     val updatedAt: BaseTimestamp = Timestamp.ServerTimestamp,
 )
 
+/**
+ * [AccountDto] plus the accepted Terms (first-run decision 9). A type of its own, because a null field would still be
+ * written and the rules take both fields or neither.
+ */
+@Serializable
+internal data class AcceptedAccountDto(
+    @SerialName("age_band") val ageBand: String,
+    @SerialName("linked_providers") val linkedProviders: List<String> = emptyList(),
+    @SerialName("is_anonymous") val isAnonymous: Boolean,
+    @SerialName("is_suspended") val isSuspended: Boolean = false,
+    @SerialName("terms_version") val termsVersion: Int,
+    @SerialName("terms_accepted_at") @Serializable(with = BaseTimestampSerializer::class)
+    val termsAcceptedAt: BaseTimestamp = Timestamp.ServerTimestamp,
+    @SerialName("created_at") @Serializable(with = BaseTimestampSerializer::class)
+    val createdAt: BaseTimestamp = Timestamp.ServerTimestamp,
+    @SerialName("updated_at") @Serializable(with = BaseTimestampSerializer::class)
+    val updatedAt: BaseTimestamp = Timestamp.ServerTimestamp,
+)
+
 /** Only the age band is read back; unknown wire values read as the younger band (fail safe for minors). */
 @Serializable
 internal data class AccountAgeBandDto(@SerialName("age_band") val ageBand: String = "")
@@ -245,10 +264,24 @@ class FirestoreAccountRepository(
         const val SYNC_ACCOUNT_PROVIDERS = "syncAccountProviders"
     }
 
-    override fun createAccount(uid: String, ageBand: AgeBand, isAnonymous: Boolean): AppResult<Unit> {
+    override fun createAccount(
+        uid: String,
+        ageBand: AgeBand,
+        isAnonymous: Boolean,
+        acceptedTermsVersion: Int?,
+    ): AppResult<Unit> {
         val doc = accountDoc(uid)
-        val dto = AccountDto(ageBand = ageBand.toWire(), isAnonymous = isAnonymous)
-        writes.launchWrite(op = "account.create") { doc.set(AccountDto.serializer(), dto) }
+        val band = ageBand.toWire()
+        writes.launchWrite(op = "account.create") {
+            if (acceptedTermsVersion == null) {
+                doc.set(AccountDto.serializer(), AccountDto(ageBand = band, isAnonymous = isAnonymous))
+            } else {
+                doc.set(
+                    AcceptedAccountDto.serializer(),
+                    AcceptedAccountDto(ageBand = band, isAnonymous = isAnonymous, termsVersion = acceptedTermsVersion),
+                )
+            }
+        }
         return AppResult.Success(Unit)
     }
 }

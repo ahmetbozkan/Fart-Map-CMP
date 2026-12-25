@@ -57,8 +57,9 @@ interface SessionRepository {
     /**
      * Passes the age gate with a self-declared [birthYear]. 13+ writes the age band (never the year) to the account
      * doc; under 13 signs out and closes the app on this install.
+     * [acceptedTermsVersion] is the Terms version shown next to the button; null when no Terms were shown.
      */
-    suspend fun declareBirthYear(birthYear: Int): AppResult<AgeGateOutcome>
+    suspend fun declareBirthYear(birthYear: Int, acceptedTermsVersion: Int? = null): AppResult<AgeGateOutcome>
 
     suspend fun signOut(): AppResult<Unit>
 }

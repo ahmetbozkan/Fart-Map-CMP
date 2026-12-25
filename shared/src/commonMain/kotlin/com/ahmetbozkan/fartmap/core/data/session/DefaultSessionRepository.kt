@@ -129,7 +129,7 @@ class DefaultSessionRepository(
         is GoogleTokenResult.Failed -> AppResult.Failure(token.error)
     }
 
-    override suspend fun declareBirthYear(birthYear: Int): AppResult<AgeGateOutcome> {
+    override suspend fun declareBirthYear(birthYear: Int, acceptedTermsVersion: Int?): AppResult<AgeGateOutcome> {
         val user = currentUser() ?: return AppResult.Failure(AppError.AuthExpired)
         return when (declaredAge(birthYear, currentYear())) {
             DeclaredAge.INVALID -> AppResult.Failure(AppError.ValidationFailed("birth_year"))
@@ -142,13 +142,14 @@ class DefaultSessionRepository(
                 if (auth.deleteCurrentUser() is AppResult.Failure) auth.signOut()
                 AppResult.Success(AgeGateOutcome.BLOCKED)
             }
-            DeclaredAge.TEEN -> admit(user, AgeBand.TEEN)
-            DeclaredAge.ADULT -> admit(user, AgeBand.ADULT)
+            DeclaredAge.TEEN -> admit(user, AgeBand.TEEN, acceptedTermsVersion)
+            DeclaredAge.ADULT -> admit(user, AgeBand.ADULT, acceptedTermsVersion)
         }
     }
 
-    private fun admit(user: AuthUser, band: AgeBand): AppResult<AgeGateOutcome> =
-        accounts.createAccount(user.uid, band, user.isAnonymous).map { AgeGateOutcome.ADMITTED }
+    private fun admit(user: AuthUser, band: AgeBand, acceptedTermsVersion: Int?): AppResult<AgeGateOutcome> =
+        accounts.createAccount(user.uid, band, user.isAnonymous, acceptedTermsVersion)
+            .map { AgeGateOutcome.ADMITTED }
 
     override suspend fun signOut(): AppResult<Unit> = auth.signOut()
 }

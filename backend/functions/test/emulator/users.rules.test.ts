@@ -1,5 +1,6 @@
 import { assertFails, assertSucceeds, type RulesTestEnvironment } from "@firebase/rules-unit-testing";
 import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import firebase from "firebase/compat/app";
 import {
   ALICE, BOB, FREE_AVATAR, FREE_SOUND, PAID_AVATAR, anonymous, catalog, createEnv, seed, serverNow, signedOut, user,
 } from "./helpers";
@@ -138,6 +139,41 @@ describe("users: private account (ADR-0025)", () => {
     await assertFails(user(env, ALICE).doc(`users/${ALICE}/private/account`).set(account({ age_band: "AGE_UNDER_13" })));
     await assertFails(user(env, BOB).doc(`users/${ALICE}/private/account`).set(account()));
     await assertFails(user(env, ALICE).doc(`users/${ALICE}/private/other`).set(account()));
+  });
+
+  it("takes the accepted Terms version with the server time, for accounts and guests", async () => {
+    const terms = { terms_version: 1, terms_accepted_at: serverNow() };
+    await assertSucceeds(user(env, ALICE).doc(`users/${ALICE}/private/account`).set(account(terms)));
+    await assertSucceeds(anonymous(env, "anon-1").doc("users/anon-1/private/account")
+      .set(account({ is_anonymous: true, ...terms })));
+  });
+
+  it("denies half an acceptance, a bad version and a client-made time", async () => {
+    const doc = user(env, ALICE).doc(`users/${ALICE}/private/account`);
+    const now = serverNow();
+    await assertFails(doc.set(account({ terms_version: 1 })));
+    await assertFails(doc.set(account({ terms_accepted_at: now })));
+    for (const version of [0, -1, 1.5, "1", null]) {
+      await assertFails(doc.set(account({ terms_version: version, terms_accepted_at: now })));
+    }
+    await assertFails(doc.set(account({ terms_version: 1, terms_accepted_at: new Date(0) })));
+    await assertFails(doc.set(account({ terms_version: 1, terms_accepted_at: null })));
+  });
+
+  it("an acceptance is never changed, added or removed by the client afterwards", async () => {
+    const accepted = account({ terms_version: 1, terms_accepted_at: new Date(0) });
+    await seed(env, {
+      [`users/${ALICE}/private/account`]: accepted,
+      [`users/${BOB}/private/account`]: account(),
+    });
+    const alice = user(env, ALICE).doc(`users/${ALICE}/private/account`);
+    await assertFails(alice.update({ terms_version: 2 }));
+    await assertFails(alice.update({ terms_accepted_at: serverNow() }));
+    await assertFails(alice.set(account()));
+    const gone = firebase.firestore.FieldValue.delete();
+    await assertFails(alice.update({ terms_version: gone, terms_accepted_at: gone }));
+    await assertFails(user(env, BOB).doc(`users/${BOB}/private/account`)
+      .update({ terms_version: 1, terms_accepted_at: serverNow() }));
   });
 
   it("is readable by the owner only, never by other users (minor status stays private)", async () => {
