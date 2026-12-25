@@ -34,7 +34,7 @@ Framed 2026-12-25.
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing | frame | S | Done |
-| 2 | Notification choices: stored per account, checked before every push | backend + shared | S | Not started |
+| 2 | Notification choices: stored per account, checked before every push | backend + shared | S | Review |
 | 3 | Web pages: Terms, Privacy and account deletion on Firebase Hosting (drafts for the owner's review) | web | S | Not started |
 | 4 | Screen: Settings, with restore, notifications, contact and legal links | screen | M | Not started |
 | 5 | Screen: blocked people | screen | S | Not started |

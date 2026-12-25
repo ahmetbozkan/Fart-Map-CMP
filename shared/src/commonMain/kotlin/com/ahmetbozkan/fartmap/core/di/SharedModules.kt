@@ -99,8 +99,9 @@ import kotlin.time.ExperimentalTime
  * The [Logger] collects every [LogSink] bound by any module (console here, Crashlytics in `firebaseData`).
  * `firebaseData` supplies the Firebase-backed contracts used here (`AuthGateway`, `AccountRepository`,
  * `ProfileRepository`, `UserStatsRepository`, `RegionCountRepository`, `WriteErrorMapper`, `LocalDataReset`, `DeviceTokenRepository`,
- * `PushTokenSource`, `RemoteConfig`, `RewardedUnlockRepository`). `PurchasesClient` and `RewardedAdProvider` come from
- * the Android shell's `purchasesModule` and `adsModule` and, on iOS, from the platform module.
+ * `NotificationChoicesRepository`, `PushTokenSource`, `RemoteConfig`, `RewardedUnlockRepository`).
+ * `PurchasesClient` and `RewardedAdProvider` come from the Android shell's `purchasesModule` and `adsModule`
+ * and, on iOS, from the platform module.
  */
 fun sharedModules(environment: AppEnvironment): List<Module> =
     listOf(coreModule(environment), dataModule, featureModule, platformModule)

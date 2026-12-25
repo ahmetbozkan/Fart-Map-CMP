@@ -5,11 +5,13 @@ import { logError, logInfo } from "../lib/log";
 import {
   deleteIfUnchanged,
   MAX_DEVICES_PER_USER,
+  notificationPrefsPath,
   PUSH_TTL_MS,
   PUSH_WINDOW_MS,
   REACTIONS_CHANNEL_ID,
   REACTIONS_QUIET_CHANNEL_ID,
   STALE_TOKEN_CODES,
+  switchedOff,
   type PushSender,
   type PushSendResult,
   type ReactionMessage,
@@ -101,6 +103,7 @@ export type PushOutcome =
   | "skipped_removed"
   | "skipped_hidden"
   | "skipped_blocked"
+  | "skipped_switched_off"
   | "skipped_no_devices";
 
 /** The error's `code` (FCM string or gRPC number) if it has one: safe to log, unlike the message. */
@@ -117,6 +120,7 @@ function knownType(value: unknown): ReactionType | null {
  * Handler behind `onReactionCreated` (NOTIF-01 minimal, STORY-01-08-03): pushes a new reaction to the fart author's
  * newest [MAX_DEVICES_PER_USER] devices.
  * - `runOnce` per fart and reactor: a redelivery or an unreact/re-react never pushes twice.
+ * - Nothing while the author has reaction pushes switched off (settings-safety decision 1).
  * - A send failure throws, so the claim is released and `retry: true` redelivers; an event older than
  *   [PUSH_TTL_MS] is dropped instead of buzzing late.
  * - After a successful send nothing throws: dead tokens are removed best effort.
@@ -164,8 +168,14 @@ async function deliver(
   if (typeof author !== "string" || author === "") return "skipped_missing";
   if (author === reactorId) return "skipped_self";
 
-  const blocks = await db.getAll(db.doc(`blocks/${author}_${reactorId}`), db.doc(`blocks/${reactorId}_${author}`));
-  if (blocks.some((snap) => snap.exists)) return "skipped_blocked";
+  const [blockA, blockB, prefs] = await db.getAll(
+    db.doc(`blocks/${author}_${reactorId}`),
+    db.doc(`blocks/${reactorId}_${author}`),
+    db.doc(notificationPrefsPath(author)),
+  );
+  if (blockA.exists || blockB.exists) return "skipped_blocked";
+  // Before the window, so a reaction nobody is told about never counts towards "+N more".
+  if (switchedOff(prefs, "reactions")) return "skipped_switched_off";
 
   const devices = await db.collection(`users/${author}/devices`)
     .orderBy("updated_at", "desc")

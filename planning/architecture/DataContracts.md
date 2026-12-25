@@ -93,6 +93,16 @@ Written by the client in every fart-create batch (the rules require it there, st
 
 Exactly these three fields. Written by the client in every batch that changes `display_name`; owner read and write only. Removed with the user tree on account deletion.
 
+### 3.1.4 `users/{userId}/private/notification_prefs` (owner-only; settings-safety decision 1)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `reactions` | Boolean | No | Reaction pushes. Absent = on |
+| `follows` | Boolean | No | `new_follower`, `follow_request` and `follow_accepted` pushes. Absent = on |
+| `updated_at` | Timestamp | Yes | Request time |
+
+Exactly these fields. No doc means both on; the app creates it with the first change and merges one switch at a time, so two devices don't undo each other. Owner read and write only, never deleted by clients. `onReactionCreated` and `onFollowPush` read the recipient's doc before each push and send nothing when the switch is `false` (Backend.md §6b rule 6). Removed with the user tree on account deletion.
+
 ### 3.1a `user_stats/{userId}` (server-written, owner-read; STORY-01-07-04, ADR-0027; streak and countries: `my-profile` decisions 16–18)
 
 | Field | Type | Required | Notes |
@@ -597,6 +607,7 @@ This section defines required behavior; exact rule code lives in implementation.
 ### 5.5 User profile and following-list privacy
 
 - `users/{userId}` (public profile fields only) is readable by any signed-in user; `users/{userId}/private/account` (age band, providers, anonymity, suspension) only by its owner (ADR-0025).
+- `users/{userId}/private/notification_prefs` (push switches) is readable and writable by its owner only (§3.1.4); the server enforces the choice.
 - `user_stats/{userId}` (activity counters) is readable by its owner only and written by functions only (§3.1a, Proposed ADR-0027).
 - `public_stats/{userId}` is readable by any signed-in user and written by functions only (§3.1b); it counts PRIVATE farts too (owner decision 2026-12-17).
 - `follow_gates/{userId}`: single-doc `get` only, by a signed-in viewer who isn't the target, with no block either way, and only when `mode == OPEN` or the viewer is 13-17; no list, no client write (§3.5c).
@@ -673,6 +684,7 @@ Minimum required validation suite:
 10. Anonymous-session tests: anonymous uid can create and react; linking preserves ownership.
 11. Official-marker and region-count tests: clients can't set `is_official` or write `region_counts`; signed-out users can't read `region_counts`.
 12. Log throttle and time tests: a fart without the guard stamp, or within 60 s of the last one, or more than 10 min in the future is denied; clients can't set `hidden_reason`, file a system report or write `app_config`.
+13. Notification choices: only the owner reads or writes `notification_prefs`, with booleans only; a switched-off push is never sent and never counts towards a batch.
 
 ---
 

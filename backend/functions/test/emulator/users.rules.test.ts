@@ -346,3 +346,46 @@ describe("account_deletions: server only (STORY-01-07-03)", () => {
     }
   });
 });
+
+// Settings-safety decision 1: the owner's push switches. An absent switch means on; only the owner sees them.
+describe("users: notification choices", () => {
+  const prefsPath = `users/${ALICE}/private/notification_prefs`;
+
+  it("the owner creates it with one switch and merges the other", async () => {
+    const doc = user(env, ALICE).doc(prefsPath);
+    await assertSucceeds(doc.set({ reactions: false, updated_at: serverNow() }, { merge: true }));
+    await assertSucceeds(doc.set({ follows: false, updated_at: serverNow() }, { merge: true }));
+    await assertSucceeds(doc.set({ reactions: true, updated_at: serverNow() }, { merge: true }));
+    await assertSucceeds(doc.get());
+  });
+
+  it("a guest writes and reads their own", async () => {
+    const doc = anonymous(env, "guest-1").doc("users/guest-1/private/notification_prefs");
+    await assertSucceeds(doc.set({ follows: false, updated_at: serverNow() }, { merge: true }));
+    await assertSucceeds(doc.get());
+  });
+
+  it("denies other users, anonymous strangers and signed-out callers", async () => {
+    await seed(env, { [prefsPath]: { reactions: false, updated_at: serverNow() } });
+    for (const db of [user(env, BOB), anonymous(env), signedOut(env)]) {
+      await assertFails(db.doc(prefsPath).get());
+      await assertFails(db.doc(prefsPath).set({ reactions: true, updated_at: serverNow() }));
+    }
+  });
+
+  it("denies non-booleans, extra fields, a client time, a missing time and a delete", async () => {
+    const doc = user(env, ALICE).doc(prefsPath);
+    await assertFails(doc.set({ reactions: "off", updated_at: serverNow() }));
+    await assertFails(doc.set({ follows: null, updated_at: serverNow() }));
+    await assertFails(doc.set({ reactions: false, marketing: true, updated_at: serverNow() }));
+    await assertFails(doc.set({ reactions: false, updated_at: new Date(0) }));
+    await assertFails(doc.set({ reactions: false }));
+    await assertSucceeds(doc.set({ reactions: false, updated_at: serverNow() }));
+    // The same on an existing doc, which goes through the update rule.
+    await assertFails(doc.set({ reactions: "off", updated_at: serverNow() }, { merge: true }));
+    await assertFails(doc.set({ marketing: true, updated_at: serverNow() }, { merge: true }));
+    await assertFails(doc.set({ reactions: true, updated_at: new Date(0) }, { merge: true }));
+    await assertFails(doc.set({ reactions: true }, { merge: true }));
+    await assertFails(doc.delete());
+  });
+});

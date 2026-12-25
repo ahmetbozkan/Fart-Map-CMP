@@ -416,3 +416,27 @@ describe("onReactionCreated: quiet updates within the window (fart-detail decisi
     expect(JSON.stringify(logCalls)).not.toContain(TOKEN_A);
   });
 });
+
+describe("onReactionCreated: the author's choice (settings-safety decision 1)", () => {
+  const prefs = (data: Record<string, unknown>) => db.doc("users/alice/private/notification_prefs").set(data);
+
+  it("sends nothing and opens no window while reactions are switched off, then buzzes once they're on", async () => {
+    await seedAliceWithTwoDevices();
+    await prefs({ reactions: false });
+    const sender = fakeSender();
+    expect(await react(sender)).toBe("skipped_switched_off");
+    expect(sender.messages).toHaveLength(0);
+    expect(await exists(`reaction_push_windows/${reactionPushWindowId("f1")}`)).toBe(false);
+
+    await prefs({ reactions: true });
+    expect(await react(sender, "f1", "carol")).toBe("sent");
+    expect(sender.messages[0].notification).toEqual(REACTION_COPY.DEAD);
+  });
+
+  it("the follows switch and the reactor's own choice don't matter", async () => {
+    await seedAliceWithTwoDevices();
+    await prefs({ follows: false });
+    await db.doc("users/bob/private/notification_prefs").set({ reactions: false });
+    expect(await react(fakeSender())).toBe("sent");
+  });
+});
