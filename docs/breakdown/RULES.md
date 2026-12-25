@@ -27,7 +27,7 @@ Kept from `planning/` in the breakdown (2026-12-06, decisions 13–16 in `INTERV
 - Apple 4.3: pitch Fart Map as a social map game; sounds are secondary; no placeholder UI or empty map at review. (Growth.md §2–3)
 - UGC (Apple 1.2, Google Play): terms acceptance, banned-term filter, report, block, timely action, published contact. (Growth.md §2)
 - In-app account deletion plus a web URL for Google Play. (features/privacy.md)
-- Sign in with Apple ships at launch because Google sign-in is offered (App Store 4.8). (Growth.md §2; decision 12)
+- Sign in with Apple ships at launch, on iPhone only (`first-run` decision 5), because Google sign-in is offered (App Store 4.8). (Growth.md §2; decision 12)
 - Privacy labels and Data Safety are generated from the data map at release. (Growth.md §2)
 - Review prompt never after an error, at most once per 90 days. (Growth.md §3)
 

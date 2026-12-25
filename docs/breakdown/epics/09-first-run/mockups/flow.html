@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First run · flow</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font-family: system-ui, sans-serif; margin: 0; padding: 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 28px 0 8px; color: var(--primary); }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 16px; font-size: 14px; }
+  svg { width: 100%; max-width: 1180px; height: auto; display: block; }
+  .box { fill: var(--surface-container-high); stroke: var(--primary); stroke-width: 2; }
+  .box.ext { fill: none; stroke: var(--outline); stroke-width: 1.5; stroke-dasharray: 5 4; }
+  .box.srv { fill: var(--surface-container); stroke: var(--secondary); stroke-width: 1.5; }
+  .t { fill: var(--on-surface); font: 600 14px system-ui, sans-serif; }
+  .s { fill: var(--on-surface-variant); font: 12px system-ui, sans-serif; }
+  .e { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .l { fill: var(--secondary); font: 11px ui-monospace, monospace; }
+  ul { color: var(--on-surface-variant); font-size: 13px; line-height: 1.6; max-width: 1180px; }
+  b { color: var(--on-surface); }
+</style>
+</head>
+<body>
+<h1>First run: flow</h1>
+<p class="sub">Epic 09 · framing, 2026-12-25. Solid green = built in this epic; dashed = exists already; yellow = server.</p>
+<svg viewBox="0 0 1180 700" role="img" aria-label="From opening the app to the map">
+<defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7CFF3A"/></marker>
+  </defs>
+<rect class="box ext" x="20" y="200" width="150" height="62" rx="12"/><text class="t" x="34" y="226">App opens</text><text class="s" x="34" y="246">no account yet</text>
+<rect class="box " x="250" y="200" width="210" height="62" rx="12"/><text class="t" x="264" y="226">Welcome</text><text class="s" x="264" y="246">Start · Google · Apple*</text>
+<rect class="box " x="570" y="200" width="220" height="62" rx="12"/><text class="t" x="584" y="226">Birth year</text><text class="s" x="584" y="246">Terms line at the button</text>
+<rect class="box ext" x="900" y="200" width="230" height="62" rx="12"/><text class="t" x="914" y="226">The map</text><text class="s" x="914" y="246">Everyone tab</text>
+<path class="e" d="M170,231 H248"/>
+<path class="e" d="M460,231 H568"/><text class="l" x="472" y="224">new account</text>
+<path class="e" d="M790,231 H898"/><text class="l" x="803" y="224">13 or older</text>
+<rect class="box ext" x="570" y="60" width="220" height="62" rx="12"/><text class="t" x="584" y="86">Straight to the map</text><text class="s" x="584" y="106">account exists already</text>
+<path class="e" d="M355,200 V91 H568"/><text class="l" x="368" y="84">returning Google or Apple</text>
+<path class="e" d="M790,91 H1015 V198"/>
+<rect class="box " x="570" y="350" width="220" height="62" rx="12"/><text class="t" x="584" y="376">"Born in 2015, right?"</text><text class="s" x="584" y="396">Fix it · Yes</text>
+<path class="e" d="M680,262 V348"/><text class="l" x="690" y="310">under 13</text>
+<path class="e" d="M570,381 H530 V245 H568"/><text class="l" x="533" y="320">fix it</text>
+<rect class="box " x="570" y="490" width="220" height="62" rx="12"/><text class="t" x="584" y="516">Come back at 13</text><text class="s" x="584" y="536">closed on this phone</text>
+<path class="e" d="M680,412 V488"/><text class="l" x="690" y="455">yes</text>
+<rect class="box " x="250" y="350" width="210" height="62" rx="12"/><text class="t" x="264" y="376">No connection</text><text class="s" x="264" y="396">says so, try again</text>
+<path class="e" d="M355,262 V348"/><text class="l" x="365" y="310">offline</text>
+<rect class="box " x="900" y="350" width="230" height="62" rx="12"/><text class="t" x="914" y="376">Hint at the log button</text><text class="s" x="914" y="396">once, gone with any tap</text>
+<path class="e" d="M1015,262 V348"/><text class="l" x="1025" y="310">first time</text>
+<rect class="box " x="900" y="490" width="230" height="62" rx="12"/><text class="t" x="914" y="516">Share crash reports?</text><text class="s" x="914" y="536">after a first look around</text>
+<path class="e" d="M1015,412 V488"/><text class="l" x="1025" y="455">later, alone</text>
+<rect class="box ext" x="250" y="490" width="210" height="62" rx="12"/><text class="t" x="264" y="516">Terms · Privacy</text><text class="s" x="264" y="536">web pages, in the browser</text>
+<path class="e" d="M570,250 H510 V521 H462"/><text class="l" x="470" y="515">links</text>
+<rect class="box srv" x="570" y="620" width="220" height="62" rx="12"/><text class="t" x="584" y="646">Server</text><text class="s" x="584" y="666">age group, Terms version, time</text>
+<path class="e" d="M790,250 H840 V651 H792"/><text class="l" x="848" y="590">saved on "Let me in"</text>
+<text class="s" x="20" y="285">* iPhone only, waits for the Apple account</text></svg>
+<h2>Decisions on this map</h2>
+<ul>
+  <li><b>Welcome</b> leads with a big Start button for guests; Google and Apple sit below. It says "Your exact spot stays private" (1, 8).</li>
+  <li><b>Birth year</b> carries the Terms line. The server keeps the age group and the accepted Terms version, never the year (2, 9).</li>
+  <li><b>Under 13</b> is asked once if the year is right, then the app closes on this phone as today (3).</li>
+  <li><b>On the map:</b> one hint, and the stats question later, never together with another prompt (4, 6, 11).</li>
+  <li><b>Apple</b> is iPhone only and its own step (5, 13, 14).</li>
+  <li><b>Back:</b> nothing leads back to Welcome except signing out or deleting the account.</li>
+</ul>
+</body>
+</html>
