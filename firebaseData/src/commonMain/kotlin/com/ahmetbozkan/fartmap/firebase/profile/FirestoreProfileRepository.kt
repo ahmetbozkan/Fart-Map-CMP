@@ -21,9 +21,10 @@ import dev.gitlive.firebase.firestore.Timestamp
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.retryWhen
-import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -72,6 +73,13 @@ internal fun buildAvatarUpdate(uid: String, avatarId: String): AppResult<AvatarU
     else -> AppResult.Success(AvatarUpdate(avatarId = avatarId, updatedAt = Timestamp.ServerTimestamp))
 }
 
+/** Whether the profile doc exists, or null (no answer) for a miss served only from the local cache. */
+internal fun profileExistsFor(exists: Boolean, fromCache: Boolean): Boolean? = when {
+    exists -> true
+    fromCache -> null
+    else -> false
+}
+
 class FirestoreProfileRepository(
     private val firestore: FirestoreProvider,
     private val writes: AppWriteScope,
@@ -80,14 +88,13 @@ class FirestoreProfileRepository(
 
     private fun profileDoc(uid: String) = firestore.get().document("users/$uid")
 
-    /** Same contract as the account listener: a cache-only miss is not trusted; errors are logged and retried. */
-    override fun observeProfileExists(uid: String): Flow<Boolean> = profileDoc(uid).snapshots
-        .transform { snap ->
-            when {
-                snap.exists -> emit(true)
-                !snap.metadata.isFromCache -> emit(false)
-            }
-        }
+    /**
+     * Same contract as the account listener: a cache-only miss is not trusted; errors are logged and retried. Listens
+     * with metadata changes, because the server confirming that miss changes only the metadata.
+     */
+    override fun observeProfileExists(uid: String): Flow<Boolean> = profileDoc(uid)
+        .snapshots(includeMetadataChanges = true)
+        .mapNotNull { snap -> profileExistsFor(snap.exists, snap.metadata.isFromCache) }
         .retryWhen { failure, attempt ->
             if (failure is CancellationException) return@retryWhen false
             logger.error(
@@ -100,6 +107,7 @@ class FirestoreProfileRepository(
             delay(retryDelay(attempt))
             true
         }
+        .distinctUntilChanged()
 
     override fun observePublicProfile(uid: String): Flow<PublicProfile?> = profileDoc(uid).snapshots
         .map { snap -> if (snap.exists) snap.toPublicProfile() else null }
