@@ -53,3 +53,6 @@ scripts/autopilot.local.env
 
 # Epic session progress notes (epic skill), local only
 docs/breakdown/epics/*/progress.md
+
+# Generated art waiting for intake (ArtBible.md §6)
+art/inbox/
