@@ -193,6 +193,11 @@ A free account can run the app on a simulator and on your own phone for 7 days. 
   - Then, on the ad unit: Server-side verification → callback URL `https://europe-west1-fart-map-dev.cloudfunctions.net/admobRewardCallback` (dev), and press **Verify URL**. Prod gets its own ad unit with the `fart-map-1a558` URL at the store launch.
   - Before real users: exclude the `admobRewardCallback` request logs in Cloud Logging. Google sends the user id in the URL, and Cloud Run logs every URL by itself (an agent can do it).
 - [ ] **Remote Config template** in dev and prod. For the ad cap, the **server** template needs `rewarded_ad_daily_cap` = 3; without it the function uses 3 anyway.
+- [ ] **Which Claude terms apply to you? Needed before launch.** The consumer terms for the EEA and Switzerland say no commercial use, and that could matter for the app's code as well as its art (`design/AssetApproach.md`, Risks).
+  1. Check your plan in Claude: Settings → Billing. Pro and Max are personal plans; Team, Enterprise and API are business plans.
+  2. Open <https://www.anthropic.com/legal/consumer-terms> from your own country and look for "commercial".
+  3. Tell an agent the plan, and what the page says. If it forbids commercial use, ask Anthropic or a lawyer before launch.
+- [ ] **Legal question: can the mascot and avatars be protected?** Ask a lawyer whether AI-drawn art that you sell gets copyright in your country, and whether to register the name and mascot as a trademark.
 - [ ] **Font files:** Inter and JetBrains Mono (OFL) for `core/design`, or tell an agent to download them.
 - [ ] **App Store app id for share links.** The share text links to the App Store (`share-fart`, ADR-0035), which needs the numeric app id from the App Store Connect app record (App Information → Apple ID). Give it to an agent once the record exists; until then the share text carries only the Google Play link.
 - [ ] **Domain + landing page** for App Links / Universal Links (EPIC-01-10, ADR-0023/0024; share links deferred to post-launch by ADR-0035).

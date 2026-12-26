@@ -59,4 +59,4 @@ The art bible is `planning/design/ArtBible.md`; the visual reference sheet is `m
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the epic session
-- Image tool: the owner picks one before the first `assets-*` batch and records its terms in `art/LICENCES.md` (art bible §2).
+- ~~Image tool~~: decided 2026-12-26, Claude draws the images as vector art (`planning/design/AssetApproach.md`).

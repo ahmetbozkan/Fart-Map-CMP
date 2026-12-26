@@ -28,7 +28,7 @@ n/a
 ## Chunks (rough, refined in `frame`)
 | # | Chunk | Kind | Status |
 |---|---|---|---|
-| 1 | Prompts + owner generation + integration | assets | Not started |
+| 1 | Claude draws the icon and illustrations as vector art, the owner gives feedback, integration (`planning/design/AssetApproach.md`; starts after the `assets-avatars` trial) | assets | Not started |
 
 ## Builds on
 - `art-bible`

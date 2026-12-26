@@ -1,6 +1,6 @@
 # Art bible
 
-How every generated asset looks, sounds, is named, and where it goes. The owner generates the assets with AI tools from the templates here, and Claude reviews, converts, places and wires them in (`assets-avatars`, `assets-sounds` and `assets-brand` in `docs/breakdown/epics/`).
+How every asset looks, sounds, is named, and where it goes. **Images:** Claude draws them as vector art (SVG) and the owner gives feedback (`AssetApproach.md`, decided 2026-12-26). **Sounds:** the owner generates them with an AI tool from the templates here. Claude converts, places and wires everything in (`assets-avatars`, `assets-sounds` and `assets-brand` in `docs/breakdown/epics/`).
 
 - Decided with the owner on 2026-12-19 (epic `art-bible`).
 - Visual reference sheet: `docs/breakdown/epics/05-art-bible/mockups/style.html`.
@@ -20,7 +20,7 @@ Fart Map has **one mascot**: a small, round **gas-cloud creature**. Every avatar
 | Proportions | The head is the body. Eyes sit in the upper third. The character reads as a silhouette at 40 dp. |
 | Free-avatar cousin | **Bean Bandit** is the mascot's bean-shaped cousin: the same face, outline and shading on a kidney-bean body in warm tan `#E8C9A0`. |
 
-The first image batch is a **mascot reference sheet** (§5.1). Once the owner approves it, every later generation is anchored to it.
+The first image batch is a **mascot reference sheet** (§5.1). Once the owner approves it, every later image reuses its body, face and proportions.
 
 ### Render: cel-shaded sticker
 - Bold flat shapes with **2-step cel shading** (a base and one shadow tone, plus an optional small highlight). No gradients, textures or painterly strokes.
@@ -49,8 +49,8 @@ Paid and free avatars have the same style and quality, with no rarity tiers or e
 
 Free must still look good. That keeps it honest under the "no dark patterns" rule.
 
-## 2. Licences (the image tool is not chosen yet)
-The templates are tool-neutral. Before using any image or sound tool for real assets, check its **current** terms and record the answers in `art/LICENCES.md`, once per tool and plan:
+## 2. Licences
+Images are drawn by Claude. Which Claude terms apply, and whether the art can be protected, are open legal checks (`AssetApproach.md`, Risks). No sound tool is chosen, and the image fallback is Ideogram Plus. Before using any image or sound tool for real assets, check its **current** terms and record the answers in `art/LICENCES.md`, once per tool and plan:
 
 1. Commercial use in a paid app is allowed on your plan, including in-app purchases.
 2. You own the outputs, or the licence is exclusive enough to sell them. Note any revenue or company-size threshold that moves you to a higher plan.
@@ -59,9 +59,18 @@ The templates are tool-neutral. Before using any image or sound tool for real as
 5. The tool forbids or filters generating trademarked characters, and your prompts never name one.
 6. Save a dated copy or screenshot of the terms page in the log.
 
-Per batch, `art/LICENCES.md` gets one row per asset: the asset id, the tool, the plan, the date and the prompt file. A sample row is in the file. Never commit an asset with no row.
+Per batch, `art/LICENCES.md` gets one row per asset: the asset id, the tool, the plan, the date and the prompt file or brief. A sample row is in the file. Never commit an asset with no row.
 
 ## 3. Workflow per batch
+**Images (Claude vector):**
+1. Claude draws the item as SVG on top of the shared mascot file, from its brief in §5.
+2. Claude renders it and checks it against §7 before showing it.
+3. The owner sees a large view plus the pin in all five rings, and gives feedback. At most three rounds per image; after that, stop and rethink.
+4. After approval, Claude saves the SVG master, exports the WebP, wires it in and replaces the placeholder.
+
+The mascot sheet and three avatars go first, as the trial in `AssetApproach.md`.
+
+**Sounds, and images if the vector trial fails (AI tool):**
 1. Claude writes a prompt sheet for the batch from the templates below: one filled prompt per item, in `art/prompts/<batch>.md`.
 2. The owner generates **4 variations per item**, with the approved reference sheet attached as an image reference every time (plus the tool's character-reference feature and a fixed seed, if it has them). The owner picks one.
 3. The owner drops the masters (§6) into `art/inbox/`, named with the asset id, for example `avatar_silent_ninja.png`.
@@ -69,20 +78,22 @@ Per batch, `art/LICENCES.md` gets one row per asset: the asset id, the tool, the
 
 ## 4. Sizes, formats and naming (summary)
 
-| Asset | Master (owner delivers) | Shipped (Claude converts) | Path | Name |
+| Asset | Master | Shipped (Claude converts) | Path | Name |
 |---|---|---|---|---|
-| Avatar / pin | 1024 × 1024 PNG, transparent | 384 × 384 WebP, transparent, quality 90 | `shared/src/commonMain/composeResources/drawable/` | `<item_id>.webp`, for example `avatar_gas_monarch.webp` |
-| Mascot reference sheet | 2048 × 1024 PNG or larger | not shipped | `art/masters/mascot/` | `mascot_reference_v<N>.png` |
-| Illustration | 1024 × 1024 PNG, transparent | 600 px wide WebP, transparent | `shared/src/commonMain/composeResources/drawable/` | `illo_<slot>.webp`, for example `illo_empty_feed.webp` |
-| App icon | 1024 × 1024 PNG, **opaque**, no text | platform sets (§5.3) | `androidApp/src/{main,dev}/res/`, `iosApp/iosApp/Assets.xcassets/AppIcon*.appiconset/` | platform names |
+| Avatar / pin | SVG, 1024 × 1024 canvas, transparent | 384 × 384 WebP, transparent, quality 90 | `shared/src/commonMain/composeResources/drawable/` | `<item_id>.webp`, for example `avatar_gas_monarch.webp` |
+| Mascot reference sheet | SVG, 2048 × 1024 canvas | not shipped | `art/masters/mascot/` | `mascot_reference_v<N>.svg` |
+| Illustration | SVG, 1024 × 1024 canvas, transparent | 600 px wide WebP, transparent | `shared/src/commonMain/composeResources/drawable/` | `illo_<slot>.webp`, for example `illo_empty_feed.webp` |
+| App icon | SVG, 1024 × 1024 canvas, **opaque**, no text | platform sets (§5.3) | `androidApp/src/{main,dev}/res/`, `iosApp/iosApp/Assets.xcassets/AppIcon*.appiconset/` | platform names |
 | Sound | the generator's WAV or MP3, best quality | WAV PCM 16-bit mono 44.1 kHz, normalized (§5.5) | `shared/src/commonMain/composeResources/files/sounds/` | `<item_id>.wav` |
 
-- Masters are kept in `art/masters/<type>/`, named like the shipped file, so an asset can be re-exported at a new size without regenerating it.
+- Masters are kept in `art/masters/<type>/`, named like the shipped file, so an asset can be re-exported at a new size without redrawing it. If an image comes from an AI tool instead, its master is a PNG of the same size.
 - The file name is always the catalog `item_id`, and `asset_ref` equals `item_id` (DataContracts §3.13). Compose resource names allow only lowercase letters, digits and `_`, which the ids already satisfy.
 - A new item gets a new id. Ids are permanent once a store product uses them (OwnerTodo §F).
 - Why 384 px: the largest avatar is the 96 dp profile hero, which at the 4× Android density is 384 px. The 112 dp share-card marker is drawn into the share image at a lower scale.
 
 ## 5. Templates
+
+For images drawn by Claude, the **specs and briefs** below are the instructions, and the prompt text is only for the AI-tool fallback. Sounds use the templates.
 
 Fill the `[BRACKETS]`. Keep the rest word for word: the fixed text is what keeps a batch consistent. **Avoid** lists are for tools with a negative-prompt field; otherwise append "Avoid: …".
 
@@ -98,7 +109,7 @@ thick dark charcoal outline (#08090A), thin neon green rim light (#7CFF3A) on th
 Plain white background, evenly spaced, no text, no labels.
 Avoid: realistic, 3D render, gradients, texture, photo, text, watermark, legs, teeth, nose, scary.
 ```
-The owner approves one sheet. It becomes `art/masters/mascot/mascot_reference_v<N>.png` (starting at v1) and is attached to every later prompt.
+The owner approves one sheet. It becomes `art/masters/mascot/mascot_reference_v<N>.svg` (starting at v1), and every later image reuses its shapes. With an AI tool, a PNG export of it is attached to every prompt.
 
 ### 5.2 Avatar / pin
 **Spec:**
@@ -147,7 +158,7 @@ no rounded corners, no text, no letters, no border.
 Avoid: text, speaker, sound waves, toilet, buttocks, poop, gradients-heavy, photo, 3D render.
 ```
 
-**Deliverables:** the owner delivers one master; Claude derives the rest.
+**Deliverables:** the owner approves one master; Claude derives the rest.
 - **iOS:** 1024 px light (opaque); **dark** (the pin and mascot on a transparent background, with the glow removed; iOS adds the dark backdrop); **tinted** (a grayscale version of the dark one).
 - **Android adaptive icon:**
   - foreground: 108 dp canvas, with the pin and mascot inside the **central 66 dp safe zone**;
@@ -155,7 +166,7 @@ Avoid: text, speaker, sound waves, toilet, buttocks, poop, gradients-heavy, phot
   - **monochrome** layer: a single-color silhouette, for themed icons.
 - **Legacy PNGs** for the mipmap densities.
 - **Play Store icon:** 512 px.
-- **Dev variant:** the same art with a lime `#E9FF4A` band labeled "DEV" across the bottom, added by Claude, not generated. It goes in the `dev` flavor and the Debug-dev / Release-dev icon sets, so the two installs are easy to tell apart.
+- **Dev variant:** the same art with a lime `#E9FF4A` band labeled "DEV" across the bottom, added by Claude. It goes in the `dev` flavor and the Debug-dev / Release-dev icon sets, so the two installs are easy to tell apart.
 
 ### 5.4 Illustrations (empty states, onboarding, errors, share card)
 **Spec:**
@@ -212,24 +223,24 @@ Generate **4–8 takes** per sound and pick the funniest one that is also clean.
 | `sound_foghorn` | Foghorn | a long, deep, booming horn-like blast | 1.8 |
 | `sound_rapid_fire` | Rapid Fire | a quick machine-gun series of short pops | 1.6 |
 
-### 5.6 UI icons (not AI)
-The tab bar, buttons and inline icons stay **vector line icons**, made by Claude as Compose vector drawables: a 2 dp stroke, rounded caps, in the DesignSpecification "Icon style" section. AI art is for characters and illustrations only. Emoji stand-ins (for example 🏛️ ⭐ on the official marker) are replaced in the epic that owns the screen.
+### 5.6 UI icons
+The tab bar, buttons and inline icons stay **vector line icons**, made by Claude as Compose vector drawables: a 2 dp stroke, rounded caps, in the DesignSpecification "Icon style" section. The mascot style is for characters and illustrations only. Emoji stand-ins (for example 🏛️ ⭐ on the official marker) are replaced in the epic that owns the screen.
 
 ## 6. Repo layout
 ```
 art/
   LICENCES.md            one row per shipped asset (§2)
   prompts/<batch>.md     filled prompt sheets
-  inbox/                 owner drops masters here; emptied after intake (git-ignored)
+  inbox/                 owner drops tool-made files (sounds) here; emptied after intake (git-ignored)
   masters/
-    mascot/  avatars/  illustrations/  icon/   full-size PNG masters (tracked)
+    mascot/  avatars/  illustrations/  icon/   SVG masters (tracked)
     sounds/              the chosen raw takes, before normalization (tracked)
 shared/src/commonMain/composeResources/
   drawable/<item_id>.webp, illo_<slot>.webp      shipped images
   files/sounds/<item_id>.wav                     shipped sounds
 ```
 Claude runs the conversion at intake:
-- images: `cwebp -q 90 -alpha_q 100 -resize 384 384`;
+- images: render the SVG master to a 1024 px transparent PNG, then `cwebp -q 90 -alpha_q 100 -resize 384 384` (illustrations: `-resize 600 0`);
 - sounds: two-pass `ffmpeg … loudnorm=I=-16:TP=-1:LRA=7`, then `-ac 1 -ar 44100 -sample_fmt s16`, trim and fade.
 
 ## 7. Intake checklist (Claude, per asset)
