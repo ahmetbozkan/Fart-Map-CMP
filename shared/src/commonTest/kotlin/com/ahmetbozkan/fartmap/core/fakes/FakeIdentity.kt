@@ -101,13 +101,13 @@ class FakeAccountRepository : AccountRepository {
         }
 
     /** The Terms version sent with each account in [created]. */
-    val acceptedTerms = mutableListOf<Int?>()
+    val acceptedTerms = mutableListOf<Int>()
 
     override fun createAccount(
         uid: String,
         ageBand: AgeBand,
         isAnonymous: Boolean,
-        acceptedTermsVersion: Int?,
+        acceptedTermsVersion: Int,
     ): AppResult<Unit> {
         acceptedTerms += acceptedTermsVersion
         created += Triple(uid, ageBand, isAnonymous)

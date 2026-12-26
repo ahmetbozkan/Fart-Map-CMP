@@ -40,13 +40,13 @@ interface AccountRepository {
 
     /**
      * Writes the account doc once (fire-and-forget through AppWriteScope). [ageBand] is ADULT or TEEN.
-     * [acceptedTermsVersion] is stored with the server's time; null stores no acceptance.
+     * [acceptedTermsVersion] is stored with the server's time; the rules refuse a document without it.
      */
     fun createAccount(
         uid: String,
         ageBand: AgeBand,
         isAnonymous: Boolean,
-        acceptedTermsVersion: Int? = null,
+        acceptedTermsVersion: Int,
     ): AppResult<Unit>
 
     /**
@@ -65,7 +65,9 @@ enum class DeclaredAge { UNDER_13, TEEN, ADULT, INVALID }
 
 const val MIN_AGE = 13
 const val ADULT_AGE = 18
-private const val MAX_AGE = 120
+
+/** The oldest age the gate accepts; the birth-year wheel starts there. */
+const val MAX_AGE = 120
 
 /**
  * Maps a birth year to an age bracket (ContentSafety.md §5). With only a year the age is one of two values; the

@@ -42,8 +42,8 @@ interface SessionRepository {
     suspend fun continueAnonymously(): AppResult<Unit>
 
     /**
-     * "Continue with Google" from the signed-out auth entry (Apple is Phase 2). A new Google uid then needs the age
-     * gate; an existing account goes straight to Active. Online-only, never queued.
+     * "Continue with Google" from the signed-out auth entry (Apple joins on iPhone in first-run chunk 6). A new
+     * Google uid then needs the age gate; an existing account goes straight to Active. Online-only, never queued.
      */
     suspend fun signInWithGoogle(): AppResult<SignInOutcome>
 
@@ -57,9 +57,9 @@ interface SessionRepository {
     /**
      * Passes the age gate with a self-declared [birthYear]. 13+ writes the age band (never the year) to the account
      * doc; under 13 signs out and closes the app on this install.
-     * [acceptedTermsVersion] is the Terms version shown next to the button; null when no Terms were shown.
+     * [acceptedTermsVersion] is the Terms version shown above the button.
      */
-    suspend fun declareBirthYear(birthYear: Int, acceptedTermsVersion: Int? = null): AppResult<AgeGateOutcome>
+    suspend fun declareBirthYear(birthYear: Int, acceptedTermsVersion: Int): AppResult<AgeGateOutcome>
 
     suspend fun signOut(): AppResult<Unit>
 }

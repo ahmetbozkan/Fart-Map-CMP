@@ -49,7 +49,7 @@ class InMemorySessionRepository(initial: SessionState = SessionState.SignedOut) 
         return result
     }
 
-    override suspend fun declareBirthYear(birthYear: Int, acceptedTermsVersion: Int?): AppResult<AgeGateOutcome> = AppResult.Success(
+    override suspend fun declareBirthYear(birthYear: Int, acceptedTermsVersion: Int): AppResult<AgeGateOutcome> = AppResult.Success(
         AgeGateOutcome.ADMITTED
     )
 

@@ -43,7 +43,8 @@ If a real config is ever committed: remove it from the index, rotate the affecte
 ./gradlew :androidApp:lintDevDebug
 # Minified release (R8). Unsigned unless androidApp/secrets.properties has the RELEASE_* upload-key lines;
 # signed Play bundles come from the "Release Android" workflow
-./gradlew :androidApp:assembleProdRelease -Pfartmap.uploadCrashlyticsMapping=false
+# (allowMissingLegalPages: a real live build stops until Terms and Privacy have an address)
+./gradlew :androidApp:assembleProdRelease -Pfartmap.uploadCrashlyticsMapping=false -Pfartmap.allowMissingLegalPages=true
 
 # Shared tests (Android host + iOS simulator)
 ./gradlew :shared:allTests

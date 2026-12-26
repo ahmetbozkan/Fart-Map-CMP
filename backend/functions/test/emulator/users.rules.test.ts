@@ -25,8 +25,16 @@ const profile = (uid: string, overrides: Record<string, unknown> = {}) => ({
 
 const account = (overrides: Record<string, unknown> = {}) => ({
   age_band: "AGE_18_PLUS", linked_providers: [], is_anonymous: false, is_suspended: false,
-  created_at: serverNow(), updated_at: serverNow(), ...overrides,
+  terms_version: 1, terms_accepted_at: serverNow(), created_at: serverNow(), updated_at: serverNow(), ...overrides,
 });
+
+/** An account from before the Terms were stored. */
+const accountWithoutTerms = (overrides: Record<string, unknown> = {}) => {
+  const doc: Record<string, unknown> = account(overrides);
+  delete doc.terms_version;
+  delete doc.terms_accepted_at;
+  return doc;
+};
 
 describe("users: public profile (ADR-0025)", () => {
   it("allows creating your own profile with a free avatar", async () => {
@@ -142,17 +150,19 @@ describe("users: private account (ADR-0025)", () => {
   });
 
   it("takes the accepted Terms version with the server time, for accounts and guests", async () => {
-    const terms = { terms_version: 1, terms_accepted_at: serverNow() };
-    await assertSucceeds(user(env, ALICE).doc(`users/${ALICE}/private/account`).set(account(terms)));
+    await assertSucceeds(user(env, ALICE).doc(`users/${ALICE}/private/account`).set(account({ terms_version: 2 })));
     await assertSucceeds(anonymous(env, "anon-1").doc("users/anon-1/private/account")
-      .set(account({ is_anonymous: true, ...terms })));
+      .set(account({ is_anonymous: true })));
   });
 
-  it("denies half an acceptance, a bad version and a client-made time", async () => {
+  it("denies an account without an acceptance, half of one, a bad version and a client-made time", async () => {
     const doc = user(env, ALICE).doc(`users/${ALICE}/private/account`);
     const now = serverNow();
-    await assertFails(doc.set(account({ terms_version: 1 })));
-    await assertFails(doc.set(account({ terms_accepted_at: now })));
+    await assertFails(doc.set(accountWithoutTerms()));
+    await assertFails(anonymous(env, "anon-1").doc("users/anon-1/private/account")
+      .set(accountWithoutTerms({ is_anonymous: true })));
+    await assertFails(doc.set({ ...accountWithoutTerms(), terms_version: 1 }));
+    await assertFails(doc.set({ ...accountWithoutTerms(), terms_accepted_at: now }));
     for (const version of [0, -1, 1.5, "1", null]) {
       await assertFails(doc.set(account({ terms_version: version, terms_accepted_at: now })));
     }
@@ -164,7 +174,7 @@ describe("users: private account (ADR-0025)", () => {
     const accepted = account({ terms_version: 1, terms_accepted_at: new Date(0) });
     await seed(env, {
       [`users/${ALICE}/private/account`]: accepted,
-      [`users/${BOB}/private/account`]: account(),
+      [`users/${BOB}/private/account`]: accountWithoutTerms(),
     });
     const alice = user(env, ALICE).doc(`users/${ALICE}/private/account`);
     await assertFails(alice.update({ terms_version: 2 }));

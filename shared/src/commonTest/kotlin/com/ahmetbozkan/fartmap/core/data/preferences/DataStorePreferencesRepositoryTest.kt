@@ -237,6 +237,14 @@ class DataStorePreferencesRepositoryTest {
     }
 
     @Test
+    fun theAgeQuestionIsAskedOnceAndSurvivesSignOutClearing() = runTest {
+        val repo = DataStorePreferencesRepository(newStore(), logger)
+        assertTrue(repo.consumeAgeQuestion())
+        repo.clearUserScoped()
+        assertFalse(repo.consumeAgeQuestion())
+    }
+
+    @Test
     fun ageGateBlockIsRememberedAndSurvivesSignOutClearing() = runTest {
         val repo = DataStorePreferencesRepository(newStore(), logger)
         assertFalse(repo.ageGateBlocked.first())

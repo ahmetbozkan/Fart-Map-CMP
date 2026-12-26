@@ -5,7 +5,7 @@
 | Epic / chunk | `first-run` / 3 |
 | Size | M |
 | Mockup | `mockups/welcome.html` (approved 2026-12-26) |
-| Status | In review |
+| Status | Done |
 
 ## Purpose
 The first thing anyone sees: what the app is, and one tap to get going. Shown whenever nobody is signed in. Start or a new Google account → birth year; a returning Google account → map.

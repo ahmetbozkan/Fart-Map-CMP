@@ -68,7 +68,7 @@ jobs:
         # detekt = static analysis (no swallowed errors, Compose rules); testAndroidHostTest includes the Konsist architecture tests.
         # assembleProdRelease runs R8 (unsigned, no Crashlytics mapping upload) so a shrinking problem fails the PR,
         # not the release workflow (.github/workflows/release-android.yml).
-        run: ./gradlew detekt :androidApp:assembleDevDebug :androidApp:assembleProdDebug :androidApp:assembleProdRelease :shared:testAndroidHostTest :firebaseData:testAndroidHostTest :androidApp:lintDevDebug -Pfartmap.uploadCrashlyticsMapping=false --stacktrace
+        run: ./gradlew detekt :androidApp:assembleDevDebug :androidApp:assembleProdDebug :androidApp:assembleProdRelease :shared:testAndroidHostTest :firebaseData:testAndroidHostTest :androidApp:lintDevDebug -Pfartmap.uploadCrashlyticsMapping=false -Pfartmap.allowMissingLegalPages=true --stacktrace
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7

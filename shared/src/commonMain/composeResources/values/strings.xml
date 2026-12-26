@@ -20,12 +20,26 @@
     <string name="auth_account_deleted">Account deleted. The air is clear.</string>
 
     <string name="age_gate_title">One quick question</string>
-    <string name="age_gate_body">What year were you born? We only keep your age group, never the year.</string>
+    <string name="age_gate_question">What year were you born?</string>
+    <string name="age_gate_keep">We only keep your age group, never the year.</string>
+    <!-- translator: screen reader name of the wheel of years. -->
     <string name="age_gate_hint">Birth year</string>
-    <string name="age_gate_continue">Continue</string>
-    <string name="age_gate_invalid">That year doesn't look right. Time travel isn't supported yet.</string>
-    <string name="age_blocked_title">Come back when you're 13</string>
-    <string name="age_blocked_body">Fart Map is for ages 13 and up. The map will still be here, we promise.</string>
+    <!-- translator: the wheel's neutral entry while no year is chosen; as short as possible. -->
+    <string name="age_gate_year">Year</string>
+    <!-- translator: screen reader value of the wheel on its neutral entry. -->
+    <string name="age_gate_not_chosen">No year chosen</string>
+    <string name="age_gate_continue">Let me in</string>
+    <!-- translator: legal text, keep it plain. %1$s is the button's label, %2$s and %3$s are the two page names below, shown as links. -->
+    <string name="age_gate_terms_line">By tapping “%1$s” you accept the %2$s. Our %3$s says what we keep.</string>
+    <string name="age_gate_terms">Terms</string>
+    <string name="age_gate_privacy">Privacy Policy</string>
+    <!-- translator: asked before a birth year blocks the app; %1$s is a year. -->
+    <string name="age_gate_confirm">Born in %1$s. Is that right?</string>
+    <string name="age_gate_fix">Fix it</string>
+    <string name="age_gate_yes">Yes</string>
+    <!-- translator: shown to children under 13, for good. Friendly, no "yet" and no "come back". -->
+    <string name="age_blocked_title">This one isn't for you</string>
+    <string name="age_blocked_body">Fart Map is for ages 13 and up.</string>
 
     <string name="tab_map">Map</string>
     <string name="tab_feed">Feed</string>

@@ -97,25 +97,12 @@ class FirebaseAuthGateway(private val logger: Logger) : AuthGateway {
 
 private fun FirebaseUser.toAuthUser() = AuthUser(uid = uid, isAnonymous = isAnonymous)
 
-/** `users/{uid}/private/account` (DataContracts.md §3.1.1). Server timestamps; rules validate every field. */
-@Serializable
-internal data class AccountDto(
-    @SerialName("age_band") val ageBand: String,
-    @SerialName("linked_providers") val linkedProviders: List<String> = emptyList(),
-    @SerialName("is_anonymous") val isAnonymous: Boolean,
-    @SerialName("is_suspended") val isSuspended: Boolean = false,
-    @SerialName("created_at") @Serializable(with = BaseTimestampSerializer::class)
-    val createdAt: BaseTimestamp = Timestamp.ServerTimestamp,
-    @SerialName("updated_at") @Serializable(with = BaseTimestampSerializer::class)
-    val updatedAt: BaseTimestamp = Timestamp.ServerTimestamp,
-)
-
 /**
- * [AccountDto] plus the accepted Terms (first-run decision 9). A type of its own, because a null field would still be
- * written and the rules take both fields or neither.
+ * The account doc as created: the fields the `private/account` create rule asks for, with the accepted Terms
+ * (first-run decision 9). All times are the server's.
  */
 @Serializable
-internal data class AcceptedAccountDto(
+internal data class AccountDto(
     @SerialName("age_band") val ageBand: String,
     @SerialName("linked_providers") val linkedProviders: List<String> = emptyList(),
     @SerialName("is_anonymous") val isAnonymous: Boolean,
@@ -268,19 +255,15 @@ class FirestoreAccountRepository(
         uid: String,
         ageBand: AgeBand,
         isAnonymous: Boolean,
-        acceptedTermsVersion: Int?,
+        acceptedTermsVersion: Int,
     ): AppResult<Unit> {
         val doc = accountDoc(uid)
         val band = ageBand.toWire()
         writes.launchWrite(op = "account.create") {
-            if (acceptedTermsVersion == null) {
-                doc.set(AccountDto.serializer(), AccountDto(ageBand = band, isAnonymous = isAnonymous))
-            } else {
-                doc.set(
-                    AcceptedAccountDto.serializer(),
-                    AcceptedAccountDto(ageBand = band, isAnonymous = isAnonymous, termsVersion = acceptedTermsVersion),
-                )
-            }
+            doc.set(
+                AccountDto.serializer(),
+                AccountDto(ageBand = band, isAnonymous = isAnonymous, termsVersion = acceptedTermsVersion),
+            )
         }
         return AppResult.Success(Unit)
     }

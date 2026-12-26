@@ -28,10 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,9 +40,9 @@ import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
 import com.ahmetbozkan.fartmap.core.design.components.FartButton
-import com.ahmetbozkan.fartmap.core.design.components.Notice
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.observability.AppError
+import com.ahmetbozkan.fartmap.core.presentation.ProblemLine
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.auth_account_deleted
 import com.ahmetbozkan.fartmap.resources.auth_failed
@@ -149,10 +147,7 @@ private fun WelcomeContent(state: AuthState, onAction: (AuthAction) -> Unit, mod
             Text(PRIVATE_ICON, style = type.bodyMedium, modifier = Modifier.clearAndSetSemantics { })
             Text(stringResource(Res.string.auth_private), style = type.bodyMedium, color = colors.onSurfaceVariant)
         }
-        // Always composed, so a screen reader announces the line when it appears.
-        Box(Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
-            state.problem?.let { ProblemLine(it, Modifier.padding(bottom = Spacing.md)) }
-        }
+        ProblemLine(text = state.problem?.text(), isOffline = state.problem == AppError.NetworkUnavailable)
         FartButton(
             text = stringResource(Res.string.auth_start),
             onClick = { onAction(AuthAction.ContinueWithoutAccount) },
@@ -187,21 +182,13 @@ private fun WelcomeContent(state: AuthState, onAction: (AuthAction) -> Unit, mod
 }
 
 @Composable
-private fun ProblemLine(problem: AppError, modifier: Modifier = Modifier) {
-    val offline = problem == AppError.NetworkUnavailable
-    Notice(
-        text = stringResource(if (offline) Res.string.auth_offline else Res.string.auth_failed),
-        icon = if (offline) OFFLINE_ICON else FAILED_ICON,
-        outline = MaterialTheme.colorScheme.error,
-        modifier = modifier,
-    )
-}
+private fun AppError.text(): String = stringResource(
+    if (this == AppError.NetworkUnavailable) Res.string.auth_offline else Res.string.auth_failed,
+)
 
 private val MaxContentWidth = 480.dp
 private val PictureOverlap = 72.dp
 private const val PRIVATE_ICON = "🔒" // strings-ok: a decorative glyph, not text
-private const val OFFLINE_ICON = "📡" // strings-ok: a decorative glyph, not text
-private const val FAILED_ICON = "💨" // strings-ok: a decorative glyph, not text
 
 @Preview
 @Composable
