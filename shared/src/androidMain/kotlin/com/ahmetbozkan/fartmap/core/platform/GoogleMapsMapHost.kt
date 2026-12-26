@@ -57,6 +57,7 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
         cameraMoves: Flow<MapCamera>,
         onMarkerTap: (markerId: String) -> Unit,
         onMapTap: () -> Unit,
+        onCameraMove: () -> Unit,
         onCameraIdle: (viewport: MapViewport, camera: MapCamera) -> Unit,
         interactive: Boolean,
         leash: MapLeash?,
@@ -65,12 +66,17 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
         val currentOnMarkerTap by rememberUpdatedState(onMarkerTap)
         val currentOnMapTap by rememberUpdatedState(onMapTap)
         val currentOnCameraIdle by rememberUpdatedState(onCameraIdle)
+        val currentOnCameraMove by rememberUpdatedState(onCameraMove)
         val cameraPositionState = rememberCameraPositionState {
             position = CameraPosition.fromLatLngZoom(LatLng(initialCamera.lat, initialCamera.lng), initialCamera.zoom)
         }
         var mapLoaded by remember { mutableStateOf(false) }
 
         ReportCameraIdle(cameraPositionState, loaded = { mapLoaded }, onIdle = { v, c -> currentOnCameraIdle(v, c) })
+
+        LaunchedEffect(cameraPositionState) {
+            snapshotFlow { cameraPositionState.isMoving }.filter { it }.collect { currentOnCameraMove() }
+        }
 
         // Moves wait for the loaded map (the projection exists then); the idle reporter above reports the result.
         LaunchedEffect(cameraPositionState, mapLoaded, cameraMoves) {

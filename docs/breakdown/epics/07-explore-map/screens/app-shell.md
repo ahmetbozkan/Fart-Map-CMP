@@ -14,7 +14,7 @@ The frame around every tab: session past the age gate → shell (Map first) → 
 - Bar: `FartNavBar` with **Map · Feed · 💨 · Store · Profile** (ADR-0031); Map is the default. Stand-in glyph icons until the art bible; plain labels (Map, Feed, Store, Profile).
 - Interim tab content: Feed → today's Social screen, Profile → today's Profile screen, **Store → today's Wardrobe screen** until `feed` / `my-profile` / `store` rebuild them. Profile's "Wardrobe" entry switches to the Store tab. Rank is deleted. (Amends journey decision 8: the bar needs four tabs to keep 💨 centered.)
 - 💨 from any tab: switch to Map, open Log a fart from the map's last camera; after logging the user lands on the map with the new fart. Light haptic on press. Glow, ripple and "FART" label; motion off under reduced motion.
-- Idle nudge "Pressure building?" above 💨: after ~20 s with no map interaction, only on the Map tab, at most once per session, dismissible (ADR-0031).
+- Idle nudge "Pressure building?" above 💨: after ~20 s with no map interaction, only on the Map tab, at most once per session, dismissible (ADR-0031). Never in the first session on the map, which has its own hint (`first-run` first-map.md).
 - Reselecting the current tab pops it to its root; on Map it does nothing.
 - Back: within the tab's stack; a non-Map tab's root → Map; Map → leave the app.
 - Pushed full screens (Log a fart, Settings, Blocked people, component gallery) hide the bar. The map draws under the bar's transparent top edge where 💨 rises.

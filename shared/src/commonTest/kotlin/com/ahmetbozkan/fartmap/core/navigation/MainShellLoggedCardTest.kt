@@ -2,7 +2,6 @@ package com.ahmetbozkan.fartmap.core.navigation
 
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
-import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.session.SessionState
 import com.ahmetbozkan.fartmap.core.domain.visibility.AgeBand
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
@@ -52,8 +51,7 @@ class MainShellLoggedCardTest {
     private val guest = SessionState.Active("u1", SessionState.Kind.ANONYMOUS, AgeBand.ADULT)
     private val sessions = InMemorySessionRepository(guest)
 
-    // Consent already answered, so the nudge tests below see no consent prompt; the consent tests reset it.
-    private val prefs = FakePreferencesRepository().apply { consent.value = TelemetryConsent.GRANTED }
+    private val prefs = FakePreferencesRepository()
     private val notifications = FakeNotificationPermissionProvider()
     private val prompted = FakeNotificationPromptMarker()
     private val tracked = mutableListOf<AnalyticsEvent>()

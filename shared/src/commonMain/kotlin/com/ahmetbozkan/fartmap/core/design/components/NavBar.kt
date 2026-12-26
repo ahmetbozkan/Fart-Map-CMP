@@ -18,7 +18,9 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,18 +48,23 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ahmetbozkan.fartmap.core.design.ComponentSize
 import com.ahmetbozkan.fartmap.core.design.FartMap
+import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.Glow
 import com.ahmetbozkan.fartmap.core.design.Motion
 import com.ahmetbozkan.fartmap.core.design.NumericFamily
@@ -74,6 +81,7 @@ import com.ahmetbozkan.fartmap.resources.component_nudge_dismiss
 import com.ahmetbozkan.fartmap.resources.component_nudge_text
 import com.ahmetbozkan.fartmap.resources.component_position
 import com.ahmetbozkan.fartmap.resources.component_selected
+import com.ahmetbozkan.fartmap.resources.first_map_hint
 import org.jetbrains.compose.resources.stringResource
 
 private const val UNSELECTED_ICON_ALPHA = 0.7f
@@ -331,6 +339,56 @@ private fun RippleRing(
  */
 @Composable
 fun IdleNudgeBubble(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+    NudgeBubble(PaddingValues(start = Spacing.md, end = Spacing.xs), modifier.padding(horizontal = Spacing.lg)) {
+        NudgeText(stringResource(Res.string.component_nudge_text), Modifier.weight(1f, fill = false))
+        val dismiss = stringResource(Res.string.component_nudge_dismiss)
+        Box(
+            modifier = Modifier
+                .size(Spacing.minTouchTarget)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onDismiss)
+                .clearAndSetSemantics {
+                    contentDescription = dismiss
+                    role = Role.Button
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("✕", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * The first-time hint above 💨 (`09-first-run/screens/first-map.md`), in the nudge's look but without a ✕: the caller
+ * takes it away on any touch, which it never blocks.
+ */
+@Composable
+fun LogHintBubble(modifier: Modifier = Modifier) {
+    NudgeBubble(
+        modifier = modifier
+            .padding(horizontal = Spacing.lg)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        padding = PaddingValues(horizontal = Spacing.lg, vertical = Spacing.md),
+    ) {
+        NudgeText(stringResource(Res.string.first_map_hint))
+    }
+}
+
+@Composable
+private fun NudgeText(text: String, modifier: Modifier = Modifier) = Text(
+    text = text,
+    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+    color = MaterialTheme.colorScheme.onSurface,
+    textAlign = TextAlign.Center,
+    modifier = modifier,
+)
+
+@Composable
+private fun NudgeBubble(
+    padding: PaddingValues,
+    modifier: Modifier = Modifier,
+    content: @Composable RowScope.() -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
     val reduced = FartMap.reducedMotion
     val bob: State<Float> = if (reduced) {
@@ -348,31 +406,16 @@ fun IdleNudgeBubble(onDismiss: () -> Unit, modifier: Modifier = Modifier) {
             .neonGlow(colors.primary, NudgeShape, Glow.sm)
             .background(colors.surface, NudgeShape)
             .border(1.dp, colors.primary, NudgeShape)
-            .padding(start = Spacing.md, end = Spacing.xs),
+            .padding(padding),
         horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = stringResource(Res.string.component_nudge_text),
-            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-            color = colors.onSurface,
-        )
-        val dismiss = stringResource(Res.string.component_nudge_dismiss)
-        Box(
-            modifier = Modifier
-                .size(Spacing.minTouchTarget)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onDismiss)
-                .clearAndSetSemantics {
-                    contentDescription = dismiss
-                    role = Role.Button
-                },
-            contentAlignment = Alignment.Center,
-        ) {
-            Text("✕", color = colors.onSurfaceVariant)
-        }
-    }
+        content = content,
+    )
 }
+
+@Preview
+@Composable
+internal fun LogHintPreview() = FartMapTheme { LogHintBubble() }
 
 private const val BOB_MS = 900
 private const val BOB_PX = 5f

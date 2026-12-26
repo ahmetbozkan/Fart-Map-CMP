@@ -145,7 +145,8 @@ import org.koin.compose.viewmodel.koinViewModel
  * and [onLoggedConsume] tells the shell it was taken. [focus] is a camera to centre on (same hand-off,
  * [onFocusConsume]); [showEveryone] switches to the Everyone filter once (the Feed's "Find people on the map",
  * [onShowEveryoneConsume]). [openFart] is a push or `fartmap://` link to open (STORY-01-08-04; same hand-off,
- * [onOpenFartConsume]). [onCameraIdle] fires each time the camera comes to rest (the shell's idle clock).
+ * [onOpenFartConsume]). [onCameraChange] tells when the camera starts to move and when it
+ * comes to rest (the shell's idle clock and prompts).
  *
  * [leash] is the log sheet's adjust mode (`10-log-fart/screens/log-sheet.md` decision 3): the camera flies to
  * [leashStart], the map hides its HUD and farts, draws the 500 m circle and keeps its target inside it, and each camera
@@ -159,6 +160,7 @@ import org.koin.compose.viewmodel.koinViewModel
  * is a fart opened from someone's profile: once its sheet has opened and closed, [onReturn] goes back there.
  *
  * [onCalmChange] tells whether nothing is open on the map ([MapState.isCalm]); false too once the map has left.
+ * [onFartOpenChange] tells whether a fart's sheet is open.
  */
 @Composable
 fun MapRoute(
@@ -172,7 +174,7 @@ fun MapRoute(
     onFocusConsume: () -> Unit = {},
     openFart: FartLink? = null,
     onOpenFartConsume: () -> Unit = {},
-    onCameraIdle: () -> Unit = {},
+    onCameraChange: (isMoving: Boolean) -> Unit = {},
     onOpenStore: (String) -> Unit = {},
     leash: MapLeash? = null,
     leashStart: DeviceLocation? = null,
@@ -185,6 +187,7 @@ fun MapRoute(
     showEveryone: Boolean = false,
     onShowEveryoneConsume: () -> Unit = {},
     onCalmChange: (Boolean) -> Unit = {},
+    onFartOpenChange: (Boolean) -> Unit = {},
     viewModel: MapViewModel = koinViewModel(),
     mapHost: MapHost = koinInject(),
     deleter: OwnFartDeleter = koinInject(),
@@ -197,7 +200,6 @@ fun MapRoute(
     val currentOnLoggedConsume by rememberUpdatedState(onLoggedConsume)
     val currentOnFocusConsume by rememberUpdatedState(onFocusConsume)
     val currentOnOpenFartConsume by rememberUpdatedState(onOpenFartConsume)
-    val currentOnCameraIdle by rememberUpdatedState(onCameraIdle)
     // NavHost composes only the current tab, so this runs each time the Map tab is shown (map_viewed).
     LaunchedEffect(Unit) { viewModel.onAction(MapAction.Shown) }
     // Buffered: a move that arrives before the host collects (the map has no size yet) is applied when it does.
@@ -205,7 +207,7 @@ fun MapRoute(
     MapEvents(viewModel.events, cameraMoves, deleter, soundPlayer, onOpenLogFart, onOpenProfile, onOpenSettings)
     LeashCamera(leash = leash, start = leashStart, camera = state.camera, cameraMoves = cameraMoves)
     DropStaleSafetyFlow(state.selectedFart?.id, safety.fartId) { safetyViewModel.onAction(FartSafetyAction.Dismiss) }
-    ReportCalm(isCalm = state.isCalm && leash == null, onChange = onCalmChange)
+    ReportOpen(state, isLeashed = leash != null, onCalmChange = onCalmChange, onFartOpenChange = onFartOpenChange)
     ReturnOnSheetClose(fartId = returnOnClose, openFartId = { state.selectedFart?.id }, onReturn = onReturn)
     // The Feed's "Find people on the map" (feed screen decision 5): the Everyone filter, once.
     val currentOnShowEveryoneConsume by rememberUpdatedState(onShowEveryoneConsume)
@@ -239,7 +241,7 @@ fun MapRoute(
         mapHost = mapHost,
         onAction = { action ->
             // The shell's idle clock (idle nudge): a settled camera means the user just panned or zoomed.
-            if (action is MapAction.CameraIdle) currentOnCameraIdle()
+            if (action is MapAction.CameraIdle) onCameraChange(false)
             viewModel.onAction(action)
         },
         modifier = modifier,
@@ -247,6 +249,7 @@ fun MapRoute(
         safety = safety,
         onSafetyAction = safetyViewModel::onAction,
         onOpenStore = onOpenStore,
+        onCameraMove = { onCameraChange(true) },
         leash = leash,
         onLeashCamera = onLeashCamera,
         bottomCard = bottomCard,
@@ -256,10 +259,27 @@ fun MapRoute(
 }
 
 @Composable
+private fun ReportOpen(
+    state: MapState,
+    isLeashed: Boolean,
+    onCalmChange: (Boolean) -> Unit,
+    onFartOpenChange: (Boolean) -> Unit,
+) {
+    ReportFartOpen(isOpen = state.selectedFart != null, onChange = onFartOpenChange)
+    ReportCalm(isCalm = state.isCalm && !isLeashed, onChange = onCalmChange)
+}
+
+@Composable
 private fun ReportCalm(isCalm: Boolean, onChange: (Boolean) -> Unit) {
     val currentOnChange by rememberUpdatedState(onChange)
     LaunchedEffect(isCalm) { currentOnChange(isCalm) }
     DisposableEffect(Unit) { onDispose { currentOnChange(false) } }
+}
+
+@Composable
+private fun ReportFartOpen(isOpen: Boolean, onChange: (Boolean) -> Unit) {
+    val currentOnChange by rememberUpdatedState(onChange)
+    LaunchedEffect(isOpen) { currentOnChange(isOpen) }
 }
 
 /**
@@ -389,6 +409,7 @@ fun MapScreen(
     safety: FartSafetyState = FartSafetyState(),
     onSafetyAction: (FartSafetyAction) -> Unit = {},
     onOpenStore: (String) -> Unit = {},
+    onCameraMove: () -> Unit = {},
     leash: MapLeash? = null,
     onLeashCamera: (lat: Double, lng: Double) -> Unit = { _, _ -> },
     bottomCard: (@Composable (Modifier) -> Unit)? = null,
@@ -430,6 +451,7 @@ fun MapScreen(
                         onAction(MapAction.MapTapped)
                     }
                 },
+                onCameraMove = { if (leash == null) onCameraMove() },
                 onCameraIdle = { viewport, camera ->
                     if (leash != null) {
                         onLeashCamera(camera.lat, camera.lng)

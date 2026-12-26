@@ -70,6 +70,7 @@ internal class MapKitMapHost(private val logger: Logger) : MapHost {
         cameraMoves: Flow<MapCamera>,
         onMarkerTap: (markerId: String) -> Unit,
         onMapTap: () -> Unit,
+        onCameraMove: () -> Unit,
         onCameraIdle: (viewport: MapViewport, camera: MapCamera) -> Unit,
         interactive: Boolean,
         leash: MapLeash?,
@@ -77,6 +78,7 @@ internal class MapKitMapHost(private val logger: Logger) : MapHost {
     ) {
         val currentOnMarkerTap by rememberUpdatedState(onMarkerTap)
         val currentOnCameraIdle by rememberUpdatedState(onCameraIdle)
+        val currentOnCameraMove by rememberUpdatedState(onCameraMove)
         val currentOnMapTap by rememberUpdatedState(onMapTap)
         // Gesture recognizers hold their target and delegate weakly, so the composition keeps the handler alive.
         val tapHandler = remember { MapTapHandler { currentOnMapTap() } }
@@ -84,6 +86,7 @@ internal class MapKitMapHost(private val logger: Logger) : MapHost {
         val delegate = remember {
             MapDelegate(
                 onTap = { currentOnMarkerTap(it) },
+                onCameraMove = { currentOnCameraMove() },
                 onCameraIdle = { viewport, camera -> currentOnCameraIdle(viewport, camera) },
                 logger = logger,
             )
@@ -237,6 +240,7 @@ private class FartAnnotation(val marker: MapMarker) : MKPointAnnotation() {
 
 private class MapDelegate(
     private val onTap: (String) -> Unit,
+    private val onCameraMove: () -> Unit,
     private val onCameraIdle: (MapViewport, MapCamera) -> Unit,
     private val logger: Logger,
 ) : NSObject(), MKMapViewDelegateProtocol {
@@ -270,6 +274,11 @@ private class MapDelegate(
         // Deselect at once, so tapping the same marker again selects (and reports) it again.
         mapView.deselectAnnotation(annotation, animated = false)
         onTap(annotation.marker.id)
+    }
+
+    @ObjCSignatureOverride
+    override fun mapView(mapView: MKMapView, regionWillChangeAnimated: Boolean) {
+        if ((mapView as? FartMapView)?.cameraApplied == true) onCameraMove()
     }
 
     @ObjCSignatureOverride

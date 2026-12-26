@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -15,9 +16,15 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * The one-time starter pack sheet over the map (`20-store/screens/starter-pack.md`). [isCalm]: the Map tab is in front
  * with nothing open on it; an app in the background never counts as calm. [StarterOfferViewModel] decides the rest.
+ * [onPassedChange] tells when there is nothing to offer on the calm map, [onOffer] when the sheet slides up.
  */
 @Composable
-internal fun StarterOffer(isCalm: Boolean, viewModel: StarterOfferViewModel = koinViewModel()) {
+internal fun StarterOffer(
+    isCalm: Boolean,
+    onPassedChange: (Boolean) -> Unit = {},
+    onOffer: () -> Unit = {},
+    viewModel: StarterOfferViewModel = koinViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var isResumed by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
@@ -26,6 +33,10 @@ internal fun StarterOffer(isCalm: Boolean, viewModel: StarterOfferViewModel = ko
     }
     val mayShow = isCalm && isResumed
     LaunchedEffect(viewModel, mayShow) { viewModel.onAction(StarterOfferAction.CalmChanged(mayShow)) }
+    val currentOnPassedChange by rememberUpdatedState(onPassedChange)
+    LaunchedEffect(state.isPassed) { currentOnPassedChange(state.isPassed) }
+    val currentOnOffer by rememberUpdatedState(onOffer)
+    LaunchedEffect(state.offered) { if (state.offered != null) currentOnOffer() }
     state.offered?.let { pack ->
         CosmeticUnlockSheet(
             target = pack,

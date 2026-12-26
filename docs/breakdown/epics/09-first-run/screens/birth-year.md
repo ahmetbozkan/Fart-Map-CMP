@@ -5,7 +5,7 @@
 | Epic / chunk | `first-run` / 4 |
 | Size | M |
 | Mockup | `mockups/birth-year.html` (approved 2026-12-26) |
-| Status | In review |
+| Status | Done |
 
 ## Purpose
 The one question every new account answers before the map, and where it accepts the Terms. Shown to anyone signed in without an age band, guest or Google. Returning people never see it.

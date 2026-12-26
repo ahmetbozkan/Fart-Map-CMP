@@ -19,6 +19,7 @@ object StaticMapHost : MapHost {
         cameraMoves: Flow<MapCamera>,
         onMarkerTap: (markerId: String) -> Unit,
         onMapTap: () -> Unit,
+        onCameraMove: () -> Unit,
         onCameraIdle: (viewport: MapViewport, camera: MapCamera) -> Unit,
         interactive: Boolean,
         leash: MapLeash?,

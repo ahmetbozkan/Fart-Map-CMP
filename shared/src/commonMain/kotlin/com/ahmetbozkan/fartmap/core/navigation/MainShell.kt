@@ -1,16 +1,14 @@
 package com.ahmetbozkan.fartmap.core.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -33,9 +31,9 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -48,10 +46,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.ahmetbozkan.fartmap.core.design.ComponentSize
-import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.components.FartNavBar
 import com.ahmetbozkan.fartmap.core.design.components.IdleNudgeBubble
 import com.ahmetbozkan.fartmap.core.design.components.LogFartAction
+import com.ahmetbozkan.fartmap.core.design.components.LogHintBubble
 import com.ahmetbozkan.fartmap.core.design.components.LoggedCard
 import com.ahmetbozkan.fartmap.core.design.components.LoggedCardQuestion
 import com.ahmetbozkan.fartmap.core.design.components.NavItem
@@ -65,6 +63,10 @@ import com.ahmetbozkan.fartmap.core.domain.share.ShareSurface
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent
 import com.ahmetbozkan.fartmap.core.observability.AnalyticsEvent.LogEntry
+import com.ahmetbozkan.fartmap.core.presentation.firstmap.FirstMapAction
+import com.ahmetbozkan.fartmap.core.presentation.firstmap.FirstMapEvent
+import com.ahmetbozkan.fartmap.core.presentation.firstmap.FirstMapViewModel
+import com.ahmetbozkan.fartmap.core.presentation.firstmap.StatsQuestionSheet
 import com.ahmetbozkan.fartmap.core.presentation.share.SharePreviewRoute
 import com.ahmetbozkan.fartmap.core.presentation.starter.StarterOffer
 import com.ahmetbozkan.fartmap.core.presentation.starter.StarterOfferAction
@@ -81,10 +83,6 @@ import com.ahmetbozkan.fartmap.feature.settings.presentation.DeleteAccountHost
 import com.ahmetbozkan.fartmap.feature.settings.presentation.SettingsHost
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.avatar_rejected
-import com.ahmetbozkan.fartmap.resources.consent_accept
-import com.ahmetbozkan.fartmap.resources.consent_body
-import com.ahmetbozkan.fartmap.resources.consent_decline
-import com.ahmetbozkan.fartmap.resources.consent_title
 import com.ahmetbozkan.fartmap.resources.link_card_conflict
 import com.ahmetbozkan.fartmap.resources.link_card_success
 import com.ahmetbozkan.fartmap.resources.link_nudge_body
@@ -182,6 +180,8 @@ private val tabItems = listOf(
  * "View" on the logged card and a row of Profile's "My farts" hand the map a fart the same way ([FartLink], once).
  *
  * The one-time starter pack sheet ([StarterOffer]) slides up only while the Map tab is in front with nothing open on it.
+ * When there is none to offer, the calm map belongs to a new person's hint at 💨 and stats question
+ * ([FirstMapViewModel]).
  *
  * Someone's profile (`18-other-profiles`) is pushed over the current tab: from a fart sheet's author row or a tapped
  * follow push (Android; the link waits in [DeepLinkInbox.social] like a fart link). A row of "Their farts" pops the
@@ -195,8 +195,7 @@ fun MainShell(
     deepLinks: DeepLinkInbox = koinInject(),
 ) {
     val navController = rememberNavController()
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val destination = backStackEntry?.destination
+    val destination = navController.currentBackStackEntryAsState().value?.destination
     val snackbar = remember { SnackbarHostState() }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val onMapTab = destination?.hasRoute(TabRoute.Map::class) == true
@@ -219,9 +218,14 @@ fun MainShell(
     SocialPushHandOff(deepLinks, navController, logOpen = log.entry != null) {
         viewModel.onAction(MainShellAction.SocialPushOpened(it))
     }
-    val starter = rememberStarterOffer(isShellCalm = onMapTab && showTabBar && state.isCalm && loggedOpen == null)
+    val prompts = rememberMapPrompts(
+        isShellCalm = onMapTab && showTabBar && state.isCalm && loggedOpen == null,
+        isLogOpen = log.entry != null,
+        snackbar = snackbar,
+        onShellAction = viewModel::onAction,
+    )
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.onAnyTouch(enabled = prompts.showsHint, onTouch = prompts::onTouch),
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (showTabBar) TabBar(destination, navController, { log.open(LogEntry.FAB) }, feed::reselect)
@@ -233,7 +237,7 @@ fun MainShell(
             ShellNavHost(
                 navController = navController,
                 onAction = viewModel::onAction,
-                starter = starter,
+                prompts = prompts,
                 deepLinks = deepLinks,
                 log = log,
                 confirmation = loggedCardSlot(state, viewModel::onAction),
@@ -244,43 +248,115 @@ fun MainShell(
                 feed = feed,
             )
             // Above 💨, inside the content so its ✕ stays tappable (the bar's bounds would cut off its touches).
-            if (showTabBar && onMapTab && state.showIdleNudge) {
-                IdleNudgeBubble(
-                    onDismiss = { viewModel.onAction(MainShellAction.DismissIdleNudge) },
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = ComponentSize.fabDockOffset + NudgeGap),
-                )
-            }
+            LogBubble(
+                showsHint = showTabBar && onMapTab && prompts.showsHint,
+                showsIdleNudge = showTabBar && onMapTab && state.showIdleNudge,
+                onDismissNudge = { viewModel.onAction(MainShellAction.DismissIdleNudge) },
+            )
         }
     }
 }
 
-/** What the map tells the starter pack offer ([StarterOffer]): whether nothing is open on it, and each move. */
-private class StarterOfferSignals(
-    val onMapCalmChange: (Boolean) -> Unit,
-    val onMapTouch: (isTouched: Boolean) -> Unit,
-    private val onMapMove: () -> Unit,
-) {
-    fun moved(action: MainShellAction): MainShellAction = action.also { onMapMove() }
+/** The one bubble above 💨: the first-time hint, or else the idle nudge. */
+@Composable
+private fun BoxScope.LogBubble(showsHint: Boolean, showsIdleNudge: Boolean, onDismissNudge: () -> Unit) {
+    Box(Modifier.align(Alignment.BottomCenter).padding(bottom = ComponentSize.fabDockOffset + NudgeGap)) {
+        if (showsHint) {
+            LogHintBubble()
+        } else if (showsIdleNudge) {
+            IdleNudgeBubble(onDismiss = onDismissNudge)
+        }
+    }
 }
 
-/** Hosts the one-time starter pack sheet; [isShellCalm] is the shell's half of the calm map, the map adds its own. */
-@Composable
-private fun rememberStarterOffer(
-    isShellCalm: Boolean,
-    viewModel: StarterOfferViewModel = koinViewModel(),
-): StarterOfferSignals {
-    var isMapCalm by remember { mutableStateOf(false) }
-    var isMapTouched by remember { mutableStateOf(false) }
-    StarterOffer(isCalm = isShellCalm && isMapCalm && !isMapTouched)
-    return remember(viewModel) {
-        StarterOfferSignals(
-            onMapCalmChange = { isMapCalm = it },
-            onMapTouch = { isMapTouched = it },
-            onMapMove = { viewModel.onAction(StarterOfferAction.MapMoved) },
-        )
+/**
+ * What may come over the calm map: the starter pack first, else the first-time hint or the stats question. The map
+ * reports to it whether nothing is open on it, each move, and a fart's sheet opening and closing.
+ */
+@Stable
+private class MapPrompts(
+    private val onStarter: (StarterOfferAction) -> Unit,
+    private val onFirstMap: (FirstMapAction) -> Unit,
+    private val onShell: (MainShellAction) -> Unit,
+) {
+    private var isMapCalm by mutableStateOf(false)
+    private var isMapTouched by mutableStateOf(false)
+
+    /** From the native map, because on iOS its gestures never reach Compose. */
+    private var isMapMoving by mutableStateOf(false)
+    var showsHint by mutableStateOf(false)
+
+    /** Nothing is open on the map, and nobody is touching or moving it. */
+    val isMapResting get() = isMapCalm && !isMapTouched && !isMapMoving
+
+    val onMapCalmChange: (Boolean) -> Unit = {
+        isMapCalm = it
+        if (!it) isMapMoving = false
     }
+    val onMapTouch: (Boolean) -> Unit = { isMapTouched = it }
+    val onFartOpenChange: (Boolean) -> Unit = { onFirstMap(FirstMapAction.FartOpenChanged(it)) }
+
+    fun onMapMove() = onStarter(StarterOfferAction.MapMoved)
+
+    fun onCameraChange(isMoving: Boolean) {
+        isMapMoving = isMoving
+        if (!isMoving) {
+            onMapMove()
+            onFirstMap(FirstMapAction.CameraRested)
+            onShell(MainShellAction.MapCameraIdle)
+        }
+    }
+
+    /** Also from the map's own taps: on iOS those never reach Compose. */
+    fun onTouch() = onFirstMap(FirstMapAction.Touched)
+
+    fun onLogged() = onFirstMap(FirstMapAction.Logged)
+}
+
+/**
+ * Hosts the starter pack sheet and the stats question. [isShellCalm] is the shell's half of the calm map, the map adds
+ * its own; [onShellAction] keeps the idle nudge away from a new person's first session and a due stats question.
+ */
+@Composable
+private fun rememberMapPrompts(
+    isShellCalm: Boolean,
+    isLogOpen: Boolean,
+    snackbar: SnackbarHostState,
+    onShellAction: (MainShellAction) -> Unit,
+    starter: StarterOfferViewModel = koinViewModel(),
+    firstMap: FirstMapViewModel = koinViewModel(),
+): MapPrompts {
+    val currentOnShellAction by rememberUpdatedState(onShellAction)
+    val prompts = remember(starter, firstMap) {
+        MapPrompts(starter::onAction, firstMap::onAction) { currentOnShellAction(it) }
+    }
+    val state by firstMap.state.collectAsStateWithLifecycle()
+    StarterOffer(
+        isCalm = isShellCalm && prompts.isMapResting && !state.asksForStats,
+        onPassedChange = { firstMap.onAction(FirstMapAction.SettledChanged(it)) },
+        onOffer = { firstMap.onAction(FirstMapAction.StarterOffered) },
+    )
+    LaunchedEffect(isLogOpen) { if (isLogOpen) firstMap.onAction(FirstMapAction.LogOpened) }
+    LifecycleResumeEffect(firstMap) {
+        firstMap.onAction(FirstMapAction.ForegroundChanged(isInFront = true))
+        onPauseOrDispose { firstMap.onAction(FirstMapAction.ForegroundChanged(isInFront = false)) }
+    }
+    LaunchedEffect(state.holdsIdleNudge) {
+        currentOnShellAction(MainShellAction.HoldIdleNudge(state.holdsIdleNudge))
+    }
+    LaunchedEffect(state.showsHint) { prompts.showsHint = state.showsHint }
+    if (state.asksForStats) StatsQuestionSheet { firstMap.onAction(FirstMapAction.AnswerStats(it)) }
+    LaunchedEffect(firstMap) {
+        firstMap.events.collect { event ->
+            when (event) {
+                is FirstMapEvent.SaveFailed -> {
+                    val message = getString(event.error.messageResource())
+                    launch { snackbar.showSnackbar(message) }
+                }
+            }
+        }
+    }
+    return prompts
 }
 
 /** The log sheet's open state, owned by [MainShell] (💨 lives in the bar), opened and closed from the tabs. */
@@ -446,7 +522,7 @@ private class ShellNav(
 private fun ShellNavHost(
     navController: NavHostController,
     onAction: (MainShellAction) -> Unit,
-    starter: StarterOfferSignals,
+    prompts: MapPrompts,
     deepLinks: DeepLinkInbox,
     log: LogSheetOpen,
     confirmation: (@Composable (Modifier) -> Unit)?,
@@ -462,6 +538,7 @@ private fun ShellNavHost(
     val onLogged: (LoggedFart) -> Unit = { logged ->
         lastLogged = logged
         log.close()
+        prompts.onLogged()
         onAction(MainShellAction.LogHandedOff(logged))
     }
     NavHost(
@@ -475,8 +552,8 @@ private fun ShellNavHost(
             BackHandler(enabled = feed.returnPending && profiles.pending == null, onBack = feed::goBack)
             LogSheetHost(log.entry, pick = log.pick, onClose = log.close, onFinish = onLogged) { adjust, onAdjustMove ->
                 MapRoute(
-                    modifier = Modifier.reportsActivity(starter, onAction),
-                    onCameraIdle = { onAction(starter.moved(MainShellAction.MapCameraIdle)) },
+                    modifier = Modifier.reportsActivity(prompts, onAction),
+                    onCameraChange = prompts::onCameraChange,
                     onOpenLogFart = { log.open(LogEntry.MAP_EMPTY) },
                     onOpenProfile = { navController.switchTab(TabRoute.Profile) },
                     onOpenSettings = { navController.navigate(SettingsRoute) },
@@ -488,14 +565,15 @@ private fun ShellNavHost(
                     openFart = mapOpen ?: loggedOpen,
                     onOpenFartConsume = { onLoggedOpenConsume().also { mapOpen = null } },
                     bottomCard = confirmation,
-                    onMapTap = { onAction(MainShellAction.DismissConfirmation) },
+                    onMapTap = { prompts.onTouch().also { onAction(MainShellAction.DismissConfirmation) } },
                     leash = adjust?.leash,
                     leashStart = adjust?.start,
                     onLeashCamera = onAdjustMove,
                     onOpenUser = { onAction(MainShellAction.OpenUser(it, AnalyticsEvent.ProfileSource.MAP_SHEET)) },
                     returnOnClose = profiles.pending?.fartId,
                     onReturn = profiles::goBack,
-                    onCalmChange = starter.onMapCalmChange,
+                    onCalmChange = prompts.onMapCalmChange,
+                    onFartOpenChange = prompts.onFartOpenChange,
                 )
             }
         }
@@ -698,8 +776,8 @@ private fun NavGraphBuilder.profileScreens(navController: NavHostController) {
 }
 
 /**
- * The consent dialog, and the shell events: snackbars, and where the others lead ([ShellNav]): "View" on the logged
- * card, "Open" on a restored log's snackbar, and someone's (or the viewer's own) profile.
+ * The shell events: snackbars, and where the others lead ([ShellNav]): "View" on the logged card, "Open" on a restored
+ * log's snackbar, and someone's (or the viewer's own) profile.
  */
 @Composable
 private fun ShellEffects(
@@ -710,12 +788,6 @@ private fun ShellEffects(
     nav: ShellNav,
 ) {
     LoggedSharePreview(state, onAction, snackbar)
-    if (state.consentPrompt) {
-        ConsentDialog(
-            onAccept = { onAction(MainShellAction.AnswerConsent(granted = true)) },
-            onDecline = { onAction(MainShellAction.AnswerConsent(granted = false)) },
-        )
-    }
     val currentNav by rememberUpdatedState(nav)
     LaunchedEffect(events) {
         events.collect { event ->
@@ -888,27 +960,7 @@ private fun MainShellEvent.messageResource(): StringResource? = when (this) {
     MainShellEvent.LinkNudgeLinked -> Res.string.link_card_success
     MainShellEvent.LinkNudgeConflict -> Res.string.link_card_conflict
     is MainShellEvent.LinkNudgeFailed -> error.messageResource()
-    is MainShellEvent.ConsentSaveFailed -> error.messageResource()
 }
-
-/**
- * The one-time telemetry consent question (PRIV-03, owner issue #43). Both answers are the same button style, so
- * neither is pushed; Back or tapping outside counts as "No thanks".
- */
-@Composable
-private fun ConsentDialog(onAccept: () -> Unit, onDecline: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDecline,
-        title = { Text(stringResource(Res.string.consent_title)) },
-        text = { Text(stringResource(Res.string.consent_body)) },
-        confirmButton = { TextButton(onClick = onAccept) { Text(stringResource(Res.string.consent_accept)) } },
-        dismissButton = { TextButton(onClick = onDecline) { Text(stringResource(Res.string.consent_decline)) } },
-    )
-}
-
-@Preview
-@Composable
-private fun ConsentDialogPreview() = FartMapTheme { ConsentDialog(onAccept = {}, onDecline = {}) }
 
 /**
  * The design-system bar (`FartNavBar`, ADR-0031) with 💨 docked in the middle. Tabs are
@@ -971,20 +1023,37 @@ private fun PaddingValues.underDockStrip(barShown: Boolean): PaddingValues {
 }
 
 /**
- * Each touch-down inside, observed before children see it and never consumed: the idle nudge's clock. [starter] also
- * hears whether a finger is down, so its offer never slides up under one.
+ * Each touch-down inside, observed before children see it and never consumed: the idle nudge's clock. [prompts] also
+ * hear whether a finger is down, so nothing slides up under one.
  */
-private fun Modifier.reportsActivity(starter: StarterOfferSignals, onAction: (MainShellAction) -> Unit): Modifier =
-    pointerInput(starter, onAction) {
+private fun Modifier.reportsActivity(prompts: MapPrompts, onAction: (MainShellAction) -> Unit): Modifier =
+    pointerInput(prompts, onAction) {
         try {
             awaitPointerEventScope {
                 while (true) {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
-                    starter.onMapTouch(event.changes.any { it.pressed })
-                    if (event.type == PointerEventType.Press) onAction(starter.moved(MainShellAction.MapActivity))
+                    prompts.onMapTouch(event.changes.any { it.pressed })
+                    if (event.type == PointerEventType.Press) {
+                        prompts.onMapMove()
+                        onAction(MainShellAction.MapActivity)
+                    }
                 }
             }
         } finally {
-            starter.onMapTouch(false)
+            prompts.onMapTouch(false)
+        }
+    }
+
+/** Reports each touch-down anywhere inside before children see it, without taking it from them. */
+private fun Modifier.onAnyTouch(enabled: Boolean, onTouch: () -> Unit): Modifier =
+    if (!enabled) {
+        this
+    } else {
+        pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    if (awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press) onTouch()
+                }
+            }
         }
     }

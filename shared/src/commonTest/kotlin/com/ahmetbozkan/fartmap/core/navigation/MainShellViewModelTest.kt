@@ -3,7 +3,6 @@ package com.ahmetbozkan.fartmap.core.navigation
 import com.ahmetbozkan.fartmap.core.domain.fart.LoggedFart
 import com.ahmetbozkan.fartmap.core.domain.notifications.NOTIFICATION_CHOICE_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
-import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStats
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
@@ -61,8 +60,7 @@ class MainShellViewModelTest {
     private val guest = SessionState.Active("u1", SessionState.Kind.ANONYMOUS, AgeBand.ADULT)
     private val sessions = InMemorySessionRepository(guest)
 
-    // Consent already answered, so the nudge tests below see no consent prompt; the consent tests reset it.
-    private val prefs = FakePreferencesRepository().apply { consent.value = TelemetryConsent.GRANTED }
+    private val prefs = FakePreferencesRepository()
     private val notifications = FakeNotificationPermissionProvider()
     private val prompted = FakeNotificationPromptMarker()
     private val tracked = mutableListOf<AnalyticsEvent>()
@@ -341,111 +339,6 @@ class MainShellViewModelTest {
         assertEquals(0, sessions.linkRequests)
     }
 
-    // STORY-01-06-06 acceptance 5: the telemetry consent prompt.
-
-    @Test
-    fun theConsentPromptShowsOnlyWhileUndecided() = runTest {
-        for (consent in TelemetryConsent.entries) {
-            prefs.consent.value = consent
-            val vm = viewModel()
-            assertEquals(consent == TelemetryConsent.UNDECIDED, vm.state.value.consentPrompt, "consent $consent")
-        }
-    }
-
-    @Test
-    fun acceptingStoresGrantedAndDecliningStoresDenied() = runTest {
-        for ((granted, expected) in listOf(true to TelemetryConsent.GRANTED, false to TelemetryConsent.DENIED)) {
-            prefs.consent.value = TelemetryConsent.UNDECIDED
-            val vm = viewModel()
-
-            vm.onAction(MainShellAction.AnswerConsent(granted))
-
-            assertEquals(expected, prefs.consent.value)
-            assertFalse(vm.state.value.consentPrompt)
-        }
-        assertTrue(tracked.isEmpty(), "the answer itself is never tracked")
-    }
-
-    @Test
-    fun aFailedConsentWriteHidesThePromptForTheSessionAndShowsTheError() = runTest {
-        prefs.consent.value = TelemetryConsent.UNDECIDED
-        prefs.consentWriteFails = true
-        val vm = viewModel()
-        val events = collect(vm)
-
-        vm.onAction(MainShellAction.AnswerConsent(granted = true))
-        vm.onAction(MainShellAction.AnswerConsent(granted = true))
-
-        assertFalse(vm.state.value.consentPrompt)
-        assertEquals(TelemetryConsent.UNDECIDED, prefs.consent.value)
-        assertEquals(1, prefs.consentWrites, "a hidden prompt can't be answered twice")
-        assertEquals(listOf<MainShellEvent>(MainShellEvent.ConsentSaveFailed(AppError.Unknown)), events)
-    }
-
-    @Test
-    fun whileTheConsentPromptShowsAHandOffKeepsTheNudgeForLater() = runTest {
-        prefs.consent.value = TelemetryConsent.UNDECIDED
-        val vm = viewModel()
-
-        handOff(vm)
-
-        assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
-        assertFalse(prefs.nudgeConsumed)
-        assertTrue(tracked.isEmpty())
-
-        vm.onAction(MainShellAction.AnswerConsent(granted = false))
-        handOff(vm)
-
-        assertTrue(vm.state.value.showLinkNudge)
-        assertEquals(1, tracked.size)
-    }
-
-    @Test
-    fun aConsentPromptThatAppearsWhileTheKeyIsBeingSpentTracksNothing() = runTest {
-        val vm = viewModel()
-        val gate = CompletableDeferred<Unit>()
-        prefs.nudgeGate = gate
-
-        handOff(vm)
-        prefs.consent.value = TelemetryConsent.UNDECIDED
-        gate.complete(Unit)
-
-        assertTrue(vm.state.value.consentPrompt)
-        assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
-        assertTrue(tracked.isEmpty())
-    }
-
-    @Test
-    fun aHandOffBeforeTheConsentIsReadKeepsTheNudgeForLater() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        prefs.consentGate = gate
-        val vm = viewModel()
-
-        handOff(vm)
-        gate.complete(Unit)
-
-        assertEquals(LinkNudge.HIDDEN, vm.state.value.linkNudge)
-        assertFalse(prefs.nudgeConsumed)
-        assertTrue(tracked.isEmpty())
-
-        handOff(vm)
-        assertTrue(vm.state.value.showLinkNudge)
-    }
-
-    @Test
-    fun aVisibleNudgeWaitsBehindALaterConsentPrompt() = runTest {
-        val vm = viewModel()
-        handOff(vm)
-        assertTrue(vm.state.value.showLinkNudge)
-
-        prefs.consent.value = TelemetryConsent.UNDECIDED
-        assertTrue(vm.state.value.consentPrompt)
-        assertFalse(vm.state.value.showLinkNudge)
-
-        vm.onAction(MainShellAction.AnswerConsent(granted = true))
-        assertTrue(vm.state.value.showLinkNudge)
-    }
-
     // STORY-01-08-01: the notification soft-ask.
 
     private fun askableViewModel(kind: SessionState.Kind = SessionState.Kind.LINKED): MainShellViewModel {
@@ -568,44 +461,6 @@ class MainShellViewModelTest {
     }
 
     @Test
-    fun noSoftAskWhileTheConsentPromptShows() = runTest {
-        prefs.consent.value = TelemetryConsent.UNDECIDED
-        val vm = askableViewModel()
-
-        handOff(vm)
-
-        assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
-        assertEquals(0, prompted.calls)
-    }
-
-    @Test
-    fun noSoftAskBeforeTheConsentIsRead() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        prefs.consentGate = gate
-        val vm = askableViewModel()
-
-        handOff(vm)
-        gate.complete(Unit)
-
-        assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
-        assertEquals(0, prompted.calls)
-    }
-
-    @Test
-    fun aConsentPromptThatAppearsWhileTheSoftAskKeyIsBeingSpentTracksNothing() = runTest {
-        val gate = CompletableDeferred<Unit>()
-        prompted.gate = gate
-        val vm = askableViewModel()
-
-        handOff(vm)
-        prefs.consent.value = TelemetryConsent.UNDECIDED
-        gate.complete(Unit)
-
-        assertEquals(NotificationPrompt.HIDDEN, vm.state.value.notificationPrompt)
-        assertTrue(tracked.isEmpty())
-    }
-
-    @Test
     fun nothingToAskShowsNothingAndKeepsTheKey() = runTest {
         for (status in listOf(NotificationPermission.GRANTED, NotificationPermission.BLOCKED)) {
             val vm = askableViewModel()
@@ -687,14 +542,20 @@ class MainShellViewModelTest {
     }
 
     @Test
-    fun idleNudgeStaysHiddenUnderTheConsentDialog() = runTest {
-        prefs.consent.value = TelemetryConsent.UNDECIDED
+    fun theIdleNudgeWaitsWhileTheStatsQuestionIsDue() = runTest {
         val vm = idleViewModel()
         vm.onAction(MainShellAction.MapTabVisible(true))
         wait(20)
-
-        assertTrue(vm.state.value.consentPrompt)
+        assertTrue(vm.state.value.showIdleNudge)
+        vm.onAction(MainShellAction.HoldIdleNudge(true))
         assertFalse(vm.state.value.showIdleNudge)
+        vm.onAction(MainShellAction.MapCameraIdle)
+        wait(60)
+        assertFalse(vm.state.value.showIdleNudge)
+
+        vm.onAction(MainShellAction.HoldIdleNudge(false))
+        wait(20)
+        assertTrue(vm.state.value.showIdleNudge)
     }
 
     @Test

@@ -144,6 +144,18 @@ class FakePreferencesRepository : PreferencesRepository {
     val blocked = MutableStateFlow(false)
     override val ageGateBlocked: Flow<Boolean> = blocked
 
+    var mapVisited = false
+    var mapHintShown = false
+
+    override suspend fun consumeFirstMapVisit(): Boolean = (!mapVisited).also { mapVisited = true }
+
+    override suspend fun isMapHintDue(): Boolean = !mapHintShown
+
+    override suspend fun setMapHintShown(): AppResult<Unit> {
+        mapHintShown = true
+        return AppResult.Success(Unit)
+    }
+
     var ageQuestionAsked = false
 
     override suspend fun consumeAgeQuestion(): Boolean = (!ageQuestionAsked).also { ageQuestionAsked = true }

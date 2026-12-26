@@ -8,7 +8,6 @@ import com.ahmetbozkan.fartmap.core.domain.notifications.NOTIFICATION_CHOICE_WRI
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPermission
 import com.ahmetbozkan.fartmap.core.domain.notifications.NotificationPromptMarker
 import com.ahmetbozkan.fartmap.core.domain.preferences.PreferencesRepository
-import com.ahmetbozkan.fartmap.core.domain.preferences.TelemetryConsent
 import com.ahmetbozkan.fartmap.core.domain.profile.AVATAR_WRITE_OP
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
@@ -57,28 +56,26 @@ data class LoggedConfirmation(val logged: LoggedFart, val line: Int) {
 }
 
 /**
- * [consentPrompt]: the one-time "share crash reports and usage stats?" dialog (PRIV-03); it wins over everything.
  * [confirmation] is the logged card; at most one question grows out of it: the notification soft-ask
  * ([showNotificationPrompt]) or the link question ([showLinkNudge]).
  */
 data class MainShellState(
     val linkNudge: LinkNudge = LinkNudge.HIDDEN,
-    val consentPrompt: Boolean = false,
     val notificationPrompt: NotificationPrompt = NotificationPrompt.HIDDEN,
     val idleNudge: IdleNudge = IdleNudge.WAITING,
     val confirmation: LoggedConfirmation? = null,
     /** The share preview is open for [confirmation]'s fart; the card stays up without its countdown meanwhile. */
     val sharingLogged: Boolean = false,
 ) {
-    /** "Pressure building?" above 💨 (ADR-0031): never over an app-wide dialog or the logged card. */
-    val showIdleNudge: Boolean get() = idleNudge == IdleNudge.VISIBLE && !consentPrompt && confirmation == null
-    val showLinkNudge: Boolean get() = !consentPrompt && confirmation != null && linkNudge != LinkNudge.HIDDEN
+    /** "Pressure building?" above 💨 (ADR-0031): never over the logged card. */
+    val showIdleNudge: Boolean get() = idleNudge == IdleNudge.VISIBLE && confirmation == null
+    val showLinkNudge: Boolean get() = confirmation != null && linkNudge != LinkNudge.HIDDEN
     val showNotificationPrompt: Boolean
-        get() = !consentPrompt && confirmation != null && notificationPrompt != NotificationPrompt.HIDDEN
+        get() = confirmation != null && notificationPrompt != NotificationPrompt.HIDDEN
 
     /** Nothing of the shell's is over the map, so the starter pack offer may show (`starter-pack.md` decision 1). */
     val isCalm: Boolean
-        get() = !consentPrompt && confirmation == null && !sharingLogged && !showIdleNudge
+        get() = confirmation == null && !sharingLogged && !showIdleNudge
 
     /** A question's answer is running (the OS prompt is up, or linking): the card can't be dismissed. */
     val questionBusy: Boolean
@@ -104,8 +101,11 @@ sealed interface MainShellAction {
     /** ✕ on the idle nudge, or 💨 pressed while it shows. */
     data object DismissIdleNudge : MainShellAction
 
-    /** "Sure, share" ([granted] true) or "No thanks" / dismiss ([granted] false). */
-    data class AnswerConsent(val granted: Boolean) : MainShellAction
+    /**
+     * The idle nudge waits (one that shows goes back to waiting): for the whole first session on the map, which has its
+     * own hint, and while the stats question is due.
+     */
+    data class HoldIdleNudge(val isHeld: Boolean) : MainShellAction
 
     /** A fart was handed off from Log Fart: the logged card shows for it. */
     data class LogHandedOff(val logged: LoggedFart) : MainShellAction
@@ -168,9 +168,6 @@ sealed interface MainShellEvent {
 
     data class LinkNudgeFailed(val error: AppError) : MainShellEvent
 
-    /** The consent answer couldn't be stored; collection stays off and the dialog returns on the next start. */
-    data class ConsentSaveFailed(val error: AppError) : MainShellEvent
-
     /** Push someone's profile over the current tab. */
     data class OpenUserProfile(val uid: String, val source: AnalyticsEvent.ProfileSource) : MainShellEvent
 
@@ -192,10 +189,6 @@ sealed interface MainShellEvent {
  *
  * The link question: shown at most once per user, only to a guest, and only after an online log (linking is
  * online-only and never queued). Cancelling, dismissing or failing never brings it back; Profile keeps its card.
- *
- * And the telemetry consent prompt (owner, issue #43): shown while the stored consent is UNDECIDED, answered once per
- * install; dismissing counts as "No thanks". While it shows, a hand-off neither spends the nudge key nor tracks
- * `account_link_prompted`, so the nudge comes after a later online log.
  *
  * The notification soft-ask (ADR-0023): once per install, after a log (online or queued), only while the OS
  * permission can still be asked, and never on the same hand-off as the link question.
@@ -285,25 +278,8 @@ class MainShellViewModel(
         }
     }
 
-    // Set once the user answered in this process, so a failed write can't bring the dialog straight back.
-    private var consentAnswered = false
-
-    // False until the stored consent is first read: a hand-off before that can't know whether the prompt will show.
-    private var consentKnown = false
-
-    init {
-        viewModelScope.launch {
-            preferences.telemetryConsent.collect { consent ->
-                consentKnown = true
-                val prompt = consent == TelemetryConsent.UNDECIDED && !consentAnswered
-                if (prompt != state.value.consentPrompt) setState { copy(consentPrompt = prompt) }
-            }
-        }
-    }
-
     override fun onAction(action: MainShellAction) {
         when (action) {
-            is MainShellAction.AnswerConsent -> answerConsent(action.granted)
             is MainShellAction.LogHandedOff -> onLogHandedOff(action.logged)
             MainShellAction.AcceptNotificationPrompt -> acceptNotificationPrompt()
             MainShellAction.AcceptLinkNudge -> acceptNudge()
@@ -314,6 +290,7 @@ class MainShellViewModel(
             MainShellAction.MapActivity -> onMapActivity()
             MainShellAction.MapCameraIdle -> restartIdleTimer()
             MainShellAction.DismissIdleNudge -> endIdleNudgeIfShown()
+            is MainShellAction.HoldIdleNudge -> holdIdleNudge(action.isHeld)
             is MainShellAction.OpenUser -> openUser(action.uid, action.source)
             is MainShellAction.SocialPushOpened -> onSocialPush(action.link)
         }
@@ -338,6 +315,7 @@ class MainShellViewModel(
 
     private var idleTimer: Job? = null
     private var onMapTab = false
+    private var isIdleNudgeHeld = false
 
     private fun onMapTabVisible(visible: Boolean) {
         onMapTab = visible
@@ -355,9 +333,16 @@ class MainShellViewModel(
         restartIdleTimer()
     }
 
+    private fun holdIdleNudge(isHeld: Boolean) {
+        if (isHeld == isIdleNudgeHeld) return
+        isIdleNudgeHeld = isHeld
+        if (isHeld && state.value.idleNudge == IdleNudge.VISIBLE) setState { copy(idleNudge = IdleNudge.WAITING) }
+        restartIdleTimer()
+    }
+
     private fun restartIdleTimer() {
         idleTimer?.cancel()
-        if (!onMapTab || state.value.idleNudge != IdleNudge.WAITING) return
+        if (!onMapTab || isIdleNudgeHeld || state.value.idleNudge != IdleNudge.WAITING) return
         idleTimer = viewModelScope.launch {
             delay(Motion.idleNudgeDelay)
             if (onMapTab && state.value.idleNudge == IdleNudge.WAITING) setState { copy(idleNudge = IdleNudge.VISIBLE) }
@@ -372,16 +357,6 @@ class MainShellViewModel(
                 setState { copy(idleNudge = IdleNudge.DONE) }
             }
             !onMapTab -> idleTimer?.cancel()
-        }
-    }
-
-    private fun answerConsent(granted: Boolean) {
-        if (!state.value.consentPrompt) return
-        consentAnswered = true
-        setState { copy(consentPrompt = false) }
-        viewModelScope.launch {
-            val result = preferences.setTelemetryConsent(granted)
-            if (result is AppResult.Failure) sendEvent(MainShellEvent.ConsentSaveFailed(result.error))
         }
     }
 
@@ -458,9 +433,8 @@ class MainShellViewModel(
 
     private suspend fun tryShowNudge(queuedOffline: Boolean): Boolean {
         // The key is spent before the dialog shows: a kill in between loses the nudge (never-nag is the safe side).
-        // The same goes for a consent prompt that appeared meanwhile: no prompt event for a dialog nobody sees.
         val show = !queuedOffline && nudgeCanShowNow() && preferences.consumeAccountLinkNudge() &&
-            sessions.session.value.isGuest() && !state.value.consentPrompt
+            sessions.session.value.isGuest()
         if (show) {
             setState { copy(linkNudge = LinkNudge.VISIBLE) }
             analytics.track(AnalyticsEvent.AccountLinkPrompted(AnalyticsEvent.LinkProvider.GOOGLE))
@@ -479,8 +453,8 @@ class MainShellViewModel(
         return show
     }
 
-    // A card to grow out of, no other question, and the consent known and not showing.
-    private fun notificationPromptCanShowNow(): Boolean = onMapTab && consentKnown && !state.value.consentPrompt &&
+    // A card to grow out of and no other question.
+    private fun notificationPromptCanShowNow(): Boolean = onMapTab &&
         state.value.confirmation != null &&
         state.value.linkNudge == LinkNudge.HIDDEN && state.value.notificationPrompt == NotificationPrompt.HIDDEN
 
@@ -495,10 +469,10 @@ class MainShellViewModel(
         }
     }
 
-    // Only a guest, on the card, with no question yet, once the consent is known and its prompt isn't showing.
+    // Only a guest, on the card, with no question yet.
     private fun nudgeCanShowNow(): Boolean = state.value.linkNudge == LinkNudge.HIDDEN &&
         state.value.notificationPrompt == NotificationPrompt.HIDDEN && state.value.confirmation != null &&
-        onMapTab && consentKnown && !state.value.consentPrompt && sessions.session.value.isGuest()
+        onMapTab && sessions.session.value.isGuest()
 
     private fun acceptNudge() {
         if (state.value.linkNudge != LinkNudge.VISIBLE || !sessions.session.value.isGuest()) return

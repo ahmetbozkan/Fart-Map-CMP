@@ -49,7 +49,7 @@ Agreed with the owner on 2026-12-14. Journey decisions 8 and 9 in `epic.md` and 
 - Kept: `notification_permission_prompted` / `notification_permission_result`, `account_link_prompted`, `account_linked`.
 
 ## Existing code
-- Kept: `MainShellViewModel` prompt logic (re-ordered per decision 6, the consent dialog still goes first), `NotificationPermissionProvider`, `NotificationPromptMarker`, `SessionRepository.linkGoogle`, `MapViewModel.onFocusLogged` (camera move and the temporary switch to "Mine" when the filter would hide the fart), `LocationFuzzer`, `PendingWriteMonitor`.
+- Kept: `MainShellViewModel` prompt logic (re-ordered per decision 6), `NotificationPermissionProvider`, `NotificationPromptMarker`, `SessionRepository.linkGoogle`, `MapViewModel.onFocusLogged` (camera move and the temporary switch to "Mine" when the filter would hide the fart), `LocationFuzzer`, `PendingWriteMonitor`.
 - Rebuilt: the post-log snackbar and the link / notification dialogs become the confirmation card; the marker drop animation is new on both map hosts.
 
 ## Out of scope
@@ -60,7 +60,7 @@ Agreed with the owner on 2026-12-14. Journey decisions 8 and 9 in `epic.md` and 
 ## Build notes
 - Copy is a proposal; final strings go through the string catalogs. The ~8-line pool is written in the build in the product voice.
 - The drop plays when the logged fart's id first appears in the map's marker list (the cache emits it right after the write); if it hasn't appeared within ~3 s, the card still shows.
-- The telemetry consent dialog, if undecided, still goes first; then no question shows on that log.
+- The stats question no longer goes first: it waits until the card is gone (`first-run` first-map.md, 2026-12-26).
 - A new 💨 tap or opening another sheet closes the card.
 - Screen readers: the card is announced as a polite live region (also when the question grows in); the question title is a heading.
 

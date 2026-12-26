@@ -40,6 +40,8 @@
 |---|---|
 | `first_open_done` | Device-scoped; gives `is_first_open` on `app_open` (Observability.md §11) |
 | `age_question_asked` | Device-scoped; the one "Is that right?" for a year under 13 was used (`first-run` birth-year.md decision 7). Never the year |
+| `map_visited` | Device-scoped; set in the first session on the map. Later sessions may ask the stats question on arrival, and the idle nudge starts then (`first-run` first-map.md) |
+| `map_hint_shown` | Device-scoped; the hint at 💨 has shown, or a fart or the log was opened first (`first-run` first-map.md) |
 | `last_visibility_mode` | Unset → the Phase 1 default **PUBLIC** for the 18+ age band (ADR-0023); the 13–17 band and an unknown band get FOLLOWERS and are never offered PUBLIC (enforced by rules, ADR-0023 amendment). Once the user picks a value, the last-used value wins if it is still allowed |
 | `last_log_at_ms` | When this user last handed off a log on this device (user-scoped). Drives the log sheet's 60 s "Reloading the cannon…" countdown (ADR-0033); the server rule stays authoritative |
 | `log_sent_copy` | The last handed-off log as `{fart_id, draft}` JSON (the `log_draft` shape, with the time as sent), user-scoped. Replaced by the next hand-off; when the server refuses that fart it becomes `log_draft` again (unless a draft exists) and is dropped (log-fart chunk 5). **Never coordinates** |
@@ -52,7 +54,7 @@
 | `local_reset_pending` | false. Set by `SignOut` before the session ends, cleared after a confirmed cache wipe and user-key clear; while set, the auth entry wipes again before any sign-in (§7). A read error reads as true. Device-scoped: it outlives the sign-out it belongs to |
 | `onboarding_completed` | false |
 | `show_following_list_public` | Mirror of the profile flag for UX (ADR-0012) |
-| `notification_permission_prompted` | false. Device-scoped (kept by sign-out). Spent when the soft-ask grows out of the logged card; not spent when the permission is already granted or blocked. The consent prompt goes first; the soft-ask comes before the link question (log-fart chunk 5) |
+| `notification_permission_prompted` | false. Device-scoped (kept by sign-out). Spent when the soft-ask grows out of the logged card; not spent when the permission is already granted or blocked. The soft-ask comes before the link question (log-fart chunk 5) |
 | `account_link_nudge_shown_at` | ADR-0018 nudge throttle. A boolean flag, user-scoped (wiped by sign-out), set when the question shows on the logged card; it appears once per user, after an online log of a guest, when the notification soft-ask isn't due |
 | `push_device_id` | Unset. A random UUID made on the first device registration; the doc id of `users/{uid}/devices/{deviceId}`. User-scoped (wiped by sign-out), so the next user on the install gets a new one (STORY-01-08-02) |
 | `push_token_rotation_pending` | Unset. Device-scoped. Set when a session ends without a confirmed push-token delete; the token is deleted at the next sync and no device doc is written until then (STORY-01-08-06) |
@@ -80,7 +82,7 @@ Never store secrets, auth tokens or precise coordinates of other users in DataSt
   1. `SessionRepository.signOut()`; if it fails, nothing is wiped (the user is still signed in) and Settings shows the error;
   2. `AppWriteScope.cancelPending()`, so the old account's writes neither race the wipe nor surface as the next user's rejections;
   3. `LocalDataReset`: `terminate()` → `clearPersistence()` → `FirestoreSetup.configure()` (settings are re-applied even after a failed wipe);
-  4. clears the user-scoped DataStore keys (draft, nudges, offers, last visibility, feed segment), always, even if the wipe failed. Device-scoped keys (`first_open_done`, `age_question_asked`, `map_filter_last_selected`, `play_marker_sounds_enabled`, `telemetry_consent`, `local_reset_pending`) are kept;
+  4. clears the user-scoped DataStore keys (draft, nudges, offers, last visibility, feed segment), always, even if the wipe failed. Device-scoped keys (`first_open_done`, `age_question_asked`, `map_visited`, `map_hint_shown`, `map_filter_last_selected`, `play_marker_sounds_enabled`, `telemetry_consent`, `local_reset_pending`) are kept;
   5. clears `local_reset_pending` only once both 3 and 4 succeeded.
 
   **Unconfirmed cleanup:** a failed wipe or key clear, or a process killed in between, leaves `local_reset_pending` set. The auth entry runs `RetryPendingLocalReset` (non-cancellable: wipe + user-scoped key clear) before every sign-in, and no new session starts until both succeed (the screen that started the sign-out is gone, so it can't surface the failure). `LocalResetLock` keeps a sign-out and a retry from wiping at the same time.
