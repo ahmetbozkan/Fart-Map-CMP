@@ -82,7 +82,7 @@ See `RULES.md`. Headlines: fuzzed public location, precise coords owner-only; 13
 | 08 | [View and react](epics/08-fart-detail/epic.md) | Journey | M | 3 | `explore-map` | `push-ios`, `share-fart`, `my-profile`, `feed` | Owner test |
 | 09 | [First run](epics/09-first-run/epic.md) | Journey | M | 3 | `explore-map`, `owner-apple` | `launch-readiness` | Building |
 | 10 | [Log a fart](epics/10-log-fart/epic.md) | Journey | M | 3 | `explore-map` | `store` | Owner test |
-| 11 | [Assets: fart avatars and pins](epics/11-assets-avatars/epic.md) | Assets | S | 3 | `art-bible` | `launch-readiness` | Not started |
+| 11 | [Assets: fart avatars and pins](epics/11-assets-avatars/epic.md) | Assets | S | 3 | `art-bible` | `launch-readiness` | Building |
 | 12 | [Assets: icon and illustrations](epics/12-assets-brand/epic.md) | Assets | S | 3 | `art-bible` | `launch-readiness` | Not started |
 | 13 | [Assets: fart sounds](epics/13-assets-sounds/epic.md) | Assets | S | 3 | `art-bible` | `launch-readiness` | Not started |
 | 14 | [Push on iOS and push routing](epics/14-push-ios/epic.md) | Foundation | S | 4 | `owner-apple`, `fart-detail` | `launch-readiness` | Not started |
