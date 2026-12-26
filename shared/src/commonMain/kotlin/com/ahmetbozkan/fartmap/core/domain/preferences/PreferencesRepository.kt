@@ -67,6 +67,14 @@ interface PreferencesRepository {
      */
     suspend fun consumeStarterPackOffer(): Boolean
 
+    /** True on the first call of the install: this is the first time on the map (`map_visited`, device-scoped). */
+    suspend fun consumeFirstMapVisit(): Boolean
+
+    /** True until the hint at 💨 has shown or was overtaken (`map_hint_shown`, device-scoped). An error reads as false. */
+    suspend fun isMapHintDue(): Boolean
+
+    suspend fun setMapHintShown(): AppResult<Unit>
+
     /**
      * "Play sounds on tap" (`play_marker_sounds_enabled`, device-scoped, survives sign-out): whether a marker tap plays
      * the fart's sound. True when never set; a storage error is logged and reads as true (the documented default).

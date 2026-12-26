@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First run · First map</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  h2 { font-size: 16px; margin: 32px 0 12px; color: #fff; }
+  p.sub { color: #999; margin: 0; font-size: 14px; max-width: 1100px; line-height: 1.5; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .phone { height: 700px; }
+  .phone .status, .phone .home-ind { z-index: 5; }
+  .map-bg { position: absolute; inset: 0; background: linear-gradient(#1a221a 2px, transparent 2px) 0 0/58px 58px, linear-gradient(90deg, #1a221a 2px, transparent 2px) 0 0/58px 58px, #0B0D0B; }
+  .pin { position: absolute; width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--primary); background: #101410; display: grid; place-items: center; font-size: 24px; }
+  .dim { z-index: 3; position: absolute; inset: 0; background: rgba(0,0,0,.55); }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; }
+  .hint { position: absolute; left: 0; right: 0; bottom: 150px; display: flex; justify-content: center; }
+  .hint .c-nudge { padding: 10px 14px; }
+  .sheet { z-index: 4; position: absolute; left: 0; right: 0; bottom: 0; }
+  .sheet .c-sheet { padding: 12px 20px 40px; }
+  .body { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+  .name { font: var(--type-headline-small); text-transform: uppercase; }
+  .line { font: var(--type-body-medium); color: var(--on-surface-variant); }
+  .two { width: 100%; display: flex; gap: 10px; margin-top: 4px; }
+  .two .c-btn { flex: 1; }
+  .big .name { font-size: 36px; line-height: 1.15; }
+  .big .line { font-size: 24px; line-height: 1.4; }
+  .big .two { flex-direction: column; }
+  .big .two .c-btn { font-size: 24px; min-height: 64px; flex: none; }
+  .big .c-nudge { font-size: 24px; white-space: normal; max-width: 300px; text-align: center; }
+  table { border-collapse: collapse; font-size: 13.5px; margin-top: 8px; }
+  td, th { border: 1px solid #333; padding: 8px 12px; text-align: left; color: #ccc; }
+  th { color: #fff; }
+</style>
+</head>
+<body>
+<h1>First map: log hint and stats question · all states</h1>
+<p class="sub">first-run chunk 5 · 2026-12-26 · screen file <code>screens/first-map.md</code>. The map, its top bar and the nearby farts stay as they are and are only hinted at here.</p>
+<div id="root"></div>
+<script>
+const pin = (e,x,y) => `<span class="pin" style="left:${x}px;top:${y}px">${e}</span>`;
+const map = `<div class="map-bg"></div>${pin('🫘',70,190)}${pin('☁️',250,150)}${pin('🫘',190,320)}`;
+const tab = (i,l,s) => `<div class="c-tab ${s?'is-selected':''}"><div class="c-tab__icon">${i}</div>${l}</div>`;
+const bar = `<div class="bar"><div class="c-navbar">${tab('🗺️','Map',1)}${tab('📰','Feed')}<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__ring d2"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>${tab('🛍️','Store')}${tab('😎','Profile')}</div></div>`;
+const wrap = (x,c='') => `<div class="phone ${c}">${map}${bar}${x}<div class="status"><span>9:41</span><span>●●● 100%</span></div><div class="home-ind"></div></div>`;
+const hint = '<div class="hint"><div class="c-nudge">Farted? Put it on the map.</div></div>';
+const idle = '<div class="hint"><div class="c-nudge" style="padding:8px 8px 8px 12px">Pressure building? 💨<span class="c-nudge__x">✕</span></div></div>';
+const ask = '<div class="dim"></div><div class="sheet"><div class="c-sheet"><div class="c-sheet__grab"></div><div class="body"><div class="name">Help us fix the stink?</div><div class="line">Share crash reports and usage stats so we can find what breaks. Never your location or your name. Change it anytime in Settings.</div><div class="two"><button class="c-btn c-btn--secondary">No thanks</button><button class="c-btn c-btn--secondary">Sure, share</button></div></div></div></div>';
+const G = [];
+const group = (t, ...f) => G.push(`<h2>${t}</h2><div class="frames">${f.map(([l,p,n]) => `<div><div class="frame-label">${l}</div>${p}<div class="note">${n}</div></div>`).join('')}</div>`);
+group('The hint',
+ ['1 · First time on the map', wrap(hint), 'Appears about a second after the map is ready, once per install, only for people without any farts. It bobs softly.'],
+ ['2 · After any tap', wrap(''), 'The hint is gone for good, and the tap still does its job: open a fart, move the map or start a log.'],
+ ['3 · Later sessions, as today', wrap(idle), '"Pressure building?" after about 20 quiet seconds. It no longer shows in the first session.']);
+group('The stats question',
+ ['4 · After closing a fart', wrap(ask), 'About a second after the fart was closed, on the calm map. Both buttons look the same. Swiping down, tapping beside it or going back means "No thanks".']);
+group('Large text',
+ ['5 · Hint', wrap(hint,'big'), 'The text wraps instead of being cut off.'],
+ ['6 · Stats question', wrap(ask,'big'), 'The two buttons stack. If it still doesn\'t fit, the sheet scrolls.']);
+G.push(`<h2>What comes when</h2><table><tr><th>What someone does first</th><th>Then</th><th>Next time*</th></tr>
+<tr><td>Opens a fart and closes it</td><td>Stats question</td><td>–</td></tr>
+<tr><td>Logs a fart, starter pack due</td><td>Celebration card, then the starter pack</td><td>Stats question</td></tr>
+<tr><td>Logs a fart, no starter pack (for example teens)</td><td>Celebration card, then the stats question</td><td>–</td></tr>
+<tr><td>Only looks at the map</td><td>Nothing</td><td>Stats question</td></tr></table><p class="sub" style="margin-top:8px">* A fresh app start, or a return after 30 minutes away. Whoever has answered is never asked again.</p>`);
+document.getElementById('root').innerHTML = G.join('');
+</script>
+</body>
+</html>

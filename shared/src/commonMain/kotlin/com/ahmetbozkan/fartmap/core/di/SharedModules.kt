@@ -56,6 +56,7 @@ import com.ahmetbozkan.fartmap.core.presentation.fart.FartSafetyViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.FartSoundViewModel
 import com.ahmetbozkan.fartmap.core.presentation.fart.OwnFartDeleter
 import com.ahmetbozkan.fartmap.core.presentation.fart.ReactionsViewModel
+import com.ahmetbozkan.fartmap.core.presentation.firstmap.FirstMapViewModel
 import com.ahmetbozkan.fartmap.core.presentation.paywall.PaywallViewModel
 import com.ahmetbozkan.fartmap.core.presentation.share.SharePreviewViewModel
 import com.ahmetbozkan.fartmap.core.presentation.starter.StarterOfferViewModel
@@ -329,6 +330,9 @@ private val featureModule = module {
         )
     }
     viewModelOf(::MainShellViewModel)
+    viewModel {
+        FirstMapViewModel(sessions = get(), userStats = get(), preferences = get(), clock = Clock.System)
+    }
     viewModel {
         StarterOfferViewModel(
             sessions = get(),

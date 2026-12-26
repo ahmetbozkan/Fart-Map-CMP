@@ -140,6 +140,36 @@ class StarterOfferViewModelTest {
     }
 
     @Test
+    fun itPassesTheCalmMapOnOnlyWhenThereIsNothingToOffer() = runTest(dispatcher) {
+        prefs.firstLogLineShown = false
+        val vm = viewModel()
+        vm.calm()
+        runCurrent()
+        assertFalse(vm.state.value.isPassed, "the map has to settle first")
+        settle()
+        assertTrue(vm.state.value.isPassed)
+        vm.onAction(StarterOfferAction.MapMoved)
+        runCurrent()
+        assertFalse(vm.state.value.isPassed)
+        settle()
+        assertTrue(vm.state.value.isPassed)
+
+        prefs.firstLogLineShown = true
+        sessions.set(active(AgeBand.TEEN))
+        vm.calm(false)
+        vm.calm()
+        settle()
+        assertTrue(vm.state.value.isPassed, "never for a teen")
+
+        sessions.set(active(AgeBand.ADULT))
+        vm.calm(false)
+        vm.calm()
+        settle()
+        assertTrue(vm.isOpen)
+        assertFalse(vm.state.value.isPassed)
+    }
+
+    @Test
     fun anythingOpeningOrMovingOnTheMapOnlyDelaysIt() = runTest(dispatcher) {
         val vm = viewModel()
         vm.calm()

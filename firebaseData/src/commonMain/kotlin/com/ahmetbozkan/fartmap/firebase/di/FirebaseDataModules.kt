@@ -52,6 +52,8 @@ import com.ahmetbozkan.fartmap.firebase.safety.FirestoreSafetyRepository
 import com.ahmetbozkan.fartmap.firebase.session.FirebaseAccountDeleter
 import com.ahmetbozkan.fartmap.firebase.session.FirebaseAuthGateway
 import com.ahmetbozkan.fartmap.firebase.session.FirestoreAccountRepository
+import com.ahmetbozkan.fartmap.firebase.telemetry.CollectionSwitch
+import com.ahmetbozkan.fartmap.firebase.telemetry.ConsentedLogSink
 import com.ahmetbozkan.fartmap.firebase.telemetry.CrashlyticsLogSink
 import com.ahmetbozkan.fartmap.firebase.telemetry.FirebaseAnalyticsTracker
 import com.ahmetbozkan.fartmap.firebase.telemetry.FirebaseTelemetryCollection
@@ -83,9 +85,12 @@ private val sessionModule = module {
 }
 
 private val telemetryModule = module {
-    single(named("crashlytics")) { CrashlyticsLogSink(Firebase.crashlytics) } bind LogSink::class
+    single { CollectionSwitch() }
+    single(named("crashlytics")) { ConsentedLogSink(get(), CrashlyticsLogSink(Firebase.crashlytics)) } bind LogSink::class
     single<AnalyticsTracker> { FirebaseAnalyticsTracker(Firebase.analytics, get()) }
-    single<TelemetryCollection> { FirebaseTelemetryCollection(get(), Firebase.crashlytics, Firebase.analytics, get()) }
+    single<TelemetryCollection> {
+        FirebaseTelemetryCollection(get(), Firebase.crashlytics, Firebase.analytics, get(), get())
+    }
 }
 
 private val configModule = module {

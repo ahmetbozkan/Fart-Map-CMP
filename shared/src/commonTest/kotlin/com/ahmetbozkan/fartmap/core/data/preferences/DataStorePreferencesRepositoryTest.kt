@@ -245,6 +245,17 @@ class DataStorePreferencesRepositoryTest {
     }
 
     @Test
+    fun theFirstMapVisitAndTheHintCountOncePerInstallAlsoAcrossSignOut() = runTest {
+        val repo = DataStorePreferencesRepository(newStore(), logger)
+        assertTrue(repo.isMapHintDue())
+        assertTrue(repo.consumeFirstMapVisit())
+        repo.setMapHintShown()
+        repo.clearUserScoped()
+        assertFalse(repo.isMapHintDue())
+        assertFalse(repo.consumeFirstMapVisit())
+    }
+
+    @Test
     fun ageGateBlockIsRememberedAndSurvivesSignOutClearing() = runTest {
         val repo = DataStorePreferencesRepository(newStore(), logger)
         assertFalse(repo.ageGateBlocked.first())

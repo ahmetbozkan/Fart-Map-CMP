@@ -34,8 +34,11 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
-/** [offered] is the pack whose sheet is up; null while there is none. */
-data class StarterOfferState(val offered: UnlockTarget.Pack? = null)
+/**
+ * [offered] is the pack whose sheet is up; null while there is none. [isPassed]: the map has settled and there is
+ * nothing to offer right now, so something else may use the calm moment (`09-first-run/screens/first-map.md`).
+ */
+data class StarterOfferState(val offered: UnlockTarget.Pack? = null, val isPassed: Boolean = false)
 
 sealed interface StarterOfferAction {
     /** The Map tab is in front of the user with nothing open on it, or no longer is. */
@@ -100,19 +103,24 @@ class StarterOfferViewModel(
 
     private fun check() {
         checkJob?.cancel()
+        if (state.value.isPassed) setState { copy(isPassed = false) }
         if (!isCalm || state.value.offered != null) return
         checkJob = viewModelScope.launch {
             delay(SETTLE)
             offerIfDue()
+            currentCoroutineContext().ensureActive()
+            if (state.value.offered == null) setState { copy(isPassed = true) }
         }
     }
 
     private suspend fun offerIfDue() {
         val isOn = config.get(RemoteConfigKeys.StarterPackOfferEnabled)
         if (!isOn || (spentUnseenBy == null && !preferences.isStarterPackOfferDue())) return
-        // An unknown age band waits here until it's known; a teen's never becomes an adult's.
-        val uid = sessions.session.filterIsInstance<SessionState.Active>().first { it.ageBand == AgeBand.ADULT }.uid
-        if (!isForSale() || !isWanted(uid) || !spendChance(uid)) return
+        // An unknown age band waits here until it's known.
+        val user = sessions.session.filterIsInstance<SessionState.Active>().first { it.ageBand != AgeBand.UNKNOWN }
+        val uid = user.uid
+        val mayOffer = user.ageBand == AgeBand.ADULT && isForSale() && isWanted(uid)
+        if (!mayOffer || !spendChance(uid)) return
         currentCoroutineContext().ensureActive()
         spentUnseenBy = null
         setState { copy(offered = UnlockTarget.Pack(PACK_ID)) }

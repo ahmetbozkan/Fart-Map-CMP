@@ -163,6 +163,7 @@ private fun Thumbnail(point: DeviceLocation, mapHost: MapHost) {
                 cameraMoves = emptyFlow(),
                 onMarkerTap = {},
                 onMapTap = {},
+                onCameraMove = {},
                 onCameraIdle = { _, _ -> },
                 interactive = false,
                 leash = null,

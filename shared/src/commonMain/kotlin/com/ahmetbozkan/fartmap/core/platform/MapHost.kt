@@ -17,7 +17,8 @@ interface MapHost {
     /**
      * [initialCamera] is applied once, when the map first has a size; later changes are the user's gestures and
      * [cameraMoves]: each emission animates the camera there once ("center on me"), and one that arrives before the
-     * map has a size is applied when it does. [onCameraIdle] fires whenever the camera comes to rest (including after
+     * map has a size is applied when it does. [onCameraMove] fires as the camera
+     * starts to move, [onCameraIdle] fires whenever the camera comes to rest (including after
      * the first layout and after a move) with the visible area and the camera, so the caller can restore the same
      * view when the map is recreated (a tab switch). [onMapTap] fires on a tap that hits no marker (it closes the open
      * fart's sheet). [interactive] false turns every gesture off (the log sheet's location thumbnail); the camera
@@ -32,6 +33,7 @@ interface MapHost {
         cameraMoves: Flow<MapCamera>,
         onMarkerTap: (markerId: String) -> Unit,
         onMapTap: () -> Unit,
+        onCameraMove: () -> Unit,
         onCameraIdle: (viewport: MapViewport, camera: MapCamera) -> Unit,
         interactive: Boolean,
         leash: MapLeash?,

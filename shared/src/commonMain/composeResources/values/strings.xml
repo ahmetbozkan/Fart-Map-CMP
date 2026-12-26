@@ -848,6 +848,8 @@
     <string name="component_log_fart_description">Log a fart</string>
     <!-- translator: Playful nudge bubble above the 💨 button after the user is idle on the map: "Do you need to fart?" Never pushy. -->
     <string name="component_nudge_text">Pressure building? 💨</string>
+    <!-- translator: One-time hint pointing at the 💨 button, for someone new: this is where you log a fart. Short. -->
+    <string name="first_map_hint">Farted? Put it on the map.</string>
     <string name="component_nudge_dismiss">Dismiss</string>
     <string name="component_locked">locked. Double tap to see how to unlock</string>
     <string name="component_selected">selected</string>

@@ -15,6 +15,7 @@ import dev.gitlive.firebase.analytics.FirebaseAnalytics
 import dev.gitlive.firebase.analytics.analytics
 import dev.gitlive.firebase.crashlytics.FirebaseCrashlytics
 import dev.gitlive.firebase.crashlytics.crashlytics
+import kotlin.concurrent.Volatile
 
 /**
  * Startup switch: the first call in each shell (`FartMapApplication.onCreate`, umbrella `startApp`), before Koin.
@@ -28,6 +29,22 @@ object FirebaseTelemetry {
     }
 }
 
+/** Whether crash collection is on right now. Off until the stored consent says otherwise. */
+internal class CollectionSwitch {
+    @Volatile
+    var isOn: Boolean = false
+}
+
+/**
+ * Drops every record while collection is off. Crashlytics would keep them on the device and send them after a later
+ * "yes", so nothing from before the answer may reach it (PRIV-03).
+ */
+internal class ConsentedLogSink(private val switch: CollectionSwitch, private val sink: LogSink) : LogSink {
+    override fun emit(record: LogRecord) {
+        if (switch.isOn) sink.emit(record)
+    }
+}
+
 /**
  * Applies the consent decided by `TelemetryConsentGate` (PRIV-03): collection is on only for a `prod` build with
  * consent. `dev` builds stay off whatever the answer (ADR-0015), so test sessions never reach production dashboards.
@@ -36,14 +53,17 @@ internal class FirebaseTelemetryCollection(
     private val environment: AppEnvironment,
     private val crashlytics: FirebaseCrashlytics,
     private val analytics: FirebaseAnalytics,
+    private val switch: CollectionSwitch,
     private val logger: Logger,
 ) : TelemetryCollection {
     override fun apply(enabled: Boolean, discardUnsent: Boolean) {
         val on = enabled && environment == AppEnvironment.PROD
+        switch.isOn = false
         try {
             crashlytics.setCrashlyticsCollectionEnabled(on)
             analytics.setAnalyticsCollectionEnabled(on)
             if (!on && discardUnsent) crashlytics.deleteUnsentReports()
+            switch.isOn = on
         } catch (
             @Suppress("TooGenericExceptionCaught") // platform SDK exceptions; logged, collection is retried next start
             failure: Exception,

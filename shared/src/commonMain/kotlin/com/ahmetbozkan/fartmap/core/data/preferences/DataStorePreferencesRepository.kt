@@ -111,6 +111,23 @@ class DataStorePreferencesRepository(
     private fun Preferences.starterOfferDue(): Boolean =
         this[FIRST_LOG_LINE_SHOWN] == true && this[STARTER_PACK_OFFER_SHOWN] != true
 
+    override suspend fun consumeFirstMapVisit(): Boolean = guarded("consume_map_visit", fallback = false) {
+        var first = false
+        store.edit { prefs ->
+            first = prefs[MAP_VISITED] != true
+            prefs[MAP_VISITED] = true
+        }
+        first
+    }
+
+    override suspend fun isMapHintDue(): Boolean = guarded("read_map_hint", fallback = false) {
+        store.data.first()[MAP_HINT_SHOWN] != true
+    }
+
+    override suspend fun setMapHintShown(): AppResult<Unit> = write("write_map_hint") {
+        store.edit { it[MAP_HINT_SHOWN] = true }
+    }
+
     override val playMarkerSounds: Flow<Boolean> = store.data
         .map { it[PLAY_MARKER_SOUNDS_ENABLED] != false }
         .catch { failure ->
@@ -198,6 +215,8 @@ class DataStorePreferencesRepository(
         private val FIRST_OPEN_DONE = booleanPreferencesKey("first_open_done")
         private val AGE_GATE_BLOCKED = booleanPreferencesKey("age_gate_blocked")
         private val AGE_QUESTION_ASKED = booleanPreferencesKey("age_question_asked")
+        private val MAP_VISITED = booleanPreferencesKey("map_visited")
+        private val MAP_HINT_SHOWN = booleanPreferencesKey("map_hint_shown")
         private val MAP_FILTER_LAST_SELECTED = stringPreferencesKey("map_filter_last_selected")
         private val FEED_SEGMENT_LAST_SELECTED = stringPreferencesKey("feed_segment_last_selected")
         private val PLAY_MARKER_SOUNDS_ENABLED = booleanPreferencesKey("play_marker_sounds_enabled")

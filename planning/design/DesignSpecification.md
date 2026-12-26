@@ -321,7 +321,7 @@ Dark only: shadows are `#000000` (12 % at 1dp up to 36 % at 12dp). Neon glow is 
 | Chips, segmented control | `FartChip`, `SegmentedControl` | `c-chip`, `c-seg` |
 | Cards, stats, section label | `FartCard`, `StatCard`, `SectionHeader` | `c-card`, `c-stat`, `c-section` |
 | Top bars | `MapHudBar`, `FartTopBar` | `c-hud`, `c-topbar` |
-| Tab bar, 💨, idle nudge (ADR-0031) | `FartNavBar`, `LogFartAction`, `IdleNudgeBubble` | `c-navbar`, `c-logfart`, `c-nudge` |
+| Tab bar, 💨, idle nudge (ADR-0031) | `FartNavBar`, `LogFartAction`, `IdleNudgeBubble`, `LogHintBubble` (no ✕) | `c-navbar`, `c-logfart`, `c-nudge` |
 | Avatar, lock, collection | `Avatar`, `LockBadge`, `CollectionTile` | `c-avatar`, `c-lock`, `c-tile` |
 | Flavor, intensity | `FlavorBadge`, `FlavorStepper`, `IntensitySlider`, `IntensityMeter` | `c-badge`, `c-stepper`, `c-slider`, `c-meter` |
 | Text field | `FartTextField` | `c-field` |
