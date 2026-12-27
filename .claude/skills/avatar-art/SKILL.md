@@ -58,8 +58,15 @@ python art/source/render.py                             # every avatar must say 
 - Update the brief in `ArtBible.md` §5.2 so it matches the drawing.
 - Commit `comic.py`, `fits.json` and the SVG together.
 
+## 6. Put them in the app
+```bash
+python art/source/render.py --export <id> [<id> ...]   # writes the 384 px <id>.webp into composeResources/drawable/
+```
+- Add the id to `avatarImages` in `shared/.../core/design/components/AvatarArt.kt`. Every screen, both map hosts and the share card read it from there.
+- A changed master needs a new export too: nothing else notices an outdated WebP.
+- `BundledAvatarsParityTest` fails until the catalog, that map and the files match: `./gradlew :shared:testAndroidHostTest`.
+
 "DIFFERS from master" on an avatar you didn't mean to change means a shared helper or `fits.json` changed. Undo that, or show the owner the new look.
 
 ## Not covered here
-- Putting an image in the app: sizes and conversion are in art bible §4 and §6.
 - Selling a new item: catalog entry, store product and price follow the `monetization` skill and DataContracts §3.13.

@@ -56,7 +56,7 @@ import com.ahmetbozkan.fartmap.core.design.components.FlavorBadge
 import com.ahmetbozkan.fartmap.core.design.components.IntensityMeter
 import com.ahmetbozkan.fartmap.core.design.components.OfflineBanner
 import com.ahmetbozkan.fartmap.core.design.components.SegmentedControl
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.feed.FeedSegment
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
@@ -463,7 +463,7 @@ private fun AuthorLine(
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Avatar(
-            content = avatarGlyph(fart.avatarId),
+            content = avatarArt(fart.avatarId),
             size = AvatarScale.Small,
             modifier = Modifier.clearAndSetSemantics {},
         )

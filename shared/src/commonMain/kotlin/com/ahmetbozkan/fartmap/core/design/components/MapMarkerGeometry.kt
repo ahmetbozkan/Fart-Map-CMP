@@ -28,6 +28,9 @@ enum class BubbleSize {
 internal object MapMarkerGeometry {
     val marker = 46.dp
     val markerRing = 3.dp
+
+    /** The avatar image: all the room inside the ring. */
+    val picture = marker - markerRing * 2
     val cluster = 50.dp
     val clusterRing = 2.dp
     val meDot = 18.dp

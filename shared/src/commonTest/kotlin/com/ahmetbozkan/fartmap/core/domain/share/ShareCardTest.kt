@@ -20,7 +20,7 @@ class ShareCardTest {
         flavor: Int = 4,
         timeZone: TimeZone = TimeZone.UTC,
     ) = ShareCardContent.of(
-        avatar = "🫘",
+        avatarId = "avatar_free_bean",
         flavorStep = flavor,
         intensity = intensity,
         description = description,

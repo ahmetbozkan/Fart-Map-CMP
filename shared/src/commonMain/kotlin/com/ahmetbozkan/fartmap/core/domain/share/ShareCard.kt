@@ -11,8 +11,8 @@ import kotlin.time.Instant
  * no time of day, no fart id and no link, so nothing drawn from it can locate you or lead into the app (epic decision 7).
  */
 data class ShareCardContent(
-    /** The avatar art (an emoji stand-in until the avatar assets ship). */
-    val avatar: String,
+    /** The avatar cosmetic worn on the fart; an unknown or null id draws the neutral stand-in. */
+    val avatarId: String?,
     /** 1..5. */
     val flavorStep: Int,
     /** 0..100. */
@@ -34,7 +34,7 @@ data class ShareCardContent(
 
         @Suppress("LongParameterList") // one value per card field; every call site names them
         fun of(
-            avatar: String,
+            avatarId: String?,
             flavorStep: Int,
             intensity: Double,
             description: String?,
@@ -43,7 +43,7 @@ data class ShareCardContent(
             loggedAtEpochMs: Long,
             timeZone: TimeZone,
         ): ShareCardContent = ShareCardContent(
-            avatar = avatar,
+            avatarId = avatarId,
             flavorStep = flavorStep.coerceIn(1, MAX_FLAVOR),
             intensityPercent = (intensity * MAX_PERCENT).roundToInt().coerceIn(0, MAX_PERCENT),
             caption = description?.trim()?.takeIf { it.isNotEmpty() },

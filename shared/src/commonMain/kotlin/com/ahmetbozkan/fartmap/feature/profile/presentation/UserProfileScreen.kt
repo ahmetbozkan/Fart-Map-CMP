@@ -61,7 +61,7 @@ import com.ahmetbozkan.fartmap.core.design.components.LoadingState
 import com.ahmetbozkan.fartmap.core.design.components.OfflineBanner
 import com.ahmetbozkan.fartmap.core.design.components.SectionHeader
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticStatus
@@ -341,7 +341,7 @@ private fun UserHeader(
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         Avatar(
-            content = avatarGlyph(header.avatarId),
+            content = avatarArt(header.avatarId),
             size = AvatarScale.Large,
             modifier = Modifier
                 .clickable(role = Role.Button, onClickLabel = avatarLabel, onClick = onAvatar)
@@ -535,7 +535,7 @@ private fun BlockedContent(header: ProfileHeaderState, onAction: (UserProfileAct
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Avatar(
-            content = avatarGlyph(header.avatarId),
+            content = avatarArt(header.avatarId),
             size = AvatarScale.Large,
             modifier = Modifier.clearAndSetSemantics {}
         )
@@ -653,7 +653,7 @@ private fun ConfirmContent(confirm: FollowConfirm, name: String, onAction: (User
 private fun LookContent(look: LookSheet, name: String, onAction: (UserProfileAction) -> Unit) {
     SheetColumn(centered = true) {
         Avatar(
-            content = avatarGlyph(look.avatarId),
+            content = avatarArt(look.avatarId),
             size = AvatarScale.Large,
             modifier = Modifier.clearAndSetSemantics {}
         )
@@ -711,7 +711,11 @@ private fun SheetColumn(centered: Boolean = false, content: @Composable ColumnSc
 
 // ---- Previews ----
 
-private val previewHeader = ProfileHeaderState(loaded = true, displayName = "Zesty Tuba 12", avatarId = "avatar_king")
+private val previewHeader = ProfileHeaderState(
+    loaded = true,
+    displayName = "Zesty Tuba 12",
+    avatarId = "avatar_gas_monarch",
+)
 
 private val previewStats = ProfileStats(
     streak = 5,
@@ -728,12 +732,12 @@ private val previewRows = listOf(
     MapFart(
         id = "f1", authorUid = "u2", lat = 0.0, lng = 0.0, flavorLevel = 3, timestampEpochMs = 0,
         visibility = VisibilityMode.PUBLIC, description = "Elevator, floor 9. Zero regrets.", intensity = 0.72,
-        reactionCount = 12, avatarId = "avatar_king",
+        reactionCount = 12, avatarId = "avatar_gas_monarch",
     ),
     MapFart(
         id = "f2", authorUid = "u2", lat = 0.0, lng = 0.0, flavorLevel = 4, timestampEpochMs = 0,
         visibility = VisibilityMode.FOLLOWERS, description = "Family dinner. Grandma knows.", intensity = 0.9,
-        reactionCount = 4, avatarId = "avatar_king",
+        reactionCount = 4, avatarId = "avatar_gas_monarch",
     ),
 )
 
@@ -816,5 +820,9 @@ private fun UserProfileConfirmPreview() = FartMapTheme {
 @Preview
 @Composable
 private fun UserProfileLookPreview() = FartMapTheme {
-    LookContent(LookSheet("avatar_king", "The Gas King", CosmeticStatus.LOCKED), "Zesty Tuba 12", onAction = {})
+    LookContent(
+        LookSheet("avatar_gas_monarch", "The Gas Monarch", CosmeticStatus.LOCKED),
+        "Zesty Tuba 12",
+        onAction = {},
+    )
 }

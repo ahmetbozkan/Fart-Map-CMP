@@ -7,6 +7,7 @@ import androidx.compose.ui.unit.Dp
 import com.ahmetbozkan.fartmap.core.design.FartMapColors
 import com.ahmetbozkan.fartmap.core.design.NeonFlavorColors
 import com.ahmetbozkan.fartmap.core.design.NeonSemanticColors
+import com.ahmetbozkan.fartmap.core.design.components.DEFAULT_AVATAR_GLYPH
 import com.ahmetbozkan.fartmap.core.design.components.MapMarkerGeometry
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.useContents
@@ -15,13 +16,17 @@ import platform.CoreGraphics.CGSizeMake
 import platform.MapKit.MKAnnotationProtocol
 import platform.MapKit.MKAnnotationView
 import platform.MapKit.MKFeatureDisplayPriorityRequired
+import platform.QuartzCore.kCAFilterTrilinear
 import platform.UIKit.NSTextAlignmentCenter
 import platform.UIKit.UIColor
 import platform.UIKit.UIFont
 import platform.UIKit.UIFontWeightBold
 import platform.UIKit.UIFontWeightHeavy
+import platform.UIKit.UIImage
+import platform.UIKit.UIImageView
 import platform.UIKit.UILabel
 import platform.UIKit.UIView
+import platform.UIKit.UIViewContentMode
 import platform.UIKit.accessibilityLabel
 import platform.UIKit.isAccessibilityElement
 
@@ -44,8 +49,13 @@ internal object MapKitMarkerViews {
     private const val Z_OFFICIAL = 750f
     private const val Z_DEFAULT = 500f
 
-    fun annotationView(annotation: MKAnnotationProtocol, marker: MapMarker): MKAnnotationView {
-        val content = content(marker.style)
+    /** [pictures] holds the images of the avatars on the map, loaded before their markers are added. */
+    fun annotationView(
+        annotation: MKAnnotationProtocol,
+        marker: MapMarker,
+        pictures: AvatarPictures,
+    ): MKAnnotationView {
+        val content = content(marker.style, pictures)
         val (width, height) = content.bounds.useContents { size.width to size.height }
         return MKAnnotationView(annotation = annotation, reuseIdentifier = null).apply {
             setFrame(CGRectMake(0.0, 0.0, width, height))
@@ -63,8 +73,8 @@ internal object MapKitMarkerViews {
         }
     }
 
-    private fun content(style: MarkerStyle): UIView = when (style) {
-        is MarkerStyle.Fart -> fart(style)
+    private fun content(style: MarkerStyle, pictures: AvatarPictures): UIView = when (style) {
+        is MarkerStyle.Fart -> fart(style, pictures[style.avatarId])
         is MarkerStyle.Official -> official(style)
         is MarkerStyle.Cluster -> bubble(
             size = MapMarkerGeometry.cluster.pt,
@@ -88,12 +98,23 @@ internal object MapKitMarkerViews {
         MarkerStyle.Me -> me()
     }
 
-    /** `FartMarker`: the avatar glyph in a flavor ring; the user's own glows. */
-    private fun fart(style: MarkerStyle.Fart): UIView {
+    /** `FartMarker`: the avatar in a flavor ring (the neutral 💨 without a [picture]); the user's own glows. */
+    private fun fart(style: MarkerStyle.Fart, picture: UIImage?): UIView {
         val size = MapMarkerGeometry.marker.pt
         val ring = NeonFlavorColors.forStep(style.flavorStep)
         return circle(size, colors.surfaceContainerHigh.ui(), ring.ui(), MapMarkerGeometry.markerRing.pt).apply {
-            addSubview(label(style.glyph, UIFont.systemFontOfSize(MapMarkerGeometry.GLYPH_SP.toDouble()), size, size))
+            addSubview(
+                if (picture != null) {
+                    pictureView(picture, size)
+                } else {
+                    label(
+                        DEFAULT_AVATAR_GLYPH,
+                        UIFont.systemFontOfSize(MapMarkerGeometry.GLYPH_SP.toDouble()),
+                        size,
+                        size,
+                    )
+                },
+            )
             if (style.mine) glow(colors.primary, GLOW_RADIUS_SM)
         }
     }
@@ -189,6 +210,18 @@ internal object MapKitMarkerViews {
                 layer.borderWidth = ringWidth
             }
         }
+
+    /** [picture] in the middle of a marker of [markerSize]. Trilinear: it is drawn far below its own size. */
+    private fun pictureView(picture: UIImage, markerSize: Double): UIImageView {
+        val side = MapMarkerGeometry.picture.pt
+        val inset = (markerSize - side) / 2
+        return UIImageView(frame = CGRectMake(inset, inset, side, side)).apply {
+            image = picture
+            contentMode = UIViewContentMode.UIViewContentModeScaleAspectFit
+            layer.minificationFilter = kCAFilterTrilinear
+            isAccessibilityElement = false
+        }
+    }
 
     private fun label(text: String, font: UIFont, width: Double, height: Double): UILabel =
         UILabel(frame = CGRectMake(0.0, 0.0, width, height)).apply {

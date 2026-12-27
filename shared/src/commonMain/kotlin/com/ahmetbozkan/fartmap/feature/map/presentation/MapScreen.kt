@@ -49,7 +49,7 @@ import com.ahmetbozkan.fartmap.core.design.components.MapHudBar
 import com.ahmetbozkan.fartmap.core.design.components.MarkerDrop
 import com.ahmetbozkan.fartmap.core.design.components.OfflineBanner
 import com.ahmetbozkan.fartmap.core.design.components.SegmentedControl
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.design.components.withState
 import com.ahmetbozkan.fartmap.core.design.displayCaps
@@ -487,7 +487,7 @@ private fun BoxScope.MapChrome(
             val handBack by rememberUpdatedState(onAction)
             DisposableEffect(Unit) { onDispose { handBack(MapAction.DropLanded) } }
             MarkerDrop(
-                glyph = avatarGlyph(drop.avatarId),
+                avatar = avatarArt(drop.avatarId),
                 flavorStep = drop.flavorStep,
                 pending = drop.pending,
                 onLand = { onAction(MapAction.DropLanded) },
@@ -555,7 +555,7 @@ private fun MapTop(state: MapState, onAction: (MapAction) -> Unit, modifier: Mod
         verticalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         MapHudBar(
-            avatar = avatarGlyph(state.hud.avatarId),
+            avatar = avatarArt(state.hud.avatarId),
             streak = state.hud.streak?.takeIf { it > 0 }?.toString(),
             total = state.hud.fartsLogged?.toString() ?: stringResource(Res.string.map_hud_total_unknown),
             onSettings = { onAction(MapAction.SettingsTapped) },

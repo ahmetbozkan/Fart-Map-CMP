@@ -35,6 +35,7 @@ import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.Avatar
+import com.ahmetbozkan.fartmap.core.design.components.AvatarArt
 import com.ahmetbozkan.fartmap.core.design.components.AvatarScale
 import com.ahmetbozkan.fartmap.core.design.components.ButtonSize
 import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
@@ -80,6 +81,7 @@ import com.ahmetbozkan.fartmap.core.design.components.SoundPlayerRow
 import com.ahmetbozkan.fartmap.core.design.components.StatCard
 import com.ahmetbozkan.fartmap.core.design.components.SupporterChip
 import com.ahmetbozkan.fartmap.core.design.components.YouAreHere
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.observability.AppError
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.component_gallery_title
@@ -175,7 +177,7 @@ private fun CardsSection() = Section("Cards & stats") {
         StatCard("😂", "Reactions", "2.4k", modifier = Modifier.weight(1f))
     }
     LoggedCard(
-        avatar = "🫘",
+        avatar = avatarArt("avatar_free_bean"),
         line = "Dropped. Nature is healing.",
         detail = "Stinky · Public",
         viewLabel = "View",
@@ -184,7 +186,7 @@ private fun CardsSection() = Section("Cards & stats") {
         autoHideMs = 5_000,
     )
     LoggedCard(
-        avatar = "🫘",
+        avatar = avatarArt("avatar_free_bean"),
         line = "Logged. The world felt it.",
         detail = "Your first one. Welcome to the map.",
         viewLabel = "View",
@@ -198,8 +200,8 @@ private fun CardsSection() = Section("Cards & stats") {
 private fun BarsSection() = Section("Top bars, tab bar & 💨") {
     var tab by remember { mutableIntStateOf(0) }
     var nudge by remember { mutableStateOf(true) }
-    MapHudBar(avatar = "😎", streak = "3", total = "128", onSettings = {})
-    MapHudBar(avatar = "🫘", streak = null, total = "42", onSettings = {}, onAvatar = {})
+    MapHudBar(avatar = avatarArt("avatar_gas_monarch"), streak = "3", total = "128", onSettings = {})
+    MapHudBar(avatar = avatarArt("avatar_free_bean"), streak = null, total = "42", onSettings = {}, onAvatar = {})
     FartTopBar(title = "Settings", onBack = {})
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         if (nudge) IdleNudgeBubble(onDismiss = { nudge = false })
@@ -221,20 +223,20 @@ private fun BarsSection() = Section("Top bars, tab bar & 💨") {
 @Composable
 private fun AvatarsSection() = Section("Avatars & collection") {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md), verticalAlignment = Alignment.CenterVertically) {
-        Avatar("🤠", size = AvatarScale.Small)
-        Avatar("🤠")
-        Avatar("😎", size = AvatarScale.Large)
+        Avatar(avatarArt("avatar_free_cloud"), size = AvatarScale.Small)
+        Avatar(avatarArt("avatar_free_cloud"))
+        Avatar(avatarArt("avatar_gas_monarch"), size = AvatarScale.Large)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        Avatar("😎", selected = true, label = "Cool", onClick = {})
-        Avatar("🤠", label = "Cowboy", onClick = {})
-        Avatar("👽", locked = true, label = "Alien", onClick = {})
-        Avatar("🐸", locked = true, label = "Frog", onClick = {})
+        Avatar(avatarArt("avatar_gas_monarch"), selected = true, label = "The Gas Monarch", onClick = {})
+        Avatar(avatarArt("avatar_free_cloud"), label = "Cloud Nine", onClick = {})
+        Avatar(avatarArt("avatar_methane_astronaut"), locked = true, label = "Methane Astronaut", onClick = {})
+        Avatar(avatarArt("avatar_toot_bot"), locked = true, label = "Toot-Bot 3000", onClick = {})
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.md)) {
-        CollectionTile("😎", "Cool", CollectionState.Equipped, onClick = {})
-        CollectionTile("🤠", "Cowboy", CollectionState.Owned, onClick = {})
-        CollectionTile("🎺", "Trumpet sound", CollectionState.Locked, onClick = {})
+        CollectionTile(avatarArt("avatar_gas_monarch"), "The Gas Monarch", CollectionState.Equipped, onClick = {})
+        CollectionTile(avatarArt("avatar_free_cloud"), "Cloud Nine", CollectionState.Owned, onClick = {})
+        CollectionTile(AvatarArt.Glyph("🎺"), "Trumpet sound", CollectionState.Locked, onClick = {})
     }
 }
 
@@ -309,7 +311,7 @@ private fun ListsSection() = Section("Rows & nearby card") {
     DiaryRow(flavorStep = 3, title = "Elevator, floor 9", subtitle = "Stinky · Yesterday", trailing = "😂 8")
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.sm)) {
         NearbyFartCard(
-            avatar = "👽",
+            avatar = avatarArt("avatar_methane_astronaut"),
             ringColor = FartMap.flavor.forStep(4),
             title = "Toxic",
             snippet = "Elevator. Sorry, 4th floor.",
@@ -319,7 +321,7 @@ private fun ListsSection() = Section("Rows & nearby card") {
             onClick = {},
         )
         NearbyFartCard(
-            avatar = "🏛️",
+            avatar = AvatarArt.Glyph("🏛️"),
             ringColor = FartMap.semantic.official,
             title = "Fart Map Official",
             tag = "Official",
@@ -339,9 +341,20 @@ private fun MarkersSection() = Section("Map markers") {
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FartMarker("🤠", flavorStep = 3, contentDescription = "Fart, Stinky, 12 minutes ago")
-        FartMarker("😎", flavorStep = 4, contentDescription = "Your fart, Toxic", mine = true)
-        FartMarker("😎", flavorStep = 1, contentDescription = "Your fart, Fresh, posting", mine = true, pending = true)
+        FartMarker(avatarArt("avatar_free_cloud"), flavorStep = 3, contentDescription = "Fart, Stinky, 12 minutes ago")
+        FartMarker(
+            avatarArt("avatar_gas_monarch"),
+            flavorStep = 4,
+            contentDescription = "Your fart, Toxic",
+            mine = true,
+        )
+        FartMarker(
+            avatarArt("avatar_gas_monarch"),
+            flavorStep = 1,
+            contentDescription = "Your fart, Fresh, posting",
+            mine = true,
+            pending = true,
+        )
         ClusterMarker(12)
     }
     YouAreHere()

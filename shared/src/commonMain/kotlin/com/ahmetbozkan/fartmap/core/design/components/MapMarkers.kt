@@ -44,18 +44,6 @@ private const val PENDING_ALPHA = MapMarkerGeometry.PENDING_ALPHA
 private const val CLUSTER_FILL_ALPHA = MapMarkerGeometry.CLUSTER_FILL_ALPHA
 
 /**
- * The art an avatar cosmetic id stands for: an emoji stand-in until the art bible ships images. An unknown or missing
- * id shows the neutral 💨, never a guess at someone else's look.
- */
-fun avatarGlyph(avatarId: String?): String = avatarGlyphs[avatarId] ?: DEFAULT_AVATAR_GLYPH
-
-private const val DEFAULT_AVATAR_GLYPH = "💨"
-private val avatarGlyphs = mapOf(
-    "avatar_free_bean" to "🫘",
-    "avatar_free_cloud" to "☁️",
-)
-
-/**
  * The glyph a sound cosmetic id stands for on the Log Fart sound tiles: picked by a keyword in the id (catalog ids are
  * descriptive, e.g. `sound_paid_tuba`), the neutral 🔊 when nothing matches.
  */
@@ -90,7 +78,7 @@ const val OFFICIAL_MARKER_GLYPH = "🏛️"
  */
 @Composable
 fun FartMarker(
-    content: String,
+    content: AvatarArt,
     flavorStep: Int,
     contentDescription: String,
     modifier: Modifier = Modifier,
@@ -104,11 +92,11 @@ fun FartMarker(
             .glowSafeAlpha(if (pending) PENDING_ALPHA else 1f)
             .then(if (mine) Modifier.neonGlow(colors.primary, CircleShape, Glow.sm) else Modifier)
             .background(colors.surfaceContainerHigh, CircleShape)
-            .border(3.dp, FartMap.flavor.forStep(flavorStep), CircleShape)
+            .border(MapMarkerGeometry.markerRing, FartMap.flavor.forStep(flavorStep), CircleShape)
             .clearAndSetSemantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {
-        Text(content, style = TextStyle(fontSize = MapMarkerGeometry.GLYPH_SP.sp))
+        ArtContent(content, pictureSize = MapMarkerGeometry.picture, glyphSize = MapMarkerGeometry.GLYPH_SP.sp)
     }
 }
 

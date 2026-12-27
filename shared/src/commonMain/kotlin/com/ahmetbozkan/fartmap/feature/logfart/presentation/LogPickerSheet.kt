@@ -38,7 +38,7 @@ import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
 import com.ahmetbozkan.fartmap.core.design.components.FartBottomSheet
 import com.ahmetbozkan.fartmap.core.design.components.FartButton
 import com.ahmetbozkan.fartmap.core.design.components.LockBadge
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.withState
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
@@ -161,7 +161,7 @@ private fun AvatarCell(option: CosmeticOption, selected: Boolean, onClick: () ->
     ) {
         // The avatar carries the name, selected and locked states for screen readers; the caption is visual only.
         Avatar(
-            content = avatarGlyph(option.id),
+            content = avatarArt(option.id),
             selected = selected,
             locked = option.isLocked,
             label = option.name,
@@ -287,7 +287,12 @@ private const val CHECK_GLYPH = "✓" // strings-ok: a glyph, not text
 private val previewAvatars = listOf(
     CosmeticOption("avatar_free_bean", "Bean Bandit", isFree = true, isLocked = false), // strings-ok: preview data
     CosmeticOption("avatar_free_cloud", "Cloud Nine", isFree = true, isLocked = false), // strings-ok: preview data
-    CosmeticOption("avatar_paid_king", "Gas King", isFree = false, isLocked = true), // strings-ok: preview data
+    CosmeticOption(
+        "avatar_gas_monarch",
+        "The Gas Monarch", // strings-ok: preview data
+        isFree = false,
+        isLocked = true,
+    ),
 )
 private val previewSounds = listOf(
     CosmeticOption("sound_free_classic", "The Classic", isFree = true, isLocked = false), // strings-ok: preview data

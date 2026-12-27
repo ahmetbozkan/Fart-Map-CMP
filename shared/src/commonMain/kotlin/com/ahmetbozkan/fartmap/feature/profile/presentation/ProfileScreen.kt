@@ -338,8 +338,8 @@ private val previewCollection = CollectionPreview(
     tiles = listOf(
         CollectionTileItem("avatar_free_bean", "Bean Bandit", worn = true, locked = false),
         CollectionTileItem("avatar_free_cloud", "Cloud Nine", worn = false, locked = false),
-        CollectionTileItem("avatar_king", "The Gas King", worn = false, locked = true),
-        CollectionTileItem("avatar_crown", "Crown Jewel", worn = false, locked = true),
+        CollectionTileItem("avatar_gas_monarch", "The Gas Monarch", worn = false, locked = true),
+        CollectionTileItem("avatar_wind_wizard", "Wind Wizard", worn = false, locked = true),
     ),
 )
 

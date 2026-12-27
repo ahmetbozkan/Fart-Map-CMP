@@ -53,7 +53,7 @@ import com.ahmetbozkan.fartmap.core.design.components.LogHintBubble
 import com.ahmetbozkan.fartmap.core.design.components.LoggedCard
 import com.ahmetbozkan.fartmap.core.design.components.LoggedCardQuestion
 import com.ahmetbozkan.fartmap.core.design.components.NavItem
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.gallery.ComponentGalleryScreen
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticPick
@@ -877,7 +877,7 @@ private fun LoggedConfirmationCard(
     }
     val question = loggedQuestion(state)
     LoggedCard(
-        avatar = avatarGlyph(logged.avatarId),
+        avatar = avatarArt(logged.avatarId),
         line = line,
         detail = detail,
         viewLabel = stringResource(Res.string.logged_view),

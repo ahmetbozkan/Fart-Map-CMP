@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.Avatar
+import com.ahmetbozkan.fartmap.core.design.components.AvatarArt
 import com.ahmetbozkan.fartmap.core.design.components.AvatarScale
 import com.ahmetbozkan.fartmap.core.design.components.ButtonSize
 import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
@@ -34,8 +35,7 @@ import com.ahmetbozkan.fartmap.core.design.components.FartButton
 import com.ahmetbozkan.fartmap.core.design.components.LoadingState
 import com.ahmetbozkan.fartmap.core.design.components.Notice
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
-import com.ahmetbozkan.fartmap.core.design.components.soundGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
 import com.ahmetbozkan.fartmap.resources.Res
@@ -111,7 +111,7 @@ internal fun StarterPackContent(
 private fun PackAvatar(preview: UnlockPreview, isBought: Boolean) =
     // Decorative: the name is read right after it.
     Avatar(
-        content = preview.packAvatar?.let { avatarGlyph(it.id) } ?: PACK_GLYPH,
+        content = preview.packAvatar?.let { avatarArt(it.id) } ?: AvatarArt.Glyph(PACK_GLYPH),
         size = AvatarScale.Large,
         selected = isBought,
         modifier = Modifier.clearAndSetSemantics { },
@@ -184,11 +184,7 @@ private fun ItemRow(entry: PackEntry, onHear: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Text(
-            text = if (isSound) soundGlyph(entry.id) else avatarGlyph(entry.id),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.clearAndSetSemantics { },
-        )
+        PackEntryArt(entry)
         Column(modifier = Modifier.weight(1f).semantics(mergeDescendants = true) { }) {
             Text(text = entry.name, style = MaterialTheme.typography.titleSmall)
             Text(

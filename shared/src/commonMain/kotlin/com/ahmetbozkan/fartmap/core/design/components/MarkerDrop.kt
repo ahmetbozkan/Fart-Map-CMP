@@ -38,7 +38,7 @@ import kotlin.math.sin
  */
 @Composable
 fun MarkerDrop(
-    glyph: String,
+    avatar: AvatarArt,
     flavorStep: Int,
     pending: Boolean,
     onLand: () -> Unit,
@@ -82,7 +82,7 @@ fun MarkerDrop(
             }
         }
         FartMarker(
-            content = glyph,
+            content = avatar,
             flavorStep = flavorStep,
             contentDescription = "",
             mine = true,
@@ -111,7 +111,7 @@ private const val PARTICLE_RADIUS = 0.07f
 @Composable
 private fun MarkerDropPreview() = FartMapTheme {
     MarkerDrop(
-        glyph = "🫘",
+        avatar = avatarArt("avatar_free_bean"),
         flavorStep = 3,
         pending = false,
         onLand = {},
@@ -122,7 +122,7 @@ private fun MarkerDropPreview() = FartMapTheme {
 @Composable
 private fun MarkerDropPendingPreview() = FartMapTheme {
     MarkerDrop(
-        glyph = "🫘",
+        avatar = avatarArt("avatar_free_bean"),
         flavorStep = 3,
         pending = true,
         onLand = {},

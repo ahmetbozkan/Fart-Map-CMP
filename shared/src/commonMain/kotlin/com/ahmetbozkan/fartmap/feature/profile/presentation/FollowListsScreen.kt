@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.Avatar
+import com.ahmetbozkan.fartmap.core.design.components.AvatarArt
 import com.ahmetbozkan.fartmap.core.design.components.AvatarScale
 import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
 import com.ahmetbozkan.fartmap.core.design.components.EmptyState
@@ -52,7 +53,7 @@ import com.ahmetbozkan.fartmap.core.design.components.FartButton
 import com.ahmetbozkan.fartmap.core.design.components.FartTopBar
 import com.ahmetbozkan.fartmap.core.design.components.OfflineBanner
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.lists_action_failed_1
@@ -352,7 +353,7 @@ private fun PersonItem(row: PersonRow, onAction: (FollowListsAction) -> Unit, en
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Avatar(
-            content = avatarGlyph(row.avatarId),
+            content = avatarArt(row.avatarId),
             size = AvatarScale.Small,
             modifier = Modifier.clearAndSetSemantics {}
         )
@@ -435,7 +436,11 @@ private fun YoungFans(count: Int) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
-        Avatar(content = YOUNG_FANS_GLYPH, size = AvatarScale.Small, modifier = Modifier.clearAndSetSemantics {})
+        Avatar(
+            content = AvatarArt.Glyph(YOUNG_FANS_GLYPH),
+            size = AvatarScale.Small,
+            modifier = Modifier.clearAndSetSemantics {},
+        )
         Column {
             Text(
                 text = pluralStringResource(Res.plurals.lists_young_fans, count, count),
@@ -565,7 +570,7 @@ private data class ConfirmCopy(
 // ---- Previews ----
 
 private val previewPeople = listOf(
-    PersonRow("u1", "Zesty Tuba 12", "avatar_king"),
+    PersonRow("u1", "Zesty Tuba 12", "avatar_gas_monarch"),
     PersonRow("u2", "Gusty Baron 88", "avatar_free_bean"),
     PersonRow("u3", "Beany Boom 7", null),
 )

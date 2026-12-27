@@ -83,8 +83,10 @@ internal class MapKitMapHost(private val logger: Logger) : MapHost {
         // Gesture recognizers hold their target and delegate weakly, so the composition keeps the handler alive.
         val tapHandler = remember { MapTapHandler { currentOnMapTap() } }
         // MKMapView holds its delegate weakly, so the composition keeps it alive.
+        val pictures = remember { AvatarPictures(logger) }
         val delegate = remember {
             MapDelegate(
+                pictures = pictures,
                 onTap = { currentOnMarkerTap(it) },
                 onCameraMove = { currentOnCameraMove() },
                 onCameraIdle = { viewport, camera -> currentOnCameraIdle(viewport, camera) },
@@ -100,7 +102,10 @@ internal class MapKitMapHost(private val logger: Logger) : MapHost {
         }
         val annotations = remember { mutableMapOf<String, FartAnnotation>() }
 
-        LaunchedEffect(markers) { mapView.sync(annotations, markers) }
+        LaunchedEffect(markers) {
+            pictures.load(markers.mapNotNull { (it.style as? MarkerStyle.Fart)?.avatarId })
+            mapView.sync(annotations, markers)
+        }
         LaunchedEffect(cameraMoves) { cameraMoves.collect { mapView.moveTo(it) } }
         // Applied at composition, before any camera move queued with the same change runs: a boundary left over from
         // adjust mode would clamp the move back to where the map was.
@@ -239,6 +244,7 @@ private class FartAnnotation(val marker: MapMarker) : MKPointAnnotation() {
 }
 
 private class MapDelegate(
+    private val pictures: AvatarPictures,
     private val onTap: (String) -> Unit,
     private val onCameraMove: () -> Unit,
     private val onCameraIdle: (MapViewport, MapCamera) -> Unit,
@@ -252,7 +258,7 @@ private class MapDelegate(
     @ObjCSignatureOverride
     override fun mapView(mapView: MKMapView, viewForAnnotation: MKAnnotationProtocol): MKAnnotationView? {
         val annotation = viewForAnnotation as? FartAnnotation ?: return null
-        return MapKitMarkerViews.annotationView(annotation, annotation.marker)
+        return MapKitMarkerViews.annotationView(annotation, annotation.marker, pictures)
     }
 
     /** The leash circle (the only overlay): a faint dashed ring in the primary color, as on Android. */

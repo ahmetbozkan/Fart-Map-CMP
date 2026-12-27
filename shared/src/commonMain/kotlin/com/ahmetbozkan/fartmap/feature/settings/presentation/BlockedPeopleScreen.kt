@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.Avatar
+import com.ahmetbozkan.fartmap.core.design.components.AvatarArt
 import com.ahmetbozkan.fartmap.core.design.components.AvatarScale
 import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
 import com.ahmetbozkan.fartmap.core.design.components.EmptyState
@@ -44,7 +45,7 @@ import com.ahmetbozkan.fartmap.core.design.components.FartButton
 import com.ahmetbozkan.fartmap.core.design.components.FartTopBar
 import com.ahmetbozkan.fartmap.core.design.components.OfflineBanner
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.presentation.fart.UnblockUserDialog
 import com.ahmetbozkan.fartmap.feature.settings.domain.BlockedPerson
@@ -205,7 +206,7 @@ private fun PersonRow(person: BlockedPerson, onAction: (BlockedPeopleAction) -> 
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Avatar(
-            content = if (known) avatarGlyph(person.avatarId) else UNKNOWN_GLYPH,
+            content = if (known) avatarArt(person.avatarId) else AvatarArt.Glyph(UNKNOWN_GLYPH),
             size = AvatarScale.Small,
             modifier = Modifier.clearAndSetSemantics {},
         )

@@ -34,7 +34,7 @@ import com.ahmetbozkan.fartmap.core.design.components.FartIconButton
 import com.ahmetbozkan.fartmap.core.design.components.FartTextField
 import com.ahmetbozkan.fartmap.core.design.components.OfflineBanner
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
 import com.ahmetbozkan.fartmap.core.domain.profile.DisplayNameRules
 import com.ahmetbozkan.fartmap.core.domain.profile.NameProblem
@@ -193,7 +193,7 @@ private fun AvatarTile(option: CosmeticOption, selected: String?, onAction: (Edi
         else -> CollectionState.Owned
     }
     CollectionTile(
-        content = avatarGlyph(option.id),
+        content = avatarArt(option.id),
         label = option.name,
         state = tileState,
         onClick = { onAction(EditProfileAction.AvatarTapped(option.id)) },
@@ -216,8 +216,8 @@ private val TileSize = 72.dp
 private val previewOptions = listOf(
     CosmeticOption("avatar_free_bean", "Bean Bandit", isFree = true, isLocked = false),
     CosmeticOption("avatar_free_cloud", "Cloud Nine", isFree = true, isLocked = false),
-    CosmeticOption("avatar_skunk", "Skunk Works", isFree = false, isLocked = false),
-    CosmeticOption("avatar_king", "The Gas King", isFree = false, isLocked = true),
+    CosmeticOption("avatar_toot_bot", "Toot-Bot 3000", isFree = false, isLocked = false),
+    CosmeticOption("avatar_gas_monarch", "The Gas Monarch", isFree = false, isLocked = true),
 )
 
 private val previewState = EditProfileState(
@@ -237,7 +237,7 @@ private fun EditProfileDefaultPreview() = FartMapTheme { EditProfileContent(prev
 @Preview
 @Composable
 private fun EditProfileEditingPreview() = FartMapTheme {
-    EditProfileContent(previewState.copy(name = "Captain Toot", selectedAvatar = "avatar_skunk"), onAction = {})
+    EditProfileContent(previewState.copy(name = "Captain Toot", selectedAvatar = "avatar_toot_bot"), onAction = {})
 }
 
 @Preview
