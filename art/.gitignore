@@ -1,1 +1,7 @@
 inbox/
+
+# art/source: render.sh output (approved SVGs are copied to masters/)
+source/*
+!source/comic.py
+!source/render.sh
+!source/fits.json

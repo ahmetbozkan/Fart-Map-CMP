@@ -212,6 +212,7 @@ art/
   LICENCES.md            one row per shipped asset (§2)
   prompts/<batch>.md     filled prompt sheets
   inbox/                 owner drops tool-made files (sounds) here; emptied after intake (git-ignored)
+  source/                the code that draws the avatars: `comic.py` (style and characters), `render.sh` (fits and checks them)
   masters/
     mascot/  avatars/  illustrations/  icon/   SVG masters (tracked)
     sounds/              the chosen raw takes, before normalization (tracked)
