@@ -12,7 +12,7 @@
 | Status | Building |
 
 ## Goal
-Owner generates the free and paid fart avatars/pin icons from the art bible; Claude integrates them into the catalog and replaces placeholders.
+Claude draws the free and paid fart avatars/pin icons as vector art from the art bible, with the owner's feedback, integrates them into the catalog and replaces the placeholders.
 
 Done when: The launch avatar set is in the repo and the catalog, with no placeholders left.
 
@@ -27,8 +27,8 @@ n/a
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Prompt sheet: mascot reference + 10 avatars (`art/prompts/avatars-1.md`) | assets | S | In review |
-| 2 | Owner picks the image tool and makes the mascot sheet; Claude checks it | owner + assets | S | Not started |
-| 3 | Owner makes the 10 avatars, Cloud Nine and Gas Monarch first; Claude checks each | owner + assets | S | Not started |
+| 2 | The 8 paid avatars in style v2, drawn by Claude; the owner approves each (`planning/design/ArtBible.md` §5.2) | assets + owner | M | Done (2026-12-27) |
+| 3 | The 2 free avatars in style v2, and the `avatar-art` skill for later drops | assets + owner | S | Done (2026-12-27) |
 | 4 | Images in the app: conversion, `Avatar`, `FartMarker`, iOS marker views, share card; `avatarGlyph()` goes | assets + app | M | Not started |
 
 ## Builds on
@@ -43,9 +43,13 @@ n/a
 ## Decisions from the breakdown
 - Launch cosmetic types: avatars/pins and sounds (decision 7)
 - The full seeded catalog, 2 free + 8 paid avatars (owner, `store` framing)
+- Claude draws the images as SVG, the owner gives feedback only, and a trial comes first (owner, 2026-12-26, `planning/design/AssetApproach.md`)
+- Style v2: separate characters caught in the act, printed-comic look, toxic green gas and a dead fly; paid avatars first, mascot and app icon separately (owner, 2026-12-27, `ArtBible.md` §1)
+- If vector art fails: an AI image tool, Ideogram Plus first. The owner decides then.
 
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the epic session
-- Which image tool? Logged in `art/LICENCES.md` before the first image.
+- ~~Which image tool?~~ Claude vector art, decided 2026-12-26.
+- Which Claude terms apply, and can the art be protected? Legal check before launch (`planning/OwnerTodo.md` §F).
 - Chunk 4: rendering images in `Avatar`, `FartMarker` and the iOS MapKit marker views replaces the emoji `avatarGlyph()`.
