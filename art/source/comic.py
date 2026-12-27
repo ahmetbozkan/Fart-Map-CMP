@@ -1,10 +1,14 @@
-"""New direction: misprinted gag-comic. Flat ink-and-halftone, color printed slightly off the lines, cream die-cut edge."""
+"""Avatar style v2 (planning/design/ArtBible.md §1) and every character. Draw with render.py; how-to: .claude/skills/avatar-art."""
 import json,math,os
-FITS=json.load(open("fits.json")) if os.path.exists("fits.json") else {}
+_F=os.path.join(os.path.dirname(os.path.abspath(__file__)),"fits.json")
+FITS=json.load(open(_F)) if os.path.exists(_F) else {}
 K,CREAM,GAS,GASL,GASD='#120E14','#FFF4DC','#7CFF3A','#E4FF8A','#2FA82A'
 class Art:
-    def __init__(s,n,fit=(1,0,0)): s.n=n; s.fit=fit; s.i=0; s.under=[]; s.top=[]
+    def __init__(s,n): s.n=n; s.i=0; s.under=[]; s.top=[]
     def part(s,d,c,dark=None,t='',sh=(34,-40),w=13,sil=True,off=(7,-6),k=1,deco='',il=None):
+        """One inked shape. d path, c color, dark dot color, t transform and k its scale (keeps lines even),
+        sh how far the lit area shifts (bigger = more dots), w ink width, sil adds to the cream edge,
+        off misprint, il ink only this path (for a limb that joins a body)."""
         s.i+=1; i=f'{s.n}{s.i}'; g=f'<g transform="{t}">'
         if sil: s.under.append(f'{g}<path d="{d}" stroke-width="{62/k}"/></g>')
         o=f'{g}<path d="{d}" fill="{CREAM}"/><g transform="translate({off[0]/k} {off[1]/k})"><path d="{d}" fill="{c}"/>{deco}'
@@ -28,7 +32,7 @@ def fly(a,x,y,r,s=1):
     """Fly that did not survive."""
     a.raw(f'<g transform="translate({x} {y}) rotate({r}) scale({s})"><g stroke="{CREAM}" stroke-width="26" stroke-linejoin="round" fill="{CREAM}"><path d="{el(0,0,26,20)}"/><path d="{el(-14,-26,13,22)}"/><path d="{el(16,-26,13,22)}"/></g>{blob(el(-14,-26,13,22),"#CFE6F2")}{ink(el(-14,-26,13,22),6)}{blob(el(16,-26,13,22),"#CFE6F2")}{ink(el(16,-26,13,22),6)}{blob(el(0,0,26,20),K)}<path d="M4 -7 l10 10 m0 -10 l-10 10" stroke="#fff" stroke-width="4"/><path d="M-14 18 l-6 14 M0 20 v14 M12 18 l6 14" stroke="{K}" stroke-width="5"/></g>')
 def dragon():
-    a=Art('d',(.83,18,2)); R,RD,Y,YD='#E8402F','#8E1230','#FFC65C','#D9772B'
+    a=Art('d'); R,RD,Y,YD='#E8402F','#8E1230','#FFC65C','#D9772B'
     # blast
     f="M404 560 C352 552 330 500 286 440 C284 478 272 496 250 498 C222 480 196 452 150 440 C172 474 170 500 150 512 C126 514 98 508 66 520 C104 538 116 556 104 580 C92 602 66 616 52 650 C92 638 116 646 120 670 C122 700 108 726 112 764 C138 730 164 724 184 744 C202 768 214 790 246 810 C244 776 254 752 284 742 C330 734 376 700 408 664Z"
     a.part(f,GAS,GASD,sh=(10,-46))
@@ -75,7 +79,7 @@ def dragon():
     fly(a,300,846,200,1.9)
     return a
 def king():
-    a=Art('k',(.885,-8,2)); P,PD,V,VD,W,WD='#6B35C9','#2C1070','#8A5A34','#4A2A1C','#FFFDF4','#B9B4CC'; M,MD='#CFF5C6','#5FA867'
+    a=Art('k'); P,PD,V,VD,W,WD='#6B35C9','#2C1070','#8A5A34','#4A2A1C','#FFFDF4','#B9B4CC'; M,MD='#CFF5C6','#5FA867'
     # throne
     a.part("M296 830 L300 330 C286 300 296 262 330 252 C350 186 430 150 512 150 C600 150 676 186 696 252 C730 262 740 300 724 330 L736 830Z",V,VD)
     a.part("M352 800 L354 340 C358 250 430 208 512 208 C596 208 668 250 670 340 L676 800Z",'#C2304E','#6E0F3A',sil=False)
@@ -337,18 +341,5 @@ def bean():
     sweat(a,794,236,28,1.3)
     fly(a,250,480,170,1.7)
     return a
-ORDER=[('avatar_gas_monarch',king),('avatar_backdraft_dragon',dragon),('avatar_silent_ninja',ninja),('avatar_methane_astronaut',astronaut),('avatar_wind_wizard',wizard),('avatar_chef_chili',chef),('avatar_toot_bot',bot),('avatar_phantom_whiff',phantom)]
-ORDER=[('avatar_free_cloud',cloud),('avatar_free_bean',bean)]+ORDER
-ALL=ORDER
-RING=['#5BE4FF','#7CFF3A','#E9FF4A','#FFA530','#FF3B6B']
-def main(ALL):
-    import json
-    h='<body style="margin:0;background:#0B0E0B;width:1540px"><div style="display:flex;flex-wrap:wrap;gap:16px;padding:16px">'; p=''; S={}
-    for n,f in ALL:
-        S[n]=f().svg(); open(n+'.svg','w').write(S[n]); h+=f'<img src="{n}.svg" width=365 height=365 style="background:#1A211A">'
-        for c in RING: p+=f'<div style="flex:none;width:46px;height:46px;box-sizing:border-box;border:3px solid {c};border-radius:50%;background:#121512;display:grid;place-items:center;overflow:hidden"><img src="{n}.svg" width=40 height=40></div>'
-    open('review.html','w').write(h+f'</div><div style="display:grid;grid-template-columns:repeat(20,46px);gap:14px 28px;padding:10px 20px">{p}</div>')
-    open('fit.html','w').write('<body><pre id=o></pre><script>const S='+json.dumps(S).replace('</','<\\/')+''';(async()=>{for(const n in S){const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(S[n]);await i.decode();const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');x.drawImage(i,0,0);const d=x.getImageData(0,0,1024,1024).data;let P=[],e=0;for(let q=0;q<1024;q++)for(let p=0;p<1024;p++)if(d[(q*1024+p)*4+3]>40){if(p<2||q<2||p>1021||q>1021)e++;if(p%3==0&&q%3==0)P.push([p,q])}
-const far=(a,b)=>{let m=0,w;for(const v of P){const r=Math.hypot(v[0]-a,v[1]-b);if(r>m){m=r;w=v}}return[m,w]};let a=512,b=512;const m0=far(a,b)[0];for(let k=1;k<400;k++){const w=far(a,b)[1];a+=(w[0]-a)/(k+1);b+=(w[1]-b)/(k+1)}
-o.textContent+='FIT '+[n,m0.toFixed(1),far(a,b)[0].toFixed(1),a.toFixed(1),b.toFixed(1),e,d[3]].join(' ')+'\\n'}})()</script>''')
-if __name__=='__main__': main(ALL)
+# catalog item id -> drawing. The first argument of Art() is a short key and must be unique.
+ORDER=[('avatar_free_cloud',cloud),('avatar_free_bean',bean),('avatar_gas_monarch',king),('avatar_backdraft_dragon',dragon),('avatar_silent_ninja',ninja),('avatar_methane_astronaut',astronaut),('avatar_wind_wizard',wizard),('avatar_chef_chili',chef),('avatar_toot_bot',bot),('avatar_phantom_whiff',phantom)]

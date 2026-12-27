@@ -41,6 +41,7 @@ Subagents are not a "team of roles" handing work to each other. Each one starts 
 | `/release` | Store submission checklist (4.3 / 1.2 / privacy / rollout) |
 | `store-listing` | ASO copy and screenshot plan |
 | `growth-experiment` | Remote Config / RevenueCat experiments |
+| `avatar-art` | Draw, fit, check and save avatar images in the comic style |
 
 ## Everyday usage
 

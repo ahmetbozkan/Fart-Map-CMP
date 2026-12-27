@@ -66,7 +66,7 @@ Per batch, `art/LICENCES.md` gets one row per asset: the asset id, the tool, the
 
 ## 3. Workflow per batch
 **Images (Claude vector):**
-1. Claude draws the item as SVG with the shared style code (ink, dots, cream edge, gas, fly), from its brief in §5.
+1. Claude draws the item as SVG with the shared style code (ink, dots, cream edge, gas, fly), from its brief in §5, following the `avatar-art` skill.
 2. Claude renders it and checks it against §7 before showing it.
 3. The owner sees a large view plus the pin in all five rings, and gives feedback. At most three rounds per image; after that, stop and rethink.
 4. After approval, Claude saves the SVG master, exports the WebP, wires it in and replaces the placeholder.
@@ -212,7 +212,7 @@ art/
   LICENCES.md            one row per shipped asset (§2)
   prompts/<batch>.md     filled prompt sheets
   inbox/                 owner drops tool-made files (sounds) here; emptied after intake (git-ignored)
-  source/                the code that draws the avatars: `comic.py` (style and characters), `render.sh` (fits and checks them)
+  source/                the code that draws the avatars: `comic.py` (style and characters), `render.py` (fits and checks them); how-to in the `avatar-art` skill
   masters/
     mascot/  avatars/  illustrations/  icon/   SVG masters (tracked)
     sounds/              the chosen raw takes, before normalization (tracked)
