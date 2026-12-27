@@ -17,9 +17,10 @@ import androidx.compose.ui.semantics.semantics
 import com.ahmetbozkan.fartmap.core.design.ComponentSize
 import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.components.AvatarArt
 import com.ahmetbozkan.fartmap.core.design.components.NearbyFartCard
 import com.ahmetbozkan.fartmap.core.design.components.OFFICIAL_MARKER_GLYPH
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.flavorName
 import com.ahmetbozkan.fartmap.core.design.components.localizedList
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
@@ -109,7 +110,7 @@ private fun CarouselCard(
         listOfNotNull(title, snippet, if (fart.isPending) meta else ageText, distanceSpoken, reactionsSpoken),
     )
     NearbyFartCard(
-        avatar = if (fart.isOfficial) OFFICIAL_MARKER_GLYPH else avatarGlyph(fart.avatarId),
+        avatar = if (fart.isOfficial) AvatarArt.Glyph(OFFICIAL_MARKER_GLYPH) else avatarArt(fart.avatarId),
         ringColor = if (fart.isOfficial) FartMap.semantic.official else FartMap.flavor.forStep(fart.flavorLevel),
         title = title,
         meta = meta,

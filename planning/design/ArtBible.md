@@ -221,7 +221,7 @@ shared/src/commonMain/composeResources/
   files/sounds/<item_id>.wav                     shipped sounds
 ```
 Claude runs the conversion at intake:
-- images: render the SVG master to a 1024 px transparent PNG, then `cwebp -q 90 -alpha_q 100 -resize 384 384` (illustrations: `-resize 600 0`);
+- avatars: `python art/source/render.py --export` draws the SVG masters straight to 384 px transparent WebP at quality 90, using Chrome (no `cwebp` needed). Illustrations will need the same at 600 px wide;
 - sounds: two-pass `ffmpeg … loudnorm=I=-16:TP=-1:LRA=7`, then `-ac 1 -ar 44100 -sample_fmt s16`, trim and fade.
 
 ## 7. Intake checklist (Claude, per asset)

@@ -53,16 +53,17 @@ private const val LOCKED_ALPHA = 0.4f
 private const val GLYPH_FILL = 0.62f
 private val LockSize = 22.dp
 private val TileSize = 72.dp
+private val TilePictureSize = 64.dp
 private val TileShape = RoundedCornerShape(14.dp)
 
 /**
- * A round avatar (`c-avatar`). [content] is the art (an emoji stand-in until the art bible ships images).
+ * A round avatar (`c-avatar`). [content] is the art; a picture fills the room inside the ring.
  * [ringColor] overrides the ring, e.g. with a flavor color. Locked avatars stay visible, dimmed, with a [LockBadge].
  * Give [label] and [onClick] when it's pickable; it's then announced with its selected or locked state.
  */
 @Composable
 fun Avatar(
-    content: String,
+    content: AvatarArt,
     modifier: Modifier = Modifier,
     size: AvatarScale = AvatarScale.Medium,
     selected: Boolean = false,
@@ -106,9 +107,10 @@ fun Avatar(
                 ),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = content,
-                style = TextStyle(fontSize = (size.diameter.value * GLYPH_FILL).sp),
+            ArtContent(
+                art = content,
+                pictureSize = size.diameter - ringWidth * 2,
+                glyphSize = (size.diameter.value * GLYPH_FILL).sp,
                 modifier = Modifier.alpha(if (locked) LOCKED_ALPHA else 1f),
             )
         }
@@ -161,7 +163,7 @@ fun LockBadge(modifier: Modifier = Modifier) {
  */
 @Composable
 fun CollectionTile(
-    content: String,
+    content: AvatarArt,
     label: String,
     state: CollectionState,
     onClick: () -> Unit,
@@ -188,9 +190,10 @@ fun CollectionTile(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = content,
-            style = TextStyle(fontSize = 32.sp),
+        ArtContent(
+            art = content,
+            pictureSize = TilePictureSize,
+            glyphSize = 32.sp,
             modifier = Modifier.alpha(if (state == CollectionState.Locked) LOCKED_ALPHA else 1f),
         )
         when (state) {

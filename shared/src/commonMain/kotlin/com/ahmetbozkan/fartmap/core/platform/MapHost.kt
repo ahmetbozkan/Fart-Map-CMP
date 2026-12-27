@@ -64,8 +64,8 @@ data class MapMarker(
 
 /** The look of a [MapMarker]; display-ready text only, so a host never formats or translates anything. */
 sealed interface MarkerStyle {
-    /** `FartMarker`: [glyph] (the author's avatar art) in the flavor ring of [flavorStep]; [mine] glows. */
-    data class Fart(val glyph: String, val flavorStep: Int, val mine: Boolean) : MarkerStyle
+    /** `FartMarker`: the art of [avatarId] (the author's avatar) in the flavor ring of [flavorStep]; [mine] glows. */
+    data class Fart(val avatarId: String?, val flavorStep: Int, val mine: Boolean) : MarkerStyle
 
     /** `OfficialMarker`: gold ring, ⭐ badge and the [tag] ("OFFICIAL", already in display caps); no flavor, no avatar. */
     data class Official(val glyph: String, val tag: String) : MarkerStyle

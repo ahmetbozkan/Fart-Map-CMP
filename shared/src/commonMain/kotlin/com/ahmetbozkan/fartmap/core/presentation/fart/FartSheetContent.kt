@@ -40,6 +40,7 @@ import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.Avatar
+import com.ahmetbozkan.fartmap.core.design.components.AvatarArt
 import com.ahmetbozkan.fartmap.core.design.components.AvatarScale
 import com.ahmetbozkan.fartmap.core.design.components.ButtonSize
 import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
@@ -48,7 +49,7 @@ import com.ahmetbozkan.fartmap.core.design.components.FartIconButton
 import com.ahmetbozkan.fartmap.core.design.components.OFFICIAL_MARKER_GLYPH
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
 import com.ahmetbozkan.fartmap.core.design.components.SupporterChip
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.flavorName
 import com.ahmetbozkan.fartmap.core.domain.reaction.ReactionType
 import com.ahmetbozkan.fartmap.core.domain.visibility.VisibilityMode
@@ -187,7 +188,7 @@ private fun IdentityRow(content: FartDetailContent, author: AuthorName, actions:
         horizontalArrangement = Arrangement.spacedBy(Spacing.md),
     ) {
         Avatar(
-            content = if (content.isOfficial) OFFICIAL_MARKER_GLYPH else avatarGlyph(content.avatarId),
+            content = if (content.isOfficial) AvatarArt.Glyph(OFFICIAL_MARKER_GLYPH) else avatarArt(content.avatarId),
             size = AvatarScale.Small,
             ringColor = ringColor(content),
         )

@@ -3,7 +3,6 @@ package com.ahmetbozkan.fartmap.feature.map.presentation
 import androidx.compose.runtime.Composable
 import com.ahmetbozkan.fartmap.core.design.components.BubbleSize
 import com.ahmetbozkan.fartmap.core.design.components.OFFICIAL_MARKER_GLYPH
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
 import com.ahmetbozkan.fartmap.core.domain.location.DeviceLocation
 import com.ahmetbozkan.fartmap.core.domain.map.RegionBubble
@@ -37,7 +36,7 @@ fun MapFart.toMarker(label: String, pendingLabel: String, uid: String?, official
         MarkerStyle.Official(glyph = OFFICIAL_MARKER_GLYPH, tag = officialTag)
     } else {
         MarkerStyle.Fart(
-            glyph = avatarGlyph(avatarId),
+            avatarId = avatarId,
             flavorStep = flavorLevel,
             mine = uid != null && authorUid == uid
         )

@@ -50,7 +50,7 @@ private val LiveHeight = 36.dp
  */
 @Composable
 fun MapHudBar(
-    avatar: String,
+    avatar: AvatarArt,
     streak: String?,
     total: String,
     onSettings: () -> Unit,

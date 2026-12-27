@@ -30,7 +30,7 @@ import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
 import com.ahmetbozkan.fartmap.core.design.components.CollectionState
 import com.ahmetbozkan.fartmap.core.design.components.CollectionTile
 import com.ahmetbozkan.fartmap.core.design.components.FartButton
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CollectionPreview
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CollectionTileItem
@@ -146,7 +146,7 @@ private fun Tile(tile: CollectionTileItem, onStore: () -> Unit, onUnlock: (Strin
     }
     Box {
         CollectionTile(
-            content = avatarGlyph(tile.id),
+            content = avatarArt(tile.id),
             label = tile.name,
             state = state,
             // An owned tile has nothing to unlock: it leads to the Store like the card's other links.
@@ -178,8 +178,8 @@ private val previewCollection = CollectionPreview(
     tiles = listOf(
         CollectionTileItem("avatar_free_bean", "Bean Bandit", worn = true, locked = false),
         CollectionTileItem("avatar_free_cloud", "Cloud Nine", worn = false, locked = false),
-        CollectionTileItem("avatar_king", "The Gas King", worn = false, locked = true),
-        CollectionTileItem("avatar_crown", "Crown Jewel", worn = false, locked = true),
+        CollectionTileItem("avatar_gas_monarch", "The Gas Monarch", worn = false, locked = true),
+        CollectionTileItem("avatar_wind_wizard", "Wind Wizard", worn = false, locked = true),
     ),
 )
 

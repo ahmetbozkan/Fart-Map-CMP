@@ -32,7 +32,7 @@ class MarkerLabelTest {
                 41.01,
                 28.97,
                 "Your level-3 fart, less than an hour ago, posting",
-                style = MarkerStyle.Fart(glyph = "🫘", flavorStep = 3, mine = true),
+                style = MarkerStyle.Fart(avatarId = "avatar_free_bean", flavorStep = 3, mine = true),
                 isPending = true,
             ),
             marker,
@@ -45,7 +45,7 @@ class MarkerLabelTest {
             .toMarker(label = "A level-3 fart", pendingLabel = "unused", uid = "me", officialTag = "OFFICIAL")
 
         assertEquals(
-            MapMarker("f1", 41.01, 28.97, "A level-3 fart", style = MarkerStyle.Fart("💨", 3, mine = false)),
+            MapMarker("f1", 41.01, 28.97, "A level-3 fart", style = MarkerStyle.Fart(avatarId = null, 3, mine = false)),
             marker,
         )
     }

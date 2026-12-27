@@ -1,7 +1,6 @@
 package com.ahmetbozkan.fartmap.core.presentation.share
 
 import androidx.lifecycle.viewModelScope
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
 import com.ahmetbozkan.fartmap.core.domain.profile.ProfileRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsRepository
 import com.ahmetbozkan.fartmap.core.domain.profile.UserStatsUpdate
@@ -189,7 +188,7 @@ class SharePreviewViewModel(
     }
 
     private fun card(displayName: String, streakDays: Int) = ShareCardContent.of(
-        avatar = avatarGlyph(subject.avatarId),
+        avatarId = subject.avatarId,
         flavorStep = subject.flavorStep,
         intensity = subject.intensity,
         description = subject.description,

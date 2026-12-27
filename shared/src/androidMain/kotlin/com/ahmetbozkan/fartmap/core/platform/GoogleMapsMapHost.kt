@@ -21,6 +21,7 @@ import com.ahmetbozkan.fartmap.core.design.components.MapMarkerGeometry
 import com.ahmetbozkan.fartmap.core.design.components.OfficialMarker
 import com.ahmetbozkan.fartmap.core.design.components.RegionBubble
 import com.ahmetbozkan.fartmap.core.design.components.YouAreHere
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.domain.location.MapCamera
 import com.ahmetbozkan.fartmap.core.domain.location.MapLeash
 import com.ahmetbozkan.fartmap.core.domain.location.MapViewport
@@ -175,7 +176,7 @@ internal class GoogleMapsMapHost(private val logger: Logger) : MapHost {
         Box(Modifier.padding(MapMarkerGeometry.glowPad)) {
             when (val style = marker.style) {
                 is MarkerStyle.Fart -> FartMarker(
-                    content = style.glyph,
+                    content = avatarArt(style.avatarId),
                     flavorStep = style.flavorStep,
                     contentDescription = marker.contentDescription,
                     mine = style.mine,

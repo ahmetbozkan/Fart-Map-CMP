@@ -50,6 +50,9 @@ import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.FartMapTheme
 import com.ahmetbozkan.fartmap.core.design.NumericFamily
 import com.ahmetbozkan.fartmap.core.design.PillShape
+import com.ahmetbozkan.fartmap.core.design.components.ArtContent
+import com.ahmetbozkan.fartmap.core.design.components.AvatarArt
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.flavorName
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.design.neonGlow
@@ -86,6 +89,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private val MapHeight = 380.dp
 private val MarkerSize = 112.dp
+private val MarkerRing = 4.dp
 private const val CAPTION_MAX_LINES = 4
 
 /**
@@ -117,7 +121,7 @@ fun ShareCard(
         Column(modifier = Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             CardTopRow(content)
             Spacer(Modifier.height(70.dp))
-            Marker(avatar = content.avatar, tint = tint)
+            Marker(avatar = avatarArt(content.avatarId), tint = tint)
             Spacer(Modifier.height(44.dp))
             BasicText(
                 text = word.displayCaps(),
@@ -178,7 +182,7 @@ private fun CardTopRow(content: ShareCardContent) {
 }
 
 @Composable
-private fun Marker(avatar: String, tint: Color) {
+private fun Marker(avatar: AvatarArt, tint: Color) {
     val colors = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
@@ -186,10 +190,10 @@ private fun Marker(avatar: String, tint: Color) {
             .neonGlow(color = tint, shape = CircleShape, radius = 28.dp, alpha = 0.7f)
             .clip(CircleShape)
             .background(colors.surfaceContainerHigh)
-            .border(4.dp, tint, CircleShape),
+            .border(MarkerRing, tint, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = avatar, fontSize = 60.sp)
+        ArtContent(avatar, pictureSize = MarkerSize - MarkerRing * 2, glyphSize = 60.sp)
     }
 }
 
@@ -415,7 +419,7 @@ private val monthNames: List<StringResource> = listOf(
 )
 
 private val previewCard = ShareCardContent(
-    avatar = "🫘",
+    avatarId = "avatar_free_bean",
     flavorStep = 4,
     intensityPercent = 72,
     caption = "Elevator. 14th floor. Doors open on 9. I stayed in.",

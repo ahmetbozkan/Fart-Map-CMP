@@ -23,7 +23,7 @@ import com.ahmetbozkan.fartmap.core.design.FartMap
 import com.ahmetbozkan.fartmap.core.design.Spacing
 import com.ahmetbozkan.fartmap.core.design.components.Avatar
 import com.ahmetbozkan.fartmap.core.design.components.AvatarScale
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.seconds
 
@@ -51,7 +51,7 @@ internal fun AvatarParade(avatarIds: List<String>, modifier: Modifier = Modifier
                 val isMiddle = slot == PARADE_SIZE / 2
                 val id = avatarIds.takeIf { it.isNotEmpty() }?.let { it[(start + slot) % it.size] }
                 Avatar(
-                    content = avatarGlyph(id),
+                    content = avatarArt(id),
                     size = if (isMiddle) AvatarScale.Large else AvatarScale.Card,
                     selected = isMiddle,
                 )
@@ -68,7 +68,7 @@ internal fun ThanksHeader(state: PaywallState) = Column(
     modifier = Modifier.fillMaxWidth().padding(top = Spacing.xxl),
 ) {
     Avatar(
-        content = avatarGlyph(state.avatarId),
+        content = avatarArt(state.avatarId),
         size = AvatarScale.Large,
         selected = true,
         modifier = Modifier.clearAndSetSemantics { },

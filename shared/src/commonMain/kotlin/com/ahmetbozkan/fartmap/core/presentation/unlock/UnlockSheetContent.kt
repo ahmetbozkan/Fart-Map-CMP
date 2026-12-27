@@ -2,6 +2,7 @@ package com.ahmetbozkan.fartmap.core.presentation.unlock
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -27,7 +28,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ahmetbozkan.fartmap.core.design.PillShape
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.components.ArtContent
 import com.ahmetbozkan.fartmap.core.design.components.Avatar
+import com.ahmetbozkan.fartmap.core.design.components.AvatarArt
 import com.ahmetbozkan.fartmap.core.design.components.AvatarScale
 import com.ahmetbozkan.fartmap.core.design.components.ButtonSize
 import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
@@ -35,7 +38,7 @@ import com.ahmetbozkan.fartmap.core.design.components.FartButton
 import com.ahmetbozkan.fartmap.core.design.components.LoadingState
 import com.ahmetbozkan.fartmap.core.design.components.Notice
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.soundGlyph
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
@@ -95,6 +98,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val OutlineWidth = 1.dp
+private val EntryArtSize = 40.dp
 internal const val PACK_GLYPH = "🎁" // strings-ok: a decorative glyph, not text
 
 /** The sheet body, stateless (also used by the previews, which can't host a modal window). */
@@ -142,14 +146,14 @@ private fun TargetPreview(state: UnlockSheetState, preview: UnlockPreview, onHea
     horizontalAlignment = Alignment.CenterHorizontally,
     verticalArrangement = Arrangement.spacedBy(Spacing.md),
 ) {
-    val glyph = when (preview.itemType) {
-        CosmeticType.AVATAR -> avatarGlyph(preview.id)
-        CosmeticType.SOUND -> soundGlyph(preview.id)
-        null -> PACK_GLYPH
+    val art = when (preview.itemType) {
+        CosmeticType.AVATAR -> avatarArt(preview.id)
+        CosmeticType.SOUND -> AvatarArt.Glyph(soundGlyph(preview.id))
+        null -> AvatarArt.Glyph(PACK_GLYPH)
     }
     // Decorative: the kind and the name are read right after it.
     Avatar(
-        content = glyph,
+        content = art,
         size = AvatarScale.Large,
         selected = state.step is UnlockStep.Unlocked,
         modifier = Modifier.clearAndSetSemantics { },
@@ -205,15 +209,24 @@ private fun PackContents(items: List<PackEntry>) = Column(modifier = Modifier.fi
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
         ) {
-            Text(
-                text = if (entry.type == CosmeticType.AVATAR) avatarGlyph(entry.id) else soundGlyph(entry.id),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.clearAndSetSemantics { },
-            )
+            PackEntryArt(entry)
             Text(text = entry.name, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             if (entry.isOwned) UsableBadge(entry.isIncluded)
         }
     }
+}
+
+/** A pack item's art in a fixed slot, so the names line up. Decorative: the name is read right after it. */
+@Composable
+internal fun PackEntryArt(entry: PackEntry) = Box(
+    modifier = Modifier.size(EntryArtSize).clearAndSetSemantics { },
+    contentAlignment = Alignment.Center,
+) {
+    ArtContent(
+        art = if (entry.type == CosmeticType.AVATAR) avatarArt(entry.id) else AvatarArt.Glyph(soundGlyph(entry.id)),
+        pictureSize = EntryArtSize,
+        glyphSize = MaterialTheme.typography.titleLarge.fontSize,
+    )
 }
 
 @Composable

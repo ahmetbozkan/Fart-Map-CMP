@@ -41,7 +41,7 @@ import com.ahmetbozkan.fartmap.core.design.components.FartChip
 import com.ahmetbozkan.fartmap.core.design.components.FlavorStepper
 import com.ahmetbozkan.fartmap.core.design.components.IntensitySlider
 import com.ahmetbozkan.fartmap.core.design.components.SegmentedControl
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.messageResource
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticOption
 import com.ahmetbozkan.fartmap.core.domain.cosmetics.CosmeticType
@@ -196,7 +196,7 @@ internal fun AvatarRow(state: LogFartState, onAction: (LogFartAction) -> Unit) {
         ) {
             state.avatars.rowOrder().forEach { option ->
                 Avatar(
-                    content = avatarGlyph(option.id),
+                    content = avatarArt(option.id),
                     selected = !option.isLocked && option.id == state.avatarId,
                     locked = option.isLocked,
                     label = option.name,

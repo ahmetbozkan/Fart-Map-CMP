@@ -26,10 +26,10 @@ n/a
 ## Chunks
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
-| 1 | Prompt sheet: mascot reference + 10 avatars (`art/prompts/avatars-1.md`) | assets | S | In review |
+| 1 | Prompt sheet: mascot reference + 10 avatars (`art/prompts/avatars-1.md`) | assets | S | Done (2026-12-27) |
 | 2 | The 8 paid avatars in style v2, drawn by Claude; the owner approves each (`planning/design/ArtBible.md` §5.2) | assets + owner | M | Done (2026-12-27) |
 | 3 | The 2 free avatars in style v2, and the `avatar-art` skill for later drops | assets + owner | S | Done (2026-12-27) |
-| 4 | Images in the app: conversion, `Avatar`, `FartMarker`, iOS marker views, share card; `avatarGlyph()` goes | assets + app | M | Not started |
+| 4 | Images in the app: conversion, `Avatar`, `FartMarker`, iOS marker views, share card; `avatarGlyph()` goes | assets + app | M | In review |
 
 ## Builds on
 - `art-bible`, cosmetic catalog, seed scripts
@@ -52,4 +52,4 @@ n/a
 ## Open questions for the epic session
 - ~~Which image tool?~~ Claude vector art, decided 2026-12-26.
 - Which Claude terms apply, and can the art be protected? Legal check before launch (`planning/OwnerTodo.md` §F).
-- Chunk 4: rendering images in `Avatar`, `FartMarker` and the iOS MapKit marker views replaces the emoji `avatarGlyph()`.
+- ~~Chunk 4: how do images replace the emoji `avatarGlyph()`?~~ `avatarArt(id)` gives the bundled image, and an id the app does not know still shows the neutral 💨.

@@ -57,7 +57,7 @@ import com.ahmetbozkan.fartmap.core.design.neonGlow
 @Composable
 @Suppress("LongParameterList") // one parameter per visible part of the card
 fun LoggedCard(
-    avatar: String,
+    avatar: AvatarArt,
     line: String,
     detail: String,
     viewLabel: String,
@@ -203,7 +203,7 @@ private const val DISMISS_DRAG_PX = 120f
 @Composable
 private fun LoggedCardPreview() = FartMapTheme {
     LoggedCard(
-        avatar = "🫘",
+        avatar = avatarArt("avatar_free_bean"),
         line = "Dropped. Nature is healing.", // strings-ok: preview
         detail = "Stinky · Public", // strings-ok: preview
         viewLabel = "View", // strings-ok: preview
@@ -217,7 +217,7 @@ private fun LoggedCardPreview() = FartMapTheme {
 @Composable
 private fun LoggedCardOfflinePreview() = FartMapTheme {
     LoggedCard(
-        avatar = "🫘",
+        avatar = avatarArt("avatar_free_bean"),
         line = "Queued. It'll post when you're back online.", // strings-ok: preview
         detail = "Stinky · Public", // strings-ok: preview
         viewLabel = "View", // strings-ok: preview
@@ -232,7 +232,7 @@ private fun LoggedCardOfflinePreview() = FartMapTheme {
 @Composable
 private fun LoggedCardQuestionPreview() = FartMapTheme {
     LoggedCard(
-        avatar = "🫘",
+        avatar = avatarArt("avatar_free_bean"),
         line = "Logged. The world felt it.", // strings-ok: preview
         detail = "Your first one. Welcome to the map.", // strings-ok: preview
         viewLabel = "View", // strings-ok: preview
@@ -252,7 +252,7 @@ private fun LoggedCardQuestionPreview() = FartMapTheme {
 @Composable
 private fun LoggedCardLinkingPreview() = FartMapTheme {
     LoggedCard(
-        avatar = "🫘",
+        avatar = avatarArt("avatar_free_bean"),
         line = "Silent but legendary.", // strings-ok: preview
         detail = "Stinky · Public", // strings-ok: preview
         viewLabel = "View", // strings-ok: preview

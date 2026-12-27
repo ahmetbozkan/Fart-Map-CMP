@@ -95,7 +95,7 @@ fun DiaryRow(
 @Suppress("LongParameterList") // the card's approved contents, all display values
 @Composable
 fun NearbyFartCard(
-    avatar: String,
+    avatar: AvatarArt,
     ringColor: Color,
     title: String,
     meta: String,

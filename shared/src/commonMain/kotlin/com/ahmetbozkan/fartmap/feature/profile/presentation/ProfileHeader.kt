@@ -28,7 +28,7 @@ import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
 import com.ahmetbozkan.fartmap.core.design.components.FartButton
 import com.ahmetbozkan.fartmap.core.design.components.Notice
 import com.ahmetbozkan.fartmap.core.design.components.SupporterChip
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.domain.follow.FollowCounts
 import com.ahmetbozkan.fartmap.resources.Res
 import com.ahmetbozkan.fartmap.resources.fart_detail_supporter
@@ -69,7 +69,7 @@ internal fun ProfileHeader(
         horizontalArrangement = Arrangement.spacedBy(Spacing.lg),
     ) {
         Avatar(
-            content = avatarGlyph(header.avatarId),
+            content = avatarArt(header.avatarId),
             size = AvatarScale.Large,
             modifier = Modifier.clearAndSetSemantics {}
         )

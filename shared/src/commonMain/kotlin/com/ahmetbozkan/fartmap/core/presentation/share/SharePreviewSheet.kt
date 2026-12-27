@@ -358,7 +358,7 @@ private const val CARD_HEIGHT_SHARE = 0.62f
 private const val MAP_ROTATION_RANGE = 40f
 
 private val previewContent = ShareCardContent(
-    avatar = "🦝", // strings-ok: preview data
+    avatarId = "avatar_gas_monarch",
     flavorStep = 4,
     intensityPercent = 72,
     caption = "Elevator. 14th floor. Doors open on 9. I stayed in.", // strings-ok: preview data

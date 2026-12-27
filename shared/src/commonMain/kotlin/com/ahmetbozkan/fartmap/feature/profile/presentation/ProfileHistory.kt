@@ -35,7 +35,7 @@ import com.ahmetbozkan.fartmap.core.design.components.ButtonVariant
 import com.ahmetbozkan.fartmap.core.design.components.EmptyState
 import com.ahmetbozkan.fartmap.core.design.components.FartButton
 import com.ahmetbozkan.fartmap.core.design.components.FlavorBadge
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.flavorName
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.domain.fart.MapFart
@@ -99,7 +99,7 @@ internal fun HistoryRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.md),
             verticalAlignment = Alignment.Top,
         ) {
-            Avatar(content = avatarGlyph(fart.avatarId), size = AvatarScale.Small)
+            Avatar(content = avatarArt(fart.avatarId), size = AvatarScale.Small)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
                 if (theirs) TheirRowTags(fart) else RowTags(fart)
                 fart.description?.takeIf { it.isNotBlank() }?.let {

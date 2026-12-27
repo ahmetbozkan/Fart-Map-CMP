@@ -4,10 +4,11 @@
   python art/source/render.py                      check every avatar, change nothing
   python art/source/render.py <id> [<id> ...]      fit these to the pin circle and make a review picture
   python art/source/render.py --approve <id> ...   copy the approved drawings to art/masters/avatars/
+  python art/source/render.py --export [<id> ...]  turn the masters (all, or these) into the app's 384 px WebP images
 
 Output goes to art/inbox/render/ (git-ignored). Set CHROME if the browser isn't found.
 """
-import json, os, re, shutil, subprocess, sys
+import base64, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 OUT, MASTERS, FITS = HERE.parent / 'inbox/render', HERE.parent / 'masters/avatars', HERE / 'fits.json'
@@ -15,6 +16,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
 import comic
 
+APP = HERE.parents[1] / 'shared/src/commonMain/composeResources/drawable'
 LIMIT, TARGET, RAW = 409.6, 404, .7   # 80 % circle, size we aim for, scale used while measuring
 RINGS = ['#5BE4FF', '#7CFF3A', '#E9FF4A', '#FFA530', '#FF3B6B']
 DRAW = dict(comic.ORDER)
@@ -24,6 +26,10 @@ let P=[],e=0,m0=0;for(let q=0;q<1024;q++)for(let p=0;p<1024;p++)if(d[(q*1024+p)*
 const far=(a,b)=>{let m=0,w;for(const v of P){const r=Math.hypot(v[0]-a,v[1]-b);if(r>m){m=r;w=v}}return[m,w]};
 let a=512,b=512;for(let k=1;k<400;k++){const w=far(a,b)[1];a+=(w[0]-a)/(k+1);b+=(w[1]-b)/(k+1)}
 out+='FIT '+[n,m0,far(a,b)[0],a,b,e].join(' ')+'\\n'}document.getElementById('o').textContent=out+'DONE'})()'''
+
+EXPORT = '''(async()=>{let out='';for(const n in S){const i=new Image();i.src='data:image/svg+xml,'+encodeURIComponent(S[n]);await i.decode();
+const c=document.createElement('canvas');c.width=c.height=384;c.getContext('2d').drawImage(i,0,0,384,384);
+out+='WEBP '+n+' '+c.toDataURL('image/webp',.9)+'\\n'}document.getElementById('o').textContent=out})()'''
 
 
 def chrome():
@@ -101,7 +107,27 @@ def review(ids):
     print('review picture:', png)
 
 
+def export(ids):
+    """The masters as 384 px transparent WebP, quality 90, straight from the vector art."""
+    masters = {i: (MASTERS / f'{i}.svg').read_text(encoding='utf-8') for i in ids}
+    page = OUT / 'export.html'
+    page.write_text('<pre id=o></pre><script>const S=' + json.dumps(masters).replace('</', '<\\/') + ';' + EXPORT + '</script>', encoding='utf-8')
+    dom = run('--virtual-time-budget=60000', '--dump-dom', page.as_uri())
+    got = dict(re.findall(r'WEBP (avatar_\w+) data:image/webp;base64,([A-Za-z0-9+/=]+)', dom))
+    if set(got) != set(ids): sys.exit(f'Could not export: {sorted(set(ids) - set(got))}')
+    for i, data in got.items():
+        raw = base64.b64decode(data); (APP / f'{i}.webp').write_bytes(raw)
+        print(f'exported {i}.webp: {len(raw) / 1024:.0f} KB')
+    return 0
+
+
 def main(args):
+    if '--export' in args:
+        ids = [a for a in args if a != '--export'] or [p.stem for p in sorted(MASTERS.glob('avatar_*.svg'))]
+        missing = [i for i in ids if not (MASTERS / f'{i}.svg').exists()]
+        if missing: sys.exit(f'No approved master for: {missing}')
+        OUT.mkdir(parents=True, exist_ok=True)
+        return export(ids)
     approve = '--approve' in args
     ids = [a for a in args if a != '--approve']
     unknown = [i for i in ids if i not in DRAW]

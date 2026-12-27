@@ -36,11 +36,13 @@ import androidx.compose.ui.unit.sp
 import com.ahmetbozkan.fartmap.core.design.Glow
 import com.ahmetbozkan.fartmap.core.design.NumericFamily
 import com.ahmetbozkan.fartmap.core.design.Spacing
+import com.ahmetbozkan.fartmap.core.design.components.ArtContent
+import com.ahmetbozkan.fartmap.core.design.components.AvatarArt
 import com.ahmetbozkan.fartmap.core.design.components.EquippedBadge
 import com.ahmetbozkan.fartmap.core.design.components.FartCard
 import com.ahmetbozkan.fartmap.core.design.components.LockBadge
 import com.ahmetbozkan.fartmap.core.design.components.Skeleton
-import com.ahmetbozkan.fartmap.core.design.components.avatarGlyph
+import com.ahmetbozkan.fartmap.core.design.components.avatarArt
 import com.ahmetbozkan.fartmap.core.design.components.soundGlyph
 import com.ahmetbozkan.fartmap.core.design.displayCaps
 import com.ahmetbozkan.fartmap.core.design.neonGlow
@@ -68,8 +70,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val ArtSize = 46.sp
-private val PackArtSize = 26.sp
+private val ArtSize = 112.dp
+private val ArtGlyphSize = 46.sp
+private val PackArtSize = 44.dp
+private val PackGlyphSize = 26.sp
 private val CardArtSize = 32.sp
 private val PriceSize = 14.sp
 private val SoundRowHeight = 64.dp
@@ -156,7 +160,13 @@ internal fun AvatarCell(shelfItem: ShelfItem, tag: PriceTag, onTap: () -> Unit, 
                 .border(Outline, if (shelfItem.isWorn) colors.primary else colors.outlineVariant, shape),
             contentAlignment = Alignment.Center,
         ) {
-            Glyph(avatarGlyph(shelfItem.item.id), TextStyle(fontSize = ArtSize))
+            // Decorative: the name is read right after it.
+            ArtContent(
+                art = avatarArt(shelfItem.item.id),
+                pictureSize = ArtSize,
+                glyphSize = ArtGlyphSize,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
             if (shelfItem.isWorn) {
                 EquippedBadge(
                     Modifier
@@ -246,10 +256,17 @@ internal fun PackCard(shelfPack: ShelfPack, state: StoreState, onTap: () -> Unit
     val size = pack.itemIds.size
     val partlyOwned = shelfPack.label == ShelfLabel.LOCKED && shelfPack.ownedCount > 0 && !state.hasAllAccess
     FartCard(modifier = modifier.clip(MaterialTheme.shapes.medium).opens(onTap)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             shelfPack.items.forEach {
-                val glyph = if (it.type == CosmeticType.AVATAR) avatarGlyph(it.id) else soundGlyph(it.id)
-                Glyph(glyph, TextStyle(fontSize = PackArtSize))
+                ArtContent(
+                    art = if (it.type == CosmeticType.AVATAR) avatarArt(it.id) else AvatarArt.Glyph(soundGlyph(it.id)),
+                    pictureSize = PackArtSize,
+                    glyphSize = PackGlyphSize,
+                    modifier = Modifier.clearAndSetSemantics { },
+                )
             }
         }
         Text(text = pack.name, style = MaterialTheme.typography.titleMedium)
