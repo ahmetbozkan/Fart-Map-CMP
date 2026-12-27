@@ -110,8 +110,8 @@ Dropped on 2026-12-27: avatars no longer share one mascot. The brand mascot for 
 
 | Item id | Name | The gag | Expression | Colors |
 |---|---|---|---|---|
-| `avatar_free_cloud` | Cloud Nine | to be redesigned in style v2 | – | – |
-| `avatar_free_bean` | Bean Bandit | to be redesigned in style v2 | – | – |
+| `avatar_free_cloud` | Cloud Nine | He lies back on his own green cloud with his feet up. The fly went to heaven and has a halo. | pure relief, eyes rolled up | pale blue-white, pink cheeks |
+| `avatar_free_bean` | Bean Bandit | A masked bean tiptoes away, and the puffs right behind him give him away. | shifty side-eye, crooked grin with a gold tooth | light tan with red speckles (never plain brown), black mask |
 | `avatar_gas_monarch` | The Gas Monarch | An old king sips tea on his throne, pinky out, while a green cloud creeps from under his robe. | bored, looking away | purple, white, wood, small gold crown |
 | `avatar_silent_ninja` | Silent Ninja | He tiptoes away with a finger to his mask, trailing a long green ribbon. | sly side-eye, one sweat drop | deep blue, red headband |
 | `avatar_methane_astronaut` | Methane Astronaut | Gas is his thruster, and it's filling his helmet up to the nose. The fly's helmet didn't help either. | panic, eyes on the rising gas | white, red collar |

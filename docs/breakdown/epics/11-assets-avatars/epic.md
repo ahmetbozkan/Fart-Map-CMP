@@ -28,7 +28,7 @@ n/a
 |---|---|---|---|---|
 | 1 | Prompt sheet: mascot reference + 10 avatars (`art/prompts/avatars-1.md`) | assets | S | In review |
 | 2 | The 8 paid avatars in style v2, drawn by Claude; the owner approves each (`planning/design/ArtBible.md` §5.2) | assets + owner | M | Done (2026-12-27) |
-| 3 | The 2 free avatars redesigned in style v2. Then a small project skill for later drops | assets + owner | S | Not started |
+| 3 | The 2 free avatars in style v2: done (2026-12-27). Left: a small project skill for later drops | assets + owner | S | Building |
 | 4 | Images in the app: conversion, `Avatar`, `FartMarker`, iOS marker views, share card; `avatarGlyph()` goes | assets + app | M | Not started |
 
 ## Builds on

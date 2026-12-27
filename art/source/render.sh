@@ -13,4 +13,4 @@ for l in open('m1.txt'):
 json.dump(f,open('fits.json','w'))
 P
 python comic.py; measure
-"$C" --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=1540,${1:-930} --screenshot="$D/review.png" "file:///$D/review.html" 2>/dev/null
+"$C" --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=2 --window-size=1540,${1:-1360} --screenshot="$D/review.png" "file:///$D/review.html" 2>/dev/null
