@@ -115,7 +115,7 @@ fits inside a centered circle covering 80% of the image, generous empty margin.
 Bold flat shapes, two-step cel shading, thick dark charcoal outline (#08090A), thin neon green rim light
 (#7CFF3A) on the upper right edge. Costume colors: [COSTUME COLORS].
 Transparent background, no ground shadow, no scenery, no border, no text. Square 1:1.
-Avoid: realistic, 3D render, gradients, texture, text, watermark, legs, buttocks, toilet, poop, stains,
+Avoid: realistic, 3D render, gradients, texture, text, watermark, nose, teeth, legs, buttocks, toilet, poop, stains,
 scary, weapons, real brands.
 ```
 
@@ -131,7 +131,7 @@ scary, weapons, real brands.
 | `avatar_wind_wizard` | Wind Wizard | a pointy wizard hat and robe with swirl patterns | a wooden staff with a spiral top | mischievous, one brow raised | deep blue, silver swirls |
 | `avatar_chef_chili` | Chef Chili | a tall chef's toque and neckerchief | a big red chili pepper held up | proud, cheeks puffed | white, red neckerchief, red chili |
 | `avatar_toot_bot` | Toot-Bot 3000 | a boxy robot shell: antenna, rivets, a dial on the chest, mint face on a screen | an exhaust pipe puffing | cheerful, pixel-ish eyes | silver, steel blue |
-| `avatar_phantom_whiff` | Phantom Whiff | a translucent ghost sheet draped over the body, wispy edges | none | spooky-cute "boo", playful | white with a faint lavender tint |
+| `avatar_phantom_whiff` | Phantom Whiff | a ghost sheet in solid color (a see-through one turns muddy on the dark map) draped over the body, wispy edges | none | spooky-cute "boo", playful | white with a faint lavender tint |
 | `avatar_backdraft_dragon` | Backdraft Dragon | a dragon onesie hood with small horns, little wings, a spiky tail | a small cute flame puff behind it (not menacing) | cocky grin | deep red, warm orange belly |
 
 ### 5.3 App icon

@@ -5,7 +5,7 @@
 | Epic / chunk | `first-run` / 5 |
 | Size | S |
 | Mockup | `mockups/first-map.html` (approved 2026-12-26) |
-| Status | In review |
+| Status | Done |
 
 ## Purpose
 Show a new person the one thing that matters, the 💨 button, and ask for crash reports and usage stats only after they have looked around. The map itself doesn't change.
