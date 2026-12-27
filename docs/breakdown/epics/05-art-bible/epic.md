@@ -34,6 +34,8 @@ n/a
 The art bible is `planning/design/ArtBible.md`; the visual reference sheet is `mockups/style.html`; the licence log is `art/LICENCES.md`.
 
 ## Decisions (2026-12-19, owner)
+> The first two and the icon's mascot were replaced on 2026-12-27: separate characters in a printed-comic style, with the brand mascot still open (`ArtBible.md` §1).
+
 - **One mascot, many costumes:** a pale-mint (`#EAFBE7`) gas-cloud creature; every avatar is that character in a costume. Bean Bandit is its bean-shaped cousin.
 - **Cel-shaded sticker** render: flat shapes, 2-step shading, thick dark outline, thin neon rim; transparent background.
 - **Pins:** the art inside today's flavor ring; one square file serves pin, avatar, wardrobe tile and share card (80 % safe circle).

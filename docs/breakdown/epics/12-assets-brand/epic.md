@@ -45,5 +45,5 @@ n/a
 (Decision numbers refer to `docs/breakdown/INTERVIEW.md`.)
 
 ## Open questions for the epic session
-- ~~Mascot or abstract icon?~~ Decided in the art bible: the mascot with a map pin (§5.3).
+- Which mascot goes on the icon and illustrations? Reopened 2026-12-27: the mint mascot was dropped, and the new one is decided separately in style v2 (`ArtBible.md` §1).
 - The full list of illustration slots (art bible §5.4 has examples).

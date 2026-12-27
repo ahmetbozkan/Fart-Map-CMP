@@ -2,50 +2,53 @@
 
 How every asset looks, sounds, is named, and where it goes. **Images:** Claude draws them as vector art (SVG) and the owner gives feedback (`AssetApproach.md`, decided 2026-12-26). **Sounds:** the owner generates them with an AI tool from the templates here. Claude converts, places and wires everything in (`assets-avatars`, `assets-sounds` and `assets-brand` in `docs/breakdown/epics/`).
 
-- Decided with the owner on 2026-12-19 (epic `art-bible`).
-- Visual reference sheet: `docs/breakdown/epics/05-art-bible/mockups/style.html`.
+- Decided with the owner on 2026-12-19 (epic `art-bible`). The image style changed on 2026-12-27 (§1).
+- Visual reference sheet: `docs/breakdown/epics/05-art-bible/mockups/style.html`. Its mascots show the old style; the ring colors still apply.
 - Builds on Neon Gas (ADR-0030, `DesignSpecification.md`) and the voice in `VoiceGuide.md`.
 - The catalog ids come from `backend/catalog/*.json` and DataContracts §3.13.
 
 ## 1. Style
 
-### The mascot
-Fart Map has **one mascot**: a small, round **gas-cloud creature**. Every avatar is the same character in a different costume, and the icon and illustrations use it too.
+**Style v2, "printed gag comic" (owner, 2026-12-27).** It replaces the mint mascot in costumes and the cel-shaded sticker look, which read as generic and AI-made. The humor aims at adults, and the content stays safe for 13+.
+
+### The characters
+Every avatar is **its own character, caught in the act**. There is no shared body or face. These things tie the set together:
 
 | Trait | Rule |
 |---|---|
-| Body | A puffy cloud of 3–4 round lobes, wider than tall. Stubby arms, no legs; it floats. A small wispy curl trails at the bottom left. |
-| Body color | **Pale mint `#EAFBE7`**, shaded with `#C9E6C4`. Costumes carry the color, and the body never changes tint. |
-| Face | Two big oval eyes, small brows and a wide expressive mouth. No nose, ears or teeth detail. |
-| Proportions | The head is the body. Eyes sit in the upper third. The character reads as a silhouette at 40 dp. |
-| Free-avatar cousin | **Bean Bandit** is the mascot's bean-shaped cousin: the same face, outline and shading on a kidney-bean body in warm tan `#E8C9A0`. |
+| The gag | Each image tells one fart joke that fits the character's name and catalog line. If you cover the gas and the joke is still there, it's a good one. |
+| Toxic green gas | Always the same `#7CFF3A`, with a `#E4FF8A` core where it's strongest and `#2FA82A` dots. Its shape fits the character: a fire blast, a sneaky ribbon, square puffs. |
+| The fly | One dead fly near the gas, with a white cross for an eye. It's a detail for the large view and doesn't need to read on a pin. |
+| Face | The expression carries the joke: straining, pretending nothing happened, panicking. Uneven, bulging or half-closed eyes are welcome. Noses, teeth, tongues, ears and legs are allowed. |
+| Attitude | Odd and a bit ugly beats cute. Avoid round baby proportions, sparkly eyes and a neutral smile. |
 
-The first image batch is a **mascot reference sheet** (§5.1). Once the owner approves it, every later image reuses its body, face and proportions.
+**The brand mascot** for the app icon and illustrations is **open**: the owner decides it separately, in this style.
 
-### Render: cel-shaded sticker
-- Bold flat shapes with **2-step cel shading** (a base and one shadow tone, plus an optional small highlight). No gradients, textures or painterly strokes.
-- A **thick dark outline** in `#08090A`, about 4 % of the canvas width on the outer silhouette and thinner inside.
-- A **thin neon rim light** of `#7CFF3A` along one outer edge (upper right). It separates the character from the near-black map. This rim is drawn into the art; it isn't the app's glow, which stays reserved for key accents (ADR-0030).
-- Front or three-quarter view, centered, on a **transparent background**: no ground shadow, scenery, border, text or watermark.
+### Render: cheap comic print
+- **Ink:** `#120E14` lines, about 1.5 % of the canvas width, that swell on one side like a brush.
+- **Misprint:** the color sits a few pixels up and to the right of the ink, so a thin cream sliver shows on the other side.
+- **Shadows are halftone dots** in one darker tone, on the lower left. No gradients, no soft shading.
+- **Cream die-cut edge** (`#FFF4DC`) around the whole figure, about 2.5 % of the canvas width. It separates the art from the dark map. There is no neon rim.
+- Any view that sells the joke, on a **transparent background**: no ground shadow, scenery, text or watermark.
 
 ### Palette for art
-The base colors are the mint body, the `#08090A` outline and the `#7CFF3A` rim. Costumes may use any saturated color, but avoid these as the dominant costume color:
-- the five flavor hues (`#5BE4FF` `#7CFF3A` `#E9FF4A` `#FFA530` `#FF3B6B`), because the flavor ring around the pin carries them;
+Two or three strong, flat colors per character, plus the green gas. Avoid these as the dominant color of the **character**:
+- the flavor hues (`#5BE4FF` `#7CFF3A` `#E9FF4A` `#FFA530` `#FF3B6B`), because the flavor ring around the pin carries them. The gas is the exception: it is always green;
 - official gold `#FFC83D`, which is reserved for the official marker. Gas Monarch's crown is the one exception, as a small detail.
 
-Good costume colors are royal purple, deep blue, red, black, silver and white. The style sheet shows them against every ring.
+Good character colors are royal purple, deep blue, red, steel and white.
 
 ### Content limits (PG-13, store-safe)
-- Gas is drawn only as **stylized puffs and swirls**.
+- Gas is drawn only as **stylized puffs, swirls, ribbons and flames**. It may clearly come from behind a character, but the spot itself is covered by a tail, robe or clothes.
 - Never draw buttocks, toilets, poop, stains, bodily fluids, nudity, weapons pointed at anyone, real brands, real people or flags.
-- Nothing scary for a 13-year-old: the dragon and phantom are cute, not menacing.
-- Faces stay friendly and mischievous, never mean (VoiceGuide: laugh with the absurd).
+- Nothing scary for a 13-year-old: the dragon and phantom are ridiculous, not menacing.
+- The joke is on the character's situation, never mean about a kind of person (VoiceGuide: laugh with the absurd).
 - App Store 4.3: the art sells a **character and a map**, not a soundboard. No speakers, sound waves or "fart button" imagery in the icon or store art.
 
 ### Free vs paid
 Paid and free avatars have the same style and quality, with no rarity tiers or effects:
-- a paid avatar gets a full costume with a prop;
-- a free one is simpler, with at most one accessory.
+- a paid avatar gets a full scene: a character, a prop and a gag;
+- a free one is simpler, with one character and a smaller gag.
 
 Free must still look good. That keeps it honest under the "no dark patterns" rule.
 
@@ -63,12 +66,10 @@ Per batch, `art/LICENCES.md` gets one row per asset: the asset id, the tool, the
 
 ## 3. Workflow per batch
 **Images (Claude vector):**
-1. Claude draws the item as SVG on top of the shared mascot file, from its brief in §5.
+1. Claude draws the item as SVG with the shared style code (ink, dots, cream edge, gas, fly), from its brief in §5.
 2. Claude renders it and checks it against §7 before showing it.
 3. The owner sees a large view plus the pin in all five rings, and gives feedback. At most three rounds per image; after that, stop and rethink.
 4. After approval, Claude saves the SVG master, exports the WebP, wires it in and replaces the placeholder.
-
-The mascot sheet and three avatars go first, as the trial in `AssetApproach.md`.
 
 **Sounds, and images if the vector trial fails (AI tool):**
 1. Claude writes a prompt sheet for the batch from the templates below: one filled prompt per item, in `art/prompts/<batch>.md`.
@@ -81,7 +82,6 @@ The mascot sheet and three avatars go first, as the trial in `AssetApproach.md`.
 | Asset | Master | Shipped (Claude converts) | Path | Name |
 |---|---|---|---|---|
 | Avatar / pin | SVG, 1024 × 1024 canvas, transparent | 384 × 384 WebP, transparent, quality 90 | `shared/src/commonMain/composeResources/drawable/` | `<item_id>.webp`, for example `avatar_gas_monarch.webp` |
-| Mascot reference sheet | SVG, 2048 × 1024 canvas | not shipped | `art/masters/mascot/` | `mascot_reference_v<N>.svg` |
 | Illustration | SVG, 1024 × 1024 canvas, transparent | 600 px wide WebP, transparent | `shared/src/commonMain/composeResources/drawable/` | `illo_<slot>.webp`, for example `illo_empty_feed.webp` |
 | App icon | SVG, 1024 × 1024 canvas, **opaque**, no text | platform sets (§5.3) | `androidApp/src/{main,dev}/res/`, `iosApp/iosApp/Assets.xcassets/AppIcon*.appiconset/` | platform names |
 | Sound | the generator's WAV or MP3, best quality | WAV PCM 16-bit mono 44.1 kHz, normalized (§5.5) | `shared/src/commonMain/composeResources/files/sounds/` | `<item_id>.wav` |
@@ -97,55 +97,33 @@ For images drawn by Claude, the **specs and briefs** below are the instructions,
 
 Fill the `[BRACKETS]`. Keep the rest word for word: the fixed text is what keeps a batch consistent. **Avoid** lists are for tools with a negative-prompt field; otherwise append "Avoid: …".
 
-### 5.1 Mascot reference sheet (first batch, once)
-```
-Character reference sheet for an original cartoon mascot: a small, round, puffy gas-cloud creature
-made of 3–4 soft round lobes, wider than tall, pale mint body (#EAFBE7) with soft mint shadow (#C9E6C4),
-stubby arms, no legs, floating, a small wispy curl trailing at the bottom left. Two big oval eyes,
-small brows, wide expressive mouth, no nose. Friendly and mischievous.
-Show: front view, three-quarter view, side view, back view, and six expressions (smug, surprised,
-laughing, sneaky, proud, embarrassed). Cel-shaded sticker style: bold flat shapes, two-step cel shading,
-thick dark charcoal outline (#08090A), thin neon green rim light (#7CFF3A) on the upper right edge.
-Plain white background, evenly spaced, no text, no labels.
-Avoid: realistic, 3D render, gradients, texture, photo, text, watermark, legs, teeth, nose, scary.
-```
-The owner approves one sheet. It becomes `art/masters/mascot/mascot_reference_v<N>.svg` (starting at v1), and every later image reuses its shapes. With an AI tool, a PNG export of it is attached to every prompt.
+### 5.1 Mascot reference sheet
+Dropped on 2026-12-27: avatars no longer share one mascot. The brand mascot for the icon and illustrations is decided separately.
 
 ### 5.2 Avatar / pin
 **Spec:**
 - The art sits inside the circular avatar and the flavor-ringed map pin (46 dp pin with a 3 dp ring, so about 40 dp of art; `MapMarkerGeometry`).
-- The character, costume and prop must fit inside the **central circle at 80 % of the canvas**; nothing important outside it. The app draws the art on a dark surface inside the ring.
+- The character, gas, fly and prop must fit inside the **central circle at 80 % of the canvas**; nothing important outside it. The app draws the art on a dark surface inside the ring.
 - The same file serves the pin, the profile avatar (24–96 dp), the wardrobe tile and the share card.
 
-**Template:**
-```
-Cel-shaded cartoon sticker of the mascot from the attached reference sheet: the pale mint (#EAFBE7)
-round gas-cloud creature, same face and proportions, dressed as [COSTUME], [PROP].
-Expression: [EXPRESSION]. Three-quarter front view, centered, the whole character including the prop
-fits inside a centered circle covering 80% of the image, generous empty margin.
-Bold flat shapes, two-step cel shading, thick dark charcoal outline (#08090A), thin neon green rim light
-(#7CFF3A) on the upper right edge. Costume colors: [COSTUME COLORS].
-Transparent background, no ground shadow, no scenery, no border, no text. Square 1:1.
-Avoid: realistic, 3D render, gradients, texture, text, watermark, nose, teeth, legs, buttocks, toilet, poop, stains,
-scary, weapons, real brands.
-```
+**Briefs for the launch avatars.** Names and lines come from the catalog.
 
-**Briefs for the launch avatars.** Names and lines come from the catalog. Claude turns each row into a filled prompt sheet in the `assets-avatars` epic.
-
-| Item id | Name | Costume | Prop | Expression | Costume colors |
-|---|---|---|---|---|---|
-| `avatar_free_cloud` | Cloud Nine | none: the plain mascot | none | content, eyes half-closed, little smile | none |
-| `avatar_free_bean` | Bean Bandit | the **bean cousin** body (§1), a black bandit eye-mask | none | sneaky grin | black mask |
-| `avatar_gas_monarch` | The Gas Monarch | a royal robe with an ermine collar, a small crown | a scepter topped with a swirl puff | smug, chin up | royal purple, white, small gold crown |
-| `avatar_silent_ninja` | Silent Ninja | a ninja hood and mask with only the eyes showing | one tiny puff trailing behind | sly, narrowed eyes | charcoal black, deep blue sash |
-| `avatar_methane_astronaut` | Methane Astronaut | a bubble space helmet, a small chest panel | a mini jetpack puffing gas | thrilled, wide eyes | white, silver, red accents |
-| `avatar_wind_wizard` | Wind Wizard | a pointy wizard hat and robe with swirl patterns | a wooden staff with a spiral top | mischievous, one brow raised | deep blue, silver swirls |
-| `avatar_chef_chili` | Chef Chili | a tall chef's toque and neckerchief | a big red chili pepper held up | proud, cheeks puffed | white, red neckerchief, red chili |
-| `avatar_toot_bot` | Toot-Bot 3000 | a boxy robot shell: antenna, rivets, a dial on the chest, mint face on a screen | an exhaust pipe puffing | cheerful, pixel-ish eyes | silver, steel blue |
-| `avatar_phantom_whiff` | Phantom Whiff | a ghost sheet in solid color (a see-through one turns muddy on the dark map) draped over the body, wispy edges | none | spooky-cute "boo", playful | white with a faint lavender tint |
-| `avatar_backdraft_dragon` | Backdraft Dragon | a dragon onesie hood with small horns, little wings, a spiky tail | a small cute flame puff behind it (not menacing) | cocky grin | deep red, warm orange belly |
+| Item id | Name | The gag | Expression | Colors |
+|---|---|---|---|---|
+| `avatar_free_cloud` | Cloud Nine | to be redesigned in style v2 | – | – |
+| `avatar_free_bean` | Bean Bandit | to be redesigned in style v2 | – | – |
+| `avatar_gas_monarch` | The Gas Monarch | An old king sips tea on his throne, pinky out, while a green cloud creeps from under his robe. | bored, looking away | purple, white, wood, small gold crown |
+| `avatar_silent_ninja` | Silent Ninja | He tiptoes away with a finger to his mask, trailing a long green ribbon. | sly side-eye, one sweat drop | deep blue, red headband |
+| `avatar_methane_astronaut` | Methane Astronaut | Gas is his thruster, and it's filling his helmet up to the nose. The fly's helmet didn't help either. | panic, eyes on the rising gas | white, red collar |
+| `avatar_wind_wizard` | Wind Wizard | His own gust blows up under his robe, and he holds it down with both hands. Striped socks show. | shocked "oh" | deep blue, white beard |
+| `avatar_chef_chili` | Chef Chili | He proudly holds up the chili while his face turns red, his cheeks puff and it leaks out behind him. | about to burst | white, red |
+| `avatar_toot_bot` | Toot-Bot 3000 | Its exhaust pipe makes identical square puffs on schedule. | blank pixel smile, thumbs-up | steel, yellow claw |
+| `avatar_phantom_whiff` | Phantom Whiff | Someone in a bedsheet and sneakers has a clothespin on the nose, and it isn't helping. | one eye bulging, tongue out | white, faint lavender |
+| `avatar_backdraft_dragon` | Backdraft Dragon | His tail is thrown out of the way of a toxic green fire blast. | straining: one eye shut, one popping, teeth gritted | red, orange |
 
 ### 5.3 App icon
+> **Style open (2026-12-27).** The mascot and icon are decided separately, in style v2. The mascot look in the direction and template below is out of date; the deliverables still apply.
+
 **Direction:** the mascot's face forming, or peeking out of, a **map pin**, on near-black `#08090A` with a soft neon `#7CFF3A` glow behind it. No text and no sound imagery (4.3).
 
 **Template:**
@@ -169,6 +147,8 @@ Avoid: text, speaker, sound waves, toilet, buttocks, poop, gradients-heavy, phot
 - **Dev variant:** the same art with a lime `#E9FF4A` band labeled "DEV" across the bottom, added by Claude. It goes in the `dev` flavor and the Debug-dev / Release-dev icon sets, so the two installs are easy to tell apart.
 
 ### 5.4 Illustrations (empty states, onboarding, errors, share card)
+> **Style open (2026-12-27),** like the icon. The sizes and slots still apply.
+
 **Spec:**
 - A **spot illustration**: the mascot (Cloud Nine, uncostumed, unless the slot says otherwise) acting out the situation with one or two props, on a transparent background with no scenery rectangle.
 - It shows at about 160–200 dp (`EmptyState` / `ErrorState` art slot, `StateViews.kt`).
@@ -244,11 +224,11 @@ Claude runs the conversion at intake:
 - sounds: two-pass `ffmpeg … loudnorm=I=-16:TP=-1:LRA=7`, then `-ac 1 -ar 44100 -sample_fmt s16`, trim and fade.
 
 ## 7. Intake checklist (Claude, per asset)
-- [ ] It's the same mascot as the reference sheet: face, proportions, mint body, outline and rim.
+- [ ] It follows style v2 (§1): own character, one clear gag, green gas, fly, ink, halftone dots and cream edge.
 - [ ] It fits the safe circle (80 % for avatars, 85 % for illustrations, 66/108 for the Android icon foreground).
 - [ ] The background is transparent (the icon master is opaque). There are no stray pixels, text, signatures or watermarks.
 - [ ] It reads at its smallest size: avatars on a 40 dp pin in all five flavor rings (style sheet), illustrations at 120 dp.
-- [ ] Content limits (§1) are respected, with no flavor hue or gold as the dominant costume color.
+- [ ] Content limits (§1) are respected, with no flavor hue or gold as the character's dominant color.
 - [ ] Sounds meet the spec in §5.5, measured, not guessed.
 - [ ] The `art/LICENCES.md` row exists.
 - [ ] It's named `<item_id>` and placed per §4. The parity tests (`BundledSoundsParityTest`, catalog tests) pass.

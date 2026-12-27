@@ -2,7 +2,7 @@
 
 Eleven images: the mascot reference sheet, then the 10 launch avatars (2 free, 8 paid). Built from the art bible's templates (`planning/design/ArtBible.md` §5.1, §5.2) and the names in `backend/catalog/`.
 
-> **Fallback only (2026-12-26).** Claude now draws the images as vector art (`planning/design/AssetApproach.md`), so there is nothing to generate. The costume, expression, colors and "Watch for" notes below are still the briefs for each avatar. The steps and prompts apply only if the vector trial fails; they are untested.
+> **Out of date (2026-12-27).** Claude draws the images as vector art, and the style changed: avatars are separate comic characters, not one mascot in costumes. The current briefs are in `planning/design/ArtBible.md` §5.2. If an AI tool is ever needed, rewrite these prompts first. The catalog names and lines are still right.
 
 ## Before you start
 1. **Pick the image tool.** The first candidate is Ideogram Plus. It needs to accept a reference image. Check its current terms and fill the "Tools" row in `art/LICENCES.md` (art bible §2): commercial use including in-app purchases, who owns the images, and whether they are public by default.

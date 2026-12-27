@@ -2,6 +2,8 @@
 
 Findings and decision for the mascot, the avatars, the app icon and the illustrations. Checked and decided on **2026-12-26**. The style itself is in `ArtBible.md`. Sounds are not covered.
 
+> **Update, 2026-12-27:** Claude's vector art stays, but the owner rejected the mint mascot in costumes as generic. Avatars are now separate characters in a printed-comic style (`ArtBible.md` §1). The points below about one shared mascot, and the trial's "same character" test, no longer apply. The findings on tools, terms and risks still do.
+
 ## Decision (owner, 2026-12-26)
 1. **Claude draws the images as vector art (SVG).** The mascot is built once, and every avatar reuses that same body and face.
 2. **The owner gives feedback only.** Claude shows drafts, the owner says what to change and approves.
