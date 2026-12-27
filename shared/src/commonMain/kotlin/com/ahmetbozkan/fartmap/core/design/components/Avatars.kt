@@ -47,7 +47,7 @@ enum class AvatarScale(val diameter: Dp) { Small(40.dp), Card(48.dp), Medium(54.
 /** Whether a collection item is worn, owned, or still locked. */
 enum class CollectionState { Equipped, Owned, Locked }
 
-private const val LOCKED_ALPHA = 0.4f
+private const val LOCKED_ALPHA = 0.65f
 
 /** The emoji fills this share of the avatar's diameter (emoji fonts carry their own padding, so half looks lost). */
 private const val GLYPH_FILL = 0.62f
