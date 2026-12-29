@@ -5,8 +5,8 @@
 | ID | `launch-readiness` |
 | Kind | Foundation |
 | Size | M |
-| Wave | 6 |
-| Depends on | `first-run`, `push-ios`, `share-fart`, `feed`, `other-profiles`, `store`, `settings-safety`, `assets-avatars`, `assets-sounds`, `assets-brand` |
+| Wave | 7 |
+| Depends on | `first-run`, `push-ios`, `share-fart`, `feed`, `other-profiles`, `add-friend`, `store`, `settings-safety`, `assets-avatars`, `assets-sounds`, `assets-brand` |
 | Unlocks | none |
 | Launch bar | Core loop, no dead ends; Share card; Monetization and safety live; Store-safe, stable, voiced |
 | Status | Not started |

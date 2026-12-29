@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add a friend · journey flow</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: var(--background); color: var(--on-surface); font-family: system-ui, sans-serif; margin: 0; padding: 32px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { color: var(--on-surface-variant); margin: 0 0 24px; font-size: 14px; }
+  svg { width: 100%; max-width: 1240px; height: auto; display: block; }
+  .box { fill: var(--surface-container-high); stroke: var(--outline); stroke-width: 1.5; }
+  .main { stroke: var(--primary); stroke-width: 2; }
+  .ext { fill: none; stroke-dasharray: 5 4; }
+  .srv { fill: none; stroke: var(--tertiary); }
+  .t { fill: var(--on-surface); font: 600 14px system-ui, sans-serif; }
+  .s { fill: var(--on-surface-variant); font: 12px system-ui, sans-serif; }
+  .l { fill: var(--secondary); font: 11px ui-monospace, monospace; }
+  .e { stroke: var(--primary); stroke-width: 1.6; fill: none; marker-end: url(#a); }
+  .e.alt { stroke: var(--tertiary); marker-end: url(#b); }
+  .lane { fill: var(--on-surface-variant); font: 700 12px system-ui, sans-serif; letter-spacing: .08em; }
+</style>
+</head>
+<body>
+<h1>Add a friend: journey flow</h1>
+<p class="sub">Epic 21 · framing, 2026-12-29. Green outline = new. Plain = an existing screen that gains something. Dashed = outside the app. Cyan = server.</p>
+<svg viewBox="0 0 1240 600" role="img" aria-label="Journey flow: Ada shares a code, Bo enters it and follows, Ada follows back">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7CFF3A"/></marker>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5BE4FF"/></marker>
+  </defs>
+  <text class="lane" x="10" y="24">ADA SHARES A CODE</text>
+  <rect class="box" x="10" y="44" width="220" height="52" rx="12"/><text class="t" x="24" y="66">My profile</text><text class="s" x="24" y="84">“Add a friend” button</text>
+  <rect class="box" x="10" y="112" width="220" height="52" rx="12"/><text class="t" x="24" y="134">Map · Friends tab</text><text class="s" x="24" y="152">empty card, or small button</text>
+  <rect class="box" x="10" y="180" width="220" height="52" rx="12"/><text class="t" x="24" y="202">Logged card, 2nd log</text><text class="s" x="24" y="220">asked once</text>
+  <rect class="box main" x="330" y="98" width="230" height="80" rx="12"/><text class="t" x="346" y="124">Add a friend sheet</text><text class="s" x="346" y="143">your code · Share · new code</text><text class="s" x="346" y="161">enter a friend’s code</text>
+  <path class="e" d="M230,70 C280,70 280,120 328,124"/><path class="e" d="M230,138 L328,138"/><path class="e" d="M230,206 C280,206 280,156 328,152"/>
+  <rect class="box ext" x="680" y="98" width="220" height="80" rx="12"/><text class="t" x="696" y="124">System share sheet</text><text class="s" x="696" y="143">voice line + code</text><text class="s" x="696" y="161">+ store links</text>
+  <path class="e" d="M560,138 L678,138"/><text class="l" x="596" y="129">Share</text>
+  <rect class="box ext" x="1000" y="98" width="220" height="80" rx="12"/><text class="t" x="1016" y="124">Bo’s chat app</text><text class="s" x="1016" y="143">installs from the store link,</text><text class="s" x="1016" y="161">copies the message</text>
+  <path class="e" d="M900,138 L998,138"/>
+
+  <text class="lane" x="10" y="296">BO ENTERS IT</text>
+  <rect class="box main" x="1000" y="318" width="220" height="80" rx="12"/><text class="t" x="1016" y="344">Add a friend sheet</text><text class="s" x="1016" y="363">types or pastes; the code is</text><text class="s" x="1016" y="381">found inside the message</text>
+  <path class="e" d="M1110,178 L1110,316"/>
+  <rect class="box srv" x="680" y="318" width="220" height="80" rx="12"/><text class="t" x="696" y="344">Server looks it up</text><text class="s" x="696" y="363">limits, blocks, age band</text><text class="s" x="696" y="381">one code at a time</text>
+  <path class="e alt" d="M1000,358 L902,358"/><text class="l" x="936" y="349">code</text>
+  <rect class="box main" x="330" y="318" width="230" height="80" rx="12"/><text class="t" x="346" y="344">Friend card</text><text class="s" x="346" y="363">name + avatar + Add</text><text class="s" x="346" y="381">(two teens: Request)</text>
+  <path class="e alt" d="M680,358 L562,358"/><text class="l" x="580" y="349">name, avatar</text>
+  <path class="e alt" d="M790,398 L790,452"/><text class="l" x="800" y="430">wrong, reset, blocked, adult→teen</text>
+  <rect class="box" x="660" y="454" width="260" height="52" rx="12"/><text class="t" x="676" y="476">“That code leads nowhere.”</text><text class="s" x="676" y="494">one answer for all four</text>
+  <rect class="box" x="10" y="318" width="220" height="80" rx="12"/><text class="t" x="24" y="344">Bo follows Ada</text><text class="s" x="24" y="363">today’s follow rules;</text><text class="s" x="24" y="381">Ada’s farts on Bo’s Friends tab</text>
+  <path class="e" d="M330,358 L232,358"/><text class="l" x="266" y="349">Add</text>
+
+  <text class="lane" x="10" y="458">ADA FOLLOWS BACK</text>
+  <rect class="box main" x="10" y="480" width="220" height="80" rx="12"/><text class="t" x="24" y="506">“Follow back?”</text><text class="s" x="24" y="525">Friends tab card, once each</text><text class="s" x="24" y="543">and Followers list rows</text>
+  <path class="e" d="M200,398 L200,478"/>
+  <rect class="box" x="330" y="480" width="230" height="80" rx="12"/><text class="t" x="346" y="506">Both on the Friends tab</text><text class="s" x="346" y="525">the push also opens Bo’s</text><text class="s" x="346" y="543">profile, as today</text>
+  <path class="e" d="M230,520 L328,520"/><text class="l" x="246" y="511">Follow back</text>
+</svg>
+</body>
+</html>

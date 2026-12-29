@@ -191,13 +191,22 @@
       "dependsOn": ["art-bible"]
     },
     {
+      "id": "add-friend",
+      "title": "Add a friend",
+      "area": "journey",
+      "size": "M",
+      "summary": "A short funny friend code on your profile, shared through the system share sheet; entering one shows who it is and follows them, and new followers get a 'Follow back' button. Main action on the empty Friends tab, offered after the 2nd log. Looked up by the server only, rate-limited and resettable.",
+      "doneWhen": "On Android and iOS, the owner shares a code from one phone, enters it on a second, follows that person, follows back from the first, and both see each other's farts on the Friends tab.",
+      "dependsOn": ["other-profiles", "log-fart", "share-fart"]
+    },
+    {
       "id": "launch-readiness",
       "title": "Launch readiness",
       "area": "foundation",
       "size": "M",
       "summary": "Translation pass into the launch languages, store listings and screenshots, privacy labels and data safety, App Check enforcement, crash and performance check, release builds and submission.",
       "doneWhen": "Every launch-bar item is checked, and release builds are submitted to both stores.",
-      "dependsOn": ["first-run", "push-ios", "share-fart", "feed", "other-profiles", "store", "settings-safety", "assets-avatars", "assets-sounds", "assets-brand"]
+      "dependsOn": ["first-run", "push-ios", "share-fart", "feed", "other-profiles", "add-friend", "store", "settings-safety", "assets-avatars", "assets-sounds", "assets-brand"]
     }
   ]
 }

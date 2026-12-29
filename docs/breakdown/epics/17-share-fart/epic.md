@@ -7,7 +7,7 @@
 | Size | M |
 | Wave | 4 |
 | Depends on | `fart-detail` |
-| Unlocks | `launch-readiness` |
+| Unlocks | `launch-readiness`, `add-friend` |
 | Launch bar | Share card |
 | Status | Owner test |
 
