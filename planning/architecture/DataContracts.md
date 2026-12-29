@@ -107,6 +107,15 @@ Exactly these three fields. Written by the client in every batch that changes `d
 
 Exactly these fields. No doc means both on; the app creates it with the first change and merges one switch at a time, so two devices don't undo each other. Owner read and write only, never deleted by clients. `onReactionCreated` and `onFollowPush` read the recipient's doc before each push and send nothing when the switch is `false` (Backend.md §6b rule 6). Removed with the user tree on account deletion.
 
+### 3.1.5 `users/{userId}/private/friend_code` (server-written, owner-read; add-friend decisions 5–6, ADR-0036)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `code` | String | Yes | The user's current friend code in its stored form, `LOUD-TACO-7K4Q` |
+| `created_at` | Timestamp | Yes | Server timestamp |
+
+A copy of the user's entry in `friend_codes` (§3.20), so the app can show it offline. Created by the first `getFriendCode` call, replaced by `resetFriendCode`. No client writes. Removed with the user tree on account deletion.
+
 ### 3.1a `user_stats/{userId}` (server-written, owner-read; STORY-01-07-04, ADR-0027; streak and countries: `my-profile` decisions 16–18)
 
 | Field | Type | Required | Notes |
@@ -533,7 +542,7 @@ Written by the `deleteAccount` callable after the data pass and before the Auth 
 
 ### 3.18 Account deletion coverage
 
-`deleteUserData` in `backend/functions/src/callables/deleteAccount.ts` lists every collection that holds per-user data (§3.1–§3.3 with §3.1a stats, §3.1b `public_stats`, §3.5c `follow_gates`, §3.5 / §3.5a follows and decline markers in both directions, §3.6, §3.12 filed reports, §3.14–§3.16). **A story that adds a per-user collection or field outside these (comments, progress, XP, achievements, challenges, leaderboards) extends `deleteUserData` and its emulator test in the same PR.** The caller's reactions are found through a collection-group query on `reactions.user_id` (field override in `firestore.indexes.json`). The same applies outside Firestore: the story that sends the uid to a third party (an Analytics user id, push providers) deletes it there on account deletion, or clears it at sign-out where the processor has no delete API.
+`deleteUserData` in `backend/functions/src/callables/deleteAccount.ts` lists every collection that holds per-user data (§3.1–§3.3 with §3.1a stats, §3.1b `public_stats`, §3.5c `follow_gates`, §3.20 `friend_codes` and `friend_code_limits`, §3.5 / §3.5a follows and decline markers in both directions, §3.6, §3.12 filed reports, §3.14–§3.16). **A story that adds a per-user collection or field outside these (comments, progress, XP, achievements, challenges, leaderboards) extends `deleteUserData` and its emulator test in the same PR.** The caller's reactions are found through a collection-group query on `reactions.user_id` (field override in `firestore.indexes.json`). The same applies outside Firestore: the story that sends the uid to a third party (an Analytics user id, push providers) deletes it there on account deletion, or clears it at sign-out where the processor has no delete API.
 
 **RevenueCat** gets the uid as its app user id, guests included. `onAccountDeletionRevenueCat` (`triggers/revenueCatCustomerDeletion.ts`) deletes the customer when the `account_deletions` marker is written, and again when its TTL removes it. It is a trigger with retries rather than a step of `deleteAccount`, so a RevenueCat outage can't block an account deletion. Dev-only until `monetization-plumbing` chunk 7, together with the webhook. The app also signs the SDK out when the session ends. Deleting the customer does **not** cancel a Google Play subscription: only the user can, in Play.
 
@@ -550,6 +559,22 @@ Written by the `deleteAccount` callable after the data pass and before the Auth 
 Aggregates for the zoomed-out map: a fart counts while it is PUBLIC, not hidden, not removed and not official. `onFartWrittenRegionCount` (`triggers/regionCountWritten.ts`) applies −1/+1 on every fart write, so hiding, removal, a visibility change and the projection correction all move the count. Only days from 7 days ago to tomorrow are written; the client sums the last 7 days; the daily `pruneRegionCounts` job drops older and non-positive days and deletes empty cells. It carries no uids and no points finer than a geohash-4 cell. Clients read only; there is no per-user data, so account deletion needs nothing here beyond the fart write it already causes. `npm run backfill:regionCounts` (`admin/backfillRegionCounts.ts`) recomputes every cell from the farts: run once after the first deploy, and any time as a repair.
 
 **Client read** (`FirestoreRegionCountRepository`, map chunk 4): under Global, below zoom 10 the map reads level 4, and below zoom 8 level 3. It runs one listener per geohash cover prefix (`level ==` plus a `cell` range ordered by `cell`, limit 100, composite index `level`+`cell`), or one world listener (limit 300). It sums today − 6 through tomorrow (UTC). It drops a doc whose level isn't 3 or 4, doesn't match its id's length, or has no real centre.
+
+## 3.20 `friend_codes/{code}` and `friend_code_limits/{userId}` (server-only; ADR-0036, add-friend epic)
+
+`friend_codes/{code}`: `user_id` (String), `created_at` (Timestamp). The doc id is the stored form: one of 100 first words, one of 100 second words and a 4-character tail (22 characters, no vowels or lookalikes, nasty readings never handed out; `lib/friendCode.ts`), over 2 billion codes. One per user.
+
+`friend_code_limits/{userId}`: `wrong_hour`, `wrong_day`, `resets_day`, each `{ since: Timestamp, count: Int }` and each absent until first used, plus `looked_at` (Timestamp), written by every lookup, hits included, so parallel guesses queue on this doc and can't outrun the limit. A window starts at the first counted action and ends an hour or 24 hours later.
+
+No client reads or writes either (catch-all deny). Callables (`callables/friendCode.ts`), all for `request.auth.uid` and only once `private/account` exists (otherwise `failed-precondition`):
+
+| Callable | Input | Answer |
+|---|---|---|
+| `getFriendCode` | none | `{ code }`; creates it the first time |
+| `resetFriendCode` | none | `{ status: "ok", code }` or `{ status: "limited" }` after 3 in 24 hours. The old code dies in the same commit |
+| `lookUpFriendCode` | `{ code }`, text up to 500 characters; the whole shared message works | `found` with `user_id`, `display_name`, `avatar_id`; `self`; `not_found`; or `limited` with `retry` = `hour` (10 wrong) or `day` (30 wrong) |
+
+`not_found` is one answer for a wrong or reset code, text without a code, a block in either direction, an adult entering a 13–17 user's code, and an unknown age band on either side: same reads, and each counts as one wrong try. `found` and `self` never count. While limited, nothing is looked up. The lookup only identifies; the follow goes through §3.5 and its rules. Codes, uids and who looked up whom are never logged. Both are removed on account deletion (§3.18).
 
 ## 4) Contract-Level Validation Rules
 
@@ -689,6 +714,7 @@ Minimum required validation suite:
 11. Official-marker and region-count tests: clients can't set `is_official` or write `region_counts`; signed-out users can't read `region_counts`.
 12. Log throttle and time tests: a fart without the guard stamp, or within 60 s of the last one, or more than 10 min in the future is denied; clients can't set `hidden_reason`, file a system report or write `app_config`.
 13. Notification choices: only the owner reads or writes `notification_prefs`, with booleans only; a switched-off push is never sent and never counts towards a batch.
+14. Friend codes: no client reads or writes `friend_codes` or `friend_code_limits`; only the owner reads `private/friend_code`; every `not_found` case answers and counts alike; parallel guesses can't pass the limit.
 
 ---
 

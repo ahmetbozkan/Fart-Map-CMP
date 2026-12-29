@@ -177,7 +177,9 @@ service cloud.firestore {
           return docId == 'account' && changedOnly(['name_reset_notice']) && incoming().name_reset_notice == false;
         }
 
-        allow read: if isUser(userId) && docId in ['account', 'log_guard', 'rename_guard', 'notification_prefs'];
+        // `friend_code` is written by the friend code callables only (add-friend decisions 5 and 6).
+        allow read: if isUser(userId)
+          && docId in ['account', 'log_guard', 'rename_guard', 'notification_prefs', 'friend_code'];
         allow create: if isUser(userId) && (
           (docId == 'account'
             && hasExactly(['age_band', 'linked_providers', 'is_anonymous', 'is_suspended', 'terms_version',
@@ -581,7 +583,7 @@ service cloud.firestore {
     }
 
     // Everything else (comments, progression, leaderboards, function_runs, follow_push_windows, the server-only
-    // account_deletions sweep markers of STORY-01-07-03) stays closed until the story that owns it opens it. Allows are OR-ed, so this never narrows a rule above; it documents intent.
+    // friend_codes and friend_code_limits of ADR-0036, the server-only account_deletions sweep markers of STORY-01-07-03) stays closed until the story that owns it opens it. Allows are OR-ed, so this never narrows a rule above; it documents intent.
     match /{document=**} {
       allow read, write: if false;
     }

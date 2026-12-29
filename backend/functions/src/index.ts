@@ -8,6 +8,7 @@ import { onDocumentCreated, onDocumentDeleted, onDocumentUpdated, onDocumentWrit
 import { defineSecret } from "firebase-functions/params";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { deleteUserData, handleDeleteAccount, scheduleSweep } from "./callables/deleteAccount";
+import { handleGetFriendCode, handleLookUpFriendCode, handleResetFriendCode } from "./callables/friendCode";
 import { handleSyncAccountProviders, syncAccountProviders as writeAccountProviders } from "./callables/syncAccountProviders";
 import type { FollowMessage, PushSender } from "./lib/push";
 import { DAILY_CAP_KEY, dailyCapReader } from "./lib/dailyCap";
@@ -239,6 +240,22 @@ export const deleteAccount = onCall({ region: REGION, maxInstances: 10, timeoutS
     },
     request.auth,
   ),
+);
+
+/**
+ * Friend codes (callables/friendCode.ts, add-friend decisions 5–12, ADR-0036). maxInstances caps spend and guessing
+ * speed until App Check enforcement lands (STORY-01-02-05).
+ */
+export const getFriendCode = onCall({ region: REGION, maxInstances: 10 }, (request) =>
+  handleGetFriendCode({ db: getFirestore() }, request.auth),
+);
+
+export const resetFriendCode = onCall({ region: REGION, maxInstances: 10 }, (request) =>
+  handleResetFriendCode({ db: getFirestore() }, request.auth),
+);
+
+export const lookUpFriendCode = onCall({ region: REGION, maxInstances: 10 }, (request) =>
+  handleLookUpFriendCode({ db: getFirestore() }, request.auth, request.data),
 );
 
 /**

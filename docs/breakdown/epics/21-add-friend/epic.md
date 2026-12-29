@@ -35,7 +35,7 @@ Flow map: [`mockups/flow.html`](mockups/flow.html). Mockup of every state: [`moc
 | # | Chunk | Kind | Size | Status |
 |---|---|---|---|---|
 | 1 | Framing: decisions, flow map, mockup, ADR-0036 | frame | S | Done |
-| 2 | Backend: code storage, get / reset / look up callables, limits, word list, rules, account deletion, emulator tests, DataContracts; `security-reviewer` | backend | M | Not started |
+| 2 | Backend: code storage, get / reset / look up callables, limits, word list, rules, account deletion, emulator tests, DataContracts; `security-reviewer` | backend | M | Done |
 | 3 | Screen: Add a friend sheet, shared contract and data layer, share text, entry points on Profile and the Friends tab, analytics | screen | M | Not started |
 | 4 | Screen: "Follow back" on the Followers list and the Friends tab card | screen | S | Not started |
 | 5 | Screen: the 2nd-log question, guest link question moves to the 3rd | screen | S | Not started |
@@ -54,14 +54,14 @@ Agreed with the owner on 2026-12-29, together with the chunk table. Mockup appro
    - one small card on the Friends tab ("Mighty Tuba follows you. Follow back?"). Each person shows there once, one person at a time, newest first.
 
    The new-follower push keeps opening their profile. Teen fans of an adult stay anonymous (`follow-graph` decision 14), so they never appear in either place. Between teens the button says "Request back".
-5. **Code format:** `LOUD-TACO-7K4Q`, two funny words plus 4 characters. The words come from their own reviewed lists of at least 64 each, never from the display-name lists. The tail has no vowels and no lookalike characters. Case, spaces and dashes don't matter, and pasting the whole shared message finds the code in it.
+5. **Code format:** `LOUD-TACO-7K4Q`, two funny words plus 4 characters. The words come from their own lists of 100 each (approved by the owner 2026-12-29, `backend/functions/src/lib/friendCode.ts`), never from the display-name lists. The tail has no vowels and no lookalike characters, and tails with a nasty reading are never handed out. Case, spaces and dashes don't matter, and pasting the whole shared message finds the code in it.
 6. **Reset any time.** "Get a new code" kills the old one at once and keeps the friends you have. Otherwise a code never expires. At most 3 resets a day.
-7. **Guests can do everything:** they have a code, share it and enter others.
+7. **Guests can do everything:** they have a code, share it and enter others. The age gate must be passed first.
 8. **Post-log order:** 1st log → notification question, 2nd → Add a friend, 3rd → guest link question. Still at most one per log, each once; a question that can't be asked gives its slot to the next. The friend question is skipped for anyone who already follows someone. The starter pack sheet is unchanged. Amends `log-fart` decision 9.
 9. **Fixed entry points:** a button on My profile, the main button on the empty Friends tab ("Find farters" becomes the second one), and a small button on the Friends tab once you follow someone. All open the same sheet. Not on the Feed.
 10. **Share text:** "I log my farts on {app name}. Yes, really. Add me: LOUD-TACO-7K4Q" plus the store links from `StoreLinks`. The name comes from one string, so a rename changes it everywhere. No tappable invite link at launch (ADR-0035).
 11. **An adult who enters a teen's code gets the wrong-code answer:** "That code leads nowhere. Check it, or send them yours." Same words, same timing class and same count toward the limit as a wrong, reset or blocked code.
-12. **Limits:** 10 wrong codes an hour and 30 a day per account, then a plain "Too many wrong codes. Give it an hour." / "Try again tomorrow."
+12. **Limits:** 10 wrong codes an hour and 30 a day per account, then a plain "Too many wrong codes. Give it an hour." / "Try again tomorrow." The hour and the day (24 hours) start at the first wrong try; while locked out, correct codes don't work either. Resets count the same way over 24 hours.
 13. **Two teens:** Add sends a request that the other approves, as today. A teen entering an adult's code follows at once, and the adult sees only an anonymous new fan.
 14. **Offline:** your own code still shows and can be shared once it has loaded. Entering, adding and resetting need a connection.
 15. **Special answers:** your own code: "That's you. We admire the confidence." Someone you already follow: "Already in your crew." Neither counts as a wrong code.
@@ -73,7 +73,7 @@ Agreed with the owner on 2026-12-29, together with the chunk table. Mockup appro
 | Risk | Answer |
 |---|---|
 | Listing or scanning codes | `friend_codes` can't be read or written by any client; only a callable looks up one code at a time |
-| Guessing | Billions of possible codes, the limits in decision 12, a `maxInstances` cap, and App Check once `launch-readiness` enforces it. New guest accounts can dodge a per-account limit, so the size of the code space is the main defence |
+| Guessing | Over 2 billion possible codes, the limits in decision 12, a `maxInstances` cap, and App Check once `launch-readiness` enforces it. New guest accounts can dodge a per-account limit, so the size of the code space is the main defence |
 | A code leaks | Reset; the old code dies at once. Existing followers stay and can be removed or blocked |
 | Blocked people | Either direction of a block gives the wrong-code answer |
 | Finding out someone is a teen | Decision 11. The answer never says why |
@@ -82,11 +82,11 @@ Agreed with the owner on 2026-12-29, together with the chunk table. Mockup appro
 | Trusting the client | The caller is `request.auth.uid`; the lookup only identifies. The follow goes through the existing rules, which check everything again |
 | Logs | Never the code or the uid it belongs to |
 
-## Data (settled in chunk 2)
+## Data (settled in chunk 2; DataContracts §3.1.5 and §3.20)
 - `friend_codes/{code}` → uid. Server-only.
 - `users/{uid}/private/friend_code` → my code. Owner reads, server writes, created the first time the sheet opens.
-- A server-only counter document per user for wrong tries and resets.
-- Callables: get or create my code, reset it, look one up (returns uid, name and avatar, or one generic "not found").
+- `friend_code_limits/{uid}` → wrong tries and resets. Server-only.
+- Callables: `getFriendCode`, `resetFriendCode`, `lookUpFriendCode` (returns uid, name and avatar, or one generic `not_found`; also `self` and `limited`). The server finds the code inside a pasted message, so the app sends the text as it is (up to 500 characters).
 - Local, user-scoped: the friend question was shown; which followers the card has shown.
 
 ## Builds on

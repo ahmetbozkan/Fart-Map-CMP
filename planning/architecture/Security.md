@@ -203,6 +203,7 @@ If client and backend disagree, backend state wins for canonical data and access
 - Default-deny posture for unknown/unmatched paths.
 - User-scoped documents use authenticated uid ownership checks.
 - Callable functions use `request.auth.uid` only (never a uid from the payload) and carry a `maxInstances` cap. App Check enforcement (`enforceAppCheck`) is mandatory per ADR-0015 and lands for every callable with STORY-01-02-05, which is deferred and release-blocking (the archived STATE). That includes `deleteAccount`, whose failure path can otherwise be retried without a per-uid throttle (capped only by `maxInstances: 10`).
+- **Friend codes (ADR-0036)** are looked up one at a time by a callable, never listed or read by a client. 10 wrong tries an hour and 30 a day per account; new guest accounts can dodge that, so the size of the code space (over 2 billion) is the main defence until App Check is enforced. An adult entering a teen's code, a block and an unknown age band get the same answer as a wrong code, so the answer never reveals why (DataContracts §3.20).
 - **Accepted risk: account deletion asks for no re-authentication** (STORY-01-07-03 Decisions, pending owner review). Whoever holds a valid ID token (an unlocked signed-in phone, or a stolen token for up to an hour) can delete the account irreversibly. Accepted because guests can't re-authenticate, neither store requires it, and the same holder can already sign a guest out (losing everything). Revisit with an `auth_time` check in the callable if that changes.
 
 ### Visibility isolation

@@ -2,6 +2,7 @@ import { Timestamp, type BulkWriter, type DocumentReference, type Firestore, typ
 import { HttpsError } from "firebase-functions/v2/https";
 import { errorCode } from "../lib/errors";
 import { logError, logInfo } from "../lib/log";
+import { friendCodeRefs } from "./friendCode";
 
 /**
  * `deleteAccount` callable (STORY-01-07-03, PRIV-03 baseline, App Store 5.1.1(v)). Deletes the caller's Fart Map data,
@@ -31,7 +32,8 @@ export interface DeletionCounts {
  * directions, follows and follow requests in both directions with their decline markers (`onFollowWritten` then fixes
  * the other side's counts, follow-graph decision 8), the reports the user filed, entitlements and unlock tokens, the
  * profile with its subcollections, the activity counters (`user_stats`, STORY-01-07-04) and their public copy
- * (`public_stats`), and the follow signal (`follow_gates`, other-profiles decisions 16, 17, 20).
+ * (`public_stats`), the follow signal (`follow_gates`, other-profiles decisions 16, 17, 20), and the friend code with
+ * its limit counters (add-friend decision 16).
  * Reports others filed about the user's farts stay. Idempotent: a second run finds nothing and returns zeros.
  * Any failed delete fails the whole pass (after the rest has been attempted), so a partial pass is never "done".
  */
@@ -79,7 +81,12 @@ export async function deleteUserData(db: Firestore, uid: string): Promise<Deleti
     // (lib/userStats.ts), so a counter write racing this pass can't leave a stray doc behind.
     // `public_stats` (its copy) and `follow_gates` (the follow signal) go with them; the trigger that mirrors the
     // counters deletes the copy again, which is harmless.
-    const derived = [db.doc(`user_stats/${uid}`), db.doc(`public_stats/${uid}`), db.doc(`follow_gates/${uid}`)];
+    // The friend code is found only now for the same reason: its callables need `private/account`, so none is handed
+    // out after this query.
+    const derived = [
+      db.doc(`user_stats/${uid}`), db.doc(`public_stats/${uid}`), db.doc(`follow_gates/${uid}`),
+      ...await friendCodeRefs(db, uid),
+    ];
     const stats = await existing(derived);
     derived.forEach(del);
     await settle(writer, pending);

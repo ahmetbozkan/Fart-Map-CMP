@@ -17,7 +17,7 @@ let db: Firestore;
 const NOW = Timestamp.fromMillis(1_700_000_000_000);
 const COLLECTIONS = [
   "farts", "blocks", "follow_relationships", "follow_declines", "moderation_reports", "user_entitlements", "rewarded_unlocks", "users", "account_deletions",
-  "function_runs", "user_stats", "public_stats", "follow_gates",
+  "function_runs", "user_stats", "public_stats", "follow_gates", "friend_codes", "friend_code_limits",
 ];
 
 const fart = (id: string, author: string, extra: Record<string, unknown> = {}) => ({

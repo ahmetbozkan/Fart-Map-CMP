@@ -201,6 +201,28 @@ describe("users: private account (ADR-0025)", () => {
   });
 });
 
+describe("users: friend code (add-friend, ADR-0036)", () => {
+  const path = `users/${ALICE}/private/friend_code`;
+  const code = { code: "LOUD-TACO-7K4Q", created_at: new Date(0) };
+
+  it("is readable by its owner only, guests included", async () => {
+    await seed(env, { [path]: code, "users/anon-1/private/friend_code": code });
+    await assertSucceeds(user(env, ALICE).doc(path).get());
+    await assertSucceeds(anonymous(env, "anon-1").doc("users/anon-1/private/friend_code").get());
+    await assertFails(user(env, BOB).doc(path).get());
+    await assertFails(anonymous(env, "anon-1").doc(path).get());
+    await assertFails(signedOut(env).doc(path).get());
+  });
+
+  it("is never written by a client, the owner included", async () => {
+    await assertFails(user(env, ALICE).doc(path).set({ ...code, created_at: serverNow() }));
+    await seed(env, { [path]: code });
+    await assertFails(user(env, ALICE).doc(path).update({ code: "BOLD-YETI-X2H7" }));
+    await assertFails(user(env, ALICE).doc(path).delete());
+    await assertFails(user(env, BOB).doc(path).set(code));
+  });
+});
+
 // Edit-profile decisions 2, 6 and 7: a rename is 3–24 characters with no line break or edge space, stamps the rename
 // guard in the same batch, and at most 3 happen per UTC day. The account's name-reset notice is cleared by the owner.
 const today = () => Math.floor(Date.now() / 86_400_000);

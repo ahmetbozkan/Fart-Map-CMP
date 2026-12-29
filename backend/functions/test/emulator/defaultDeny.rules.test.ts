@@ -20,6 +20,8 @@ const CLOSED: Array<{ collection: string; id: string; data: Data }> = [
   { collection: "leaderboard_entries", id: "global_week_alice", data: owned },
   { collection: "function_runs", id: "k1", data: { status: "done" } },
   { collection: "reaction_push_windows", id: "w1", data: { extra_count: 0 } },
+  { collection: "friend_codes", id: "LOUD-TACO-7K4Q", data: owned },
+  { collection: "friend_code_limits", id: ALICE, data: owned },
   { collection: "unknown_collection", id: "x", data: owned },
 ];
 
