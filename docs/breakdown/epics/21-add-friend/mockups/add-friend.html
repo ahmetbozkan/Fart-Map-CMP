@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Add a friend · all states</title>
+<link rel="stylesheet" href="../../../design/kit.css">
+<style>
+  body { background: #000; color: #ddd; margin: 0; padding: 32px; font-family: system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #fff; }
+  h2 { font-size: 17px; margin: 36px 0 14px; color: #fff; }
+  p.sub { color: #999; margin: 0; font-size: 14px; max-width: 1100px; line-height: 1.5; }
+  .frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start; }
+  .note { width: 390px; color: #aaa; font-size: 12.5px; line-height: 1.5; margin-top: 8px; }
+  .map-bg { position: absolute; inset: 0; background:
+    radial-gradient(ellipse 120px 70px at 78% 30%, #13201a 60%, transparent 61%),
+    linear-gradient(115deg, transparent 47%, #0f1b24 47%, #0f1b24 53%, transparent 53%),
+    linear-gradient(#1a221a 2px, transparent 2px) 0 0/58px 58px, linear-gradient(90deg, #1a221a 2px, transparent 2px) 0 0/58px 58px, #0B0D0B; }
+  .top { position: absolute; top: 52px; left: 12px; right: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .seg-wrap { display: flex; justify-content: center; } .seg-wrap .c-seg { width: 270px; }
+  .pin { position: absolute; transform: translate(-50%, -50%); }
+  .slot { position: absolute; left: 14px; right: 14px; bottom: 140px; }
+  .fab { position: absolute; right: 14px; bottom: 150px; display: flex; flex-direction: column; gap: 10px; }
+  .fab.up { bottom: 290px; }
+  .bar { position: absolute; left: 0; right: 0; bottom: 0; }
+  .scroll { position: absolute; top: 44px; left: 0; right: 0; bottom: 0; padding: 0 16px; overflow: hidden; }
+  .scrim { position: absolute; inset: 0; z-index: 10; background: rgba(0,0,0,.55); }
+  .sheet { position: absolute; z-index: 11; left: 0; right: 0; bottom: 0; padding-bottom: 38px; }
+  .shead { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+  .shead b { font: var(--type-title-large); color: var(--on-surface); }
+  .txt { font: var(--type-body-medium); color: var(--on-surface-variant); margin: 0 0 14px; }
+  .code { border: 1.5px dashed var(--primary); border-radius: 16px; background: var(--primary-container); padding: 14px; text-align: center; margin-bottom: 12px; }
+  .code small { display: block; font: var(--type-label-medium); color: var(--on-primary-container); margin-bottom: 6px; }
+  .code b { font: 800 25px var(--font-numeric); color: var(--primary); letter-spacing: .02em; white-space: nowrap; }
+  .two { display: flex; justify-content: center; gap: 8px; margin-top: 6px; }
+  .or { display: flex; align-items: center; gap: 12px; margin: 14px 0; color: var(--on-surface-variant); font: var(--type-label-medium); }
+  .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--outline-variant); }
+  .enter { display: flex; gap: 8px; align-items: flex-start; } .enter .c-field { flex: 1; }
+  .enter .c-field__box { padding: 13px 14px; min-height: 26px; font-family: var(--font-numeric); }
+  .enter .c-btn { margin-top: 22px; min-height: 54px; }
+  .who { text-align: center; padding: 8px 0 16px; }
+  .who .c-avatar { margin: 0 auto 12px; }
+  .who .nm { font: var(--type-title-large); color: var(--on-surface); }
+  .who p { font: var(--type-body-medium); color: var(--on-surface-variant); margin: 6px 20px 0; }
+  .crow { display: flex; gap: 12px; align-items: center; } .crow > div:nth-child(2) { flex: 1; min-width: 0; }
+  .ct { font: 700 15px var(--font-body); color: var(--on-surface); } .cb { font: 13px var(--font-body); color: var(--on-surface-variant); margin-top: 2px; }
+  .btns { display: flex; gap: 8px; margin-top: 12px; justify-content: flex-end; }
+  .btns .c-btn--primary, .rowbtn { min-height: 44px !important; font-size: 14px !important; }
+  .prow { display: flex; align-items: center; gap: 10px; min-height: 60px; border-bottom: 1px solid var(--outline-variant); }
+  .prow .nm { flex: 1; font: var(--type-title-small); color: var(--on-surface); }
+  .tabs { display: flex; margin: 0 -16px 6px; border-bottom: 1px solid var(--outline-variant); }
+  .tabs div { flex: 1; text-align: center; padding: 12px 0; font: var(--type-title-small); color: var(--on-surface-variant); }
+  .tabs .on { color: var(--primary); box-shadow: inset 0 -3px 0 var(--primary); }
+  .ident { display: flex; gap: 14px; align-items: center; margin: 8px 0 14px; } .ident .nm { font: var(--type-title-large); color: var(--on-surface); }
+  .ident small { display: block; font: var(--type-body-medium); color: var(--on-surface-variant); margin-top: 4px; }
+  .pbtns { display: flex; gap: 8px; } .pbtns .c-btn { flex: 1; }
+  .lc { position: absolute; left: 12px; right: 12px; bottom: 140px; border-radius: 20px; background: rgba(24,28,24,.97); border: 1px solid var(--primary); box-shadow: var(--glow-sm); padding: 14px; }
+  .lc .ask { border-top: 1px solid var(--outline-variant); margin-top: 12px; padding-top: 12px; }
+  .chat { position: absolute; inset: 0; background: #17191c; padding: 100px 16px 0; font: 15px/1.45 system-ui, sans-serif; }
+  .bubble { background: #2b3036; color: #f1f1f1; border-radius: 18px 18px 18px 4px; padding: 12px 14px; max-width: 300px; } .bubble u { color: #8fc7ff; }
+</style>
+</head>
+<body>
+<h1>Add a friend · all states</h1>
+<p class="sub">Epic 21 · 2026-12-29 · journey decisions in <code>epic.md</code>. Copy is a proposal. Avatars are emoji stand-ins, the map is a stand-in. The code ticket is new to the design kit; everything else uses existing components.</p>
+<div id="out"></div>
+<script>
+const tab = (i, l, on) => `<div class="c-tab ${on===l?'is-selected':''}"><span class="c-tab__icon">${i}</span>${l}</div>`;
+const nav = (on) => `<div class="bar"><div class="c-navbar">${tab('🗺️','Map',on)}${tab('📰','Feed',on)}<div class="c-logfart"><div class="c-logfart__ring"></div><div class="c-logfart__btn">💨</div><div class="c-logfart__label">FART</div></div>${tab('🛍️','Store',on)}${tab('😎','Profile',on)}</div></div>`;
+const phone = (inner) => `<div class="phone"><div class="status"><span>9:41</span><span>●●● ▮</span></div>${inner}<div class="home-ind"></div></div>`;
+const ava = (a, s='sm') => `<div class="c-avatar c-avatar--${s}"><span class="c-avatar__art">${a}</span></div>`;
+const btn = (l, k='primary', x='') => `<button class="c-btn c-btn--${k} ${x}">${l}</button>`;
+const hud = `<div class="top"><div class="c-hud"><div class="c-hud__me">${ava('🦊')}💨 42</div><div class="c-live">LIVE</div></div><div class="seg-wrap"><div class="c-seg"><div>My</div><div class="is-selected">Friends</div><div>Global</div></div></div></div>`;
+const pins = `<div class="pin" style="left:110px;top:270px"><div class="c-marker" style="--c:var(--flavor-4)">🐻</div></div><div class="pin" style="left:265px;top:330px"><div class="c-marker" style="--c:var(--flavor-2)">🐙</div></div>`;
+const fab = (add, up='') => `<div class="fab ${up}">${add?'<div class="c-iconbtn c-iconbtn--glass" aria-label="Add a friend">➕</div>':''}<div class="c-iconbtn c-iconbtn--glass">◎</div></div>`;
+const map = (inner) => phone(`<div class="map-bg"></div>${hud}${inner}${nav('Map')}`);
+const profile = `<div class="scroll"><div class="c-topbar"><div style="width:44px"></div><div class="c-topbar__title">Profile</div><div class="c-iconbtn">⚙︎</div></div><div class="ident">${ava('🎺','lg')}<div><div class="nm">Gusty Baron 88</div><small>3 followers · 2 following</small></div></div><div class="pbtns">${btn('➕ Add a friend','tonal')}${btn('✏️ Edit','secondary')}</div><p class="txt" style="margin-top:18px">… streak, stat cards, collection and My farts as today</p></div>`;
+const sheet = (body, title='Add a friend') => phone(`${profile}${nav('Profile')}<div class="scrim"></div><div class="c-sheet sheet"><div class="c-sheet__grab"></div><div class="shead"><b>${title}</b><div class="c-iconbtn" aria-label="Close">✕</div></div>${body}</div>`);
+const ticket = (c='LOUD-TACO-7K4Q') => `<div class="code"><small>Your friend code</small><b>${c}</b></div>`;
+const links = (off='') => `<div class="two">${btn('Copy','text','c-btn--sm')}${btn('Get a new code','text','c-btn--sm '+off)}</div>`;
+const enter = ({v='', st='', help='Type it, or paste the whole message.', go='is-disabled', label='Find'}={}) => `<div class="or">or enter a friend's</div><div class="enter"><div class="c-field ${st}"><span class="c-field__label">Friend's code</span><div class="c-field__box ${v?'':'is-placeholder'}">${v||'LOUD-TACO-7K4Q'}</div><div class="c-field__help">${help}</div></div>${btn(label,'tonal',go)}</div>`;
+const intro = `<p class="txt">Send this to someone who'd appreciate your work.</p>`;
+const full = (o) => sheet(intro + ticket() + btn('Share my code','primary','c-btn--block') + links() + enter(o));
+const who = (a, n, t, b) => sheet(`<div class="who">${ava(a,'lg')}<div class="nm">${n}</div><p>${t}</p></div>${b}`, 'Found one');
+const prow = (a, n, b) => `<div class="prow">${ava(a)}<div class="nm">${n}</div>${b}</div>`;
+const back = btn('Follow back','primary','c-btn--sm rowbtn'), x = `<div class="c-iconbtn" aria-label="Remove">✕</div>`;
+
+const S = [
+ ['Ways in', [
+  ['1 · My profile', phone(profile + nav('Profile')), '"Add a friend" sits next to Edit and opens the sheet (frame 5).'],
+  ['2 · Friends tab, nobody followed', map(fab(false,'up') + `<div class="slot"><div class="c-card c-card--raised"><div class="crow"><div style="font-size:30px">🫥</div><div><div class="ct">No crew yet.</div><div class="cb">Add a friend and their farts land here.</div></div></div><div class="btns">${btn('Find farters','text','c-btn--sm rowbtn')}${btn('Add a friend')}</div></div></div>`), 'Add a friend is now the main button. "Find farters" stays as the second one and still switches to Global.'],
+  ['3 · Friends tab with friends', map(pins + fab(true)), 'A small ➕ above the locate button, on the Friends tab only.'],
+  ['4 · After the 2nd log', phone(`<div class="map-bg"></div>${pins}<div class="lc"><div class="crow">${ava('🫘')}<div><div class="ct">Released into the wild.</div><div class="cb">Bean Bandit · Stinky · Public</div></div>${btn('View','tonal','c-btn--sm')}</div><div class="ask"><div class="ct">Farting alone?</div><div class="cb">Swap codes with a friend and see each other's on the map.</div><div class="btns">${btn('Not now','text','c-btn--sm rowbtn')}${btn('Add a friend')}</div></div></div>${nav('Map')}`), 'Asked once, never for someone who already follows a person. The guest link question moves to the 3rd log.'],
+ ]],
+ ['The sheet', [
+  ['5 · Ready', full(), 'Your code on top, a friend\'s below. Share opens the system share sheet. Guests see exactly the same.'],
+  ['6 · What your friend receives', phone(`<div class="chat"><div class="bubble">I log my farts on Fart Map. Yes, really.<br>Add me: <b>LOUD-TACO-7K4Q</b><br><br>Android: <u>play.google.com/…</u><br>iPhone: <u>apps.apple.com/…</u></div></div>`), 'The app name comes from one setting. The iPhone line appears once the App Store listing exists. Only the store links can be tapped.'],
+  ['7 · Get a new code', sheet(`<p class="txt">LOUD-TACO-7K4Q stops working right away. Friends you already have stay.</p>${btn('Get a new code','primary','c-btn--block')}<div style="height:8px"></div>${btn('Keep this one','text','c-btn--block')}`, 'Retire this code?'), 'Asks first, because the old code dies at once. 3 a day; after that: "Three new codes today. That\'s plenty. Try again tomorrow."'],
+  ['8 · Loading your code', sheet(intro + `<div class="c-skeleton" style="height:82px;border-radius:16px;margin-bottom:12px"></div>` + btn('Share my code','primary','c-btn--block is-disabled') + enter()), 'Only the first time. If it fails: "Your code got stuck." with Retry. Entering a friend\'s code works meanwhile.'],
+  ['9 · Offline', sheet(`<div class="c-offline" style="margin-bottom:12px">📡 You're offline. You can still share your code.</div>` + ticket() + btn('Share my code','primary','c-btn--block') + links('is-disabled') + enter({help:'Needs a connection.'})), 'Your code is remembered on the phone. Entering and resetting wait for a connection.'],
+ ]],
+ ['Entering a code', [
+  ['10 · Found', who('🎺','Mighty Tuba 31','Add them and their farts show up on your Friends tab. We\'ll ask them to follow you back.', btn('Add','primary','c-btn--block') + '<div style="height:8px"></div>' + btn('Not them','text','c-btn--block')), 'Nothing has happened yet. "Not them" goes back to the sheet.'],
+  ['11 · Found, two teens', who('🐸','Toady Trumpet 9','They need to say yes first. Then their farts show up on your Friends tab.', btn('Send request','primary','c-btn--block') + '<div style="height:8px"></div>' + btn('Not them','text','c-btn--block')), 'Only when both are 13–17. The request lands on top of their Followers list, as today.'],
+  ['12 · Added', map(pins + fab(true) .replace('class="fab ','style="bottom:210px" class="fab ') + `<div class="slot"><div class="c-snack"><span style="flex:1">Mighty Tuba 31 is in your crew.</span></div></div>`), 'The sheet closes and the Friends tab opens. After a request: "Request sent. Now we wait."'],
+  ['13 · Leads nowhere', full({v:'LOUD-TACO-7K4X', st:'is-error', help:'That code leads nowhere. Check it, or send them yours.', go:''}), 'Exactly the same for a wrong code, a reset code, a block in either direction, and an adult entering a teen\'s code.'],
+  ['14 · Your own code', full({v:'LOUD-TACO-7K4Q', st:'is-focused', help:'That\'s you. We admire the confidence.', go:''}), 'Someone you already follow: "Already in your crew." Neither counts as a wrong try.'],
+  ['15 · Too many wrong codes', full({v:'LOUD-TACO-7K4Z', st:'is-error', help:'Too many wrong codes. Give it an hour.'}), 'After 10 in an hour. After 30 in a day: "Too many wrong codes. Try again tomorrow." Sharing still works.'],
+ ]],
+ ['Follow back', [
+  ['16 · Friends tab card', map(pins + fab(true,'up') + `<div class="slot"><div class="c-card c-card--raised"><div class="crow">${ava('🎺')}<div><div class="ct">Mighty Tuba 31 follows you.</div><div class="cb">Return the favor?</div></div><div class="c-iconbtn" aria-label="Close">✕</div></div><div class="btns">${back}</div></div></div>`), 'Shown once per person, newest first, one at a time. It takes the place of "No crew yet" when both are due. Tapping the name opens their profile.'],
+  ['17 · My Followers', phone(`<div class="scroll"><div class="c-topbar"><div class="c-iconbtn">←</div><div class="c-topbar__title">Gusty Baron 88</div><div style="width:44px"></div></div><div class="tabs"><div class="on">6 Followers</div><div>2 Following</div></div>${prow('🎺','Mighty Tuba 31', back + x)}${prow('👑','Zesty Tuba 12', back + x)}${prow('🌪️','Breezy Comet 40', btn('✓ Following','tonal','c-btn--sm') + x)}${prow('🧀','Rapid Cloud 33', btn('✓ Following','tonal','c-btn--sm') + x)}<p class="txt" style="margin-top:14px">🧃 +2 young fans<br>Under 18, so they stay anonymous. They still count.</p></div>`), 'Every row gains Follow back; "Remove" becomes ✕ and still asks first. Between teens the button says "Request back". An adult\'s teen fans stay an anonymous count, with no button.'],
+ ]],
+];
+document.getElementById('out').innerHTML = S.map(([h, f]) => `<h2>${h}</h2><div class="frames">${f.map(([l, p, n]) => `<div><div class="frame-label">${l}</div>${p}<div class="note">${n}</div></div>`).join('')}</div>`).join('');
+</script>
+</body>
+</html>

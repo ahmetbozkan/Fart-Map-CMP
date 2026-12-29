@@ -73,5 +73,6 @@ Help users find people worth following and bring them back together over time.
 
 **Notes / open questions**
 - Discovery must be privacy-aware and minor-safe.
+- At launch, friends connect by friend code, with no search (ADR-0036, `docs/breakdown/epics/21-add-friend/epic.md`). The rest of this feature stays after launch.
 
 ---

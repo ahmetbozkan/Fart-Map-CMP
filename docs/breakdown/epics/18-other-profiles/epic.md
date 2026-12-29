@@ -7,7 +7,7 @@
 | Size | M |
 | Wave | 5 |
 | Depends on | `my-profile`, `follow-graph` |
-| Unlocks | `launch-readiness` |
+| Unlocks | `launch-readiness`, `add-friend` |
 | Launch bar | Core loop, no dead ends |
 | Status | Owner test |
 
@@ -78,7 +78,7 @@ Agreed with the owner on 2026-12-17. The follow-graph journey decisions (ADR-003
 2. **A 13–17 profile looks the same to adults:** name, avatar, counts and stats. Their farts list is empty (teen farts are FOLLOWERS-only) and there is no Follow button (ADR-0034). The app learns "no button" from a signal the rules control, which also covers a block. The empty-list line is not age-specific ("Nothing public here yet"). Accepted: the empty list plus the missing button hints at a teen to an adult who arrives by link.
 3. **Their farts:** a paged list (20), newest first, of only what the viewer may read: PUBLIC, plus FOLLOWERS when the viewer is an approved follower. Fuzzed fields only, never a location; same row as "My farts" minus the owner-only badges. Needs a new query, index and rules tests.
 4. **Opening one of their farts** goes to the Map tab with its sheet (`FartLink`, origin UserProfile). Back or closing the sheet returns to their profile. The stack is capped so map↔profile hops don't pile up.
-5. **Ways in:** the author row on a fart's map sheet (Friends and Everyone), follow push taps (`SocialLink.User` → profile, `SocialLink.Followers` → my Followers; Android here, iOS taps with `push-ios`), and list rows. Feed author taps come with `feed`. **No search at launch**: no new discovery surface to make safe for minors; revisit with @handles.
+5. **Ways in:** the author row on a fart's map sheet (Friends and Everyone), follow push taps (`SocialLink.User` → profile, `SocialLink.Followers` → my Followers; Android here, iOS taps with `push-ios`), and list rows. Feed author taps come with `feed`. **No search at launch**: no new discovery surface to make safe for minors; revisit with @handles. Amended by ADR-0036: people can also be reached by a friend code (`add-friend`); there is still no search.
 6. **Navigation:** someone's profile and the lists are full-screen pages over the current tab (no bottom bar). Opening your own uid switches to the Profile tab. A deleted or missing user shows a "not available" card.
 7. **Follow button:** Follow / Request / Requested / Following per ADR-0034. Unfollow and cancelling a request are instant and silent.
 8. **Counts:** My profile gains Followers · Following counts that open my lists. On someone's profile, Following opens their list only when they opted in; Followers is never tappable (follow-graph decision 6).

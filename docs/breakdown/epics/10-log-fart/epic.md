@@ -7,7 +7,7 @@
 | Size | M |
 | Wave | 3 |
 | Depends on | `explore-map` |
-| Unlocks | `store` |
+| Unlocks | `store`, `add-friend` |
 | Launch bar | Core loop, no dead ends |
 | Status | Owner test |
 
@@ -49,7 +49,7 @@ Agreed with the owner on 2026-12-14.
 6. **Locked tap opens today's unlock sheet** unchanged (Buy shows "till opens soon" until `store`; ads arrive with `monetization-plumbing`). The selection does not change until the server-mirrored unlock arrives.
 7. **No daily log cap; a spam throttle of one log per ~60 s**, enforced by rules, with a client message in the product voice (ADR-0033). Settles the `Product.md` vs `Monetization.md` conflict.
 8. **Confirmation:** the sheet slides away, the camera flies to the public point, the avatar marker drops with a puff and a haptic, and a small card shows a voice line with "View" (opens the fart's sheet). `share-fart` adds Share to this card later. Replaces today's snackbar (the offline variant says it will post when back online).
-9. **Post-log prompts: at most one per log, each once:** 1st log → notification primer; 2nd log → guest link nudge; a later log after `store` ships → starter pack. Never stacked on the same log. Reorders today's `MainShellViewModel` hand-off (link nudge first today).
+9. **Post-log prompts: at most one per log, each once:** 1st log → notification primer; 2nd log → guest link nudge; a later log after `store` ships → starter pack. Never stacked on the same log. Reorders today's `MainShellViewModel` hand-off (link nudge first today). Amended by ADR-0036: once `add-friend` ships, the 2nd log offers "Add a friend" and the guest link nudge moves to the 3rd.
 10. **Banned-term filter, client + server:** the sheet checks as you type and blocks Let It Rip ("Keep it funny, not foul."-style copy); `onFartCreated` re-checks and hides the fart if a match slips through. The term list lives server-side / Remote Config so it can grow without a release.
 11. **The locked Voice row is removed** (voice is post-launch; no placeholder UI).
 12. **Time:** defaults to sheet open; backdate up to 24 h; no future. The 24 h bound is client-side (an offline-queued log can reach the server late); rules reject future timestamps beyond a small clock skew.
